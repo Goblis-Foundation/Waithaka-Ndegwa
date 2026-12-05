@@ -1,7 +1,7 @@
 name: Immutable release identity contract
 on:
   pull_request:
-    paths: ['app/release_identity.php', 'app/bootstrap.php', 'bin/build-release.py', 'deploy/aws/verify_release_identity.py', 'tests/release_identity_test.py', '.github/workflows/release-identity-contract.yml', '.github/workflows/deploy-production.yml', '.github/workflows/public-presentation-audit.yml', '.github/workflows/live-editorial-catalogue.yml']
+    paths: ['app/release_identity.php', 'app/bootstrap.php', 'bin/build-release.py', 'deploy/aws/verify_release_identity.py', 'tests/release_identity_test.py', 'deploy/aws/reconcile_brand_cache.py', 'tests/brand_cache_reconciliation_test.py', '.github/workflows/release-identity-contract.yml', '.github/workflows/deploy-production.yml', '.github/workflows/public-presentation-audit.yml', '.github/workflows/live-editorial-catalogue.yml']
 permissions:
   contents: read
 jobs:
@@ -16,4 +16,6 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-      - run: python3 -B tests/release_identity_test.py
+      - run: |
+          python3 -B tests/release_identity_test.py
+          python3 -B tests/brand_cache_reconciliation_test.py
