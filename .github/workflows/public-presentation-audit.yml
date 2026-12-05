@@ -1,0 +1,84 @@
+name: Public presentation and identity acceptance
+on:
+  pull_request:
+    paths: ['app/public_presentation.php', 'app/brand_assets.php', 'app/editorial_photos.php', 'views/**', 'assets/css/editorial-banners.css', 'deploy/aws/audit_public_brand_navigation.py', 'tests/public_brand_navigation*', '.github/workflows/public-presentation-audit.yml']
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Deploy production']
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/public_brand_navigation_audit_test.py
+          node --check tests/public_brand_navigation_browser.cjs
+  baseline:
+    name: Current-production audit (not candidate acceptance)
+    if: github.event_name == 'pull_request'
+    needs: contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read-only production baseline; findings retained, not a release approval
+        env:
+          PUBLIC_AUDIT_OUT: ${{ runner.temp }}/public-baseline/acceptance.json
+          PUBLIC_AUDIT_MODE: predeployment_baseline
+          PUBLIC_AUDIT_REVISION: ${{ github.sha }}
+        run: python3 -B deploy/aws/audit_public_brand_navigation.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-presentation-baseline
+          path: ${{ runner.temp }}/public-baseline
+          if-no-files-found: warn
+          retention-days: 14
+  production:
+    name: Independent production website and responsive acceptance
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    needs: contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read-only sitemap and linked public-page audit
+        env:
+          PUBLIC_AUDIT_OUT: ${{ runner.temp }}/public-acceptance/acceptance.json
+          PUBLIC_AUDIT_MODE: production
+          PUBLIC_AUDIT_REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: python3 -B deploy/aws/audit_public_brand_navigation.py
+      - uses: actions/setup-node@v7
+        if: always()
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install isolated pinned Chromium
+        if: always()
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-presentation" --no-package-lock --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/public-presentation/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Capture mobile, tablet and desktop rendered pages
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/public-presentation/node_modules
+          PUBLIC_BROWSER_OUT: ${{ runner.temp }}/public-acceptance/browser
+        run: node tests/public_brand_navigation_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-presentation-acceptance
+          path: ${{ runner.temp }}/public-acceptance
+          if-no-files-found: warn
+          retention-days: 30

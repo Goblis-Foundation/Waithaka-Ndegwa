@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Anonymous, read-only audit of discoverable public website presentation."""
+from __future__ import annotations
+import concurrent.futures, datetime, hashlib, json, os, re, struct, urllib.error, urllib.parse, urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+BASE="https://www.waithakandegwa.com"
+ROOT=urllib.parse.urlsplit(BASE)
+MAX_PAGES=650
+MAX_IMAGES=1400
+FIXED={
+    "/", "/start-here", "/about", "/contact", "/book", "/contribute", "/search",
+    "/my-thoughts", "/opportunities", "/opportunities/countries", "/opportunities/jobs",
+    "/opportunities/suggest", "/opportunities/submit", "/opportunities/country/kenya",
+    "/opportunities/country/malawi", "/partner-stories", "/promote", "/advertise",
+    "/explore", "/resources", "/watch", "/professional-information", "/founders",
+    "/startup-journeys", "/enterprises", "/newsletter", "/monthly-roundup",
+    "/privacy", "/legal", "/cookies", "/editorial-independence",
+}
+SEEDS=FIXED|{"/opportunities?browse=all&status=all","/opportunities?status=upcoming","/opportunities?type=scholarship"}
+SLUG=r"[a-z0-9]+(?:-[a-z0-9]+)*"
+DETAIL=re.compile(r"^/(?:my-thoughts|topic|opportunities|partner-stories|resources|watch|founders|startup-journeys|enterprises|monthly-roundup)/"+SLUG+r"(?:/"+SLUG+r")?$")
+SLOGAN=re.compile(r"\bpeople\s*[·•|.]\s*ideas\s*[·•|.]\s*impact\b",re.I)
+LEGACY_IMAGE=re.compile(r"(?:^|/)(?:logo\.png|old[-_]?logo|legacy[-_]?lockup|icon-source\.png|waithaka-wn-logo-proposal)(?:$|[?._-])",re.I)
+HEADER_LOGO=re.compile(r"logo|monogram|lockup|favicon|social-default",re.I)
+OLD_BLOBS={"social-default.png":"7c6dc18ea4b0ee262f83dede919b273d05cc3e1b","icon-source.png":"60c6a14b1cdc255007c6a3d7e52518d82e373221"}
+APPROVED_WORDMARK="f674df8d4a9f30df3ce663b7f001af8fd1b18984d251ff5924c9ff01bac77c0b"
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args):return None
+
+def local_url(value,base=BASE+"/"):
+    try:
+        u=urllib.parse.urlsplit(urllib.parse.urljoin(base,value))
+        if (u.scheme,u.netloc)!=("https",ROOT.netloc) or u.username or u.password or "%" in u.path or "\\" in u.path:
+            return None
+        return u
+    except ValueError:return None
+
+def public_route(value,base=BASE+"/"):
+    u=local_url(value,base)
+    if not u:return None
+    path=u.path or "/"
+    if path not in FIXED and not DETAIL.fullmatch(path):return None
+    # Never fetch tokenized actions, private paths, user-supplied queries or arbitrary filters.
+    if path.startswith(("/write","/client","/consent","/payments","/webhooks","/api")):return None
+    if path.startswith("/opportunities/") and any(x in path.split("/") for x in ("apply","edit","delete","confirm","withdraw","review")):return None
+    q=urllib.parse.parse_qsl(u.query,keep_blank_values=True)
+    q=[(k,v) for k,v in q if v]
+    if len({k for k,_ in q})!=len(q):return None
+    for k,v in q:
+        if k=="page" and path in {"/my-thoughts","/opportunities","/opportunities/jobs"} and v.isdecimal() and 1<=int(v)<=50:continue
+        if path=="/opportunities" and (k,v) in {("browse","all"),("status","all"),("status","upcoming"),("status","closed"),("status","archived"),("type","scholarship")}:continue
+        return None
+    return path+("?"+urllib.parse.urlencode(sorted(q)) if q else "")
+
+def image_route(value,base=BASE+"/"):
+    u=local_url(value,base)
+    if not u:return None
+    if not (re.fullmatch(r"/assets/(?:images|uploads)/[a-zA-Z0-9_./-]+\.(?:png|webp|jpe?g|svg|gif|avif|ico)",u.path,re.I) or u.path in {"/assets/article-banner.php","/assets/editorial-banner.php"}):return None
+    if ".." in u.path.split("/"):return None
+    if any(k not in {"v","key","token"} for k,_ in urllib.parse.parse_qsl(u.query)):return None
+    return u.path+("?"+u.query if u.query else "")
+
+def get(path,method="GET",limit=3_000_000):
+    u=local_url(path)
+    if not u:raise ValueError("Nonlocal audit request")
+    req=urllib.request.Request(u.geturl(),method=method,headers={"User-Agent":"Waithaka-Public-Presentation-Audit/1.0","Accept":"*/*","Cache-Control":"no-cache"})
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(req,timeout=22) as response:
+            raw=response.read(limit+1) if method=="GET" else b""
+            if len(raw)>limit:raise ValueError("Response exceeds bounded audit size")
+            return response.status,raw,response.headers.get("Content-Type",""),response.headers.get("Location","")
+    except urllib.error.HTTPError as error:
+        return error.code,b"",error.headers.get("Content-Type",""),error.headers.get("Location","")
+
+class Document(HTMLParser):
+    VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
+    def __init__(self,html):
+        super().__init__(convert_charrefs=True)
+        self.stack=[];self.links=[];self.images=[];self.targets=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.hero=[];self.feed(html)
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs);parent=self.stack[-1] if self.stack else {}
+        hidden=parent.get("hidden",False) or tag in {"script","style","template","textarea"} or "hidden" in a
+        classes=set(a.get("class","").split());main=parent.get("main",False) or tag=="main"
+        directory=parent.get("directory",False) or "data-directory-banner" in a or "desk-hero" in classes
+        editorial=parent.get("editorial",False) or "data-article-banner" in a or "data-editorial-banner" in a or "article-featured" in classes or "editorial-banner" in classes
+        in_anchor=parent.get("anchor",False) or tag=="a"
+        if tag in {"a","base","area"} and "target" in a and a["target"] not in ("","_self",None):
+            self.targets.append({"tag":tag,"href":a.get("href",""),"target":a.get("target")})
+        if tag=="a" and a.get("href"):self.links.append(a["href"])
+        if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
+        if tag=="meta":
+            key=a.get("property") or a.get("name")
+            if key:self.meta[key]=a.get("content","")
+        if not hidden:
+            for key in ("aria-label","title","alt"):
+                if a.get(key):self.labels.append(a[key])
+        if tag=="img":
+            record={"src":a.get("src",""),"srcset":a.get("srcset",""),"alt":a.get("alt"),"main":main,"photo":"data-editorial-photo" in a,"anchor":in_anchor,"class":a.get("class","")}
+            self.images.append(record)
+            if directory and "editorial-directory-art" in classes:self.directory.append(record)
+            if editorial:self.hero.append(record)
+        if tag not in self.VOID:self.stack.append({"tag":tag,"hidden":hidden,"main":main,"directory":directory,"editorial":editorial,"anchor":in_anchor})
+    def handle_endtag(self,tag):
+        for i in range(len(self.stack)-1,-1,-1):
+            if self.stack[i]["tag"]==tag:del self.stack[i:];break
+    def handle_data(self,data):
+        if any(x["tag"]=="title" for x in self.stack):self.title.append(data)
+        if any(x["tag"]=="h1" for x in self.stack):self.headings.append(data)
+        if not any(x["hidden"] for x in self.stack):self.words.append(data)
+
+def document_findings(path,p):
+    findings=[]
+    if not " ".join(p.title).strip():findings.append("Missing page title")
+    if not " ".join(p.headings).strip():findings.append("Missing primary heading")
+    canonical=public_route(p.canonical) if p.canonical else None
+    if canonical is None:findings.append("Missing or invalid public canonical")
+    if p.meta.get("og:site_name")!="Waithaka Ndegwa":findings.append("Incorrect social site identity")
+    if p.targets:findings.append("Forced new browser context: "+str(len(p.targets))+" link(s)")
+    visible=" ".join(" ".join(p.words+p.labels).split())
+    if SLOGAN.search(visible):findings.append("Retired slogan in public presentation")
+    if re.search(r"\b(?:opens?|opening|view)\b.{0,90}\b(?:in a new tab|in a new window)\b|\(new tab\)",visible,re.I):findings.append("Unnecessary new-tab instructions")
+    for i in p.images:
+        if i["alt"] is None:findings.append("Image missing alt attribute: "+i["src"][:180])
+        if LEGACY_IMAGE.search(urllib.parse.urlsplit(i["src"]).path):findings.append("Legacy logo path in public image: "+i["src"][:180])
+    og=p.meta.get("og:image","");twitter=p.meta.get("twitter:image","")
+    if not og or not twitter or og!=twitter:findings.append("Missing or inconsistent social image metadata")
+    plain_path=urllib.parse.urlsplit(path).path
+    is_directory=plain_path=="/opportunities" or plain_path.startswith("/opportunities/country/")
+    if is_directory:
+        if len(p.directory)!=1:findings.append("Missing or duplicate directory banner")
+        else:
+            banner=p.directory[0]
+            if not banner["photo"] or "climate-learning-" not in banner["src"] or "kenya-campus" in banner["src"] or "strathmore" in (banner["alt"] or "").lower():findings.append("Directory uses unrelated institutional or unverified artwork")
+            if banner["anchor"]:findings.append("Directory banner is unnecessarily linked")
+            if banner["src"]!=og or banner["src"]!=twitter:findings.append("Directory banner differs from share preview")
+            if "no programme, provider or award affiliation is implied" not in visible:findings.append("Directory photo lacks contextual non-affiliation explanation")
+    for h in p.hero:
+        if HEADER_LOGO.search(urllib.parse.urlsplit(h["src"]).path):findings.append("Editorial header uses a logo-only image")
+        if not h["alt"]:findings.append("Editorial header lacks descriptive alternative text")
+    return list(dict.fromkeys(findings))
+
+def inspect(path):
+    try:
+        code,raw,mime,redirect=get(path)
+        row={"path":path,"http":code,"findings":[],"targets":[],"links":[],"images":[]}
+        if code!=200 or not mime.startswith("text/html"):
+            row["findings"].append("Public page unavailable or unexpectedly redirected")
+            if redirect:row["redirect"]=public_route(redirect,BASE+path) or "non-public redirect"
+            return row
+        p=Document(raw.decode("utf-8","replace"));row["findings"]=document_findings(path,p);row["targets"]=p.targets
+        row["links"]=sorted({r for href in p.links if (r:=public_route(href,BASE+path)) is not None})
+        img=set()
+        for image in p.images:
+            candidates=[image["src"]]+[v.strip().split()[0] for v in image["srcset"].split(",") if v.strip()]
+            for value in candidates:
+                if value and (r:=image_route(value,BASE+path)):img.add(r)
+        for key in ("og:image","twitter:image"):
+            if (r:=image_route(p.meta.get(key,""),BASE+path)):img.add(r)
+        row["images"]=sorted(img);row["title"]=" ".join(p.title).strip();return row
+    except Exception as exc:return {"path":path,"http":None,"findings":["Public fetch failed: "+type(exc).__name__+": "+str(exc)[:180]],"links":[],"images":[],"targets":[]}
+
+def git_blob_hash(raw):return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+def inspect_image(path):
+    try:
+        name=urllib.parse.urlsplit(path).path.rsplit("/",1)[-1]
+        special=name in OLD_BLOBS or name=="brand-lockup.webp"
+        code,raw,mime,_=get(path,"GET" if special else "HEAD",limit=5_000_000)
+        if code in (405,501) and not special:code,raw,mime,_=get(path,limit=5_000_000)
+        findings=[]
+        if code!=200 or not mime.startswith("image/"):findings.append("Local image unavailable or wrong MIME type")
+        if code==200 and name in OLD_BLOBS:
+            if git_blob_hash(raw)==OLD_BLOBS[name]:findings.append("Retired logo bytes still served")
+            expected=(1200,630) if name=="social-default.png" else (512,512)
+            if len(raw)<24 or raw[:8]!=b"\x89PNG\r\n\x1a\n" or struct.unpack(">II",raw[16:24])!=expected:findings.append("Approved replacement dimensions not served")
+        if code==200 and name=="brand-lockup.webp" and hashlib.sha256(raw).hexdigest()!=APPROVED_WORDMARK:findings.append("Approved wordmark byte identity differs")
+        return {"path":path,"http":code,"mime":mime,"findings":findings}
+    except Exception as exc:return {"path":path,"http":None,"findings":["Image fetch failed: "+type(exc).__name__+": "+str(exc)[:180]]}
+
+def main():
+    pending=set(SEEDS);seen=set();rows=[];sitemap_findings=[];sitemap_urls=set()
+    for sitemap in ("/sitemap.xml","/publishing-sitemap.xml"):
+        try:
+            code,raw,_,_=get(sitemap)
+            if code!=200:raise ValueError("HTTP "+str(code))
+            for e in ET.fromstring(raw).iter():
+                if e.tag.rsplit("}",1)[-1]=="loc" and e.text:
+                    if route:=public_route(e.text):sitemap_urls.add(route)
+        except Exception as exc:sitemap_findings.append({"path":sitemap,"findings":["Sitemap read failed: "+str(exc)[:180]]})
+    pending.update(sitemap_urls)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        while pending and len(seen)<MAX_PAGES:
+            batch=sorted(pending)[:min(25,MAX_PAGES-len(seen))]
+            seen.update(batch);pending.difference_update(batch)
+            results=list(pool.map(inspect,batch));rows.extend(results)
+            for row in results:pending.update(set(row["links"])-seen)
+        if pending:sitemap_findings.append({"path":"/","findings":["Bounded public inventory exceeded; "+str(len(pending))+" discovered routes not audited"]})
+        images={src for row in rows for src in row["images"]}
+        images.update({"/assets/images/social-default.png?v=20261205wn","/assets/images/social-default.png","/assets/images/icon-source.png","/assets/images/brand-lockup.webp"})
+        if len(images)>MAX_IMAGES:sitemap_findings.append({"path":"/assets/images","findings":["Image audit cap exceeded; incomplete inventory"]})
+        image_rows=list(pool.map(inspect_image,sorted(images)[:MAX_IMAGES]))
+    findings=[{"path":r["path"],"findings":r["findings"]} for r in rows+image_rows+sitemap_findings if r["findings"]]
+    summary={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"mode":os.getenv("PUBLIC_AUDIT_MODE","manual"),"candidate_or_deployed_revision":os.getenv("PUBLIC_AUDIT_REVISION"),"pages":len(rows),"sitemap_pages":len(sitemap_urls),"images":len(image_rows),"uninspected_discovered_pages":len(pending),"findings":findings}
+    out=Path(os.environ["PUBLIC_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps({**summary,"page_records":rows,"image_records":image_rows},indent=2)+"\n")
+    print(json.dumps(summary,indent=2))
+    if findings:raise SystemExit("Public presentation audit found unresolved issues; inspect retained evidence.")
+if __name__=="__main__":main()
