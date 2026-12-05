@@ -75,7 +75,7 @@ function social_ops_campaigns(): array {
     return db()->query("SELECT p.id,p.title,p.updated_at,p.approved_revision_id,COUNT(j.id) jobs,SUM(j.status='published') published,SUM(j.status='scheduled') scheduled,SUM(j.status IN ('failed','ambiguous','reconnect')) attention FROM publishing_packages p LEFT JOIN publishing_revisions r ON r.package_id=p.id LEFT JOIN publishing_jobs j ON j.revision_id=r.id GROUP BY p.id ORDER BY p.updated_at DESC LIMIT 30")->fetchAll();
 }
 function social_ops_latest_reports(): array {
-    $out=[];foreach(array_keys(media_centre_platforms())as$slug){$h=media_centre_history($slug);if($h)$out[$slug]=$h[0];}return $out;
+    $connections=media_centre_reporting_connections();$out=[];foreach(array_keys(media_centre_platforms())as$slug){$h=media_centre_history($slug);if($h){$r=$h[0];$r['account_relation']=media_centre_report_relation($r,media_centre_reporting_target($slug,$connections));$out[$slug]=$r;}}return $out;
 }
 function social_ops_connection_summary(): array {
     $out=[];foreach(media_centre_connect_services()as$slug=>$service){$c=$service!==''?publishing_connection($service):null;$out[$slug]=['service'=>$service,'state'=>$c['status']??'not_connected','name'=>$c['display_name']??'', 'selected'=>$c['selected_resource']??''];}return $out;
@@ -188,13 +188,24 @@ function social_ops_latest_by_key(array $rows,string $key): array {
     $out=[];foreach($rows as$row){$id=(string)($row['platform']??'').'|'.mb_strtolower((string)($row[$key]??''));if($id==='|')continue;if(!isset($out[$id]))$out[$id]=$row;}return array_values($out);
 }
 
+/** CSV is a spreadsheet-facing export. Keep untrusted strings literal, including after leading whitespace. */
+function social_ops_csv_cell(mixed $value): string|int|float {
+    if(is_int($value)||is_float($value))return $value;
+    $value=(string)($value??'');
+    if(preg_match('/\A[\p{Z}\p{C}\s]*[=+\-@＝＋－＠]/u',$value)||preg_match('/\A[\t\r\n]/',$value))return "'".$value;
+    return $value;
+}
+function social_ops_csv_row($stream,array $row): void {
+    fputcsv($stream,array_map('social_ops_csv_cell',$row),',','"','');
+}
 function social_ops_report_csv(): string {
-    $f=fopen('php://temp','w+');fputcsv($f,['type','platform_or_campaign','period_or_status','metric','value','source']);
-    foreach(social_ops_latest_reports()as$platform=>$r)foreach(($r['metrics']??[])as$metric=>$value)fputcsv($f,['analytics',$platform,$r['period']??'',$metric,$value,$r['source']??'']);
-    foreach(social_ops_campaigns()as$c)foreach(['jobs','published','scheduled','attention']as$metric)fputcsv($f,['campaign',$c['title'],'current',$metric,$c[$metric]??0,'Writer publishing records']);
-    foreach(social_ops_smartlinks()as$link){$clicks=social_ops_smartlink_clicks();fputcsv($f,['smartlink',$link['label'],'current','clicks',(int)($clicks[$link['id']]['count']??0),'First-party redirect counter']);}
-    foreach(social_ops_watchlist_records('competitors')as$r)foreach(($r['metrics']??[])as$metric=>$value)fputcsv($f,['competitor',$r['platform'].' · '.$r['name'],$r['observed_at'],$metric,$value,$r['source']]);
-    foreach(social_ops_watchlist_records('hashtags')as$r)foreach(($r['metrics']??[])as$metric=>$value)fputcsv($f,['hashtag',$r['platform'].' · '.$r['hashtag'],$r['observed_at'],$metric,$value,$r['source']]);
+    $f=fopen('php://temp','w+');social_ops_csv_row($f,['type','platform_or_campaign','period_or_status','metric','value','source','account','observed_at','account_relation','report_basis']);
+    foreach(social_ops_latest_reports()as$platform=>$r)foreach(($r['metrics']??[])as$metric=>$value)social_ops_csv_row($f,['analytics',$platform,$r['period']??'',$metric,$value,$r['source']??'',$r['account']??'',$r['observed_at']??'',$r['account_relation']??'',$r['basis']??'']);
+    foreach(social_ops_campaigns()as$c)foreach(['jobs','published','scheduled','attention']as$metric)social_ops_csv_row($f,['campaign',$c['title'],'current',$metric,$c[$metric]??0,'Writer publishing records','','','','']);
+    $clicks=social_ops_smartlink_clicks();
+    foreach(social_ops_smartlinks()as$link)social_ops_csv_row($f,['smartlink',$link['label'],'current','clicks',(int)($clicks[$link['id']]['count']??0),'First-party redirect counter','','','','']);
+    foreach(social_ops_watchlist_records('competitors')as$r)foreach(($r['metrics']??[])as$metric=>$value)social_ops_csv_row($f,['competitor',$r['platform'].' · '.$r['name'],$r['observed_at'],$metric,$value,$r['source'],$r['name'],$r['observed_at'],'Public/native observation','']);
+    foreach(social_ops_watchlist_records('hashtags')as$r)foreach(($r['metrics']??[])as$metric=>$value)social_ops_csv_row($f,['hashtag',$r['platform'].' · '.$r['hashtag'],$r['observed_at'],$metric,$value,$r['source'],'',$r['observed_at'],'Public/native observation','']);
     rewind($f);$csv=stream_get_contents($f);fclose($f);return (string)$csv;
 }
 

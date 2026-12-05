@@ -57,3 +57,9 @@ so_check(!str_contains($public,'csrf')&&!str_contains($public,'write/'),'Public 
 so_check(str_contains($public,"/links/go/"),'Public SmartLinks use first-party tracked redirects.');
 
 echo 'PASS: '.$n." native social-operations planning, analytics and safety checks.\n";
+
+foreach(['=1+1','+SUM(A1:A2)','-1+1','@SUM(A1:A2)',"  =1+1","\t=1+1","\rtext",'＝1+1']as$danger)so_check(social_ops_csv_cell($danger)==="'".$danger,'Formula-like text is exported literally.');
+so_check(social_ops_csv_cell(0)===0&&social_ops_csv_cell(123)===123&&social_ops_csv_cell('Ordinary title')==='Ordinary title','Numbers and ordinary text remain unchanged.');
+$stream=fopen('php://temp','w+');social_ops_csv_row($stream,['analytics','x','period','Followers',0,'API','@fixture','2026-12-05','Historical report','Source basis']);rewind($stream);
+$row=fgetcsv($stream,0,',','"','');fclose($stream);so_check(count($row)===10&&$row[4]==='0'&&$row[6]==="'@fixture"&&$row[8]==='Historical report','CSV preserves zero, account identity and safe text.');
+so_check(str_contains($view,'account_relation')&&str_contains($view,'observed_at'),'Analytics cards disclose report identity and date.');
