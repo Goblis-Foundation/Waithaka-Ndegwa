@@ -135,9 +135,15 @@ function opportunity_person_visible_record(array $record): bool {
     return preg_match('~\b(?:individuals?|students?|scholars?|graduates?|researchers?|scientists?|artists?|founders?|entrepreneurs?|professionals?|innovators?|citizens?|nationals?|residents?|young people|young leaders?|economists?|creators?|journalists?|applicants aged)\b~u',$text)===1;
 }
 
+/** Request-local projection; load the published desk once rather than once per country. */
+function opportunity_person_catalogue(bool $includeArchived=false): array {
+    return array_values(array_filter(desk_public_list('opportunity',$includeArchived),'opportunity_person_visible_record'));
+}
+function opportunity_person_country_matches(array $country,array $catalogue): array {
+    return array_values(array_filter($catalogue,static fn($r)=>opportunity_country_match($r,$country)));
+}
 function opportunity_person_country_records(array $country,bool $includeArchived=false): array {
-    $records=desk_public_list('opportunity',$includeArchived);
-    $records=array_values(array_filter($records,static fn($r)=>opportunity_person_visible_record($r)&&opportunity_country_match($r,$country)));
+    $records=opportunity_person_country_matches($country,opportunity_person_catalogue($includeArchived));
     opportunity_sort_deadline($records);
     return $records;
 }
@@ -147,14 +153,23 @@ function opportunity_person_country_quality(array $country,array $records): bool
     foreach($current as$r)if(opportunity_country_direct_match($r,$country))return true;
     return false;
 }
-function opportunity_person_country_indexable(): array {
-    $out=[];
+/** One current, individually eligible catalogue snapshot serves all country coverage. */
+function opportunity_person_country_directory(): array {
+    $current=array_values(array_filter(opportunity_person_catalogue(),static fn($r)=>ol_directory_match(ol_public_record($r),'')));
+    $indexed=[];$available=[];
     foreach(opportunity_africa_countries()as$slug=>$country){
         $c=['slug'=>$slug]+$country;
-        $records=opportunity_person_country_records($c);
-        if(opportunity_person_country_quality($c,$records))$out[$slug]=$c;
+        $records=opportunity_person_country_matches($c,$current);
+        if(!$records)continue;
+        $available[$slug]=true;
+        if(count($records)>=2){
+            foreach($records as$r)if(opportunity_country_direct_match($r,$c)){$indexed[$slug]=$c;break;}
+        }
     }
-    return $out;
+    return ['indexed'=>$indexed,'available'=>$available];
+}
+function opportunity_person_country_indexable(): array {
+    return opportunity_person_country_directory()['indexed'];
 }
 
 function opportunity_deadline_key(array $record,?int $now=null): array {
@@ -188,10 +203,10 @@ function opportunity_country_quality(array $country,array $records): bool {
 }
 
 function opportunity_country_coverage_rows(?int $now=null): array {
-    $now??=time();$rows=[];
+    $now??=time();$rows=[];$catalogue=opportunity_person_catalogue(true);
     foreach(opportunity_africa_countries()as$slug=>$meta){
         $country=['slug'=>$slug]+$meta;
-        $all=opportunity_person_country_records($country,true);
+        $all=opportunity_person_country_matches($country,$catalogue);
         $current=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'')));
         $direct=array_values(array_filter($current,static fn($r)=>opportunity_country_direct_match($r,$country)));
         $status=$direct?'direct_current':($current?'regional_current':($all?'historical_only':'no_verified_current'));

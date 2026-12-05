@@ -66,7 +66,7 @@ function desk_dispatch(string $path): bool {
     if($path==='/publishing-sitemap.xml'){journeys_method(['GET','HEAD']);header('Content-Type: application/xml; charset=utf-8');echo sitemap_xml(desk_sitemap());return true;}
     if($path==='/robots.txt'){journeys_method(['GET','HEAD']);header('Content-Type: text/plain; charset=utf-8');echo "User-agent: *\nAllow: /\nDisallow: /write\nDisallow: /install\nDisallow: /app\nDisallow: /storage\nDisallow: /client/\nDisallow: /payments/\nDisallow: /consent/\nDisallow: /webhooks/\nDisallow: /newsletter/confirm\nDisallow: /newsletter/unsubscribe\nDisallow: /newsletter/preferences\nDisallow: /founders/follow-up\nDisallow: /opportunities/review\nDisallow: /opportunities/evidence\n\nSitemap: ".url('/sitemap.xml')."\nSitemap: ".url('/publishing-sitemap.xml')."\n";return true;}
     if($path==='/opportunities/countries'){
-        journeys_method(['GET','HEAD']);$countries=opportunity_africa_countries();$indexed=opportunity_person_country_indexable();$available=[];foreach($countries as$slug=>$meta){$country=['slug'=>$slug]+$meta;if(array_filter(opportunity_person_country_records($country),static fn($r)=>ol_directory_match(ol_public_record($r),'')))$available[$slug]=true;}
+        journeys_method(['GET','HEAD']);$countries=opportunity_africa_countries();$directory=opportunity_person_country_directory();$indexed=$directory['indexed'];$available=$directory['available'];
         desk_render('countries',compact('countries','indexed','available'),'Opportunities by African country',$path,false,[
             'title'=>'Individual Opportunities by African Country · Waithaka Ndegwa',
             'description'=>'Browse scholarships, fellowships, individual grants, research calls, training, competitions and person-eligible programmes by applicant country across Africa.',
@@ -75,7 +75,7 @@ function desk_dispatch(string $path): bool {
     }
     if(preg_match('~^/opportunities/country/([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$cm)){
         journeys_method(['GET','HEAD']);$country=opportunity_country($cm[1]);if(!$country){http_response_code(404);return true;}
-        $items=opportunity_person_country_records($country,true);$filters=[];foreach(['q','type','sector','status']as$key)$filters[$key]=is_string($_GET[$key]??null)?mb_substr(trim($_GET[$key]),0,120):'';
+        $allCountryRecords=opportunity_person_country_records($country,true);$items=$allCountryRecords;$filters=[];foreach(['q','type','sector','status']as$key)$filters[$key]=is_string($_GET[$key]??null)?mb_substr(trim($_GET[$key]),0,120):'';
         $items=array_values(array_filter($items,static function($r)use($filters){$f=$r['public']['fields'];
             if($filters['q']!==''&&mb_stripos($f['title'].' '.$f['organisation'].' '.$f['summary'],$filters['q'])===false)return false;
             if($filters['type']!==''&&($f['type']??'')!==$filters['type'])return false;
@@ -83,7 +83,7 @@ function desk_dispatch(string $path): bool {
             return ol_directory_match(ol_public_record($r),$filters['status']);
         }));opportunity_sort_deadline($items);
         $total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/18))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*18,18);
-        $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$allCountryRecords=opportunity_person_country_records($country);$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$schema=opportunity_country_schema($country,$currentCountryRecords);$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_person_country_quality($country,$allCountryRecords));
+        $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$schema=opportunity_country_schema($country,$currentCountryRecords);$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_person_country_quality($country,$allCountryRecords));
         if($pageNumber>1){$seo['title']='Page '.$pageNumber.' · '.$seo['title'];$seo['canonical']=url($path).'?page='.$pageNumber;}
         desk_render('index',compact('kind','items','filters','pageNumber','total','jobs','countryPage','schema'),'Opportunities for '.$country['demonym'].' applicants',$path,false,$seo);return true;
     }
