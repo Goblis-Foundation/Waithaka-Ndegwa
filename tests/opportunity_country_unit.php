@@ -87,6 +87,7 @@ $expectedHolds=[
     'ifad-crisis-response-farmers-organisations-2026',
     'global-eba-fund-medium-grants-2026',
     'drk-foundation-social-enterprise-funding',
+    'malawi-ncst-ppp-research-innovation-grant-2026',
 ];
 $ok(array_keys(opportunity_person_legacy_scope_holds())===$expectedHolds,'Exact reviewed round inventory is stable');
 foreach($expectedHolds as $heldSlug){
