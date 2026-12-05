@@ -14,8 +14,8 @@ concurrency:
   group: waithaka-cross-browser-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  engines:
-    name: Public ${{ matrix.engine }} synthetic acceptance
+  candidate:
+    name: Candidate ${{ matrix.engine }} editorial contrast
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -42,7 +42,34 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/cross-browser/node_modules
           SENTINEL_BROWSER: ${{ matrix.engine }}
         run: node tests/editorial_contrast_browser.cjs
-      - name: Inspect public navigation, keyboard order, accessible layout and editorial journeys
+  live:
+    name: ${{ matrix.engine }} current-site baseline or exact live acceptance
+    needs: candidate
+    # A PR observes the currently deployed version, not its own undeployed CSS.
+    # Manual acceptance remains strict, with no ignored accessibility rules.
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned isolated browser engine and axe
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cross-browser" --no-package-lock --no-save --ignore-scripts playwright@1.56.1 axe-core@4.11.4
+          "$RUNNER_TEMP/cross-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Inspect current public navigation, keyboard order, accessible layout and editorial journeys
         env:
           NODE_PATH: ${{ runner.temp }}/cross-browser/node_modules
           SENTINEL_BROWSER: ${{ matrix.engine }}

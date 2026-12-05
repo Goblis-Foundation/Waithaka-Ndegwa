@@ -24,7 +24,14 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     await context.route('**/*',route=>route.abort());
     const page=await context.newPage();
     await page.setContent('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial contrast fixture</title></head><body><main id="main"><h1>My Thoughts</h1><section style="background:white"><span class="eyebrow" id="ordinary">Start with a lens</span></section><section class="section thought-workflow"><div class="container"><div class="section-heading narrow-heading"><div><span class="eyebrow">From experience to a published view</span><h2>The point is to understand better.</h2></div><p>A thought can begin anywhere.</p></div><ol class="thought-path"><li><span>01</span><div><strong>Experience</strong><h3>Notice the question.</h3><p>Begin with observation.</p></div></li><li><span>02</span><div><strong>Context</strong><h3>Follow the system.</h3><p>Understand the context.</p></div></li><li><span>03</span><div><strong>Evidence</strong><h3>Test the answer.</h3><p>Compare evidence.</p></div></li><li><span>04</span><div><strong>View</strong><h3>Publish clearly.</h3><p>Remain revisable.</p></div></li></ol></div></section><article class="article"><footer class="article-reading article-footer"><div class="author-card"><div class="author-monogram" aria-hidden="true">WN</div><div><span class="eyebrow">About the writer</span><h3>Waithaka Ndegwa</h3><p>Personal experience and views.</p><div><a id="author-link" href="/about">About me</a></div></div></div></footer></article></main></body></html>');
-    for(const name of styles)await page.addStyleTag({content:fs.readFileSync(path.join(root,'assets/css',name+'.css'),'utf8')});
+    // Match views/layout.php: the editorial extension group is optional;
+    // the core and final override stylesheets are mandatory.
+    const optional=new Set(['editorial','reader','discovery','article-groups','inaugural-essay']);
+    for(const name of styles){
+      const file=path.join(root,'assets/css',name+'.css');
+      if(optional.has(name)&&!fs.existsSync(file))continue;
+      await page.addStyleTag({content:fs.readFileSync(file,'utf8')});
+    }
     const result=await page.evaluate(()=>{
       return [...document.querySelectorAll('.thought-workflow .eyebrow,.thought-path strong,.author-card .eyebrow')].map(el=>{
         const panel=el.closest('.thought-workflow,.author-card');
