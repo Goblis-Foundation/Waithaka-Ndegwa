@@ -16,7 +16,7 @@ REGEX;
 ~\s+(?<name>[^\s=/"'<>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?~s
 REGEX;
     $result=preg_replace_callback($tokens,static function(array $m)use($attributes):string{
-        if(!in_array(strtolower($m['tag']??''),['a','base'],true))return $m[0];
+        if(!in_array(strtolower($m['tag']??''),['a','area','base'],true))return $m[0];
         return preg_replace_callback($attributes,static function(array $attr):string{
             return strtolower($attr['name'])==='target'?'':$attr[0];
         },$m[0])??$m[0];

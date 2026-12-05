@@ -17,7 +17,7 @@ FIXED={
     "/opportunities/country/malawi", "/partner-stories", "/promote", "/advertise",
     "/explore", "/resources", "/watch", "/professional-information", "/founders",
     "/startup-journeys", "/enterprises", "/newsletter", "/monthly-roundup",
-    "/privacy", "/legal", "/cookies", "/editorial-independence",
+    "/privacy", "/legal", "/cookies", "/editorial-independence", "/links", "/advertising-policy", "/newsletter/preferences/request",
 }
 SEEDS=FIXED|{"/opportunities?browse=all&status=all","/opportunities?status=upcoming","/opportunities?type=scholarship"}
 SLUG=r"[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -142,12 +142,19 @@ def document_findings(path,p):
         if not h["alt"]:findings.append("Editorial header lacks descriptive alternative text")
     return list(dict.fromkeys(findings))
 
+def download_route(path):
+    return re.fullmatch(r"/resources/"+SLUG+r"/download",path) is not None
+
 def inspect(path):
     try:
         code,raw,mime,redirect=get(path)
-        row={"path":path,"http":code,"findings":[],"targets":[],"links":[],"images":[]}
+        row={"path":path,"http":code,"mime":mime,"findings":[],"targets":[],"links":[],"images":[]}
+        if download_route(path):
+            row["kind"]="download"
+            if code!=200 or not mime.lower().startswith("text/plain") or not raw.strip():row["findings"].append("Public worksheet download unavailable or wrong MIME/empty content")
+            return row
         if code!=200 or not mime.startswith("text/html"):
-            row["findings"].append("Public page unavailable or unexpectedly redirected")
+            row["findings"].append("Public page unavailable or unexpectedly redirected (HTTP "+str(code)+", "+mime[:80]+")")
             if redirect:row["redirect"]=public_route(redirect,BASE+path) or "non-public redirect"
             return row
         p=Document(raw.decode("utf-8","replace"));row["findings"]=document_findings(path,p);row["targets"]=p.targets
@@ -201,8 +208,11 @@ def main():
         images.update({"/assets/images/social-default.png?v=20261205wn","/assets/images/social-default.png","/assets/images/icon-source.png","/assets/images/brand-lockup.webp"})
         if len(images)>MAX_IMAGES:sitemap_findings.append({"path":"/assets/images","findings":["Image audit cap exceeded; incomplete inventory"]})
         image_rows=list(pool.map(inspect_image,sorted(images)[:MAX_IMAGES]))
-    findings=[{"path":r["path"],"findings":r["findings"]} for r in rows+image_rows+sitemap_findings if r["findings"]]
-    summary={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"mode":os.getenv("PUBLIC_AUDIT_MODE","manual"),"candidate_or_deployed_revision":os.getenv("PUBLIC_AUDIT_REVISION"),"pages":len(rows),"sitemap_pages":len(sitemap_urls),"images":len(image_rows),"uninspected_discovered_pages":len(pending),"findings":findings}
+    incoming={}
+    for row in rows:
+        for link in row.get("links",[]):incoming.setdefault(link,[]).append(row["path"])
+    findings=[{"path":r["path"],"findings":r["findings"],"http":r.get("http"),"linked_from":sorted(set(incoming.get(r["path"],[]))),"in_sitemap":r["path"] in sitemap_urls} for r in rows+image_rows+sitemap_findings if r["findings"]]
+    summary={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"mode":os.getenv("PUBLIC_AUDIT_MODE","manual"),"candidate_or_deployed_revision":os.getenv("PUBLIC_AUDIT_REVISION"),"pages":len(rows),"worksheet_downloads":sum(r.get("kind")=="download" for r in rows),"sitemap_pages":len(sitemap_urls),"images":len(image_rows),"uninspected_discovered_pages":len(pending),"findings":findings}
     out=Path(os.environ["PUBLIC_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({**summary,"page_records":rows,"image_records":image_rows},indent=2)+"\n")
     print(json.dumps(summary,indent=2))

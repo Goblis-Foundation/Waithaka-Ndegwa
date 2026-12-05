@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import importlib.util, unittest
+from unittest.mock import patch
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("audit",ROOT/"deploy/aws/audit_public_brand_navigation.py")
@@ -27,6 +28,13 @@ class AuditTests(unittest.TestCase):
         p=fixture('<figure data-directory-banner><img data-editorial-photo class="editorial-directory-art" src="'+img+'" alt="Practical learning in Kenya"><figcaption>Contextual photograph; no programme, provider or award affiliation is implied.</figcaption></figure><a href="/about" rel="noopener">Read</a><script>const s="People · Ideas · Impact";</script>')
         self.assertEqual(a.document_findings("/opportunities",p),[])
         self.assertEqual(p.links,["/about"])
+    def test_public_download_contract(self):
+        path="/resources/first-customer-checklist/download"
+        self.assertEqual(a.public_route(path),path)
+        with patch.object(a,"get",return_value=(200,b"Editable worksheet","text/plain; charset=utf-8","")):
+            self.assertEqual(a.inspect(path)["findings"],[])
+        for response in [(404,b"","text/html",""),(200,b"","text/plain",""),(200,b"<html>Error</html>","text/html","")]:
+            with patch.object(a,"get",return_value=response):self.assertTrue(a.inspect(path)["findings"])
     def test_missing_image_and_logo(self):
         p=fixture('<figure data-article-banner><img src="/assets/images/logo.png"></figure>')
         f=a.document_findings("/my-thoughts/example",p)
