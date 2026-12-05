@@ -121,6 +121,23 @@ foreach(opportunity_reviewed_country_scopes()as$slug=>$scope){
     }
     $ok(opportunity_country_match($sample,$malawi)&&opportunity_person_visible_record($sample),'Malawi personal programme remains eligible: '.$slug);
 }
+$reviewedMalawi=json_decode((string)file_get_contents(dirname(__DIR__).'/app/content/malawi-individual-publication-20261205.json'),true,512,JSON_THROW_ON_ERROR);
+$expectedAliases=[];
+foreach($reviewedMalawi['entries']as$entry){
+    $scope=opportunity_reviewed_country_scopes()[$entry['slug']]??null;
+    $ok($scope===$entry['eligible_country_slugs'],'Reviewed country scope remains consistent with publication manifest: '.$entry['slug']);
+    foreach($entry['aliases']as$alias){
+        if($alias===$entry['slug'])continue;
+        $expectedAliases[$alias]=$entry['slug'];
+        $sample=$personScholarship;$sample['slug']=$alias;$sample['public']['fields']['countries']='African applicants studying in South Africa and Tanzania';
+        foreach(opportunity_africa_countries()as$key=>$meta){
+            $expected=in_array($key,$entry['eligible_country_slugs'],true);
+            $ok(opportunity_country_match($sample,['slug'=>$key]+$meta)===$expected,'Equivalent slug applicant scope '.$alias.' '.$key);
+            $ok(opportunity_country_direct_match($sample,['slug'=>$key]+$meta)===$expected,'Equivalent slug direct scope '.$alias.' '.$key);
+        }
+    }
+}
+$ok(opportunity_reviewed_country_aliases()===$expectedAliases,'Reviewed alias map matches the exact published source manifest');
 $otherMalawi=$personScholarship;$otherMalawi['slug']='malawi-new-individual-fellowship';$otherMalawi['public']['fields']['countries']='Malawi';
 $ok(opportunity_person_visible_record($otherMalawi)&&opportunity_country_match($otherMalawi,$malawi),'Unrelated eligible Malawi rounds are not excluded');
 $closedFixture=$personScholarship;$closedFixture['state']='closed';
