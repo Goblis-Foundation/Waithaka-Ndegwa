@@ -115,6 +115,36 @@ def inspect(path):
         if row["unlinked_prior_references"]:row["failures"].append("Unlinked earlier-publication reference")
     return row
 
+def scope_hold_paths():
+    """Inspect the deployed exact-round ledger; fail closed if its format changes."""
+    policy=(ROOT/"app/opportunity_countries.php").read_text()
+    marker="function opportunity_person_legacy_scope_holds(): array"
+    if marker not in policy:
+        return set()
+    matches=re.findall(r"function opportunity_person_legacy_scope_holds\(\): array\s*\{\s*return\s*\[(.*?)\];\s*\}",policy,re.S)
+    if len(matches)!=1:
+        raise RuntimeError("Could not read exact-round scope ledger")
+    # The ledger consists of single-quoted, literal slug => reason rows.
+    lines=[line.strip() for line in matches[0].splitlines() if line.strip()]
+    slugs=[]
+    for line in lines:
+        row=re.fullmatch(r"'([a-z0-9]+(?:-[a-z0-9]+)+)'\s*=>\s*'[^']+',",line)
+        if row is None:
+            raise RuntimeError("Unexpected reviewed scope ledger row")
+        slugs.append(row.group(1))
+    if not slugs or len(set(slugs))!=len(slugs):
+        raise RuntimeError("Empty or duplicate reviewed scope ledger")
+    return {"/opportunities/"+slug for slug in slugs}
+
+def inspect_scope_hold(path,discovered):
+    code,_,_=get(path)
+    failures=[]
+    if path in discovered:
+        failures.append("Held exact round still appears in public catalogue or sitemap")
+    if code not in (404,410):
+        failures.append("Held exact round remains accessible or has unexpected HTTP status")
+    return {"path":path,"http":code,"publicly_discovered":path in discovered,"failures":failures}
+
 def main():
     article,ac,ap=archive("/my-thoughts",{})
     opp,oc,op=archive("/opportunities",{"browse":"all","status":"all"})
@@ -126,6 +156,10 @@ def main():
             path=local(loc.text or "")
             if detail(path):
                 (article if POST.fullmatch(path) else opp).add(path)
+    # Preserve public discovery evidence before adding source-declared transfer targets.
+    discovered=set(opp)
+    held_paths=scope_hold_paths()
+    held_rows=[inspect_scope_hold(path,discovered) for path in sorted(held_paths)]
     known={"/my-thoughts/"+p.stem for p in (ROOT/"app/content").glob("*.html")}
     article.update(known)
     release=json.loads((ROOT/"app/content/ubunifu-personal-opportunities-20261205.json").read_text())
@@ -153,12 +187,12 @@ def main():
             # A saved, owner-approved custom photograph is retained by policy.
             if not (path.startswith("/my-thoughts/") and r.get("photo_kind")=="custom_unclassified"):
                 r["failures"].append("Reviewed photo assignment missing after deployment")
-    failures=[r for r in rows if r["failures"]]
+    failures=[r for r in rows+held_rows if r["failures"]]
     report={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
             "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified")},
-            "strict_photo_acceptance":strict,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
+            "strict_photo_acceptance":strict,"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
     out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))
     for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),"PASS" if not r["failures"] else "; ".join(r["failures"]))
