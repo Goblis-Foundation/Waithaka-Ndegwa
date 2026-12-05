@@ -50,17 +50,11 @@ def resolve(p):
         info = doc["query"]["pages"][0]["imageinfo"][0]
         if not info["timestamp"].startswith(p["upload_minute"] + ":") or (info["width"], info["height"]) != (p["width"], p["height"]) or info["mime"] != "image/jpeg":
             raise ValueError("Reviewed image revision or geometry changed: " + p["id"])
-        # Commons returns its canonical original file URL. Its storage path
-        # is not a public contract; validate the origin and exact reviewed
-        # filename, then use the API's digest and exact revision binding.
-        resolved = urllib.parse.urlsplit(info["url"])
-        original_path = urllib.parse.unquote(resolved.path)
-        if (resolved.scheme != "https" or resolved.netloc != "upload.wikimedia.org"
-                or resolved.query or resolved.fragment
-                or not re.fullmatch(r"/wikipedia/commons/[0-9a-f]/[0-9a-f]{2}/[^/]+", original_path)
-                or original_path.rsplit("/", 1)[1].replace(" ", "_") != name):
-            raise ValueError("Unexpected canonical original file address: " + p["id"] + " (" + original_path[:240] + ")")
-        url = info["url"]
+        # Do not consume any URL from the metadata API. The original URL is
+        # independently constructed from the reviewed filename on the fixed
+        # Wikimedia origin. The response binds the exact upload revision,
+        # MIME, dimensions and expected digest; the downloaded bytes must
+        # match that digest. An API-provided storage alias is immaterial.
         expected = sha1_hex(info["sha1"])
     if not re.fullmatch("[0-9a-f]{40}", expected):
         raise ValueError("No exact source digest")
@@ -90,7 +84,7 @@ def compile_photos(out):
                 if not dst.is_file() or dst.stat().st_size>500000: raise ValueError("Missing or oversized output")
                 files.append({"name":dst.name,"sha256":hashlib.sha256(dst.read_bytes()).hexdigest(),"bytes":dst.stat().st_size})
             evidence.append({"id":key,"source":p["source"],"source_sha1":source_hash,"credit":p["credit"],"license":p["license"],"license_url":p["license_url"],"files":files})
-            print("Verified photographic source and local assets:", key, flush=True)
+            print("Verified photographic source and local assets:", key, source_hash, flush=True)
     (out/"provenance.json").write_text(json.dumps({"revision":revision,"photos":evidence},indent=2)+"\n")
     return sorted(p.name for p in out.iterdir() if p.is_file())
 
