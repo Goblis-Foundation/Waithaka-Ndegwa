@@ -1,0 +1,5 @@
+# Site-wide personal opportunities search
+
+The reader search now includes the restored catalogue as a separate content type. Search uses only the reviewed public opportunity snapshot and the existing public employment/volunteering projection. Closed, expired, withdrawn, private, institutional-only and paid placements do not enter the organic opportunity search. The canonical article/role route is retained, and the lifecycle label distinguishes unknown application dates from open calls.
+
+Existing general article discovery remains independent. No IndexNow allowlist, worker, publishing approval, provider grant, email or application submission is changed. Required person-eligibility proof now fails closed on absent or mismatching proof, including on legacy My Thoughts redirect routes; an older record newly marked as requiring review remains private until its exact public snapshot is approved. No records are deleted. Database and pure regression checks exercise search, direct canonical links, exact scope, withdrawal, expiry and private-draft exclusion.

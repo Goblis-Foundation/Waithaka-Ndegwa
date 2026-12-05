@@ -113,7 +113,8 @@ function opportunity_person_visible_record(array $record): bool {
     if(in_array($explicit,['rejected','organisation_only'],true))return false;
     if(opportunity_person_public_approval($record))return true;
     if(($record['intake']['source']??'')==='public_submission'||$explicit==='editor_verification_required')return false;
-    if(!empty($record['person_eligibility_required'])&&empty($record['public']))return false;
+    // Exact proof cannot fall back to a keyword match when required or supplied.
+    if(!empty($record['person_eligibility_required'])||array_key_exists('person_eligibility_approval',$record['public']??[]))return false;
     if(in_array($explicit,['verified','verified_individual'],true))return true;
     if(($record['intake']['applicant_scope']??'')==='individual'&&$explicit!=='editor_verification_required')return true;
 

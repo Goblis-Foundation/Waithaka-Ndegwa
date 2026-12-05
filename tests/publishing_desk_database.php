@@ -28,6 +28,28 @@ $publishedDigest=$organic['public']['digest'];$p=writer_post_by_id((int)$organic
 desk_test(desk_get($organic['id'])['public']['digest']===$publishedDigest,'Private edits leave public snapshot unchanged.');desk_reject(fn()=>desk_assert_publish(desk_get($organic['id'])),'Private edit invalidates exact approval.');
 $organic=desk_action($organic['id'],'approve',['approval_ack'=>'1'],$uid);$organic=desk_action($organic['id'],'publish',[],$uid);$organic=desk_action($organic['id'],'close',['note'=>'Fixture closure'],$uid);desk_test(desk_closed($organic),'Closed archive has no active call to action.');
 $organic=desk_action($organic['id'],'withdraw',['note'=>'Fixture withdrawal'],$uid);desk_test(!$organic['public_visible']&&$pdo->query('SELECT status FROM posts WHERE id='.(int)$organic['post_id'])->fetchColumn()==='draft','Withdrawal removes public/native publication.');
+// Search integration uses a separate private disposable schema and native approvals.
+$searchNeedle='WN-search-only-scholarship-'.bin2hex(random_bytes(4));$privateNeedle='WN-private-draft-'.bin2hex(random_bytes(4));
+$searchFields=array_replace($base,['title'=>$searchNeedle,'summary'=>'Scholarship for individual Kenyan graduates.','description'=>'Open to individual graduates.','eligibility'=>'Individual Kenyan graduates may apply directly.','type'=>'scholarship','deadline_mode'=>'rolling']);
+$searchRecord=desk_new($searchFields,'opportunity',$uid,null,true);desk_test_post((int)$searchRecord['post_id'],$uid);
+desk_test(discovery_search($searchNeedle,1,'opportunity')['pagination']['total']===0,'Private individual draft is not searchable.');
+desk_reject(fn()=>desk_action($searchRecord['id'],'approve',['approval_ack'=>'1'],$uid),'Individual eligibility requires its own approval.');
+$searchRecord=desk_action($searchRecord['id'],'approve',['approval_ack'=>'1','person_eligible_ack'=>'1'],$uid);
+$searchRecord=desk_action($searchRecord['id'],'publish',[],$uid);
+$results=discovery_search($searchNeedle,1,'opportunity');
+desk_test($results['pagination']['total']===1&&$results['counts']['all']===1&&$results['results'][0]['url']===url(desk_path($searchRecord)),'Approved individual opportunity is searchable at its canonical URL.');
+desk_test(discovery_search($searchNeedle,1,'post')['pagination']['total']===0,'Opportunity is not mixed into My Thoughts.');
+$draftPost=writer_post_by_id((int)$searchRecord['post_id']);$draftInput=desk_post_input($draftPost);$draftInput['content_html'].='<p>'.$privateNeedle.'</p>';writer_save_post($draftInput,$uid,false);
+desk_test(discovery_search($privateNeedle)['pagination']['total']===0&&discovery_search($searchNeedle)['pagination']['total']===1,'Draft text stays private while approved snapshot remains searchable.');
+desk_test(discovery_search('PRIVATE-EDITORIAL-NOTE',1,'opportunity')['pagination']['total']===0,'Private source notes never enter opportunity search.');
+$bad=$searchRecord;$bad['public']['person_eligibility_approval']=str_repeat('0',64);
+desk_test(discovery_opportunity_document($bad)===null,'Mismatched public scope proof cannot enter search.');
+$bad=$searchRecord;$bad['public']['fields']['deadline']=time()-10;
+desk_test(discovery_opportunity_document($bad)===null,'Expired individual listing cannot enter current search.');
+$bad=$searchRecord;$bad['public']['fields']['sponsored']=true;
+desk_test(discovery_opportunity_document($bad)===null,'Sponsored snapshot cannot enter organic opportunity search.');
+$searchRecord=desk_action($searchRecord['id'],'withdraw',['note'=>'Search fixture withdrawal'],$uid);
+desk_test(discovery_search($searchNeedle)['pagination']['total']===0,'Withdrawal removes search results immediately.');
 // All payment and account data below are synthetic. No external provider is called.
 $commercial=array_replace(desk_config(),['seller'=>'Fixture supplier','billing_email'=>'accounts@example.com','invoice_address'=>'Fixture address','bank_reference'=>'FIXTURE-ACCOUNT','bank_instructions'=>'Fixture instruction, not a real receiving account','billing_enabled'=>true,'providers'=>['bank'],'daily_cap'=>1]);comm_put('desk.config',$commercial);
 foreach(['linkedin'=>'https://www.linkedin.com/in/fixture-editor','x'=>'https://x.com/fixture-editor']as$slug=>$profile)$pdo->prepare("UPDATE publishing_channels SET profile_url=?,delivery_method='manual' WHERE slug=?")->execute([$profile,$slug]);
