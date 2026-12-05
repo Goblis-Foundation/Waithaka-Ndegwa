@@ -1,29 +1,66 @@
 name: Configure Google Workspace mail DNS
 on:
+  pull_request:
+    paths: ['deploy/aws/google_mail_dns.py', 'tests/google_mail_dns_test.py', '.github/workflows/google-mail-dns.yml']
   push:
     branches: [main]
-    paths: ['deploy/aws/google_mail_dns.py', '.github/workflows/google-mail-dns.yml']
+    paths: ['deploy/aws/google_mail_dns.py', 'tests/google_mail_dns_test.py', '.github/workflows/google-mail-dns.yml']
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Read-only review or explicitly approved DKIM-only change'
+        type: choice
+        options: [plan, apply_dkim]
+        default: plan
+      dkim_confirmation:
+        description: 'Apply only: Publish only the reviewed Google Workspace DKIM record'
+        type: string
+        required: false
 permissions:
   contents: read
-  id-token: write
 concurrency:
-  group: waithaka-google-mail-dns
+  group: waithaka-google-mail-dns-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/google_mail_dns_test.py
+          python3 -B tests/legacy_spf_repair_test.py
   configure:
+    needs: contracts
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
           role-to-assume: arn:aws:iam::466401734428:role/WaithakaGitHubDeployRole
           aws-region: af-south-1
           allowed-account-ids: '466401734428'
           role-session-name: waithaka-google-mail-dns
-      - name: Publish reviewed mail records and verify read-back
-        run: python3 deploy/aws/google_mail_dns.py --apply
+      - name: Review existing SPF and reviewed DKIM without any automatic DNS write
+        env:
+          MODE: ${{ inputs.mode }}
+          DKIM_CONFIRMATION: ${{ inputs.dkim_confirmation }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$MODE" = 'apply_dkim' ]; then
+            python3 -B deploy/aws/google_mail_dns.py --apply --confirm-dkim-only "$DKIM_CONFIRMATION"
+          else
+            python3 -B deploy/aws/google_mail_dns.py
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
