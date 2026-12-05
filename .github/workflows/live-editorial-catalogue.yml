@@ -14,17 +14,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the trusted audit implementation and tests
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: audit-code
+      - name: Check out the exact deployed release as read-only evidence
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-      - name: Test deterministic scholarship and public HTML acceptance rules
-        run: python3 -B tests/live_editorial_catalogue_test.py
+          path: release-data
+      - name: Verify the evidence checkout and test deterministic acceptance rules
+        env:
+          EXPECTED_RELEASE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git -C release-data rev-parse HEAD)" = "$EXPECTED_RELEASE_SHA"
+          python3 -B audit-code/tests/live_editorial_catalogue_test.py
       - name: Audit live article archive, individual opportunities, exact transfer targets and image consistency
         env:
           EDITORIAL_AUDIT_OUT: ${{ runner.temp }}/live-editorial/acceptance.json
+          EDITORIAL_RELEASE_ROOT: ${{ github.workspace }}/release-data
+          EDITORIAL_RELEASE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          EDITORIAL_AUDIT_SHA: ${{ github.sha }}
           VERIFY_DEPLOYED_PHOTOS: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
-        run: python3 -B deploy/aws/audit_live_editorial_catalogue.py
+        run: python3 -B audit-code/deploy/aws/audit_live_editorial_catalogue.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
