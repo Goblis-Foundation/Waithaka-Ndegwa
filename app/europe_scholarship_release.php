@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/ubunifu_personal_opportunities_release.php';
-/** Bounded, source-reviewed publication of five individual scholarship rounds. */
+/** Bounded, source-reviewed publication of nine individual scholarship rounds. */
 function europe_scholarship_release_catalog(): array {
     $c=json_decode((string)file_get_contents(__DIR__.'/content/europe-scholarship-publication-20261205.json'),true,128,JSON_THROW_ON_ERROR);
-    $expected=['cyprusaid-university-limassol-scholarships-2026-2027'=>'2026-12-30','emildai-erasmus-mundus-masters-2027-2029'=>'2027-01-17','aalto-masters-excellence-scholarships-2027'=>'','floodrisk-erasmus-mundus-scholarships-2027-2029'=>'','imesc-erasmus-mundus-scholarships-2027-2029'=>''];
+    $expected=['cyprusaid-university-limassol-scholarships-2026-2027'=>'2026-12-30','emildai-erasmus-mundus-masters-2027-2029'=>'2027-01-17','aalto-masters-excellence-scholarships-2027'=>'','floodrisk-erasmus-mundus-scholarships-2027-2029'=>'','imesc-erasmus-mundus-scholarships-2027-2029'=>'','globe-erasmus-mundus-scholarships-2027-2029'=>'2027-01-04','eu4m-mechatronics-scholarships-2027-2029'=>'2027-01-15','lawgid-erasmus-mundus-scholarships-2027'=>'2027-02-15','wintour-erasmus-mundus-scholarships-2027-2029'=>''];
     if(($c['release']??null)!=='europe-scholarship-publication-20261205'||($c['checked_on']??null)!=='2026-12-05'||($c['review_through']??null)!=='2026-12-12'||array_column($c['entries'],'deadline_date','slug')!==$expected)throw new RuntimeException('Unexpected scholarship release.');
     foreach($c['entries']as$e){
         if(($e['routing']??'')!=='personal_only'||$e['type']!=='scholarship'||!europe_scholarship_timing_valid($e)||!in_array($e['slug'],$e['aliases'],true))throw new RuntimeException('Invalid individual scholarship scope or date.');
         foreach(['slug','title','organisation','topic','sectors','summary','support','countries','source_key','source_file','deadline_label','notice']as$k)if(!is_string($e[$k]??null)||trim($e[$k])==='')throw new RuntimeException('Missing reviewed field.');
-        if(!in_array($e['source_file'],['cyprus-personal-opportunities-reviewed-20261205.json','europe-personal-opportunities-transfer-extension-20261205.json','europe-personal-opportunities-transfer-20261205.json','slovenia-personal-opportunities-reviewed-20261205.json'],true))throw new RuntimeException('Unexpected source ledger.');
+        if(!in_array($e['source_file'],['cyprus-personal-opportunities-reviewed-20261205.json','europe-personal-opportunities-transfer-extension-20261205.json','europe-personal-opportunities-transfer-20261205.json','slovenia-personal-opportunities-reviewed-20261205.json','serbia-personal-opportunities-reviewed-20261205.json','bosnia-personal-opportunities-reviewed-20261205.json','montenegro-personal-opportunities-reviewed-20261205.json'],true))throw new RuntimeException('Unexpected source ledger.');
         $ledger=json_decode((string)file_get_contents(__DIR__.'/content/'.$e['source_file']),true,128,JSON_THROW_ON_ERROR);
         $matches=array_filter($ledger['items']??$ledger['entries']??[],static fn($r)=>($r['canonical_key']??$r['key']??'')===$e['source_key']);
         if(count($matches)!==1)throw new RuntimeException('Research provenance mismatch.');
@@ -32,6 +32,7 @@ function europe_scholarship_timing_valid(array $e): bool {
         'aalto-masters-excellence-scholarships-2027'=>['2027-01-05T23:59:00+02:00','2026-12-07T09:00:00+02:00'],
         'floodrisk-erasmus-mundus-scholarships-2027-2029'=>['2027-01-03T23:59:00+01:00',''],
         'imesc-erasmus-mundus-scholarships-2027-2029'=>['2027-01-26T12:00:00+01:00','2026-11-09T15:00:00+01:00'],
+        'wintour-erasmus-mundus-scholarships-2027-2029'=>['2026-12-17T23:59:00+01:00',''],
     ];
     return isset($reviewed[$e['slug']])&&$e['deadline_mode']==='fixed'&&$e['deadline_date']===''&&[$e['deadline_iso'],$e['opens_iso']??'']===$reviewed[$e['slug']];
 }

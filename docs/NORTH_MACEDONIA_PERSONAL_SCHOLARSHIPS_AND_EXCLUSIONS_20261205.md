@@ -31,3 +31,7 @@ No North Macedonia-funded individual scholarship is verified as currently offeri
 ## Controls
 
 No personal age, degree or training eligibility assumed; nationality and eligibility conditions must come from exact application. No university fees, accounts, documents or sends. Editorial review and protected website tests before publication, program IDs deduplicated across Europe, and institutional grants excluded from personal website.
+
+## Implementation review
+
+The original batch value individual_screening_only_not_live failed the established private research schema because it omitted the research/review marker. The batch now explicitly uses individual_research_screening_only_not_live; no eligibility or publication control was relaxed. The exact programme IDs of the WINTOUR, GLOBE and i-MESC cross-references are matched against the source-file and research-identity provenance already stored on existing editorial records. This redirects a cross-country duplicate to its existing editorial record rather than creating another draft. Different intake IDs and unrecognised source bindings remain distinct. All 11 rows remain private research; no application, email or public release occurs in this PR.

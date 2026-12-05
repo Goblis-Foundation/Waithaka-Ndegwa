@@ -106,13 +106,34 @@ function opportunity_editorial_research_prefill(array $selection): array {
     $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);
     return $fields;
 }
-/** Exact key/title/canonical-slug match only; same organiser URL may cover distinct rounds. */
-function opportunity_editorial_research_duplicate(array $selection,array $records): ?string {
+/** A curated programme identifier denotes an exact intake/round, not merely an organiser. */
+function opportunity_editorial_research_programme(array $item): ?string {
+    $id=$item['canonical_programme_id']??null;
+    return is_string($id)&&preg_match('/^[A-Z0-9][A-Z0-9:._-]{1,159}$/D',$id)===1?$id:null;
+}
+/** Resolve known programme IDs using the original source file AND research identity.
+ * Never trust a similarly named programme or a URL shared by different rounds.
+ */
+function opportunity_editorial_research_programme_index(array $batches): array {
+    $index=[];
+    foreach($batches as$b)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);
+        if($id!==null)$index[$b['file']][opportunity_editorial_research_identity($item)]=$id;
+    }
+    return $index;
+}
+/** Exact key/title/canonical-slug/curated programme match. Shared organiser URLs are not identity. */
+function opportunity_editorial_research_duplicate(array $selection,array $records,?array $programmeIndex=null): ?string {
     $item=$selection['item'];$title=mb_strtolower(opportunity_editorial_research_title($item));
     $slugs=array_filter([$item['existing_canonical_slug']??null,$item['slug']??null],'is_string');
+    $programme=opportunity_editorial_research_programme($item);
+    if($programme!==null&&$programmeIndex===null)$programmeIndex=opportunity_editorial_research_programme_index(opportunity_editorial_research());
     foreach($records as$r){
         if(($r['kind']??'')!=='opportunity')continue;
-        if(($r['research_origin']['identity']??null)===$selection['identity']||in_array($r['slug']??null,$slugs,true)
+        $origin=$r['research_origin']??[];
+        $sameProgramme=$programme!==null&&is_string($origin['file']??null)&&is_string($origin['identity']??null)
+            &&($programmeIndex[$origin['file']][$origin['identity']]??null)===$programme;
+        if($sameProgramme||($origin['identity']??null)===$selection['identity']||in_array($r['slug']??null,$slugs,true)
             ||mb_strtolower(trim((string)($r['fields']['title']??'')))===$title)return (string)$r['id'];
     }
     return null;

@@ -55,6 +55,26 @@ check(opportunity_editorial_research_duplicate($pick,[['id'=>'existing','kind'=>
 check(opportunity_editorial_research_duplicate($pick,[['id'=>'existing','kind'=>'opportunity','research_origin'=>['identity'=>$pick['identity']],'fields'=>['title'=>'Edited title']]])==='existing','Stable source identity prevents duplicate research drafts.');
 try{opportunity_editorial_research_selection(str_repeat('0',64));check(false,'Unknown research snapshot rejected');}catch(InvalidArgumentException){check(true,'Unknown research snapshot rejected');}
 check(opportunity_editorial_research_url(['official_url'=>'javascript:alert(1)'])==='','Research links reject unsafe schemes.');
+$mkFile='north-macedonia-personal-opportunities-reviewed-20261205.json';
+check(($counts[$mkFile]??0)===11,'All North Macedonia private screening records load without weakening the research-only schema guard.');
+$index=opportunity_editorial_research_programme_index($batches);
+$crossRefs=[
+ ['wintour-global-crossref','montenegro-personal-opportunities-reviewed-20261205.json','waithaka:montenegro:wintour-general-emjm-2027'],
+ ['globe-global-crossref','serbia-personal-opportunities-reviewed-20261205.json','waithaka:serbia:globe-2027'],
+ ['imesc-global-crossref','slovenia-personal-opportunities-reviewed-20261205.json','waithaka:slovenia:imesc-erasmus-full-2027']
+];
+$mk=array_values(array_filter($batches,static fn($b)=>$b['file']===$mkFile))[0];
+foreach($crossRefs as[$suffix,$originFile,$originId]){
+    $item=array_values(array_filter($mk['items'],static fn($x)=>$x['key']==='waithaka:north-macedonia:'.$suffix))[0];
+    $selection=opportunity_editorial_research_selection(opportunity_editorial_research_ref($mkFile,$item));
+    $existing=['id'=>'existing','kind'=>'opportunity','slug'=>'different-public-slug','fields'=>['title'=>'A different local title'],'research_origin'=>['file'=>$originFile,'identity'=>$originId]];
+    check(opportunity_editorial_research_duplicate($selection,[$existing],$index)==='existing','Exact intake cross-country duplicate held: '.$suffix);
+    $wrong=$existing;$wrong['research_origin']['file']='unrecognised.json';
+    check(opportunity_editorial_research_duplicate($selection,[$wrong],$index)===null,'Unrecognised origin not trusted: '.$suffix);
+    $different=$selection;$different['item']['canonical_programme_id'].='-NEXT';
+    check(opportunity_editorial_research_duplicate($different,[$existing],$index)===null,'Different intake stays distinct: '.$suffix);
+}
+
 $changed=$post;$changed['content_html'].='<p>Changed</p>';check(count(desk_publish_errors($r,$changed))>0,'Changing text invalidates approval.');
 $r2=$r;$r2['creatives']['square']=['asset'=>1,'sha256'=>'different'];check(desk_digest($r2,$post)!==$r['owner_approval'],'Changing creative invalidates approval.');
 $r2=$r;$r2['fields']['deadline']=time()-1;check(desk_closed($r2),'Expiry enforced.');

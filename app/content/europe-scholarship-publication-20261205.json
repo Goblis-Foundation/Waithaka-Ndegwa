@@ -359,6 +359,290 @@
         "strategy": "Focus the statement and video on why a specific energy-storage or conversion problem interests you and how your academic preparation supports that interest. Relate your goals to the actual programme curriculum instead of relying on generic sustainability claims. Follow the required video length and format.",
         "commitment": "The EUR 20,000 industrial scholarship is not equivalent to a full fee waiver plus the maximum Erasmus Mundus allowance. Review the registration-fee deduction, remaining living costs, mobility arrangements and actual award conditions. A self-funded admission decision is not a scholarship and should be assessed separately."
       }
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "routing": "personal_only",
+      "slug": "globe-erasmus-mundus-scholarships-2027-2029",
+      "aliases": [
+        "globe-erasmus-mundus-scholarships-2027-2029",
+        "globe-erasmus-mundus-2027",
+        "globe-biodiversity-global-change-2027"
+      ],
+      "source_key": "waithaka:serbia:globe-2027",
+      "source_file": "serbia-personal-opportunities-reviewed-20261205.json",
+      "title": "GLOBE Erasmus Mundus Scholarships: Biodiversity and Global Change 2027–2029",
+      "organisation": "Universidad Rey Juan Carlos / GLOBE consortium",
+      "sectors": "Biodiversity, conservation, climate, agriculture, natural resources and environmental management",
+      "summary": "The GLOBE joint master's third edition accepts eligible applicants worldwide for a two-year programme on biodiversity and global change. Scholarship and academic selection take place through a two-stage process.",
+      "support": "Full programme participation fees plus EUR 1,400 per month for up to 24 months for selected scholarship holders.",
+      "deadline_date": "2027-01-04",
+      "deadline_label": "4 January 2027; first-stage application deadline, exact time not specified",
+      "countries": "Applicants of all nationalities, including Kenya and other African countries, subject to academic and English-language criteria.",
+      "apply_url": "https://globe-master.eu/apply/",
+      "benefits": [
+        "Selected Erasmus Mundus scholarship holders receive coverage of participation fees for the two-year full-time programme and EUR 1,400 per month towards living, travel and related costs.",
+        "The joint degree develops skills in ecological change, conservation and environmental management through study and research across participating institutions."
+      ],
+      "eligibility": [
+        "Applicants need a relevant undergraduate degree equivalent to at least 180 ECTS, such as biology, agriculture, forestry, environmental science, geography or natural resources.",
+        "Demonstrate the minimum B2 English proficiency by the first-stage deadline using accepted evidence or an expressly permitted exemption. Do not rely on a university medium-of-instruction certificate; the current instructions say it is not accepted.",
+        "Applicants who have previously received an Erasmus Mundus Joint Master scholarship cannot receive another. Check the current FAQ and degree-completion requirement rather than assuming a final-year application is eligible."
+      ],
+      "conditions": [
+        "Scholarship selection is competitive and geographically balanced; admission alone does not guarantee funding.",
+        "The first stage is an online form; shortlisted applicants are invited to provide supporting documentation in a second stage. Do not send unsolicited documents or submit fabricated evidence.",
+        "Check the latest third-edition FAQ and application notice. Older cached second-edition pages show 2026 deadlines; the current intake is 2027–2029."
+      ],
+      "steps": [
+        "Check your degree and the current English-language rules on the official application page.",
+        "Prepare accurate academic information, a one-to-two-minute motivation video and contact details for two suitable referees.",
+        "Submit the official first-stage online form by 4 January 2027 and follow the programme's instructions if shortlisted.",
+        "If invited to stage two, supply authentic academic records, identity and language evidence and any required postgraduate-eligibility certificate."
+      ],
+      "notice": "The current third-edition application window runs from 28 September 2026 to 4 January 2027. The published closing date does not establish an exact hour.",
+      "sources": [
+        [
+          "Official GLOBE application, eligibility and funding",
+          "https://globe-master.eu/apply/"
+        ],
+        [
+          "Official application FAQ",
+          "https://globe-master.eu/under-construction/"
+        ]
+      ],
+      "guide": {
+        "context": "GLOBE connects biodiversity science with practical conservation and environmental management. Its multidisciplinary curriculum is relevant to applicants who want to investigate ecological change and design evidence-based responses to environmental pressures. The master's is an international consortium programme, not a grant from Serbia.",
+        "fit": "Review whether your degree and research interests genuinely align with the scientific and environmental foundations of the course. A background in agriculture or natural-resource management can be relevant if you can demonstrate suitable technical and academic preparation; general enthusiasm for conservation alone is not enough.",
+        "prepare": [
+          "Record the exact degree title and grades from official documents.",
+          "Confirm B2 evidence or a specifically applicable exemption before the first-stage deadline.",
+          "Prepare a concise motivation video and choose two referees who can comment on your actual work."
+        ],
+        "strategy": "Explain one specific biodiversity or environmental-management challenge that connects your academic background and future plans. Use the motivation video to demonstrate clarity, scientific curiosity and a credible reason for choosing this programme. Ensure that the grades and qualification details entered in stage one match the documents you may later be asked to submit.",
+        "commitment": "An admission offer without the full scholarship has separate financial implications. Confirm participation fees for the current edition, mobility requirements, visas, insurance and living expenses before accepting. Do not assume that a future mobility grant will replace an unsuccessful full-scholarship application."
+      }
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "routing": "personal_only",
+      "slug": "eu4m-mechatronics-scholarships-2027-2029",
+      "aliases": [
+        "eu4m-mechatronics-scholarships-2027-2029",
+        "eu4m-erasmus-mundus-2027",
+        "eu4m-mechatronics-2027"
+      ],
+      "source_key": "waithaka:bosnia:eu4m-mechatronics-2027",
+      "related_source_key": "waithaka:bosnia:eu4m-fee-waiver",
+      "source_file": "bosnia-personal-opportunities-reviewed-20261205.json",
+      "title": "EU4M Erasmus Mundus Scholarships: Mechatronic Engineering 2027–2029",
+      "organisation": "Universidad de Oviedo / EU4M consortium",
+      "sectors": "Mechatronics, mechanical, electrical and electronics engineering, sensors, automotive and aerospace",
+      "summary": "International engineering graduates can apply for the two-year EU4M joint master's, with competitive Erasmus Mundus scholarships and a tuition-only alternative. The 2027 call was confirmed in the University of Zenica announcement of 30 November 2026.",
+      "support": "Full participation fee coverage plus EUR 1,400 monthly for selected full scholarship holders; a separate fee-only scholarship does not pay living costs.",
+      "deadline_date": "2027-01-15",
+      "deadline_label": "15 January 2027; scholarship application deadline, exact time not specified",
+      "countries": "Eligible international applicants, including Kenyans and other African citizens. Academic, language and study-mobility requirements apply.",
+      "apply_url": "https://www.eu4m.eu/student/application",
+      "benefits": [
+        "Full Erasmus Mundus funding covers participation costs and a monthly contribution of EUR 1,400 towards travel, installation and subsistence during the two-year programme.",
+        "The alternative tuition-only award covers participation fees, not accommodation, living costs or other personal expenses.",
+        "Study across partner institutions in Spain, Germany, France and Sweden, depending on the chosen itinerary."
+      ],
+      "eligibility": [
+        "A bachelor degree equivalent to at least 180 ECTS in relevant engineering, such as mechatronics, mechanical, electrical, electronics, automotive, aerospace or a closely related field.",
+        "At application, the teaching-language minimum is B1 for the first host and A2 for the second. The programme expects stronger proficiency for successful study; official certificates are required and not all routes are taught in English.",
+        "Candidates still completing their first degree may be considered for conditional admission under the programme's rules. Two signed references are required for scholarship applicants."
+      ],
+      "conditions": [
+        "The scholarship deadline is 15 January 2027, distinct from the later self-financed application route. Check the official current intake before relying on any later deadline.",
+        "Prior Erasmus Mundus scholarship recipients are ineligible for another Erasmus Mundus award. The itinerary must satisfy the programme's international mobility conditions.",
+        "A tuition-only award requires separate living-cost resources. Bosnia's University of Zenica disseminated the call, but is not identified as a host institution."
+      ],
+      "steps": [
+        "Select the preferred partner-university itinerary and establish that you meet each relevant teaching-language requirement.",
+        "Prepare transcripts, degree or expected graduation evidence, language certificates, CV, motivation letter, identity documents and two signed recommendations.",
+        "Apply through the official online programme portal before the scholarship deadline, choosing the applicable funding consideration.",
+        "If selected, follow the consortium's instructions for certified documents and confirm your actual funding package and mobility requirements."
+      ],
+      "notice": "The dated 30 November 2026 university announcement confirms the 2027 scholarship round. The full and tuition-only awards are related funding routes within the same programme, not two separate scholarship listings.",
+      "sources": [
+        [
+          "EU4M scholarship application and funding terms",
+          "https://portalesweb.uniovi.es/web/m%C3%A1ster-erasmus-mundus-mechatronic/emjmd-scholarships"
+        ],
+        [
+          "Official admission criteria and language rules",
+          "https://portalesweb.uniovi.es/web/m%C3%A1ster-erasmus-mundus-mechatronic/prospective-students/admission-criteria"
+        ],
+        [
+          "University of Zenica 30 November 2026 call announcement",
+          "https://unze.ba/poziv-za-prijave-medjunarodni-master-studij-iz-mehatronike-eu4m-erasmus-mundus/"
+        ]
+      ],
+      "guide": {
+        "context": "EU4M is a multidisciplinary engineering programme in which mechanical systems, electronics, sensing and control come together. Its international structure is important academically, but also imposes specific teaching-language and mobility obligations that differ from many English-only international degrees.",
+        "fit": "Compare your undergraduate modules and practical engineering experience with the consortium's admission criteria. Identify the two or three universities that suit your technical interests, and establish whether your current language certificates satisfy the route. Do not assume that an English certificate alone covers the whole programme.",
+        "prepare": [
+          "Gather official academic transcripts, degree or expected graduation evidence and two signed recommendations.",
+          "Map language proficiency to the intended first and second partner institutions.",
+          "Prepare a realistic financial plan for both full funding and a possible tuition-only offer."
+        ],
+        "strategy": "Use the application to show how your previous engineering studies and projects prepare you for integrated mechatronic systems. Describe relevant practical problems, the methods you used, and what technical knowledge you want to develop. Connect the selected study itinerary to both your engineering interests and verified language readiness.",
+        "commitment": "Review the scholarship decision carefully. A fee waiver can still leave travel, visa and living expenses to be financed by the student. Confirm language progression, the mobility schedule and academic and immigration requirements with the consortium before making non-refundable commitments."
+      }
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "routing": "personal_only",
+      "slug": "lawgid-erasmus-mundus-scholarships-2027",
+      "aliases": [
+        "lawgid-erasmus-mundus-scholarships-2027",
+        "lawgid-erasmus-mundus-2027",
+        "lawgid-law-gender-diversity-2027"
+      ],
+      "source_key": "waithaka:serbia:lawgid-2027",
+      "source_file": "serbia-personal-opportunities-reviewed-20261205.json",
+      "title": "LAWGID Erasmus Mundus Scholarships: Law, Gender, Intersectionality and Diversity 2027",
+      "organisation": "University of Belgrade / LAWGID consortium",
+      "sectors": "Law, gender equality, diversity, social justice, public policy and human rights",
+      "summary": "The second edition of the LAWGID joint master's welcomes eligible individual applicants worldwide for interdisciplinary postgraduate study beginning in the 2027/2028 academic year.",
+      "support": "12 or 13 competitive full Erasmus Mundus awards per edition; EUR 1,400 monthly for up to two years and mandatory programme cost coverage.",
+      "deadline_date": "2027-02-15",
+      "deadline_label": "15 February 2027; application deadline, exact time not specified",
+      "countries": "Qualified applicants worldwide, including Kenya and other African countries. Competitive selection and Erasmus Mundus geographical-balance rules apply.",
+      "apply_url": "https://lawgid.ius.bg.ac.rs/application/",
+      "benefits": [
+        "The programme offers 12 or 13 full Erasmus Mundus scholarships per edition, with EUR 1,400 each month for a maximum of two years.",
+        "Mandatory tuition, application and other required programme costs are covered for full scholarship holders; the monthly allowance contributes to travel, accommodation, visa and subsistence costs."
+      ],
+      "eligibility": [
+        "Applicants need a bachelor degree equivalent to 180 or 240 ECTS, or integrated academic master's studies equivalent to at least 300 ECTS. Final-year bachelor students may apply if they graduate before the programme begins.",
+        "Provide B2 English-language evidence through an accepted certificate or the published alternative school-education evidence. Foreign qualification recognition may be required.",
+        "All nationalities may be considered for admission and scholarship selection; the programme evaluates qualifications and suitability, and does not publish a minimum admissions grade."
+      ],
+      "conditions": [
+        "Applications are open from 1 December 2026 to 15 February 2027. The provider has not stated an exact closing hour in the call.",
+        "Scholarships are competitive, with admission and selection stages including interviews for candidates selected under the programme rules. A self-funded admission offer is not a scholarship.",
+        "Scholarship recipients must comply with the student agreement and the programme's academic and attendance requirements. Review the actual award and qualification recognition instructions."
+      ],
+      "steps": [
+        "Read the admission, scholarship and selection requirements and assess your academic qualifications.",
+        "Prepare the requested documents and accepted English evidence; review programme structure and mobility expectations.",
+        "Submit the application via the official LAWGID platform by 15 February 2027.",
+        "Follow any interview and qualification-recognition instructions if shortlisted, and check the funding decision before accepting."
+      ],
+      "notice": "The official 30 November 2026 call confirms the second edition and the 2027/2028 intake. The published date is recorded without an invented closing time.",
+      "sources": [
+        [
+          "Current official application notice",
+          "https://lawgid.ius.bg.ac.rs/application/"
+        ],
+        [
+          "Official scholarship conditions",
+          "https://lawgid.ius.bg.ac.rs/lawgid-scholarship-candidates/"
+        ],
+        [
+          "Official admission requirements",
+          "https://lawgid.ius.bg.ac.rs/admission/eligibility-requirements/"
+        ],
+        [
+          "Ranking and selection",
+          "https://lawgid.ius.bg.ac.rs/admission/ranking-and-selection/"
+        ]
+      ],
+      "guide": {
+        "context": "LAWGID approaches substantive equality through the combined study of law, gender, intersectionality and diversity. Its international academic structure can be relevant to graduates interested in public institutions, social policy, civil society, legal practice or research on inequality.",
+        "fit": "Review the formal degree and English requirements before assessing personal fit. The programme is interdisciplinary, so candidates should show how their qualifications, professional experience or research interests connect to the subject rather than assuming that a particular job title guarantees admission.",
+        "prepare": [
+          "Collect your degree evidence, transcripts and any required recognition documents.",
+          "Check which published B2 evidence route genuinely applies to you.",
+          "Review the programme's curriculum, selection process and possible interview requirements."
+        ],
+        "strategy": "Explain a specific legal, policy or social challenge that motivates your interest in equality and diversity. Show how your academic or professional experience relates to the programme, what questions you want to investigate and how the joint degree would advance those goals. Use accurate examples and avoid unsupported claims of advocacy experience.",
+        "commitment": "Funding and admissions are distinct decisions. Before accepting, confirm that your offer specifies the actual award, covered fees, payment arrangements, study mobility and qualification recognition requirements. If you are admitted without a scholarship, assess the full costs independently rather than expecting later funding."
+      }
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "fixed",
+      "deadline_date": "",
+      "deadline_iso": "2026-12-17T23:59:00+01:00",
+      "routing": "personal_only",
+      "slug": "wintour-erasmus-mundus-scholarships-2027-2029",
+      "aliases": [
+        "wintour-erasmus-mundus-scholarships-2027-2029",
+        "wintour-erasmus-mundus-2027",
+        "wintour-wine-tourism-2027"
+      ],
+      "source_key": "waithaka:montenegro:wintour-general-emjm-2027",
+      "related_source_key": "waithaka:montenegro:wintour-reserved-wb-2027",
+      "source_file": "montenegro-personal-opportunities-reviewed-20261205.json",
+      "title": "WINTOUR Erasmus Mundus Scholarships: Wine Tourism 2027–2029",
+      "organisation": "Universitat Rovira i Virgili / WINTOUR consortium",
+      "sectors": "Tourism, hospitality, agribusiness, viticulture, food, entrepreneurship and destination management",
+      "summary": "Eligible international graduates may apply for competitive Erasmus Mundus scholarships for the English-taught joint master's on transitions and innovations in wine tourism. The programme is delivered in Spain, France and Portugal, with professional internship experience.",
+      "support": "Full participation fees and insurance plus EUR 1,400 per month for up to 24 months, subject to the actual scholarship agreement.",
+      "deadline_label": "17 December 2026, 23:59 CET (18 December, 01:59 EAT)",
+      "countries": "Worldwide applicants including Kenya; four separately reserved awards for Albania, Bosnia and Herzegovina, Kosovo and Montenegro are not available under Kenyan nationality.",
+      "apply_url": "https://www.wintour-master.eu/en/apply/",
+      "benefits": [
+        "The official worldwide scholarship terms provide tuition and mandatory participation costs including insurance, plus EUR 1,400 monthly for up to 24 months towards living, travel and installation costs.",
+        "The programme's funding-period guidance describes 15–19 awards per edition; the exact allocation and duration for individual recipients are governed by the actual offer. The reserved regional announcement specifies 23 funded months for that subset.",
+        "The consortium combines academic study across three European institutions with professional experience in the sector."
+      ],
+      "eligibility": [
+        "A completed bachelor degree of at least three years, equivalent to 180 ECTS or more, in a related social-science, business, tourism, agronomic, food-science or humanities field.",
+        "Accepted English-language evidence at B2 minimum. Review the programme's specific language exemptions and documentation requirements rather than assuming eligibility.",
+        "Kenyan applicants may compete for the worldwide scholarship category but cannot claim the four Western Balkans nationality-reserved scholarships. Prior Erasmus Mundus scholarship holders are not eligible for an additional award."
+      ],
+      "conditions": [
+        "The first round is for scholarship consideration and closes at the published December cutoff. A separate self-funded round runs from 1 April to 11 May 2027; it is not a funded opportunity.",
+        "The scholarship selection is merit-based and subject to geographical-balance rules. The programme admits up to 26 students per edition, including self-funded students; admission does not guarantee funding.",
+        "The official consortium identifies this as the last scholarship-funded cohort under its current 2023–2029 funding period. Confirm actual award duration and payment terms directly."
+      ],
+      "steps": [
+        "Review the programme's current admission requirements, curriculum and accepted language evidence.",
+        "Gather degree records, transcripts, English evidence, a CV and the required motivation and professional-project materials.",
+        "Follow the official application instructions and submit complete documents before the scholarship deadline.",
+        "If shortlisted, prepare the requested two-minute video and follow the consortium's selection and enrolment instructions."
+      ],
+      "notice": "The general international competition and four reserved regional scholarships are distinct categories within one programme. The later self-funded round is not an extension of the scholarship deadline.",
+      "sources": [
+        [
+          "Official WINTOUR 2027–2029 application calendar and eligibility",
+          "https://www.wintour-master.eu/en/apply/"
+        ],
+        [
+          "Official worldwide scholarship terms",
+          "https://www.wintour-master.eu/en/apply/emjm-scholarships/"
+        ],
+        [
+          "Montenegro Erasmus+ office: reserved Western Balkans allocation",
+          "https://www.erasmusplus.ac.me/open-call-for-applications-international-masters-on-wine-tourism-transitions-and-innovations/?lang=en"
+        ]
+      ],
+      "guide": {
+        "context": "WINTOUR examines tourism through the relationship between agricultural production, cultural heritage, visitor experience and regional economic development. The course focuses specifically on wine tourism rather than general hospitality, and includes international academic mobility and practical exposure.",
+        "fit": "Compare the curriculum with your undergraduate preparation and professional goals. Candidates from tourism, agricultural production, food systems or related business disciplines can demonstrate relevant experience, but should understand the programme's specific wine-tourism focus and not assume that a general tourism degree automatically establishes suitability.",
+        "prepare": [
+          "Collect academic evidence and verify the accepted B2 English proof.",
+          "Prepare the required professional-project explanation and motivation materials.",
+          "Review the mobility plan, immigration arrangements and funding category applicable to your nationality."
+        ],
+        "strategy": "Describe a specific tourism or agrifood value-chain challenge that you want to investigate. Explain how your academic background and experience would help you develop responsible visitor experiences, stronger regional value chains or innovative destination management, and connect those goals to the actual WINTOUR curriculum.",
+        "commitment": "A scholarship decision and a self-funded admission offer have different implications. Verify the actual number of funded months, mandatory participation coverage, travel and living costs, banking arrangements and mobility requirements before accepting. Do not treat the later self-funded application period as a second full-scholarship window."
+      }
     }
   ]
 }
