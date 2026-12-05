@@ -122,11 +122,11 @@ function desk_dispatch(string $path): bool {
                     if(($_POST['person_eligible_ack']??'')!=='1')throw new InvalidArgumentException('Waithaka Ndegwa Opportunities only accepts opportunities where a person can apply directly.');
                     if(!journeys_rate_limit('desk-public-opportunity-ip',ip_hash(),5,3600)||!journeys_rate_limit('desk-public-opportunity-email',$email,3,86400))throw new InvalidArgumentException('Please wait before submitting another opportunity.');
                     $input=$_POST;$input['summary']=desk_text($_POST['summary']??'','Summary',800,true);$input['description']=desk_text($_POST['description']??$input['summary'],'Description',16000,true);
-                    $input['verified_on']='';$input['verification_notes']='Public submission awaiting authorised editorial source verification.';$input['source_excerpt']='';
+                    $input['verified_on']='';$input['verification_notes']='Public submission awaiting authorised editorial source verification.';$input['source_excerpt']='';$input['sponsored']=false;$input['sponsor_name']='';
                     $uid=(int)(comm_config()['owner']??0);if(!$uid)throw new RuntimeException('Publishing owner is not configured.');
                     $r=comm_lock('desk.catalog',function()use($uid,$input,$name,$email){
                         if(count(desk_all())>=2000)throw new InvalidArgumentException('Please contact the editor before submitting another opportunity.');
-                        $r=desk_new($input,'opportunity',$uid);
+                        $r=desk_new($input,'opportunity',$uid,null,true);
                         $r['state']='submitted';
                         $r['intake']=['source'=>'public_submission','submitted_at'=>time(),'contact_name'=>$name,'contact_email'=>$email,'applicant_scope'=>'individual','person_eligibility'=>'editor_verification_required','verification_flags'=>desk_submission_flags($r['fields']),'ai_review'=>'available_after_authorised_editor_consent'];
                         return desk_store($r,'public_opportunity_submitted','public');
@@ -203,15 +203,26 @@ function desk_dispatch(string $path): bool {
     if($path==='/write/desk'||$path==='/write/desk/orders'){
         journeys_method(['GET','HEAD']);$items=array_values(array_filter(desk_all(),static fn($r)=>($r['kind']??'')==='sponsored'));usort($items,static fn($a,$b)=>$b['updated']<=>$a['updated']);$orders=comm_records('desk.order',3000);usort($orders,static fn($a,$b)=>$b['created']<=>$a['created']);render_write('desk_index',['writeTitle'=>'Sponsored publishing','items'=>$items,'orders'=>$orders,'billing'=>$path==='/write/desk/orders']);return true;
     }
-    if($path==='/write/desk/opportunity/new'){header('Location: '.url('/write/desk'),true,301);return true;}
-    if(preg_match('~^/write/desk/(sponsored)/new$~D',$path,$m)){
+    if($path==='/write/desk/opportunities'){
+        journeys_method(['GET','HEAD']);$items=array_values(array_filter(desk_all(),static fn($r)=>($r['kind']??'')==='opportunity'));
+        usort($items,static fn($a,$b)=>($b['updated']??0)<=>($a['updated']??0));
+        $state=is_string($_GET['state']??null)?$_GET['state']:'';$states=['submitted','draft','review','approved','scheduled','published','closed','withdrawn'];
+        if(!in_array($state,$states,true))$state='';
+        if($state!=='')$items=array_values(array_filter($items,static fn($r)=>($r['state']??'')===$state));
+        $page=max(1,min(100,(int)($_GET['page']??1)));$total=count($items);$pages=max(1,(int)ceil($total/40));$page=min($page,$pages);
+        render_write('opportunity_inbox',['writeTitle'=>'Individual opportunity editorial inbox','items'=>array_slice($items,($page-1)*40,40),'state'=>$state,'states'=>$states,'page'=>$page,'pages'=>$pages,'total'=>$total]);return true;
+    }
+    if($path==='/write/desk/research'){
+        journeys_method(['GET','HEAD']);require_once __DIR__.'/opportunity_editorial_research.php';
+        render_write('opportunity_research',['writeTitle'=>'Individual opportunity research','batches'=>opportunity_editorial_research()]);return true;
+    }
+    if(preg_match('~^/write/desk/(opportunity|sponsored)/new$~D',$path,$m)){
         $kind=$m[1];$values=['timezone'=>'Africa/Nairobi','currency'=>'KES','type'=>'grant','deadline_mode'=>'unknown'];
-        if(is_post()){verify_csrf();$values=array_filter($_POST,'is_scalar');try{$r=comm_lock('desk.catalog',function()use($kind,$uid){return desk_new($_POST,$kind,$uid,!empty($_POST['client_email'])?desk_client($_POST):null);});redirect(url('/write/desk/'.$r['id']));}catch(Throwable $e){$error=desk_failure($e);}}
+        if(is_post()){verify_csrf();$values=array_filter($_POST,'is_scalar');try{$r=comm_lock('desk.catalog',function()use($kind,$uid){return desk_new($_POST,$kind,$uid,$kind==='sponsored'&&!empty($_POST['client_email'])?desk_client($_POST):null,$kind==='opportunity');});redirect(url('/write/desk/'.$r['id']));}catch(Throwable $e){$error=desk_failure($e);}}
         render_write('desk_edit',['writeTitle'=>'New '.($kind==='opportunity'?'opportunity':'sponsored feature'),'kind'=>$kind,'values'=>$values,'record'=>null,'error'=>$error,'orders'=>[],'post'=>null,'report'=>[]]);return true;
     }
     if(preg_match('~^/write/desk/([a-f0-9]{32})(?:/(creative|evidence)(?:/([a-f0-9]{32}))?)?$~D',$path,$m)){
         try{$r=desk_get($m[1]);}catch(Throwable){http_response_code(404);return true;}
-        if(($r['kind']??'')==='opportunity'){header('Location: '.url('/write/desk'),true,301);return true;}
         if(($m[2]??'')==='evidence'&&!empty($m[3])){$doc=opportunity_evidence_get($r,$m[3]);if(!$doc){http_response_code(404);return true;}opportunity_evidence_serve($doc);return true;}
         if(is_post()){
             verify_csrf();try{
@@ -231,7 +242,14 @@ function desk_dispatch(string $path): bool {
                     elseif($action==='reconcile')desk_reconcile($oid);
                     elseif($action==='bank_verify')desk_bank_verify($oid,$_POST,$uid);
                     else desk_order_adjust($oid,$_POST,$uid);
-                }else desk_update($r['id'],$_POST,$uid);
+                }else {
+                    $input=$_POST;
+                    if($r['kind']==='opportunity'){
+                        if($action==='approve')$input['person_review_required']='1';
+                        if(in_array($action,['publish','schedule'],true)&&!desk_person_review_required($r))throw new InvalidArgumentException('Review and approve this exact version for direct individual applicants first.');
+                    }
+                    desk_update($r['id'],$input,$uid);
+                }
                 flash('success','Saved. Review the current status, approvals and delivery evidence below.');redirect(url('/write/desk/'.$r['id']));
             }catch(Throwable $e){$error=desk_failure($e);if(($m[2]??'')==='creative')json_response(['ok'=>false,'error'=>$error],422);}
         }

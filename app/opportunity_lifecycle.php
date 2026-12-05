@@ -46,6 +46,7 @@ function ol_apply_deadline(string $id,array $in,int $uid): void {
     comm_lock('ol.worker',function()use($id,$in,$uid){comm_lock('desk.catalog',function()use($id,$in,$uid){
         $r=desk_get($id);desk_expect($r,$in);$m=comm_get('ol.monitor.'.$id);$public=ol_public_record($r);$seed=ol_seed($r);
         if($r['kind']!=='opportunity'||!empty($r['fields']['sponsored'])||empty($r['public_visible'])||!in_array($r['state'],['published','closed'],true)||($seed['close_reason']??'')==='manual'||!empty($r['closed_reason']))throw new InvalidArgumentException('Withdrawn, manually closed, paid or private records cannot be reopened here.');
+        if(desk_person_review_required($r)&&!opportunity_person_public_approval($r))throw new InvalidArgumentException('Confirm direct individual eligibility in the main editor before revising this listing.');
         if(($in['source_verified']??'')!=='1'||($in['same_round']??'')!=='1')throw new InvalidArgumentException('Confirm the official source and the same application round.');
         if(!hash_equals((string)($r['public']['digest']??''),(string)($in['public_digest']??'')))throw new InvalidArgumentException('The published listing changed. Reload.');
         if(($m['fetch_state']??'')!=='checked'||!hash_equals((string)($m['source_hash']??''),(string)($in['source_hash']??''))||($m['last_success']??0)<time()-7*86400)throw new InvalidArgumentException('Refresh the official source before approving.');
@@ -70,7 +71,9 @@ function ol_apply_deadline(string $id,array $in,int $uid): void {
         // Do not expose revised lifecycle metadata before the native public snapshot commits.
         $new['lifecycle']=$r['lifecycle']??[];$new['owner_approval']=null;$new['state']='review';
         $new=desk_store($new,'verified_deadline_review',(string)$uid);$input=desk_post_input($p);$input['content_html']=$body;writer_save_post($input,$uid,false);
-        $new=desk_update($id,['version'=>$new['version'],'action'=>'approve','approval_ack'=>'1'],$uid);$new=desk_update($id,['version'=>$new['version'],'action'=>'publish'],$uid);
+        $approval=['version'=>$new['version'],'action'=>'approve','approval_ack'=>'1'];
+        if(desk_person_review_required($r)&&opportunity_person_public_approval($r))$approval['person_eligible_ack']='1';
+        $new=desk_update($id,$approval,$uid);$new=desk_update($id,['version'=>$new['version'],'action'=>'publish'],$uid);
         if($new['public']['fields']['deadline_label']!==$label)throw new RuntimeException('Revision readback failed.');
         $new['lifecycle']=$nextLifecycle;$new=desk_store($new,'verified_deadline_published',(string)$uid);
         unset($m['proposal']);$m['next_check']=0;$m['listing_digest']=$new['public']['digest'];$m['reviewed_at']=time();comm_put('ol.monitor.'.$id,$m);
