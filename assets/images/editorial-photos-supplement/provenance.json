@@ -1,0 +1,65 @@
+{
+  "revision": "20261205-photo-v2",
+  "photos": [
+    {
+      "id": "aalto-otaniemi-campus",
+      "source": "https://commons.wikimedia.org/wiki/File:Otaniemi%2CEspoo%2C_Aalto_University.jpg",
+      "source_sha1": "b4c30b8ec27b90e4cb5b915500d9d21d0829d35b",
+      "credit": "Ranerana",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "aalto-otaniemi-campus-20261205-photo-v2.jpg",
+          "sha256": "a383618f597b656968e0e986ff5e9bbcc072f2bf2bc3aeca8948439339b4d270",
+          "bytes": 101847
+        },
+        {
+          "name": "aalto-otaniemi-campus-20261205-photo-v2-small.jpg",
+          "sha256": "cf307e872dc4a2143a7254830869125d90897995325e497e1c46cab63eb9d225",
+          "bytes": 32049
+        }
+      ]
+    },
+    {
+      "id": "dcu-oreilly-library",
+      "source": "https://commons.wikimedia.org/wiki/File:The_John_and_Aileen_O%60Reilly_Library.jpg",
+      "source_sha1": "55ad73a88be03720364ae779e0eee468e50e7482",
+      "credit": "SSCOhA",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "dcu-oreilly-library-20261205-photo-v2.jpg",
+          "sha256": "ef561d86edcc30adfa0a4ca4198c8d6d3bbb5c53a02a324eb26226a768b5f6c9",
+          "bytes": 98505
+        },
+        {
+          "name": "dcu-oreilly-library-20261205-photo-v2-small.jpg",
+          "sha256": "c53018f91df2e52745e48c6937471fc20ff23d014ad9c514ae895a37fb9994de",
+          "bytes": 32032
+        }
+      ]
+    },
+    {
+      "id": "ihe-delft-water-education",
+      "source": "https://commons.wikimedia.org/wiki/File:Unesco_IHE_building_Delft.jpg",
+      "source_sha1": "6c5e357c2ccf6be370667d59b3c6dd0bc31253f9",
+      "credit": "Steven Lek (Tukka)",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "ihe-delft-water-education-20261205-photo-v2.jpg",
+          "sha256": "8728dc75b413a38a0fa2c7878e9105ab885787f31dc2a4bfcc8bba595cdff23a",
+          "bytes": 138398
+        },
+        {
+          "name": "ihe-delft-water-education-20261205-photo-v2-small.jpg",
+          "sha256": "533ca2e3b6e4a427880e742f2fd879ce70fed15fcf5d9bbfcff40754040ba451",
+          "bytes": 46282
+        }
+      ]
+    }
+  ]
+}
