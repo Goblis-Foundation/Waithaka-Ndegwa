@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/editorial_banners.php';
+require dirname(__DIR__).'/app/article_banner_policy.php';
+function url(string $path=''):string{return 'https://photo.example.com/'.ltrim($path,'/');}
+function e(string $s):string{return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
+function featured_image_url(?string $source):string{return url((string)$source);}
+function responsive_image_attrs(?string $source,string $sizes='100vw'):string{return 'src="'.e((string)$source).'"';}
+function ensure(bool $v,string $why):void{if(!$v)throw new RuntimeException($why);}
+$c=ep_catalog();$count=0;$seen=[];
+$base=dirname(__DIR__).'/assets/images/editorial-photos/';
+$evidence=json_decode((string)file_get_contents($base.'provenance.json'),true,64,JSON_THROW_ON_ERROR);
+$proof=array_column($evidence['photos'],null,'id');
+foreach($c['photos']as$p){
+    foreach($proof[$p['id']]['files']as$f){
+        ensure(hash_file('sha256',$base.$f['name'])===$f['sha256'],'Compiled photo hash mismatch');
+        $s=getimagesize($base.$f['name']);$small=str_ends_with($f['name'],'-small.jpg');
+        ensure($s['mime']==='image/jpeg'&&[$s[0],$s[1]]===($small?[640,336]:[1200,630]),'Photographic dimensions');
+    }
+    foreach(['articles','opportunities']as$scope)foreach($p[$scope]as$slug){
+        ensure(!isset($seen[$scope][$slug]),'Ambiguous photo assignment');$seen[$scope][$slug]=true;
+        $a=ep_photo($slug,$scope);ensure($a!==null&&!$a['illustration']&&$a['real_photo'],'Real asset unavailable: '.$slug);
+        ensure(str_contains(ep_credit($a),e($p['source']))&&str_contains(ep_credit($a),e($p['license_url'])),'Photo credit and license link');
+        ensure(str_contains(ep_attrs($a),'width="1200"')&&str_contains(ep_attrs($a),'640w'),'Responsive asset variants');
+        if($scope==='articles'){
+            $r=abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/images/logo.png']);ensure($r['url']===$a['url'],'Article photo selected over logo');
+            $r=abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/images/previous.jpg','featured_image_caption'=>'AI-generated editorial composite']);ensure($r['url']===$a['url'],'Real photo selected over illustration');
+        }elseif($slug!=='opportunities-directory'){
+            $r=eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]]);
+            ensure($r['url']===$a['url'],'Opportunity photo selected over illustration');
+        }
+        $count++;
+    }
+}
+ensure(abp_post_image(['slug'=>'christmas-truce-humanity-leadership','featured_image'=>'/assets/images/owner-approved.jpg','featured_image_caption'=>'Approved photograph'])['policy']==='approved-custom-image','Existing approved custom photo retained');
+$paid=['kind'=>'opportunity','slug'=>'idea-wild-equipment','public'=>['fields'=>['sponsored'=>true],'creatives'=>['landscape'=>['url'=>'https://photo.example.com/client.jpg','alt'=>'Client approved']]]];
+ensure(eb_record_image($paid)===$paid['public']['creatives']['landscape'],'Commercial creative remains isolated');
+ensure(ep_photo('unknown','articles')===null,'No inferred or misleading photography');
+echo "PASS: ".count($c['photos'])." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";

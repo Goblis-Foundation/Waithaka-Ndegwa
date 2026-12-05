@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/editorial_photos.php';
 
 /** Fixed editorial illustrations. This module does not fetch images or change records. */
 function eb_catalog(): array {
@@ -131,6 +132,7 @@ function eb_record_image(array $record,?array $post=null,bool $preview=false): ?
     // Commercial creatives retain their own approval and disclosure workflow.
     if(($record['kind']??'')!=='opportunity'||!empty($f['sponsored']))return $image;
     $slug=(string)($record['slug']??'');
+    if(($photo=ep_photo($slug,'opportunities'))!==null)return $photo;
     if(isset(eb_catalog()[$slug]))return eb_asset($slug);
     if($image&&!eb_is_logo((string)($image['url']??'')))return $image+['illustration'=>false,'caption'=>''];
     $post??=$record['public']['article']??[];
@@ -138,6 +140,7 @@ function eb_record_image(array $record,?array $post=null,bool $preview=false): ?
     return eb_asset(eb_key($slug,($f['sectors']??'').' '.($f['type']??'')));
 }
 function eb_image_attrs(array $image,string $sizes='100vw'): string {
+    if(!empty($image['real_photo']))return ep_attrs($image,$sizes);
     if(empty($image['illustration']))return responsive_image_attrs((string)$image['url'],$sizes);
     return 'src="'.e((string)$image['url']).'" width="1200" height="630"';
 }

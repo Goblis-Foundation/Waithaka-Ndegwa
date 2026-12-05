@@ -50,3 +50,42 @@ function evb_header_apply(PDO $pdo, int $owner): bool {
     }catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
     finally{$pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);}
 }
+
+
+/** Exact standalone wording correction confirmed by public audit 47520697770.
+ * Preserve the rest of the live article rather than overwrite it with source.
+ */
+function evb_standalone_clean_html(string $html): string {
+    $old='My earlier concern about ever-larger vehicles remains.';
+    $next=' Changing the drivetrain does not remove congestion, road-space consumption or the need to move people efficiently.';
+    if(!str_contains($html,$old))return $html;
+    if(substr_count($html,$old)!==1||substr_count($html,$old.$next)!==1)
+        throw new RuntimeException('Earlier-publication wording changed; owner review is required.');
+    return str_replace($old.$next,'Ever-larger vehicles raise a separate transport problem.'.$next,$html);
+}
+function evb_standalone_apply(PDO $pdo,int $owner): bool {
+    if($owner<1)throw new RuntimeException('Configured article owner required.');
+    $marker='editorial.ev_biofuels_standalone.20261205';
+    $lock='waithaka-ev-biofuels-standalone-20261205';
+    $q=$pdo->prepare('SELECT GET_LOCK(?,10)');$q->execute([$lock]);
+    if((int)$q->fetchColumn()!==1)throw new RuntimeException('Standalone article review is busy.');
+    try{
+        $pdo->beginTransaction();
+        $q=$pdo->prepare('SELECT setting_value FROM settings WHERE setting_key=? FOR UPDATE');$q->execute([$marker]);
+        if($q->fetchColumn()!==false){$pdo->commit();return false;}
+        $q=$pdo->prepare('SELECT id,user_id,title,standfirst,content_html,status,published_at FROM posts WHERE slug=? FOR UPDATE');
+        $q->execute(['electric-vehicles-biofuels-africa']);$r=$q->fetch(PDO::FETCH_ASSOC);
+        if(!$r||(int)$r['user_id']!==$owner||$r['status']!=='published')throw new RuntimeException('Published owner article not found.');
+        $before=(string)$r['content_html'];$after=evb_standalone_clean_html($before);
+        $revisionId=null;
+        if($before!==$after){
+            $q=$pdo->prepare('INSERT INTO post_revisions(post_id,title,standfirst,content_html) VALUES(?,?,?,?)');
+            $q->execute([(int)$r['id'],$r['title'],$r['standfirst'],$before]);$revisionId=(int)$pdo->lastInsertId();
+            $pdo->prepare('UPDATE posts SET content_html=?,updated_at=NOW() WHERE id=?')->execute([$after,(int)$r['id']]);
+        }
+        $proof=json_encode(['post_id'=>(int)$r['id'],'revision_id'=>$revisionId,'original_published_at'=>$r['published_at'],'applied_at'=>gmdate('c'),'changed'=>$before!==$after,'before_sha256'=>hash('sha256',$before),'after_sha256'=>hash('sha256',$after)],JSON_THROW_ON_ERROR);
+        $pdo->prepare('INSERT INTO settings(setting_key,setting_value,is_secret) VALUES(?,?,0)')->execute([$marker,$proof]);
+        $pdo->commit();return $before!==$after;
+    }catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+    finally{$pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);}
+}
