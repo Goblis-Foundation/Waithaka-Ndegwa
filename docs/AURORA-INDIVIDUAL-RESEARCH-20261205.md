@@ -1,0 +1,9 @@
+# Aurora — individual research publication candidate
+
+Source checked 5 December 2026: https://www.aurorahumanitarian.org/en/researchgrants . The organiser describes an application invitation for individual researchers, five candidate profiles and a 35-working-day online assignment, with a stipend upon completion. Neither a fixed deadline, a guaranteed continuous/rolling application window nor the amount of the stipend is published. The earlier research identity is preserved; its status is clarified. This candidate uses the official programme page, including its linked form, and the existing owner-authorised duplicate-safe native publication pipeline. No external application, nomination, payment, outreach or social publication is performed.
+
+The separate 2027 Aurora Prize remains a nomination-only research record, not a direct personal application. Official nomination terms prohibit self-nomination. Young Aurora and Aurora NextGen remain watch records; current application windows are not established. Azerbaijan and Ukraine research remain preserved, with unannounced cycles not mislabelled as open.
+
+The direct research candidate must pass source, duplicate, geographic eligibility, lifecycle and application-link validation. Existing local photographic catalogue does not contain a verified Aurora research image; no unrelated institution or unauthorised organiser photograph has been assigned. Review suitable licensed contextual photography before final public visual acceptance. Keep this candidate separate from the pending production rollout so its validation does not interrupt the corrected site deployment.
+
+Sources: official Aurora Research Grants programme, Aurora Prize FAQ, and nomination terms at https://aurorahumanitarian.org/en/the-aurora-humanitarian-initiative .
