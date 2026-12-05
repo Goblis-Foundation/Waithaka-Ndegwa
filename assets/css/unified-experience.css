@@ -19,4 +19,7 @@ body{accent-color:var(--ux-green)}body :is(input,textarea,select,button,a,summar
  * below WCAG AA for normal-sized text. Keep this exception surface-scoped. */
 #main :is(.thought-workflow,.author-card) .eyebrow,
 #main .thought-workflow .thought-path strong{color:#e5f1e7}
-#main :is(.thought-workflow,.author-card) :is(a,button):focus-visible{outline-color:#e5f1e7}
+#main :is(.thought-workflow,.author-card) :is(a,button):focus-visible{
+  outline:3px solid #e5f1e7;outline-offset:3px;
+  transition:none;
+}

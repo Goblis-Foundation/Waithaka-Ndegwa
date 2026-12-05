@@ -50,10 +50,18 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
       await page.keyboard.press('Tab');
       if(await page.locator('#author-focus').evaluate(el=>document.activeElement===el))break;
     }
+    await page.waitForFunction(id=>{
+      const el=document.getElementById(id),css=getComputedStyle(el);
+      return document.activeElement===el&&el.matches(':focus-visible')&&parseFloat(css.outlineWidth)>=2;
+    },'author-focus',{timeout:3000});
     const focus=await page.locator('#author-focus').evaluate(el=>({active:document.activeElement===el,focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
     assert.ok(focus.active&&focus.focused&&focus.style!=='none'&&focus.width>=2&&contrast(focus.color,focus.background)>=3,'Keyboard focus is visible against dark panel: '+JSON.stringify(focus));
     // The actual link must also receive the scoped visible outline when focused.
     await page.locator('#author-link').focus();
+    await page.waitForFunction(id=>{
+      const el=document.getElementById(id),css=getComputedStyle(el);
+      return document.activeElement===el&&el.matches(':focus-visible')&&parseFloat(css.outlineWidth)>=2;
+    },'author-link',{timeout:3000});
     const link=await page.locator('#author-link').evaluate(el=>({active:document.activeElement===el,focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
     assert.ok(link.active&&link.focused&&link.style!=='none'&&link.width>=2&&contrast(link.color,link.background)>=3,'Author link keyboard-mode focus contrast: '+JSON.stringify(link));
     await page.addScriptTag({content:axe});
