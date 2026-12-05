@@ -1563,6 +1563,35 @@
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "spanish_iberian_latam_nationality_only",
       "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+    },
+    {
+      "key": "ubunifu:luxembourg:fnr-inter-mobility-2026",
+      "canonical_key": "luxembourg:fnr-inter-mobility-2026",
+      "name": "FNR INTER Mobility — researcher exchange",
+      "status": "closed_2026_luxembourg_host_required",
+      "best_applicant": "Ubunifu Institute LTD possible research partner only with eligible Luxembourg public research host",
+      "eligibility": "2026 call closed. Established researchers only (not PhD candidates), with host Luxembourg public research institutions. Kenya researcher partnership requires documented research qualifications and Luxembourg institutional sponsor.",
+      "amount": "Award depends on host, seniority and length; no generic cash grant",
+      "instrument": "research_mobility_grant",
+      "official_url": "https://www.fnr.lu/funding-instruments/inter-mobility",
+      "application_url": null,
+      "sources": [
+        "https://www.fnr.lu/funding-instruments/inter-mobility"
+      ],
+      "source_verified_at": "2026-12-05",
+      "next_action": "Watch next call and member/research qualification; cannot submit generic institute grant.",
+      "deadline": "2026-04-01",
+      "deadline_at_utc": null,
+      "date_note": "Do not infer an open round, unrestricted Kenya eligibility or an individual award amount from this programme listing.",
+      "next_call_window": null,
+      "application_status": "not_created_by_this_research",
+      "submission_ready": false,
+      "canonical_handling": "Reconcile canonical funder/programme/round and prior applications; preserve all existing cases and user permissions.",
+      "target_centre": "uims_grants_centre",
+      "legal_restriction": "2026 call closed. Established researchers only (not PhD candidates), with host Luxembourg public research institutions. Kenya researcher partnership requires documented research qualifications and Luxembourg institutional sponsor.",
+      "source_country": "luxembourg",
+      "original_research_file": "grants-centre/research-intake/europe-luxembourg-reviewed-20261205.json",
+      "routing_note": "Individual international researcher mobility; Luxembourg institutional host required"
     }
   ]
 }
