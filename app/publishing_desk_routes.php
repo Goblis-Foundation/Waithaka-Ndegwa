@@ -119,6 +119,7 @@ function desk_dispatch(string $path): bool {
                     $name=desk_text($_POST['contact_name']??'','Your name',120,true);
                     $email=strtolower(desk_text($_POST['contact_email']??'','Your email',254,true));if(!filter_var($email,FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('Enter a valid email address.');
                     if(($_POST['privacy_ack']??'')!=='1')throw new InvalidArgumentException('Confirm that the information may be reviewed editorially and that the public source links may be checked.');
+                    if(($_POST['person_eligible_ack']??'')!=='1')throw new InvalidArgumentException('Waithaka Ndegwa Opportunities only accepts opportunities where a person can apply directly.');
                     if(!journeys_rate_limit('desk-public-opportunity-ip',ip_hash(),5,3600)||!journeys_rate_limit('desk-public-opportunity-email',$email,3,86400))throw new InvalidArgumentException('Please wait before submitting another opportunity.');
                     $input=$_POST;$input['summary']=desk_text($_POST['summary']??'','Summary',800,true);$input['description']=desk_text($_POST['description']??$input['summary'],'Description',16000,true);
                     $input['verified_on']='';$input['verification_notes']='Public submission awaiting authorised editorial source verification.';$input['source_excerpt']='';
@@ -127,7 +128,7 @@ function desk_dispatch(string $path): bool {
                         if(count(desk_all())>=2000)throw new InvalidArgumentException('Please contact the editor before submitting another opportunity.');
                         $r=desk_new($input,'opportunity',$uid);
                         $r['state']='submitted';
-                        $r['intake']=['source'=>'public_submission','submitted_at'=>time(),'contact_name'=>$name,'contact_email'=>$email,'verification_flags'=>desk_submission_flags($r['fields']),'ai_review'=>'available_after_authorised_editor_consent'];
+                        $r['intake']=['source'=>'public_submission','submitted_at'=>time(),'contact_name'=>$name,'contact_email'=>$email,'applicant_scope'=>'individual','person_eligibility'=>'editor_verification_required','verification_flags'=>desk_submission_flags($r['fields']),'ai_review'=>'available_after_authorised_editor_consent'];
                         return desk_store($r,'public_opportunity_submitted','public');
                     });
                     $received=true;
