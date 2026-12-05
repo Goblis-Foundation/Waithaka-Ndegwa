@@ -75,6 +75,30 @@ $founderGrant=$record('Kenya','Individual founders and entrepreneurs may apply',
 $founderGrant['kind']='opportunity';
 $ok(opportunity_person_visible_record($founderGrant),'Founder funding remains visible when a person can apply directly');
 
+// Previously curated entity-only rounds retain their records but must not enter
+// discovery, country indexes, detail routes or sitemap/search via this shared gate.
+$expectedHolds=[
+    'eu-arcx-africa-regional-centres-excellence-2026',
+    'oceanhub-africa-accelerator-cohort-8-2027',
+    'octopus-african-energy-entrepreneurship-awards-2026',
+    'tanzania-ict-startup-wezesha-fund-2026-2027',
+    'tanzania-costech-innovation-credit-guarantee-2026',
+    'kenya-uwezo-fund-enterprise-loans-2026',
+];
+$ok(array_keys(opportunity_person_legacy_scope_holds())===$expectedHolds,'Exact reviewed round inventory is stable');
+foreach($expectedHolds as $heldSlug){
+    $legacy=$founderGrant;$legacy['slug']=$heldSlug;
+    $ok(!opportunity_person_visible_record($legacy),'Reviewed scope overrides founder keyword: '.$heldSlug);
+    $legacy['person_eligibility']='verified_individual';
+    $legacy['public']['digest']=str_repeat('a',64);
+    $legacy['public']['person_eligibility_approval']=$legacy['public']['digest'];
+    $ok(!opportunity_person_visible_record($legacy),'Reviewed scope overrides stale legacy proof: '.$heldSlug);
+}
+$newRound=$founderGrant;$newRound['slug']='octopus-african-energy-entrepreneurship-awards-2027';
+$ok(opportunity_person_visible_record($newRound),'A different round is not blocked by the exact-round ledger');
+$unrelated=$founderGrant;$unrelated['slug']=$expectedHolds[0];$unrelated['kind']='sponsored';
+$ok(opportunity_person_visible_record($unrelated),'Opportunity scope does not affect sponsored stories');
+
 $coverageFixtureRows=[
  ['status'=>'direct_current'],['status'=>'regional_current'],['status'=>'historical_only'],['status'=>'no_verified_current']
 ];
