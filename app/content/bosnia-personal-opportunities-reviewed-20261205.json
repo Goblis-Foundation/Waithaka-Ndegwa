@@ -106,15 +106,5 @@
       "editorial_selection": false,
       "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
     }
-  ],
-  "excluded_related_provenance": [
-    {
-      "key": "waithaka:bosnia:eu4m-fee-waiver",
-      "canonical_programme_id": "EU:EMJM-EU4M-2027",
-      "original_name": "EU4M 2027 — tuition-only alternative",
-      "excluded_from_editorial_catalogue": true,
-      "africa_benefit_verified": false,
-      "reason": "Original alternative student award is not an independent Kenya/Africa funding opportunity; retained only for the existing primary scholarship programme provenance and non-duplication verification."
-    }
   ]
 }
