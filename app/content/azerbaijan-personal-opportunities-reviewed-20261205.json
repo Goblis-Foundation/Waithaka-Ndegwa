@@ -1,0 +1,152 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-AZ-AFRICA-20261205",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Azerbaijan",
+  "source_country_iso": "AZ",
+  "checked_at": "2026-12-05",
+  "publication_state": "private_personal_scholarship_research_not_live",
+  "controls": {
+    "every_included_award_potential_real_African_student_benefit": true,
+    "Heydar_2026_nomination_closed_Oct12_results_2027_not_advertised_open": true,
+    "Kenyan_NAM_eligibility_grounded_Kenya_ministry_2024_three_slots_not_current_quota": true,
+    "ADA_first_semester_fees_only_renewal_conditional": true,
+    "ADA_Fall2025_later_no_AZN400_stipend": true,
+    "Khazar_25_50_75_percent_waiver_not_full": true,
+    "Nailekhanim_women_only_2026_closed": true,
+    "Somalia_bilateral_not_Kenya": true,
+    "school_tuition_awards_not_in_institutional_Grants_Centre": true,
+    "no_university_application_or_form_or_fee_or_email": true,
+    "all_private_not_public": true
+  },
+  "items": [
+    {
+      "key": "waithaka:azerbaijan:heydar-aliyev-international-education-grant-2027-watch",
+      "canonical_programme_id": "AZ:HEYDAR-ALIYEV-INTERNATIONAL-EDUCATION-GRANT-2027-28-WATCH",
+      "name": "Heydar Aliyev International Education Grant — Kenyan and other African citizens (2027/28 next-cycle watch)",
+      "type": "individual_full_government_scholarship_national_authority_nomination",
+      "status": "2026_27_completed_2026-10-12_next_2027_28_not_announced",
+      "deadline": "2026-04-15",
+      "benefit": "100 fully funded study grants annually across all eligible countries; tuition, international flights, monthly allowance, medical insurance and visa/registration. 2024 Kenya Ministry reported 3 awards earmarked for Kenyan candidates, not a guarantee for 2027.",
+      "eligibility": "Citizens of OIC, Non-Aligned Movement and SIDS member countries eligible including Kenya (Kenya Ministry of Education official historical scholarship announcement); African OIC/NAM/SIDS nationals can be eligible, not all assured annual slots. Government first-stage nominations required before candidate SIACAS second stage. In 2026 official call: undergraduate and medicine age under 35, graduate and medical residency under 40, doctoral under 45 at Sept 15 2026; verify refreshed 2027 age rules. 2026 round accepted Feb16–Apr15 and results declared 12 Oct 2026; 2027/28 not yet confirmed.",
+      "countries": "Kenya and other eligible African OIC/NAM/SIDS nationalities; subject to home country nomination",
+      "official_url": "https://aida.mfa.gov.az/2026/c/heydar-aliyev-international-education-grant-program",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "individual_African_eligible_under_precise_scholarship_rules",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Verify 2027/28 official Azerbaijan MFA/MoE announcement and Kenya Ministry nomination notice; do not claim open until then. Prepare accredited qualifications, passport, language, medical and background papers if personally eligible. Do not use Apr15 2026 as future deadline."
+    },
+    {
+      "key": "waithaka:azerbaijan:ada-university-topchubashov-international-fellowship",
+      "canonical_programme_id": "AZ:ADA-TOPCHUBASHOV-INTERNATIONAL-FELLOWSHIP",
+      "name": "ADA University Alimardan Bay Topchubashov International Fellowship",
+      "type": "individual_university_admission_based_renewable_tuition_fellowship",
+      "status": "standing_international_fellowship_2027_application_window_requires_verification",
+      "deadline": null,
+      "benefit": "First semester up to 100% tuition waiver, university-selected dormitory housing fee and yearly medical insurance; renewal subject to funding, grades and study load. New students admitted Fall 2025 onward do NOT receive the old AZN400/month living stipend.",
+      "eligibility": "All non-Azerbaijani citizens, including Kenyan and other African applicants, admitted into a degree-granting undergraduate or graduate program. Competitive and renewal contingent on criteria, including GPA at least 2.5 undergraduate/3.0 graduate and available funds. Institutional financial aid applies; not a guaranteed full-course award. Verify offer/admissions and exact term coverage; do not repeat outdated embassy pages claiming the 400 AZN stipend for entrants since Fall 2025.",
+      "countries": "International including Kenya; non-Azerbaijani students admitted to ADA",
+      "official_url": "https://www.ada.edu.az/en/admission/financial-aid",
+      "application_url": "https://www.ada.edu.az/en/admission/international",
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "individual_African_eligible_under_precise_scholarship_rules",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Check current 2027 university admissions eligibility and actual published fellowship award documents, initial first term costs and financial means for future semesters. Do not submit a university application without personal applicant approval."
+    },
+    {
+      "key": "waithaka:azerbaijan:khazar-university-merit-fee-waivers-2027-watch",
+      "canonical_programme_id": "AZ:KHAZAR-UNIVERSITY-INTERNATIONAL-MERIT-WAIVERS",
+      "name": "Khazar University International Merit-Based Tuition Waivers",
+      "type": "individual_admission_merit_tuition_partial_scholarship",
+      "status": "standing_programme_2026_admissions_closed_2027_deadlines_not_verified",
+      "deadline": "2026-08-31",
+      "benefit": "25%, 50% or 75% tuition fee waivers for qualifying international academic students; no separate scholarship application, conditional offer on admission and annual review; DOES NOT promise accommodation, living grant or travel.",
+      "eligibility": "All international students including Kenya/African nationals may be considered for Khazar University based on merit and formal course admission. Not automatically guaranteed; selected waivers expressly cover only part of tuition. 31 August 2026 was an international admissions scholarship-related deadline, not a confirmed 2027 date.",
+      "countries": "All international students including Kenyan and African eligible applicants",
+      "official_url": "https://international.khazar.org/en/page/international-scholarship-program",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "individual_African_eligible_under_precise_scholarship_rules",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Recheck university official 2027–28 admissions dates, eligible degrees, admissions fees and any scholarship percentage offered in an admission letter. Never advertise an automatic award or current 2027 deadline."
+    },
+    {
+      "key": "waithaka:azerbaijan:nailekhanim-foundation-female-postgraduate-2027-watch",
+      "canonical_programme_id": "AZ:NAILEKHANIM-FOUNDATION-POSTGRADUATE-WOMEN-2027-WATCH",
+      "name": "Nailekhanim Foundation Scholarship — exceptional international female Master's/PhD applicant",
+      "type": "individual_women_full_postgraduate_scholarship",
+      "status": "2026_round_closed_2026-06-30_2027_call_unverified",
+      "deadline": "2026-06-30",
+      "benefit": "One competitive full postgraduate scholarship for an outstanding woman in 2026–27; university describes tuition and related support, detailed 2027 costs and travel need direct updated official offer confirmation.",
+      "eligibility": "Women of any nationality and national background, including eligible women in Kenya and African countries, with high academic achievement (minimum A−/90–92%/GPA 3.7 of 4 or equivalent), English research proficiency and evidence of female leadership; planned Khazar Master's or Doctoral program. 2026 application deadline June30 is closed; no verified 2027 intake.",
+      "countries": "Women of all nationalities including African and Kenyan women, subject to postgraduate academic performance",
+      "official_url": "https://international.khazar.org/en/page/international-scholarship-program",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "individual_African_eligible_under_precise_scholarship_rules",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Watch Khazar University's announcement for 2027/28 with exact benefits and new deadline, verify eligibility; do not reuse closed 2026 email route or imply automatic selection."
+    },
+    {
+      "key": "waithaka:azerbaijan:somalia-bilateral-intergovernmental-scholarship-watch",
+      "canonical_programme_id": "AZ:SOMALIA-INTERGOVERNMENTAL-EDUCATION-SCHOLARSHIP-WATCH",
+      "name": "Azerbaijan–Somalia Intergovernmental Higher Education Scholarships",
+      "type": "individual_nationality_restricted_bilateral_study_award",
+      "status": "bilateral_study_route_confirmed_current_2027_nomination_not_verified",
+      "deadline": null,
+      "benefit": "Official government arrangements generally cover university tuition, dormitory accommodation, monthly stipend and medical care, subject to bilateral agreement and annual quota; do not assume international airfares or grant amount.",
+      "eligibility": "Somali citizens only through Azerbaijan–Federal Republic of Somalia intergovernmental educational agreement and national selection/nomination. Kenya is not a beneficiary of this distinct Somali bilateral route (but has separate NAM eligible Heydar Aliyev programme). Annual current slots, individual application link and deadline are not verified.",
+      "countries": "Somalia citizens only (African nationality-restricted); not Kenyan nationals",
+      "official_url": "https://edu.gov.az/en/programmes/study-in-azerbaijan-layihesi",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "individual_African_eligible_under_precise_scholarship_rules",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Confirm with Somali authorised ministry/embassy the latest award allocation and application dates before describing as an open Somali national scholarship; do not copy the general Heydar Aliyev deadlines."
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "ADA School of Education Azerbaijani-language International Fellowship",
+      "url": "https://www.ada.edu.az/en/admission/financial-aid",
+      "reason": "Restricted to Georgian citizens, even though another ADA fellowship is open to all internationals. Not Kenya/Africa eligible."
+    },
+    {
+      "name": "ADA University Heroes Tribute / Azerbaijan war-related special status award",
+      "url": "https://www.ada.edu.az/en/admission/financial-aid",
+      "reason": "Recognises Azerbaijan-specific war veterans, military and family status, not a generally eligible African scholarship."
+    },
+    {
+      "name": "Azerbaijan student loans",
+      "url": "https://www.ada.edu.az/en/admission/financial-aid",
+      "reason": "Repayable local student loan for Azerbaijani students, not a non-repayable Kenya/Africa scholarship."
+    },
+    {
+      "name": "Azerbaijan domestic State Support NGO 2027 grants",
+      "url": "https://ngoagency.gov.az/en/communication/detail/34196707-azerbaycan-respublikasinin-qeyri-hokumet-teskilatlarina-dovlet-desteyi-agentliyi-2027-ci-il-uzre-kicik-ve-boyuk-qrant-musabiqelerini-elan-edir",
+      "reason": "Institutional NGO consortium opportunity, not personal study aid. Goblis Foundation foreign NGO partner route separately screened."
+    },
+    {
+      "name": "CFAF COP29 announced climate fund",
+      "url": "https://www.cop29.az/en/presidency/initiatives-for-cop29",
+      "reason": "Future investment platform without verified current individual student grant or active portal."
+    }
+  ],
+  "sources_checked_at": "2026-12-05"
+}
