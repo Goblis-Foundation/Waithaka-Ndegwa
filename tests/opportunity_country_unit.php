@@ -84,7 +84,9 @@ $ok(($summary['direct_current']??0)===1&&($summary['regional_current']??0)===1&&
 $allCountries=opportunity_africa_countries();
 $ok(count($allCountries)>=54,'African country registry retains continental coverage');
 $closedFixture=$personScholarship;$closedFixture['state']='closed';
-$GLOBALS['countryCatalogueFixture']=[$personScholarship,$personResearch,$orgGrant,$closedFixture];
+$broadFixture=$personResearch;$broadFixture['public']['fields']['countries']='African applicants';
+$ok(opportunity_country_match($broadFixture,$kenya)&&opportunity_country_match($broadFixture,$egypt),'Explicit Africa-wide applicant wording covers both countries');
+$GLOBALS['countryCatalogueFixture']=[$personScholarship,$broadFixture,$orgGrant,$closedFixture];
 $GLOBALS['countryCatalogueReads']=0;
 $directory=opportunity_person_country_directory();
 $ok($GLOBALS['countryCatalogueReads']===1,'Country directory reads the published catalogue once');
