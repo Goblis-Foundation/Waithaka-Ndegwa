@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/** Read-only private source ledger; never creates or publishes a catalogue record. */
+/** Owner-only, source-controlled research ledger; never publishes or contacts anyone. */
 function opportunity_editorial_research(): array {
     $sources=[
         'greece-personal-opportunities-20261205.json'=>'Greece',
@@ -10,13 +10,67 @@ function opportunity_editorial_research(): array {
         'cyprus-personal-opportunities-reviewed-20261205.json'=>'Cyprus',
         'malta-personal-opportunities-reviewed-20261205.json'=>'Malta',
     ];
+    $directory=__DIR__.'/content/';
+    $files=glob($directory.'*-personal-opportunities-*.json');
+    if($files===false)throw new RuntimeException('Research source enumeration failed.');
+    // Discover future reviewed/transfer country files only. Other repository JSON
+    // and user-supplied paths are never read. The original mixed transfer files
+    // remain explicitly registered for backward compatibility.
+    foreach($files as$path){
+        $file=basename($path);
+        if(isset($sources[$file]))continue;
+        if(preg_match('/^[a-z][a-z0-9-]{0,79}-personal-opportunities-(?:reviewed|transfer)-[0-9]{8}\.json$/D',$file)!==1)continue;
+        $sources[$file]=null;
+    }
     $batches=[];
-    foreach($sources as$file=>$name){
-        $j=json_decode((string)file_get_contents(__DIR__.'/content/'.$file),true,512,JSON_THROW_ON_ERROR);
-        $items=$j['items']??$j['entries']??[];
-        $batches[]=['name'=>$name,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$items];
+    foreach($sources as$file=>$label){
+        $j=json_decode((string)file_get_contents($directory.$file),true,512,JSON_THROW_ON_ERROR);
+        if(!is_array($j))throw new RuntimeException('Invalid personal research source: '.$file);
+        if($label===null){
+            if(!in_array($j['schema']??null,['waithaka-personal-opportunity-review/v1','waithaka-personal-opportunity-transfer/v1'],true)
+                ||($j['owner']??null)!=='Waithaka Ndegwa'
+                ||!is_string($j['source_country']??null)||trim($j['source_country'])===''
+                ||!is_string($j['publication_state']??null)||!preg_match('/(?:research|review)/i',$j['publication_state'])
+                ||!preg_match('/(?:not_live|not_public|not_published)/i',$j['publication_state']))
+                throw new RuntimeException('Unrecognised private personal research batch: '.$file);
+            $label=trim($j['source_country']);
+        }
+        $items=$j['items']??$j['entries']??null;
+        if(!is_array($items)||!array_is_list($items)||!$items)throw new RuntimeException('Missing research records: '.$file);
+        $seen=[];
+        foreach($items as$item){
+            if(!is_array($item)||opportunity_editorial_research_title($item)==='')throw new RuntimeException('Invalid research record: '.$file);
+            $key=opportunity_editorial_research_identity($item);
+            if(isset($seen[$key]))throw new RuntimeException('Duplicate research identity within batch: '.$file);
+            $seen[$key]=true;
+        }
+        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$items];
     }
     return $batches;
+}
+function opportunity_editorial_research_text(mixed $value): string {
+    if(is_array($value))return implode("\n",array_filter($value,'is_string'));
+    return is_string($value)?trim($value):'';
+}
+function opportunity_editorial_research_title(array $item): string {
+    return opportunity_editorial_research_text($item['name']??$item['title']??'');
+}
+function opportunity_editorial_research_identity(array $item): string {
+    foreach(['canonical_key','existing_canonical_slug','original_key','key','slug']as$key){
+        if(is_string($item[$key]??null)&&trim($item[$key])!=='')return mb_strtolower(trim($item[$key]));
+    }
+    return mb_strtolower(opportunity_editorial_research_title($item));
+}
+function opportunity_editorial_research_ref(string $file,array $item): string {
+    return hash('sha256',json_encode([$file,$item],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+}
+function opportunity_editorial_research_selection(string $ref): array {
+    if(preg_match('/^[a-f0-9]{64}$/D',$ref)!==1)throw new InvalidArgumentException('Select a current research record.');
+    foreach(opportunity_editorial_research()as$b)foreach($b['items']as$item){
+        if(hash_equals(opportunity_editorial_research_ref($b['file'],$item),$ref))
+            return ['file'=>$b['file'],'checked'=>$b['checked'],'identity'=>opportunity_editorial_research_identity($item),'ref'=>$ref,'item'=>$item];
+    }
+    throw new InvalidArgumentException('Research source has changed or is unavailable. Return to the research ledger.');
 }
 function opportunity_editorial_research_url(array $item): string {
     foreach(['official_url','apply_url','application_url']as$key){
@@ -25,4 +79,41 @@ function opportunity_editorial_research_url(array $item): string {
         try{return desk_url($value);}catch(InvalidArgumentException){}
     }
     return '';
+}
+/** No inferred deadlines, award currency, countries or source-verification date. */
+function opportunity_editorial_research_prefill(array $selection): array {
+    $item=$selection['item'];$title=opportunity_editorial_research_title($item);
+    $fields=['title'=>mb_substr($title,0,180),'organisation'=>mb_substr(opportunity_editorial_research_text($item['organisation']??''),0,180),
+        'summary'=>mb_substr(opportunity_editorial_research_text($item['summary']??''),0,800),
+        'description'=>opportunity_editorial_research_text($item['summary']??''),
+        'eligibility'=>opportunity_editorial_research_text($item['eligibility']??$item['eligible_audience']??''),
+        'countries'=>opportunity_editorial_research_text($item['countries']??$item['eligible_countries']??''),
+        'benefits'=>opportunity_editorial_research_text($item['benefits']??$item['benefit']??$item['support']??$item['award_type']??''),
+        'conditions'=>opportunity_editorial_research_text($item['conditions']??''),
+        'steps'=>opportunity_editorial_research_text($item['steps']??''),
+        'source_url'=>opportunity_editorial_research_url($item),'apply_url'=>'','deadline_mode'=>'unknown','deadline'=>'','deadline_date'=>'','verified_on'=>''];
+    foreach(['application_url','apply_url']as$key){
+        if(!is_string($item[$key]??null))continue;
+        try{$fields['apply_url']=desk_url($item[$key]);if($fields['apply_url']!=='')break;}catch(InvalidArgumentException){}
+    }
+    if(is_string($item['type']??null)&&isset(desk_types()[$item['type']]))$fields['type']=$item['type'];
+    // Historical research stays private. Do not treat a saved status, headline
+    // deadline, or a host institution's award as verified direct eligibility.
+    $notes=['Research source: '.$selection['file'],'Source review date: '.$selection['checked'],'Verify original call, applicant route, award and country eligibility before approval. Check exact round and duplicates; never treat research notes as official evidence.'];
+    foreach(['status','deadline_label','deadline','deadline_date','deadline_at_utc','date_note','canonical_handling','verification_hold','next_action','notice']as$key){
+        $value=opportunity_editorial_research_text($item[$key]??'');if($value!=='')$notes[]=$key.': '.$value;
+    }
+    $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);
+    return $fields;
+}
+/** Exact key/title/canonical-slug match only; same organiser URL may cover distinct rounds. */
+function opportunity_editorial_research_duplicate(array $selection,array $records): ?string {
+    $item=$selection['item'];$title=mb_strtolower(opportunity_editorial_research_title($item));
+    $slugs=array_filter([$item['existing_canonical_slug']??null,$item['slug']??null],'is_string');
+    foreach($records as$r){
+        if(($r['kind']??'')!=='opportunity')continue;
+        if(($r['research_origin']['identity']??null)===$selection['identity']||in_array($r['slug']??null,$slugs,true)
+            ||mb_strtolower(trim((string)($r['fields']['title']??'')))===$title)return (string)$r['id'];
+    }
+    return null;
 }

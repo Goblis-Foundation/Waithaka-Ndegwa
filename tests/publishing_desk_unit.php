@@ -45,7 +45,15 @@ $editedPerson=$person;$editedPerson['fields']['eligibility']='Changed eligibilit
 check(count(desk_publish_errors($editedPerson,$post))>0,'Person eligibility approval cannot survive changed eligibility.');
 $publicTip=$r;$publicTip['intake']=['source'=>'public_submission'];check(count(desk_publish_errors($publicTip,$post))>0,'Older public submissions require explicit person approval too.');
 require_once dirname(__DIR__).'/app/opportunity_editorial_research.php';
-$batches=opportunity_editorial_research();check(count($batches)===6&&array_sum(array_map(static fn($b)=>count($b['items']),$batches))===85,'All six source ledgers and 85 source records are available for private research.');
+$batches=opportunity_editorial_research();$counts=array_column(array_map(static fn($b)=>['file'=>$b['file'],'count'=>count($b['items'])],$batches),'count','file');
+foreach(['greece-personal-opportunities-20261205.json'=>2,'europe-personal-opportunities-transfer-20261205.json'=>18,'europe-personal-opportunities-transfer-extension-20261205.json'=>45,'portugal-personal-opportunities-transfer-20261205.json'=>9,'cyprus-personal-opportunities-reviewed-20261205.json'=>7,'malta-personal-opportunities-reviewed-20261205.json'=>4,'poland-personal-opportunities-reviewed-20261205.json'=>3]as$file=>$minimum)check(($counts[$file]??0)>=$minimum,'Research batch retained: '.$file);
+$poland=array_values(array_filter($batches,static fn($b)=>$b['file']==='poland-personal-opportunities-reviewed-20261205.json'))[0];
+$pick=opportunity_editorial_research_selection(opportunity_editorial_research_ref($poland['file'],$poland['items'][0]));
+$prefill=opportunity_editorial_research_prefill($pick);
+check($prefill['verified_on']===''&&$prefill['deadline_date']===''&&$prefill['deadline']===''&&$prefill['deadline_mode']==='unknown','Research prefill does not turn historical dates or source notes into verified application status.');
+check(opportunity_editorial_research_duplicate($pick,[['id'=>'existing','kind'=>'opportunity','slug'=>$pick['item']['slug'],'fields'=>['title'=>'Different title']]])==='existing','Research detects exact canonical-slug match.');
+check(opportunity_editorial_research_duplicate($pick,[['id'=>'existing','kind'=>'opportunity','research_origin'=>['identity'=>$pick['identity']],'fields'=>['title'=>'Edited title']]])==='existing','Stable source identity prevents duplicate research drafts.');
+try{opportunity_editorial_research_selection(str_repeat('0',64));check(false,'Unknown research snapshot rejected');}catch(InvalidArgumentException){check(true,'Unknown research snapshot rejected');}
 check(opportunity_editorial_research_url(['official_url'=>'javascript:alert(1)'])==='','Research links reject unsafe schemes.');
 $changed=$post;$changed['content_html'].='<p>Changed</p>';check(count(desk_publish_errors($r,$changed))>0,'Changing text invalidates approval.');
 $r2=$r;$r2['creatives']['square']=['asset'=>1,'sha256'=>'different'];check(desk_digest($r2,$post)!==$r['owner_approval'],'Changing creative invalidates approval.');

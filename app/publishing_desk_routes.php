@@ -218,8 +218,27 @@ function desk_dispatch(string $path): bool {
     }
     if(preg_match('~^/write/desk/(opportunity|sponsored)/new$~D',$path,$m)){
         $kind=$m[1];$values=['timezone'=>'Africa/Nairobi','currency'=>'KES','type'=>'grant','deadline_mode'=>'unknown'];
-        if(is_post()){verify_csrf();$values=array_filter($_POST,'is_scalar');try{$r=comm_lock('desk.catalog',function()use($kind,$uid){return desk_new($_POST,$kind,$uid,$kind==='sponsored'&&!empty($_POST['client_email'])?desk_client($_POST):null,$kind==='opportunity');});redirect(url('/write/desk/'.$r['id']));}catch(Throwable $e){$error=desk_failure($e);}}
-        render_write('desk_edit',['writeTitle'=>'New '.($kind==='opportunity'?'opportunity':'sponsored feature'),'kind'=>$kind,'values'=>$values,'record'=>null,'error'=>$error,'orders'=>[],'post'=>null,'report'=>[]]);return true;
+        $research=null;
+        try{
+            $ref=$kind==='opportunity'?(is_post()?($_POST['research_ref']??''):($_GET['research']??'')):'';
+            if($ref!==''){
+                if(!is_string($ref))throw new InvalidArgumentException('Choose a valid research record.');
+                require_once __DIR__.'/opportunity_editorial_research.php';$research=opportunity_editorial_research_selection($ref);
+                $existing=opportunity_editorial_research_duplicate($research,desk_all());
+                if($existing!==null){flash('info','An existing editorial record matches this research. Review it instead of creating a duplicate.');redirect(url('/write/desk/'.$existing));}
+                if(!is_post())$values=array_replace($values,opportunity_editorial_research_prefill($research));
+            }
+            if(is_post()){
+                verify_csrf();$values=array_filter($_POST,'is_scalar');
+                if($research!==null&&($_POST['research_review_ack']??'')!=='1')throw new InvalidArgumentException('Acknowledge the research-only status and confirm you will verify the original call.');
+                $r=comm_lock('desk.catalog',function()use($kind,$uid,$research){
+                    if($research!==null&&($existing=opportunity_editorial_research_duplicate($research,desk_all()))!==null)return desk_get($existing);
+                    $origin=$research===null?null:array_intersect_key($research,array_flip(['file','checked','identity','ref']));
+                    return desk_new($_POST,$kind,$uid,$kind==='sponsored'&&!empty($_POST['client_email'])?desk_client($_POST):null,$kind==='opportunity',$origin);
+                });redirect(url('/write/desk/'.$r['id']));
+            }
+        }catch(Throwable $e){$error=desk_failure($e);if(is_post())$values=array_filter($_POST,'is_scalar');}
+        render_write('desk_edit',['writeTitle'=>'New '.($kind==='opportunity'?'opportunity':'sponsored feature'),'kind'=>$kind,'values'=>$values,'record'=>null,'error'=>$error,'orders'=>[],'post'=>null,'report'=>[],'research'=>$research]);return true;
     }
     if(preg_match('~^/write/desk/([a-f0-9]{32})(?:/(creative|evidence)(?:/([a-f0-9]{32}))?)?$~D',$path,$m)){
         try{$r=desk_get($m[1]);}catch(Throwable){http_response_code(404);return true;}
