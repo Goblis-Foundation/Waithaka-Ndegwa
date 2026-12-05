@@ -21,6 +21,9 @@ const fs=require('node:fs');
   await page.route(pattern,async route=>{await ready;await route.continue();});
   await page.goto(host+file,{waitUntil:'commit'});
   await page.locator('[data-page-outline-pending]').waitFor({state:'visible'});
+  // Measure the painted, styled baseline while enhancement remains blocked.
+  await page.waitForFunction(()=>[...document.querySelectorAll('link[rel="stylesheet"]')].every(link=>link.sheet!==null),{},{timeout:10000});
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
   const before=await page.locator(hero).evaluate(el=>el.getBoundingClientRect().top);
   check(await page.locator('[data-page-outline-pending] select').isDisabled(),'Server reserves disabled section selector before enhancement: '+file);
   release();await page.waitForLoadState('load');await page.unroute(pattern);

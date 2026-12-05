@@ -55,8 +55,13 @@ foreach(['impact-driven-inspiration','christmas-truce-humanity-leadership','tong
     ebt(count($brief['motifs']??[])>=1&&count($brief['research_basis']??[])>=1,'Visual brief records motifs and research basis for '.$slug);
     ebt(mb_strlen((string)($brief['alt']??''))>=35&&str_contains((string)($brief['caption']??''),'Approved Waithaka Ndegwa branding.'),'Accessible description and approved-brand disclosure for '.$slug);
 }
-$fintech=abp_post_image(['slug'=>'africas-fintechs-are-becoming-banks','title'=>'Africa’s Fintechs Are Becoming Banks','featured_image'=>'/assets/images/logo.png']);
-ebt(($fintech['scene']??'')==='fintech-banking'&&($fintech['policy']??'')==='legacy-logo-replaced','Old logo is replaced by the researched fintech scene.');
+$fintechPost=['slug'=>'africas-fintechs-are-becoming-banks','title'=>'Africa’s Fintechs Are Becoming Banks','featured_image'=>'/assets/images/logo.png'];
+$selected=abp_post_image($fintechPost);
+$real=ep_photo($fintechPost['slug'],'articles');
+if($real!==null)ebt($selected['url']===$real['url']&&!empty($selected['real_photo']),'Old logo replaced by verified photograph.');
+else ebt(($selected['scene']??'')==='fintech-banking'&&($selected['policy']??'')==='legacy-logo-replaced','Old logo replaced by clearly labelled fallback.');
+$fintech=abp_asset($fintechPost);
+ebt(($fintech['scene']??'')==='fintech-banking','Illustrated fallback retains the researched fintech subject.');
 ebt(str_contains($fintech['url'],'/assets/article-banner.php?v='),'Article banner uses its dedicated cache-safe endpoint.');
 parse_str((string)parse_url($fintech['url'],PHP_URL_QUERY),$articleQuery);$identity=abp_identity_from_token($articleQuery['v']??null);
 ebt(($identity['slug']??'')==='africas-fintechs-are-becoming-banks'&&($identity['scene']??'')==='fintech-banking','Article token binds slug and researched scene.');

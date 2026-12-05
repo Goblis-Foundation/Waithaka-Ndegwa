@@ -1,0 +1,34 @@
+name: Import exact reviewed photograph archive into review branch
+on:
+  push:
+    branches: ['editorial/real-photography-historical-policy-20261205']
+    paths: ['.github/workflows/import-reviewed-photo-assets-once.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    if: github.repository == 'Goblis-Foundation/Waithaka-Ndegwa' && github.ref == 'refs/heads/editorial/real-photography-historical-policy-20261205' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Retrieve only the exact successful review archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Goblis-Foundation/Waithaka-Ndegwa/actions/artifacts/15932728848/zip > "$RUNNER_TEMP/reviewed-editorial-photos.zip"
+          python3 -B bin/verify-editorial-photos.py --import-archive "$RUNNER_TEMP/reviewed-editorial-photos.zip"
+      - name: Commit the verified asset directory to this same review branch only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- assets/images/editorial-photos
+          git diff --cached --name-only
+          git commit -m "Retain exact verified photographic release assets from review run 47520600174"
+          git push origin HEAD:refs/heads/editorial/real-photography-historical-policy-20261205
