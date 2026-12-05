@@ -64,5 +64,49 @@
       "africa_benefit_type": "individual_applicant_Kenya_or_African_citizen_eligible_subject_to_call",
       "research_only_not_public": true
     }
+  ],
+  "publication_provenance_only": [
+    {
+      "key": "waithaka:slovenia:floodrisk-reducedfee-2027",
+      "canonical_programme_id": "EU:EMJM-FLOODRISK-2027",
+      "name": "FloodRISK Joint MSc 2027 — reduced tuition award (not living grant)",
+      "type": "individual_degree_scholarship_research_residency_or_study_mobility",
+      "status": "open_until_2027-04-15_reduced_fee_only_not_full_scholarship",
+      "deadline": "2027-04-15",
+      "benefit": "Tuition reduced to EUR3,000 excl VAT from EUR18,000 excl VAT, MUST self-fund all insurance, travel, visas, housing and living expenses",
+      "eligibility": "For candidates academically eligible to FloodRISK who miss full 3 Jan scholarship or are not selected, submit special reduced-fee request by 15 Apr2027. Not a EUR1,400 monthly award and requires independent proof of complete living funds. Kenyan applicants may qualify as individuals only.",
+      "official_url": "https://www.floodriskmaster.org/scholarships",
+      "application_url": "https://www.floodriskmaster.org/howtoapply",
+      "award_recipient": "Eligible individual candidate only, not Ubunifu Institute LTD or Goblis Foundation Ltd institutional grant",
+      "next_action": "Secondary personal tuition support, distinguish from full EMJM scholarship. No email or fee payment performed.",
+      "source_verified_at": "2026-12-05",
+      "application_status": "not_submitted",
+      "publication_status": "editorial_research_not_live",
+      "africa_benefit_verified": false,
+      "provenance_only": true,
+      "editorial_selection": false,
+      "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
+    },
+    {
+      "key": "waithaka:slovenia:imesc-industrial-2027",
+      "canonical_programme_id": "EU:EMJM-IMESC-CLASS23-2027",
+      "name": "i-MESC 2027–29 industrial scholarship — same student application",
+      "type": "individual_degree_scholarship_research_residency_or_study_mobility",
+      "status": "open_until_2027-01-26_12_Paris_same_application_not_distinct_institutional_grant",
+      "deadline": "2027-01-26",
+      "benefit": "Fixed EUR20,000 industrial scholarship per selected student (not full EUR33,600 Erasmus Mundus scholarship); partner funded, selection competitive",
+      "eligibility": "Automatically considered through i-MESC Class #23 same application as EMJM, not a separate company grant for Ubunifu. Official consortium states at least 40 industrial scholarships across four intakes, not 40 available for 2027 alone. Scholar must satisfy individual master degree admissions and documentation.",
+      "official_url": "https://i-mesc.eu/for-students",
+      "application_url": "https://i-mesc.eu/application/student",
+      "award_recipient": "Eligible individual candidate only, not Ubunifu Institute LTD or Goblis Foundation Ltd institutional grant",
+      "next_action": "Person-only alternate funding track of same programme and deadline, canonical programme group shared with full EMJM.",
+      "source_verified_at": "2026-12-05",
+      "application_status": "not_submitted",
+      "publication_status": "editorial_research_not_live",
+      "africa_benefit_verified": false,
+      "provenance_only": true,
+      "editorial_selection": false,
+      "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
+    }
   ]
 }

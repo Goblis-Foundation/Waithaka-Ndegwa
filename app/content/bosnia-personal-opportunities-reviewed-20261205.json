@@ -83,5 +83,28 @@
       "africa_benefit_type": "individual_applicant_Kenya_or_African_citizen_eligible_subject_to_call",
       "research_only_not_public": true
     }
+  ],
+  "publication_provenance_only": [
+    {
+      "key": "waithaka:bosnia:eu4m-fee-waiver",
+      "canonical_programme_id": "EU:EMJM-EU4M-2027",
+      "name": "EU4M 2027 — tuition-only alternative",
+      "type": "individual_degree_scholarship_or_mobility_research",
+      "status": "same_programme_2027_scholarship_application_one_portal",
+      "deadline": "2027-01-15",
+      "benefit": "Participation tuition waiver only; self-finance accommodation, visa and living. Do not label fully funded.",
+      "eligibility": "Fee-waiver may be offered under same global EU4M course scholarship selection; do not duplicate an application for Erasmus Mundus and fee waiver. Self-funded separate date must be verified from current intake.",
+      "official_url": "https://sede.uniovi.es/en/web/m%C3%A1ster-erasmus-mundus-mechatronic/emjmd-scholarships",
+      "application_url": "https://www.eu4m.eu/student/application",
+      "award_recipient": "Eligible individual candidate only; not Ubunifu/Goblis institutional funding",
+      "next_action": "Associate with same canonical record as full EU4M to avoid duplicate.",
+      "source_verified_at": "2026-12-05",
+      "application_status": "not_submitted",
+      "publication_status": "reviewed_not_live",
+      "africa_benefit_verified": false,
+      "provenance_only": true,
+      "editorial_selection": false,
+      "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
+    }
   ]
 }

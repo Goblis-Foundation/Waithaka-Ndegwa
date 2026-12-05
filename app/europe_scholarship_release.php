@@ -15,7 +15,11 @@ function europe_scholarship_release_catalog(): array {
         if(count($matches)!==1)throw new RuntimeException('Research provenance mismatch.');
         // Multiple award routes from the same programme do not become duplicate listings.
         if(isset($e['related_source_key'])){
-            $primary=reset($matches);$related=array_values(array_filter($ledger['items']??[],static fn($r)=>($r['key']??'')===$e['related_source_key']));
+            $primary=reset($matches);$active=$ledger['items']??[];
+            // A related award may be excluded from the selectable research ledger while still
+            // being required evidence for a previously reviewed canonical publication.
+            $archived=array_values(array_filter($ledger['publication_provenance_only']??[],static fn($r)=>($r['provenance_only']??false)===true&&($r['editorial_selection']??null)===false&&($r['africa_benefit_verified']??null)===false));
+            $related=array_values(array_filter(array_merge($active,$archived),static fn($r)=>($r['key']??'')===$e['related_source_key']));
             if(count($related)!==1||empty($primary['canonical_programme_id'])||($related[0]['canonical_programme_id']??null)!==$primary['canonical_programme_id']||($e['source_key']??'')===$e['related_source_key'])throw new RuntimeException('Related funding route provenance mismatch.');
         }
         desk_url($e['apply_url'],'application destination',true);

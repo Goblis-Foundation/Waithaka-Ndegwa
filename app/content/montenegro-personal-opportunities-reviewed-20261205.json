@@ -43,5 +43,28 @@
       "africa_benefit_type": "individual_applicant_Kenya_or_African_citizen_eligible_subject_to_call",
       "research_only_not_public": true
     }
+  ],
+  "publication_provenance_only": [
+    {
+      "key": "waithaka:montenegro:wintour-reserved-wb-2027",
+      "canonical_programme_id": "EU:EMJM-WINTOUR-2027-2029",
+      "name": "WINTOUR — four Western Balkans reserved Erasmus Mundus awards 2027",
+      "type": "individual_degree_scholarship_mobility_or_personal_eligibility_research",
+      "status": "open_but_reserved_only_AL_BA_XK_ME_nationalities",
+      "deadline": "2026-12-17",
+      "benefit": "Four restricted full scholarships, separate subset within same WINTOUR master scholarship selection",
+      "eligibility": "Montenegro Erasmus+ office confirms reserved awards exclusively for Albania, Bosnia-Herzegovina, Kosovo and Montenegro nationals. Kenyan citizen cannot claim this reserved allocation; eligible Kenyan may apply for global nonreserved competition via same application, not duplicate.",
+      "official_url": "https://www.erasmusplus.ac.me/open-call-for-applications-international-masters-on-wine-tourism-transitions-and-innovations/?lang=en",
+      "application_url": "https://www.wintour-master.eu/en/apply/",
+      "award_recipient": "Individually eligible applicant; not Goblis or Ubunifu institutional grant",
+      "next_action": "Do not count reserved four as Kenyan opportunity, group under same canonical WINTOUR programme.",
+      "source_verified_at": "2026-12-05",
+      "application_status": "not_submitted",
+      "publication_status": "editorial_research_not_live",
+      "africa_benefit_verified": false,
+      "provenance_only": true,
+      "editorial_selection": false,
+      "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
+    }
   ]
 }
