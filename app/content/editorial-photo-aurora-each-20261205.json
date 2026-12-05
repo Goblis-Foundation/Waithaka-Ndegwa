@@ -1,0 +1,40 @@
+{
+  "revision": "20261205-photo-v3",
+  "checked_on": "2026-12-05",
+  "photos": [
+    {
+      "id": "tartu-chemicum-laboratory",
+      "file": "Chemicumi labor.jpg",
+      "width": 4624,
+      "height": 2604,
+      "sha1": "4de82a5ccab7198cba95292cf0fa9c4820e631b5",
+      "source": "https://commons.wikimedia.org/wiki/File:Chemicumi_labor.jpg",
+      "credit": "PillePrix",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "caption": "Chemistry laboratory at the University of Tartu's Chemicum, 25 March 2026. Institutional context for the EACH analytical chemistry programme; not a photograph of scholarship recipients.",
+      "alt": "Laboratory glassware, pipettes and workbenches inside Tartu University's Chemicum.",
+      "articles": [],
+      "opportunities": [
+        "each-erasmus-mundus-analytical-chemistry-2027"
+      ]
+    },
+    {
+      "id": "aurora-prize-ceremony",
+      "file": "Aurora Prize Ceremony.jpg",
+      "width": 3072,
+      "height": 2048,
+      "sha1": "8588e260854af1d316cc27e05248fc9b696a9bcd",
+      "source": "https://commons.wikimedia.org/wiki/File:Aurora_Prize_Ceremony.jpg",
+      "credit": "Edbarseghyan",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "The Aurora Prize ceremony in Yerevan, Armenia, 24 April 2016. Historical context for the initiative's humanitarian work, not a photograph of the online research assignment or its participants. A ceremony invitation is not guaranteed.",
+      "alt": "Participants assembled on stage during the 2016 Aurora Prize ceremony in Yerevan.",
+      "articles": [],
+      "opportunities": [
+        "aurora-humanitarian-research-grants"
+      ]
+    }
+  ]
+}
