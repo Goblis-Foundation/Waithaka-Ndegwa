@@ -40,11 +40,17 @@ function ol_archived(array $r,?int $now=null): bool {
 function ol_public_record(array $r): array {
     if(isset($r['public']['fields']))$r['fields']=$r['public']['fields'];return $r;
 }
+/** Published calls can have an officially confirmed future application opening. */
+function ol_upcoming(array $r,?int $now=null): bool {
+    $now??=time();$at=(int)($r['fields']['opens_at']??0);
+    return ($r['kind']??'')==='opportunity'&&$at>$now&&!ol_closed($r,$now);
+}
 function ol_status(array $r,?int $now=null): string {
     $now??=time();if(($r['state']??'')==='withdrawn')return 'Withdrawn';
     if(ol_archived($r,$now))return 'Archived';
     $b=ol_boundary($r);
     if(ol_closed($r,$now))return $b['precision']==='exact'?'Closed':'Closed - published date passed';
+    if(ol_upcoming($r,$now))return 'Upcoming';
     if($b['at']!==null&&$b['at']-$now<=7*86400)return $b['precision']==='exact'?'Closing soon':'Closing soon - confirm cutoff';
     if(!empty($r['fields']['review_notice'])||$b['precision']==='unknown')return 'Confirm details';
     return 'Open';
@@ -60,17 +66,19 @@ function ol_directory_match(array $r,string $status,?int $now=null): bool {
     if(($r['kind']??'')!=='opportunity')return $status==='closed'?ol_closed($r,$now):($status==='all'||!ol_closed($r,$now));
     $archived=ol_archived($r,$now);if($status==='archived')return $archived;if($archived)return false;
     $closed=ol_closed($r,$now);if($status==='closed')return $closed;if($status==='all')return true;if($closed)return false;
+    $upcoming=ol_upcoming($r,$now);if($status==='upcoming')return $upcoming;if($upcoming)return false;
     if($status==='soon'){$at=ol_boundary($r)['at'];return $at!==null&&$at<=($now??time())+7*86400;}
     return true;
 }
-/** No active invitation remains in the body of an expired listing. Sources remain readable. */
+/** No active application invitation before opening or after closure; preserve official sources. */
 function ol_public_body(string $body,array $r,?int $now=null): string {
-    if(($r['kind']??'')!=='opportunity'||!ol_closed($r,$now))return $body;
+    if(($r['kind']??'')!=='opportunity')return $body;
+    $upcoming=ol_upcoming($r,$now);if(!$upcoming&&!ol_closed($r,$now))return $body;
     $dom=new DOMDocument();$old=libxml_use_internal_errors(true);
     try{$dom->loadHTML('<?xml encoding="UTF-8"><html><body>'.$body.'</body></html>',LIBXML_NONET);
         foreach(iterator_to_array($dom->getElementsByTagName('a'))as$a){
             if($a->getAttribute('href')===($r['fields']['apply_url']??'')&&preg_match('/apply|application|register|submit/i',$a->textContent)){
-                $span=$dom->createElement('span');$span->appendChild($dom->createTextNode('Applications closed. See the official source for any later round.'));$a->parentNode->replaceChild($span,$a);
+                $span=$dom->createElement('span');$span->appendChild($dom->createTextNode($upcoming?'Applications have not opened yet. Check the official source for timing.':'Applications closed. See the official source for any later round.'));$a->parentNode->replaceChild($span,$a);
             }
         }
         $out='';foreach($dom->getElementsByTagName('body')->item(0)->childNodes as$node)$out.=$dom->saveHTML($node);return $out;

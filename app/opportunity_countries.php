@@ -224,9 +224,10 @@ function opportunity_country_coverage_rows(?int $now=null): array {
     foreach(opportunity_africa_countries()as$slug=>$meta){
         $country=['slug'=>$slug]+$meta;
         $all=opportunity_person_country_matches($country,$catalogue);
-        $current=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'')));
+        $current=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'',$now)));
+        $upcoming=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'upcoming',$now)));
         $direct=array_values(array_filter($current,static fn($r)=>opportunity_country_direct_match($r,$country)));
-        $status=$direct?'direct_current':($current?'regional_current':($all?'historical_only':'no_verified_current'));
+        $status=$direct?'direct_current':($current?'regional_current':($upcoming?'upcoming_only':($all?'historical_only':'no_verified_current')));
         $next=null;
         foreach($current as$r){
             $f=$r['public']['fields']??[];
@@ -237,20 +238,20 @@ function opportunity_country_coverage_rows(?int $now=null): array {
         $rows[]=[
             'slug'=>$slug,'name'=>$country['name'],'region'=>$country['region'],
             'status'=>$status,'current'=>count($current),'direct'=>count($direct),
-            'historical'=>max(0,count($all)-count($current)),'next_deadline'=>$next
+            'upcoming'=>count($upcoming),'historical'=>max(0,count($all)-count($current)-count($upcoming)),'next_deadline'=>$next
         ];
     }
     usort($rows,static function($a,$b){
         if(($a['slug']??'')==='kenya')return -1;
         if(($b['slug']??'')==='kenya')return 1;
-        $rank=['no_verified_current'=>0,'historical_only'=>1,'regional_current'=>2,'direct_current'=>3];
+        $rank=['no_verified_current'=>0,'historical_only'=>1,'upcoming_only'=>2,'regional_current'=>3,'direct_current'=>4];
         $r=($rank[$a['status']]??9)<=>($rank[$b['status']]??9);
         return $r!==0?$r:strcmp($a['name'],$b['name']);
     });
     return $rows;
 }
 function opportunity_country_coverage_summary(array $rows): array {
-    $out=['countries'=>count($rows),'direct_current'=>0,'regional_current'=>0,'historical_only'=>0,'no_verified_current'=>0];
+    $out=['countries'=>count($rows),'direct_current'=>0,'regional_current'=>0,'upcoming_only'=>0,'historical_only'=>0,'no_verified_current'=>0];
     foreach($rows as$row)if(isset($out[$row['status']]))$out[$row['status']]++;
     return $out;
 }

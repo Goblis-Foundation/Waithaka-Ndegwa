@@ -9,21 +9,22 @@
   <div><strong><?=(int)($coverageSummary['countries']??0)?></strong><span>Countries tracked</span></div>
   <div><strong><?=(int)($coverageSummary['direct_current']??0)?></strong><span>Direct current</span></div>
   <div><strong><?=(int)($coverageSummary['regional_current']??0)?></strong><span>Regional current only</span></div>
+  <div><strong><?=(int)($coverageSummary['upcoming_only']??0)?></strong><span>Upcoming only</span></div>
   <div><strong><?=(int)($coverageSummary['historical_only']??0)?></strong><span>Historical only</span></div>
   <div><strong><?=(int)($coverageSummary['no_verified_current']??0)?></strong><span>No verified current</span></div>
 </div>
 <div style="overflow:auto">
 <table class="desk-table">
-<thead><tr><th scope="col">Country</th><th scope="col">Region</th><th scope="col">Coverage</th><th scope="col">Current</th><th scope="col">Direct</th><th scope="col">Historical</th><th scope="col">Next known deadline</th></tr></thead>
+<thead><tr><th scope="col">Country</th><th scope="col">Region</th><th scope="col">Coverage</th><th scope="col">Current</th><th scope="col">Direct</th><th scope="col">Upcoming</th><th scope="col">Historical</th><th scope="col">Next known deadline</th></tr></thead>
 <tbody>
 <?php foreach($coverageRows as$coverage):
-$labels=['direct_current'=>'Direct current','regional_current'=>'Regional current only','historical_only'=>'Historical only','no_verified_current'=>'No verified current listing'];
+$labels=['direct_current'=>'Direct current','regional_current'=>'Regional current only','upcoming_only'=>'Upcoming only','historical_only'=>'Historical only','no_verified_current'=>'No verified current listing'];
 ?>
 <tr>
 <td><a href="<?=e(url('/opportunities/country/'.$coverage['slug']))?>" target="_blank" rel="noopener"><?=e($coverage['name'])?></a></td>
 <td><?=e($coverage['region'])?></td>
 <td><?=e($labels[$coverage['status']]??$coverage['status'])?></td>
-<td><?=(int)$coverage['current']?></td><td><?=(int)$coverage['direct']?></td><td><?=(int)$coverage['historical']?></td>
+<td><?=(int)$coverage['current']?></td><td><?=(int)$coverage['direct']?></td><td><?=(int)($coverage['upcoming']??0)?></td><td><?=(int)$coverage['historical']?></td>
 <td><?=!empty($coverage['next_deadline'])?e(date('j M Y H:i T',(int)$coverage['next_deadline'])):'—'?></td>
 </tr>
 <?php endforeach;?>
