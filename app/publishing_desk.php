@@ -37,12 +37,13 @@ function desk_article_html(array $f,string $kind): string {
     foreach($sections as$key=>$heading)if(($f[$key]??'')!=='')$html.='<h2>'.e($heading).'</h2><p>'.nl2br(e($f[$key])).'</p>';
     return $html;
 }
-function desk_new(array $in,string $kind,int $uid,?array $client=null,bool $personReviewRequired=false): array {
+function desk_new(array $in,string $kind,int $uid,?array $client=null,bool $personReviewRequired=false,?array $researchOrigin=null): array {
     if($kind==='opportunity'&&$personReviewRequired){$in['sponsored']=false;$in['sponsor_name']='';$client=null;}
     $fields=desk_fields($in,$kind);$id=bin2hex(random_bytes(16));
     $saved=writer_save_post(['title'=>$fields['title'],'standfirst'=>$fields['summary'],'content_html'=>desk_article_html($fields,$kind)],$uid,false);
     $r=['id'=>$id,'kind'=>$kind,'fields'=>$fields,'state'=>'draft','slug'=>substr(slugify($fields['title']),0,130).'-'.substr($id,0,8),'post_id'=>$saved['id'],'created'=>time(),'version'=>0,'client'=>$client,'creatives'=>[],'orders'=>[],'campaigns'=>[],'owner_approval'=>null,'client_approval'=>null,'public'=>null,'public_visible'=>false];
     if($kind==='opportunity'&&$personReviewRequired)$r['person_eligibility_required']=true;
+    if($kind==='opportunity'&&$researchOrigin!==null)$r['research_origin']=$researchOrigin;
     $r=commercial_new_review($r,$in);
     $pdo=db();$pdo->beginTransaction();try{comm_put('desk.post.'.$saved['id'],['id'=>$id,'sponsored'=>$fields['sponsored']]);$r=desk_store($r,'created',(string)$uid);$pdo->commit();return $r;}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
