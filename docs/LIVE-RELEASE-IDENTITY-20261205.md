@@ -1,0 +1,7 @@
+# Exact live revision acceptance
+
+The deployment queue superseded releases #302 and #303. The earlier public audit inspected the older deployed revision and produced genuine baseline findings, but could not prove the correction release had reached the site. The immutable bundle now generates a single private-file revision marker directly from its clean Git checkout. PHP returns only the validated public Git revision as X-Waithaka-Release on dynamic responses; the existing /healthz body remains unchanged. The marker is not directly accessible under /app.
+
+The read-only verification probes /healthz, / and /opportunities in two consecutive complete passes, rejects missing/mixed/stale identities, redirects and unhealthy/blank pages, and uses noncached dynamic responses. Production checks verify the expected revision after AWS rollout and after browser checks. The independent editorial and presentation audits verify it before and after their scans. If the release changed during an audit, the run cannot claim exact acceptance. Historical deployments before this change have no marker and cannot provide this stronger proof; retain earlier findings as baseline evidence. No AWS permissions, mail settings, payment systems, account credentials or provider access are changed.
+
+Do not merge this follow-up until the already queued branding release has run and candidate contracts pass. Reconcile any overlapping editorial workflow changes in PR #264 rather than dropping either change.

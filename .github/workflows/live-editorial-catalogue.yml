@@ -37,14 +37,24 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = 'pull_request' ]; then
             echo 'PR mode: source contracts are candidate tests; network checks cover the base catalogue, not an undeployed publication.'
           fi
+      - name: Bind production or manual acceptance to exact live revision
+        if: github.event_name != 'pull_request'
+        env:
+          EXPECTED_PUBLIC_RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: python3 -B audit-code/deploy/aws/verify_release_identity.py --expected "$EXPECTED_PUBLIC_RELEASE"
       - name: Audit existing live catalogue or exact post-deployment release
         env:
           EDITORIAL_AUDIT_OUT: ${{ runner.temp }}/live-editorial/acceptance.json
           EDITORIAL_RELEASE_ROOT: ${{ github.workspace }}/release-data
           EDITORIAL_RELEASE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.sha }}
           EDITORIAL_AUDIT_SHA: ${{ github.sha }}
-          VERIFY_DEPLOYED_PHOTOS: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
+          VERIFY_DEPLOYED_PHOTOS: ${{ github.event_name != 'pull_request' && '1' || '0' }}
         run: python3 -B audit-code/deploy/aws/audit_live_editorial_catalogue.py
+      - name: Confirm unchanged live revision after editorial checks
+        if: always() && github.event_name != 'pull_request'
+        env:
+          EXPECTED_PUBLIC_RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: python3 -B audit-code/deploy/aws/verify_release_identity.py --expected "$EXPECTED_PUBLIC_RELEASE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
