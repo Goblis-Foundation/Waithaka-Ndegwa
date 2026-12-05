@@ -1,0 +1,68 @@
+name: Waithaka legacy SPF review
+on:
+  pull_request:
+    paths: ['deploy/aws/repair_legacy_spf.py', 'tests/legacy_spf_repair_test.py', '.github/workflows/legacy-spf-review.yml']
+  push:
+    branches: [main]
+    paths: ['deploy/aws/repair_legacy_spf.py', 'tests/legacy_spf_repair_test.py', '.github/workflows/legacy-spf-review.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Review only, or explicitly apply the exact SPF correction'
+        type: choice
+        options: [plan, apply]
+        default: plan
+      outbound_confirmation:
+        description: 'For apply only: Google Workspace is the only authorized outbound sender'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: waithaka-mail-dns-spf-review
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/legacy_spf_repair_test.py
+  review:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::466401734428:role/WaithakaGitHubDeployRole
+          aws-region: af-south-1
+          allowed-account-ids: '466401734428'
+          role-session-name: waithaka-legacy-spf-review
+      - name: Review authoritative DNS or apply exact explicitly confirmed repair
+        env:
+          MODE: ${{ inputs.mode }}
+          OUTBOUND_CONFIRMATION: ${{ inputs.outbound_confirmation }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$MODE" = 'apply' ]; then
+            python3 -B deploy/aws/repair_legacy_spf.py --apply --confirm-google-only "$OUTBOUND_CONFIRMATION"
+          else
+            python3 -B deploy/aws/repair_legacy_spf.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-spf-review
+          path: legacy-spf-*.json
+          if-no-files-found: ignore
+          retention-days: 30
