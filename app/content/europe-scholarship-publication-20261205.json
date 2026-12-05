@@ -134,6 +134,73 @@
         "strategy": "Use the personal statement to demonstrate academic preparation and a clear professional direction. Where possible, connect an example of your own work or research to a specific problem in responsible AI, digital regulation, cybersecurity or governance. Provide accurate evidence of qualifications instead of describing unsupported accomplishments.",
         "commitment": "Full awards and fee waivers differ materially. Before accepting an offer, confirm in writing whether it covers both years of tuition, living costs, and any required deposits, and plan mobility and immigration requirements for the actual study route. A self-funded place should not be accepted in expectation of a later scholarship."
       }
+    },
+    {
+      "slug": "aalto-masters-excellence-scholarships-2027",
+      "aliases": [
+        "aalto-masters-excellence-scholarships-2027",
+        "aalto-masters-excellence-2027"
+      ],
+      "source_key": "finland:aalto-masters-excellence-2027",
+      "source_file": "europe-personal-opportunities-transfer-20261205.json",
+      "title": "Aalto University Master's Excellence Scholarships 2027",
+      "organisation": "Aalto University",
+      "type": "scholarship",
+      "topic": "innovation",
+      "sectors": "Postgraduate education, technology, arts, architecture, business",
+      "summary": "Fee-liable international candidates can request a competitive tuition waiver through an eligible master's degree application for autumn 2027. Applications open on 7 December 2026.",
+      "support": "Limited competitive tuition-fee waivers; living expenses are not covered.",
+      "deadline_mode": "fixed",
+      "deadline_iso": "2027-01-05T23:59:00+02:00",
+      "deadline_date": "",
+      "opens_iso": "2026-12-07T09:00:00+02:00",
+      "deadline_label": "5 January 2027, 23:59 Helsinki time (6 January, 00:59 EAT)",
+      "countries": "International fee-liable applicants, including eligible citizens of African countries; tuition-fee status and programme criteria apply.",
+      "apply_url": "https://www.aalto.fi/en/admission-services/apply-to-masters-programmes",
+      "benefits": [
+        "A limited number of competitive academic-merit tuition waivers for admitted fee-paying candidates.",
+        "Study options across business, technology, arts, design and architecture; selection varies by programme."
+      ],
+      "eligibility": [
+        "Applicants need a recognised bachelor's qualification or qualifying study route, language evidence and programme-specific prerequisites.",
+        "Only tuition-fee-liable students may request this scholarship. Kenyan and other African applicants may qualify subject to the published conditions.",
+        "Applicants educated outside Finland applying to most business programmes also need the required GMAT or GRE result."
+      ],
+      "conditions": [
+        "Applications open 7 December 2026 at 09:00 Helsinki time (10:00 EAT), close 5 January 2027 at 23:59 Helsinki time, and supporting documents are due 12 January 2027 at 23:59 Helsinki time.",
+        "Scholarships do not cover living expenses. The university advises at least EUR 800 per month in personal resources; some programmes award no scholarships.",
+        "Most non-EU/EEA/Swiss applicants must pay the statutory EUR 100 application fee unless eligible for a residence-permit exemption. Unpaid required fees prevent processing.",
+        "Annual master's tuition is EUR 15,000 in business, EUR 17,000 in technology and specified multidisciplinary programmes, and EUR 20,000 in art and architecture. Confirm the selected programme and actual award."
+      ],
+      "steps": [
+        "Compare study options, admission requirements, language evidence, tuition and independent living costs.",
+        "Prepare the required documents and choose up to two study options in order of preference.",
+        "Once applications open, follow the official Studyinfo link from Aalto's admissions page and request the scholarship within the admissions form.",
+        "Submit by the closing deadline, pay any required application fee within the stated period, and upload all documents by the separate document deadline."
+      ],
+      "notice": "The scholarship may only be requested during master's admissions. No living-cost award or guaranteed tuition waiver is stated.",
+      "sources": [
+        [
+          "Official Aalto master's admissions, dates, fees and scholarship terms",
+          "https://www.aalto.fi/en/admission-services/apply-to-masters-programmes"
+        ],
+        [
+          "Official admission services and 2027 intake calendar",
+          "https://www.aalto.fi/en/admissions"
+        ]
+      ],
+      "guide": {
+        "context": "Aalto combines academic admissions and Excellence Scholarship consideration within one application. Candidates select specific study options, rather than applying for a general award. The scholarship is competitive and does not pay the living expenses of a student in Finland.",
+        "fit": "Start with academic fit: relevance of your previous degree, language evidence and requirements of each study option. A tuition waiver alone will not finance the whole course. Review living costs, immigration arrangements and possible uncovered tuition before committing.",
+        "prepare": [
+          "Read both general and programme-specific eligibility rules.",
+          "Collect transcripts, degree evidence, language proof and any required test results or portfolio.",
+          "Budget for application fees where applicable, living costs and any tuition not waived."
+        ],
+        "strategy": "Choose study options that match your academic preparation and rank them carefully on the single admissions form. Submit clear, complete evidence and request scholarship consideration within that form. A separate scholarship application outside the admissions window is not available.",
+        "commitment": "An unsuccessful scholarship application can leave substantial tuition and living expenses. Confirm the award terms and residence arrangements before accepting a place or making irreversible financial commitments. Keep the separate supporting-document deadline on your calendar."
+      },
+      "routing": "personal_only"
     }
   ]
 }

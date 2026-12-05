@@ -5,11 +5,16 @@ require_once dirname(__DIR__).'/app/publishing_desk_policy.php';
 require_once dirname(__DIR__).'/app/europe_scholarship_release.php';
 $c=europe_scholarship_release_catalog();
 $ok=static function(bool $p,string $why):void{if(!$p)throw new RuntimeException($why);};
-$ok(count($c['entries'])===2,'exact source-checked batch');
+$ok(count($c['entries'])===3,'exact source-checked batch');
 foreach($c['entries']as$e){
-    $ok($e['deadline_iso']===null&&$e['deadline_mode']==='unknown','no invented deadline time');
-    $ok(!ubunifu_personal_expired($e,strtotime('2026-12-05T12:00:00Z')),'future date at source review');
-    $ok(ubunifu_personal_expired($e,strtotime('2027-01-20T00:00:00Z')),'date-only expiry');
+    $ok(europe_scholarship_timing_valid($e),'reviewed exact or date-only timing');
+    $ok(!europe_scholarship_expired($e,strtotime('2026-12-05T12:00:00Z')),'future at source review');
+    $ok(europe_scholarship_expired($e,strtotime('2027-01-20T00:00:00Z')),'expiry');
+    if($e['slug']==='aalto-masters-excellence-scholarships-2027'){
+        $input=europe_scholarship_input($e,$c['checked_on']);
+        $ok($input['opens_at']==='2026-12-07T10:00'&&$input['deadline']==='2027-01-06T00:59','exact Nairobi equivalent of Helsinki times');
+        $ok(!europe_scholarship_expired($e,strtotime('2027-01-05T21:58:59Z'))&&europe_scholarship_expired($e,strtotime('2027-01-05T21:59:00Z')),'exact cutoff');
+    }else $ok($e['deadline_iso']===null&&$e['deadline_mode']==='unknown','date-only sources remain date-only');
     $r=['kind'=>'opportunity','slug'=>'old-alias','research_origin'=>['identity'=>$e['source_key']]];
     $ok(europe_scholarship_existing($e,[$r])===$r,'exact research identity duplicate');
     $r=['kind'=>'opportunity','fields'=>['source_url'=>$e['sources'][0][1]]];
