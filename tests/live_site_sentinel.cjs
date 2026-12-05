@@ -7,12 +7,17 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
+const engines = { chromium, firefox, webkit };
+const engine = process.env.SENTINEL_BROWSER || 'chromium';
+const scope = process.env.SENTINEL_SCOPE || 'daily';
+const expectedRelease = process.env.SENTINEL_EXPECTED_RELEASE || '';
+if (!Object.hasOwn(engines, engine) || !['daily','cross-browser'].includes(scope) || (expectedRelease && !/^[a-f0-9]{40}$/.test(expectedRelease))) throw new Error('Invalid bounded browser, scope or expected release');
 const axeSource = require('axe-core').source;
 
 const ORIGIN = 'https://www.waithakandegwa.com';
 const output = process.env.SENTINEL_EVIDENCE_DIR || path.join(process.cwd(), 'live-sentinel-evidence');
-const targets = [
+const dailyTargets = [
   { slug: 'home', path: '/', public: true },
   { slug: 'start-here', path: '/start-here', public: true },
   { slug: 'explore', path: '/explore', public: true },
@@ -36,12 +41,23 @@ const targets = [
     fields: ['contact_name', 'contact_email', 'organisation', 'title', 'privacy_ack', 'no_fee_ack'] },
   { slug: 'login', path: '/write/login', public: false }
 ];
-const screens = [
+const dailyScreens = [
   { name: 'small-mobile', width: 320, height: 700 },
   { name: 'mobile', width: 390, height: 844 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'desktop', width: 1366, height: 768 }
 ];
+
+// Preserve the existing 64-probe daily Chromium contract. Supplemental engines
+// cover the same journeys plus the key editorial and country routes, at two
+// representative viewport widths. Neither mode claims physical-device results.
+const targets = scope === 'daily' ? dailyTargets : [...dailyTargets,
+  { slug: 'my-thoughts', path: '/my-thoughts', public: true, exactPath: true },
+  { slug: 'opportunity-malawi', path: '/opportunities/country/malawi', public: true, exactPath: true, links: ['/opportunities'] },
+  { slug: 'monthly-roundup', path: '/monthly-roundup', public: true, exactPath: true },
+  { slug: 'article-fintech', path: '/my-thoughts/africas-fintechs-are-becoming-banks', public: true, exactPath: true }
+];
+const screens = scope === 'daily' ? dailyScreens : dailyScreens.filter(screen => ['mobile','desktop'].includes(screen.name));
 
 function limited(message) {
   return String(message || '').replace(/[\r\n]+/g, ' ').slice(0, 220);
@@ -50,8 +66,8 @@ function limited(message) {
 async function inspect(browser, target, screen) {
   const label = target.slug + '-' + screen.name;
   const result = {
-    path: target.path, viewport: screen.name, width: screen.width,
-    status: null, finalPath: null, title: '', metrics: {},
+    path: target.path, viewport: screen.name, width: screen.width, engine,
+    status: null, finalPath: null, title: '', metrics: {}, release: null, keyboard: [],
     accessibility: { violations: [], incomplete: 0 },
     pageErrors: [], failures: [], warnings: []
   };
@@ -61,10 +77,12 @@ async function inspect(browser, target, screen) {
     serviceWorkers: 'block', locale: 'en-KE'
   });
   try {
-    // This monitor only reads pages. Block unexpected write methods, including beacons.
+    // No external analytics/provider requests, cross-origin navigation or write methods.
     await context.route('**/*', route => {
-      const method = route.request().method();
-      if (method === 'GET' || method === 'HEAD') return route.continue();
+      const req = route.request();
+      let sameOrigin = false;
+      try { sameOrigin = new URL(req.url()).origin === ORIGIN; } catch (_) {}
+      if (sameOrigin && ['GET','HEAD'].includes(req.method())) return route.continue();
       return route.abort('blockedbyclient');
     });
     await context.addInitScript(() => {
@@ -90,6 +108,9 @@ async function inspect(browser, target, screen) {
       waitUntil: 'domcontentloaded', timeout: 30000
     });
     result.status = response ? response.status() : null;
+    const release = response ? (response.headers()['x-waithaka-release'] || '') : '';
+    result.release = /^[a-f0-9]{40}$/.test(release) ? release : null;
+    if (expectedRelease && result.release !== expectedRelease) result.failures.push('Expected exact live revision not served.');
     await page.waitForTimeout(800);
     const final = new URL(page.url());
     result.finalPath = final.pathname;
@@ -195,6 +216,29 @@ async function inspect(browser, target, screen) {
     } catch (error) {
       result.failures.push('Accessibility scan did not complete: ' + limited(error.message));
     }
+    if (scope === 'cross-browser') {
+      // A real Tab sequence without clicking links or submitting forms. Record
+      // visible focus and focus order observations, not an accessibility certificate.
+      for (let step = 0; step < 8; step++) {
+        try {
+          await page.keyboard.press('Tab');
+          const focus = await page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el || el === document.body || el === document.documentElement) return null;
+            const r = el.getBoundingClientRect(), css = getComputedStyle(el);
+            return { tag: el.tagName, role: el.getAttribute('role') || '',
+              label: (el.getAttribute('aria-label') || el.innerText || el.getAttribute('name') || '').trim().slice(0,100),
+              visible: r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth,
+              focusVisible: el.matches(':focus-visible'), outline: css.outlineStyle, outlineWidth: css.outlineWidth,
+              boxShadow: css.boxShadow !== 'none' };
+          });
+          result.keyboard.push(focus);
+          if (focus && !focus.visible) result.warnings.push('Keyboard focus visibility requires review at Tab step '+(step+1)+'.');
+        } catch (error) { result.warnings.push('Keyboard probe incomplete: '+limited(error.message)); break; }
+      }
+      if (!result.keyboard.some(Boolean)) result.failures.push('No keyboard focusable element observed.');
+      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+    }
     try {
       await page.screenshot({ path: path.join(output, label + '.png'), animations: 'disabled' });
     } catch (error) {
@@ -219,13 +263,14 @@ async function main() {
     purpose: 'Public read-only synthetic monitoring, not delivery/provider acceptance',
     timestampUtc: new Date().toISOString(),
     origin: ORIGIN,
-    commit: process.env.GITHUB_SHA || '',
-    note: 'Browser lab timings are not CrUX field Core Web Vitals. Form pages were rendered only; no form was submitted. Axe rules require manual review; a clean scan is not an accessibility certification.',
+    auditCodeRevision: process.env.GITHUB_SHA || '',
+    browserEngine: engine, scope, expectedRelease: expectedRelease || null,
+    note: 'Synthetic Playwright browser-engine and viewport probes, not Safari/iOS/Android hardware certification. Browser lab timings are not CrUX field Core Web Vitals. No form was submitted. Axe and keyboard observations require manual review. Without an expected release and matching response identities, results are an observational baseline, not release acceptance.',
     checks: [], summary: {}
   };
   let browser;
   try {
-    browser = await chromium.launch({ headless: true });
+    browser = await engines[engine].launch({ headless: true });
     for (const screen of screens) {
       for (const target of targets) {
         report.checks.push(await inspect(browser, target, screen));
@@ -235,7 +280,10 @@ async function main() {
     report.fatal = limited(error.message);
   } finally {
     if (browser) await browser.close();
+    const liveRevisions = [...new Set(report.checks.map(x => x.release).filter(Boolean))];
     report.summary = {
+      liveRevisions, unidentifiedProbes: report.checks.filter(x => !x.release).length,
+      exactReleaseVerified: !!expectedRelease && report.checks.length === targets.length * screens.length && report.checks.every(x => x.release === expectedRelease),
       checks: report.checks.length,
       failedChecks: report.checks.filter(x => x.failures.length > 0).length,
       axeRulesForReview: report.checks.reduce((sum, x) => sum + x.accessibility.violations.length, 0)
@@ -243,7 +291,7 @@ async function main() {
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   }
   if (report.fatal || report.summary.checks !== targets.length * screens.length ||
-      report.summary.failedChecks > 0) {
+      report.summary.failedChecks > 0 || (expectedRelease && !report.summary.exactReleaseVerified)) {
     process.exitCode = 1;
   }
 }
