@@ -1,0 +1,88 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-UA-AFRICA-20261205",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Ukraine",
+  "source_country_iso": "UA",
+  "checked_at": "2026-12-05",
+  "publication_state": "private_research_only_not_published",
+  "controls": {
+    "two_African_partner_citizenships_confirmed": true,
+    "Kenya_citizenship_not_listed": true,
+    "actual_2027_scholarship_quota_unconfirmed": true,
+    "government_nomination_not_direct_portal": true,
+    "visas_travel_insurance_not_funded": true,
+    "no_email_or_external_student_application": true
+  },
+  "items": [
+    {
+      "key": "waithaka:ukraine:state-scholarships-tunisia",
+      "canonical_programme_id": "UA:MON:BILATERAL-TUNISIA-2027-UNCONFIRMED",
+      "name": "Ukraine state bilateral study scholarships for Tunisia citizens",
+      "type": "individual_government_nationality_restricted_scholarship",
+      "status": "bilateral_agreement_confirmed_2027_actual_allocation_not_verified",
+      "deadline": null,
+      "benefit": "Tuition-free masters/PhD study and Ukrainian-language preparatory year; any monthly stipend depends on bilateral agreement, and visa, travel, insurance and residence documentation are not covered.",
+      "eligibility": "Ukraine–Tunisia higher education cooperation agreement dated 17 April 2019; degree levels masters and PhD, no annual number shown. Requires actual Tunisia citizenship, national authority nomination, Ukrainian state decision, academic selection, study-visa and legalised qualifications. Not open to Kenyan-only citizenship.",
+      "countries": "Tunisia only (African country); NOT Kenya",
+      "official_url": "https://mon.gov.ua/en/ministry/activity/international-cooperation/possibilities-for-obtaining-an-educational-grant",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "specific_African_citizenship_Tunisia",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "verified_2027_intake": false,
+      "next_action": "Confirm scholarship number and personal application schedule with the relevant Tunisia education ministry following diplomatic notification; 15 December and 31 March are ministry-to-ministry dates, NOT an individual open deadline. Confirm safety and visa requirements."
+    },
+    {
+      "key": "waithaka:ukraine:state-scholarships-comoros",
+      "canonical_programme_id": "UA:MON:BILATERAL-COMOROS-2027-UNCONFIRMED",
+      "name": "Ukraine state bilateral study scholarships for Comoros citizens",
+      "type": "individual_government_nationality_restricted_scholarship",
+      "status": "bilateral_agreement_confirmed_2027_actual_allocation_not_verified",
+      "deadline": null,
+      "benefit": "Up to five bachelors/masters slots under the framework if annual allocation is offered; tuition and language preparation funded, stipend conditional, airfare and visa excluded.",
+      "eligibility": "Ukraine–Comoros education agreement dated 2 November 2017 provides up to five bachelors/masters awards, with governments' exchange of proposals by March 31. Requires actual Comoros citizenship, national authority nomination, Ukrainian state decision, academic selection, study-visa and legalised qualifications. Not open to Kenyan-only citizenship.",
+      "countries": "Comoros only (African country); NOT Kenya",
+      "official_url": "https://mon.gov.ua/en/ministry/activity/international-cooperation/possibilities-for-obtaining-an-educational-grant",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "specific_African_citizenship_Comoros",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "verified_2027_intake": false,
+      "next_action": "Confirm scholarship number and personal application schedule with the relevant Comoros education ministry following diplomatic notification; 15 December and 31 March are ministry-to-ministry dates, NOT an individual open deadline. Confirm safety and visa requirements."
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Ukraine government bilateral scholarships — Kenya citizenship",
+      "url": "https://mon.gov.ua/en/ministry/activity/international-cooperation/possibilities-for-obtaining-an-educational-grant",
+      "reason": "Kenya absent from official Ukrainian bilateral grant country table; do not market as Kenyan scholarship."
+    },
+    {
+      "name": "Ukraine domestic KSE academic grants",
+      "url": "https://university.kse.ua/en/grants",
+      "reason": "Local academic exam score, internally enrolled, defender and internally displaced pathways, no confirmed Kenya/Africa foreign scholarship."
+    },
+    {
+      "name": "Ukrainian Startup Fund",
+      "url": "https://usf.com.ua/en/",
+      "reason": "Ukrainian-registered enterprise support rather than individual African scholarship."
+    },
+    {
+      "name": "Grain/Food from Ukraine",
+      "url": "https://mfa.gov.ua/en/grain-ukraine",
+      "reason": "Humanitarian Africa food aid delivered through WFP, not individual scholarship."
+    },
+    {
+      "name": "Erasmus Mundus global Masters",
+      "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
+      "reason": "EU-origin globally eligible including Kenya, already canonical in earlier personal study scholarship records, not Ukraine-origin duplicate."
+    }
+  ]
+}
