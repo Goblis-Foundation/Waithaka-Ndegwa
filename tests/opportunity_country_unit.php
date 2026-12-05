@@ -38,6 +38,18 @@ $ok(opportunity_country_seo($kenya,3,true)['robots']==='index,follow','Substanti
 $ok(opportunity_country_seo($kenya,3,false)['robots']==='noindex,follow','Broad-only country page is not indexed');
 $ok(opportunity_country_seo($kenya,0,false)['robots']==='noindex,follow','Empty country page is not indexed');
 $niger=opportunity_country('niger');$ok(!opportunity_country_direct_match($record('Nigeria'),$niger),'Niger does not falsely match Nigeria');
+$personScholarship=$record('Kenya','Kenyan graduates may apply',['type'=>'scholarship','summary'=>'Funded study for graduates']);
+$personScholarship['kind']='opportunity';
+$ok(opportunity_person_visible_record($personScholarship),'Scholarship is visible to individual applicants');
+$personResearch=$record('Africa','Early-career African researchers and scientists may apply',['type'=>'research','summary'=>'Individual research call']);
+$personResearch['kind']='opportunity';
+$ok(opportunity_person_visible_record($personResearch),'Individual researcher call is visible');
+$orgGrant=$record('Kenya','Registered organisations only',['type'=>'grant','summary'=>'NGOs only']);
+$orgGrant['kind']='opportunity';
+$ok(!opportunity_person_visible_record($orgGrant),'Organisation-only grant is hidden from the public personal directory');
+$founderGrant=$record('Kenya','Individual founders and entrepreneurs may apply',['type'=>'startup-capital','summary'=>'Founder programme']);
+$founderGrant['kind']='opportunity';
+$ok(opportunity_person_visible_record($founderGrant),'Founder funding remains visible when a person can apply directly');
 
 $coverageFixtureRows=[
  ['status'=>'direct_current'],['status'=>'regional_current'],['status'=>'historical_only'],['status'=>'no_verified_current']
