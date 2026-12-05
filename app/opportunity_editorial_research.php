@@ -37,14 +37,18 @@ function opportunity_editorial_research(): array {
         }
         $items=$j['items']??$j['entries']??null;
         if(!is_array($items)||!array_is_list($items)||!$items)throw new RuntimeException('Missing research records: '.$file);
-        $seen=[];
+        $seen=[];$eligible=[];
         foreach($items as$item){
             if(!is_array($item)||opportunity_editorial_research_title($item)==='')throw new RuntimeException('Invalid research record: '.$file);
+            // Explicit Africa eligibility is mandatory, including for private draft selection.
+            // Country-name matches, historical applications and European-only calls are not sufficient.
+            if(($item['africa_benefit_verified']??false)!==true)continue;
             $key=opportunity_editorial_research_identity($item);
-            if(isset($seen[$key]))throw new RuntimeException('Duplicate research identity within batch: '.$file);
-            $seen[$key]=true;
+            if(isset($seen[$key]))throw new RuntimeException('Duplicate Africa-eligible research identity within batch: '.$file);
+            $seen[$key]=true;$eligible[]=$item;
         }
-        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$items];
+        if($eligible===[])continue;
+        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$eligible];
     }
     return $batches;
 }
