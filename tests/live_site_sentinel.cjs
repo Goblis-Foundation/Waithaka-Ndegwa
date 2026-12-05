@@ -206,7 +206,9 @@ async function inspect(browser, target, screen) {
         });
       });
       result.accessibility = {
-        violations: audit.violations.map(v => ({ rule: v.id, impact: v.impact, elements: v.nodes.length })),
+        violations: audit.violations.map(v => ({ rule: v.id, impact: v.impact, elements: v.nodes.length,
+          nodes: v.nodes.slice(0, 20).map(n => ({ target: n.target, summary: (n.failureSummary || '').slice(0, 800),
+            contrast: [...n.any, ...n.all, ...n.none].map(c => c.data).filter(d => d && typeof d === 'object' && ('contrastRatio' in d || 'fgColor' in d)).map(d => ({ foreground: d.fgColor, background: d.bgColor, ratio: d.contrastRatio, expected: d.expectedContrastRatio })) })) })),
         incomplete: audit.incomplete.length
       };
       for (const violation of result.accessibility.violations) {
@@ -254,6 +256,7 @@ async function inspect(browser, target, screen) {
     result.accessibility.violations.length + ' axe rules for review');
   // Print bounded diagnostics as well as retaining the complete private run artifact.
   for (const failure of result.failures) console.log('  ' + label + ': ' + limited(failure));
+  for (const rule of result.accessibility.violations) for (const node of rule.nodes || []) console.log('  axe evidence ' + label + ': ' + JSON.stringify({rule: rule.rule, target: node.target, summary: node.summary, contrast: node.contrast}).slice(0, 1400));
   return result;
 }
 
