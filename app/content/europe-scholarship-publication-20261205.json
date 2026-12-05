@@ -571,6 +571,78 @@
         "strategy": "Explain a specific legal, policy or social challenge that motivates your interest in equality and diversity. Show how your academic or professional experience relates to the programme, what questions you want to investigate and how the joint degree would advance those goals. Use accurate examples and avoid unsupported claims of advocacy experience.",
         "commitment": "Funding and admissions are distinct decisions. Before accepting, confirm that your offer specifies the actual award, covered fees, payment arrangements, study mobility and qualification recognition requirements. If you are admitted without a scholarship, assess the full costs independently rather than expecting later funding."
       }
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "fixed",
+      "deadline_date": "",
+      "deadline_iso": "2026-12-17T23:59:00+01:00",
+      "routing": "personal_only",
+      "slug": "wintour-erasmus-mundus-scholarships-2027-2029",
+      "aliases": [
+        "wintour-erasmus-mundus-scholarships-2027-2029",
+        "wintour-erasmus-mundus-2027",
+        "wintour-wine-tourism-2027"
+      ],
+      "source_key": "waithaka:montenegro:wintour-general-emjm-2027",
+      "related_source_key": "waithaka:montenegro:wintour-reserved-wb-2027",
+      "source_file": "montenegro-personal-opportunities-reviewed-20261205.json",
+      "title": "WINTOUR Erasmus Mundus Scholarships: Wine Tourism 2027–2029",
+      "organisation": "Universitat Rovira i Virgili / WINTOUR consortium",
+      "sectors": "Tourism, hospitality, agribusiness, viticulture, food, entrepreneurship and destination management",
+      "summary": "Eligible international graduates may apply for competitive Erasmus Mundus scholarships for the English-taught joint master's on transitions and innovations in wine tourism. The programme is delivered in Spain, France and Portugal, with professional internship experience.",
+      "support": "Full participation fees and insurance plus EUR 1,400 per month for up to 24 months, subject to the actual scholarship agreement.",
+      "deadline_label": "17 December 2026, 23:59 CET (18 December, 01:59 EAT)",
+      "countries": "Worldwide applicants including Kenya; four separately reserved awards for Albania, Bosnia and Herzegovina, Kosovo and Montenegro are not available under Kenyan nationality.",
+      "apply_url": "https://www.wintour-master.eu/en/apply/",
+      "benefits": [
+        "The official worldwide scholarship terms provide tuition and mandatory participation costs including insurance, plus EUR 1,400 monthly for up to 24 months towards living, travel and installation costs.",
+        "The programme's funding-period guidance describes 15–19 awards per edition; the exact allocation and duration for individual recipients are governed by the actual offer. The reserved regional announcement specifies 23 funded months for that subset.",
+        "The consortium combines academic study across three European institutions with professional experience in the sector."
+      ],
+      "eligibility": [
+        "A completed bachelor degree of at least three years, equivalent to 180 ECTS or more, in a related social-science, business, tourism, agronomic, food-science or humanities field.",
+        "Accepted English-language evidence at B2 minimum. Review the programme's specific language exemptions and documentation requirements rather than assuming eligibility.",
+        "Kenyan applicants may compete for the worldwide scholarship category but cannot claim the four Western Balkans nationality-reserved scholarships. Prior Erasmus Mundus scholarship holders are not eligible for an additional award."
+      ],
+      "conditions": [
+        "The first round is for scholarship consideration and closes at the published December cutoff. A separate self-funded round runs from 1 April to 11 May 2027; it is not a funded opportunity.",
+        "The scholarship selection is merit-based and subject to geographical-balance rules. The programme admits up to 26 students per edition, including self-funded students; admission does not guarantee funding.",
+        "The official consortium identifies this as the last scholarship-funded cohort under its current 2023–2029 funding period. Confirm actual award duration and payment terms directly."
+      ],
+      "steps": [
+        "Review the programme's current admission requirements, curriculum and accepted language evidence.",
+        "Gather degree records, transcripts, English evidence, a CV and the required motivation and professional-project materials.",
+        "Follow the official application instructions and submit complete documents before the scholarship deadline.",
+        "If shortlisted, prepare the requested two-minute video and follow the consortium's selection and enrolment instructions."
+      ],
+      "notice": "The general international competition and four reserved regional scholarships are distinct categories within one programme. The later self-funded round is not an extension of the scholarship deadline.",
+      "sources": [
+        [
+          "Official WINTOUR 2027–2029 application calendar and eligibility",
+          "https://www.wintour-master.eu/en/apply/"
+        ],
+        [
+          "Official worldwide scholarship terms",
+          "https://www.wintour-master.eu/en/apply/emjm-scholarships/"
+        ],
+        [
+          "Montenegro Erasmus+ office: reserved Western Balkans allocation",
+          "https://www.erasmusplus.ac.me/open-call-for-applications-international-masters-on-wine-tourism-transitions-and-innovations/?lang=en"
+        ]
+      ],
+      "guide": {
+        "context": "WINTOUR examines tourism through the relationship between agricultural production, cultural heritage, visitor experience and regional economic development. The course focuses specifically on wine tourism rather than general hospitality, and includes international academic mobility and practical exposure.",
+        "fit": "Compare the curriculum with your undergraduate preparation and professional goals. Candidates from tourism, agricultural production, food systems or related business disciplines can demonstrate relevant experience, but should understand the programme's specific wine-tourism focus and not assume that a general tourism degree automatically establishes suitability.",
+        "prepare": [
+          "Collect academic evidence and verify the accepted B2 English proof.",
+          "Prepare the required professional-project explanation and motivation materials.",
+          "Review the mobility plan, immigration arrangements and funding category applicable to your nationality."
+        ],
+        "strategy": "Describe a specific tourism or agrifood value-chain challenge that you want to investigate. Explain how your academic background and experience would help you develop responsible visitor experiences, stronger regional value chains or innovative destination management, and connect those goals to the actual WINTOUR curriculum.",
+        "commitment": "A scholarship decision and a self-funded admission offer have different implications. Verify the actual number of funded months, mandatory participation coverage, travel and living costs, banking arrangements and mobility requirements before accepting. Do not treat the later self-funded application period as a second full-scholarship window."
+      }
     }
   ]
 }
