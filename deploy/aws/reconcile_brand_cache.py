@@ -17,6 +17,15 @@ REGION="af-south-1"
 ASSETS={"social-default.png":(1200,630),"icon-source.png":(512,512)}
 OLD={"social-default.png":"7c6dc18ea4b0ee262f83dede919b273d05cc3e1b","icon-source.png":"60c6a14b1cdc255007c6a3d7e52518d82e373221"}
 
+# Independent audit #47538886935 found all three retired aliases even
+# though deployment #306 saw fresh bytes. This is a known global edge incident,
+# not evidence that a subsequent runner's local cache is stale.
+INCIDENT_REFERENCE="wn-brand-cache-audit-47538886935"
+INCIDENT_EXPECTED={
+    "social-default.png":"aaa361a6fc5719ed02e5624977e6caae1a92135b6db41ed9c0626df1af64a170",
+    "icon-source.png":"7bd08818ac94a783625ac0c0b40a62673e8639b6903ea56410a079f120c42022",
+}
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
@@ -48,7 +57,7 @@ def get(path):
 def aws(*args):
     return json.loads(subprocess.check_output(["aws",*args,"--region",REGION,"--output","json","--no-cli-pager"],text=True))
 
-def invalidate(paths):
+def invalidate(paths,caller_reference=None,pause=time.sleep):
     allowed={"/assets/images/"+name+"*" for name in ASSETS}
     if not paths or len(paths)!=len(set(paths)) or not set(paths)<=allowed:raise ValueError("Unexpected invalidation scope")
     if aws("sts","get-caller-identity").get("Account")!=ACCOUNT:raise ValueError("Wrong AWS account")
@@ -59,14 +68,31 @@ def invalidate(paths):
     if not re.fullmatch(r"[A-Z0-9]{8,24}",dist) or values.get("DistributionArn")!="arn:aws:cloudfront::"+ACCOUNT+":distribution/"+dist:raise ValueError("Wrong distribution identity")
     current=aws("cloudfront","get-distribution","--id",dist)["Distribution"]
     if current.get("ARN")!=values["DistributionArn"] or "www.waithakandegwa.com" not in current.get("DistributionConfig",{}).get("Aliases",{}).get("Items",[]):raise ValueError("Wrong site distribution")
-    r=aws("cloudfront","create-invalidation","--distribution-id",dist,"--paths",*paths)
-    return r["Invalidation"]["Id"]
+    if caller_reference is not None and (caller_reference!=INCIDENT_REFERENCE or sorted(paths)!=sorted(allowed)):
+        raise ValueError("Unexpected reviewed incident scope")
+    # One identical caller reference + batch returns the previously created
+    # invalidation, rather than creating a new one. Poll its returned status
+    # without adding GetInvalidation permission to the deployment role.
+    if caller_reference is None:
+        import uuid
+        caller_reference="wn-brand-stale-"+uuid.uuid4().hex
+    batch={"Paths":{"Quantity":len(paths),"Items":sorted(paths)},"CallerReference":caller_reference}
+    identity=None
+    for attempt in range(24):
+        r=aws("cloudfront","create-invalidation","--distribution-id",dist,"--invalidation-batch",json.dumps(batch,separators=(",",":")))["Invalidation"]
+        if r.get("InvalidationBatch")!=batch or not r.get("Id") or identity is not None and r["Id"]!=identity:
+            raise RuntimeError("CloudFront returned unexpected invalidation identity or paths")
+        identity=r["Id"]
+        if r.get("Status")=="Completed":return identity
+        if r.get("Status")!="InProgress":raise RuntimeError("Unexpected CloudFront invalidation status")
+        if attempt<23:pause(10)
+    raise RuntimeError("CloudFront invalidation did not reach Completed within bounded verification")
 
 def aliases(name):
     path="/assets/images/"+name
     return [path,path+"?v=20261205wn"] if name=="social-default.png" else [path]
 
-def reconcile(expected,fetch=get,purge=invalidate,pause=time.sleep):
+def reconcile(expected,fetch=get,purge=invalidate,pause=time.sleep,reviewed_incident=False):
     checks=[];stale=[]
     # Fresh content-derived key must match the approved ZIP before invalidation.
     for name,digest in expected.items():
@@ -78,13 +104,21 @@ def reconcile(expected,fetch=get,purge=invalidate,pause=time.sleep):
             checks.append({"path":path,"expected":digest,"before":observed})
             if observed!=digest:wrong.append(path)
         if wrong:stale.append("/assets/images/"+name+"*")
-    invalidation=purge(stale) if stale else None
+    if reviewed_incident:
+        if expected!=INCIDENT_EXPECTED:raise ValueError("Reviewed incident applies only to the exact approved bundle bytes")
+        # Use the independent stale-response evidence, even if this runner
+        # now receives fresh bytes. The fixed request is globally scoped
+        # to these two paths and is idempotent across release reruns.
+        stale=sorted("/assets/images/"+name+"*" for name in ASSETS)
+        invalidation=purge(stale,caller_reference=INCIDENT_REFERENCE)
+    else:
+        invalidation=purge(stale) if stale else None
     for attempt in range(18 if stale else 1):
         for row in checks:row["after"]=fetch(row["path"])
         if all(row["after"]==row["expected"] for row in checks):
-            return {"verified":True,"invalidation":invalidation,"paths_invalidated":stale,"checks":checks}
+            return {"verified":True,"invalidation":invalidation,"paths_invalidated":stale,"reviewed_incident":INCIDENT_REFERENCE if reviewed_incident else None,"checks":checks}
         if attempt<17:pause(10)
-    return {"verified":False,"invalidation":invalidation,"paths_invalidated":stale,"checks":checks}
+    return {"verified":False,"invalidation":invalidation,"paths_invalidated":stale,"reviewed_incident":INCIDENT_REFERENCE if reviewed_incident else None,"checks":checks}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -95,7 +129,8 @@ def main():
     try:
         from verify_release_identity import verify
         if not verify(args.expected_revision):raise RuntimeError("Live release changed before cache reconciliation")
-        report.update(reconcile(approved_bundle(args.bundle,args.expected_revision)))
+        expected=approved_bundle(args.bundle,args.expected_revision)
+        report.update(reconcile(expected,reviewed_incident=expected==INCIDENT_EXPECTED))
     except Exception as exc:report["error"]=type(exc).__name__+": "+str(exc)[:300]
     out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report,indent=2))

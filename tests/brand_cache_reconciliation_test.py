@@ -28,6 +28,37 @@ class BrandCacheTests(unittest.TestCase):
         purge=Mock()
         with self.assertRaises(RuntimeError):m.reconcile({"social-default.png":"a"*64},lambda _:"b"*64,purge,pause=lambda _:None)
         purge.assert_not_called()
+    def test_independent_incident_reconciled_even_when_local_cache_is_fresh(self):
+        expected=m.INCIDENT_EXPECTED
+        def fetch(path):return next(digest for name,digest in expected.items() if name in path)
+        purge=Mock(return_value="same-review-invalidation")
+        result=m.reconcile(expected,fetch,purge,pause=lambda _:None,reviewed_incident=True)
+        self.assertTrue(result["verified"])
+        purge.assert_called_once_with(sorted("/assets/images/"+name+"*" for name in m.ASSETS),caller_reference=m.INCIDENT_REFERENCE)
+        self.assertEqual(result["reviewed_incident"],m.INCIDENT_REFERENCE)
+        purge.reset_mock()
+        with self.assertRaises(RuntimeError):
+            m.reconcile(expected,lambda _:"c"*64,purge,pause=lambda _:None,reviewed_incident=True)
+        purge.assert_not_called()
+    def test_idempotent_cloudfront_poll_checks_exact_batch_and_status(self):
+        from unittest.mock import patch
+        paths=sorted("/assets/images/"+name+"*" for name in m.ASSETS)
+        dist="E1234567890AB"
+        arn="arn:aws:cloudfront::"+m.ACCOUNT+":distribution/"+dist
+        calls=[]
+        def aws(*args):
+            if args[:2]==("sts","get-caller-identity"):return {"Account":m.ACCOUNT}
+            if args[:2]==("cloudformation","describe-stacks"):return {"Stacks":[{"StackStatus":"CREATE_COMPLETE","Outputs":[{"OutputKey":"DistributionId","OutputValue":dist},{"OutputKey":"DistributionArn","OutputValue":arn}]}]}
+            if args[:2]==("cloudfront","get-distribution"):return {"Distribution":{"ARN":arn,"DistributionConfig":{"Aliases":{"Items":["www.waithakandegwa.com"]}}}}
+            self.assertEqual(args[:2],("cloudfront","create-invalidation"))
+            import json
+            batch=json.loads(args[args.index("--invalidation-batch")+1]);calls.append(batch)
+            return {"Invalidation":{"Id":"fixed-id","InvalidationBatch":batch,"Status":"InProgress" if len(calls)==1 else "Completed"}}
+        with patch.object(m,"aws",side_effect=aws):
+            self.assertEqual(m.invalidate(paths,m.INCIDENT_REFERENCE,pause=lambda _:None),"fixed-id")
+        self.assertEqual(len(calls),2);self.assertEqual(calls[0],calls[1])
+        self.assertEqual(calls[0]["CallerReference"],m.INCIDENT_REFERENCE)
+        self.assertEqual(calls[0]["Paths"],{"Quantity":2,"Items":paths})
     def test_wrong_scope_rejected_before_aws(self):
         with self.assertRaises(ValueError):m.invalidate(["/*"])
 if __name__=="__main__":unittest.main(verbosity=2)
