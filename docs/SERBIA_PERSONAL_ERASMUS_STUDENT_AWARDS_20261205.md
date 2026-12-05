@@ -18,3 +18,7 @@ Verified research dated 5 December 2026; no application, new account, contact, d
 ## Routing
 
 Keep all personal education, exchange and postgraduate scholarships under Waithaka. Do not put GLOBE/LAWGID on Ubunifu organisational Grants Centre or Goblis project list. Do not double publish EU Erasmus scholarship canonical programmes encountered through another country. Current step is private editorial source review; no public website release or grant application submitted.
+
+## Editorial review update — 5 December 2026
+
+GLOBE's exact 2027 stage-one closing date and completed-degree requirement were rechecked on the official application and FAQ pages. LAWGID's official announcement, scholarship and eligibility pages confirm the global 2027 call and EUR 1,400 monthly award, degree requirements and B2 evidence. The excluded corporate Innovation Fund row now explicitly records a corporate recipient and cannot be read as an individual scholarship. These are research-only records; no public publication is performed by merging this batch.

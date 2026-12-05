@@ -26,13 +26,14 @@
       "status": "open_until_2027-01-04",
       "deadline": "2027-01-04",
       "benefit": "Full Erasmus Mundus tuition participation plus EUR1,400/month for up to 24 months",
-      "eligibility": "Applicants of all nationalities incl Kenya, eligible Bachelor 180 ECTS in biology, agriculture, forestry, environment, natural resources or related with English B2; competitive selection. Stage 1 online form, video 1–2 min and two referees; shortlisted stage2 evidence.",
+      "eligibility": "Applicants of all nationalities incl Kenya, eligible Bachelor 180 ECTS in biology, agriculture, forestry, environment, natural resources or related with English B2; competitive selection. Stage 1 online form, video 1–2 min and two referees; shortlisted stage2 evidence. A completed undergraduate degree is required for this edition; the stage-two diploma evidence is due around January 2027. Do not infer MOI-certificate acceptance.",
       "official_url": "https://globe-master.eu/apply/",
       "application_url": "https://globe-master.eu/apply/",
       "award_recipient": "Qualifying individual applicant only, not Goblis or Ubunifu",
       "source_verified_at": "2026-12-05",
       "application_status": "not_submitted",
-      "publication_status": "editorial_research_not_live"
+      "publication_status": "editorial_research_not_live",
+      "source_note": "International joint programme; Serbia research discovery is not a claim of a Serbian host university."
     },
     {
       "key": "waithaka:serbia:lawgid-2027",
@@ -41,14 +42,18 @@
       "type": "individual_degree_scholarship_or_study_mobility",
       "status": "open_2026-12-01_until_2027-02-15",
       "deadline": "2027-02-15",
-      "benefit": "Competitive Erasmus Mundus scholarships available; exact award package subject to official programme offer and selection",
-      "eligibility": "Worldwide individual postgraduate applicants, academic degree/English/field criteria per official programme. Serbia University of Belgrade coordinator, not Serbia government direct award.",
+      "benefit": "12 or 13 competitive EMJM awards per edition; full mandatory programme costs and EUR 1,400 monthly for up to 24 months.",
+      "eligibility": "Worldwide individual candidates with equivalent 180/240 ECTS bachelor or integrated 300 ECTS master, B2 English evidence; final-year bachelor applicants may graduate before enrolment; foreign-degree recognition required as applicable.",
       "official_url": "https://lawgid.ius.bg.ac.rs/application/",
       "application_url": "https://lawgid.ius.bg.ac.rs/application/",
       "award_recipient": "Qualifying individual applicant only, not Goblis or Ubunifu",
       "source_verified_at": "2026-12-05",
       "application_status": "not_submitted",
-      "publication_status": "editorial_research_not_live"
+      "publication_status": "editorial_research_not_live",
+      "additional_sources": [
+        "https://lawgid.ius.bg.ac.rs/lawgid-scholarship-candidates/",
+        "https://lawgid.ius.bg.ac.rs/admission/eligibility-requirements/"
+      ]
     },
     {
       "key": "waithaka:serbia:world-in-serbia-2026",
@@ -134,14 +139,14 @@
       "key": "waithaka:serbia:serbia-excluded-innovation",
       "canonical_programme_id": "RS:INNOVATION-FUND-ENTERPRISE",
       "name": "Serbia Innovation Fund entrepreneur schemes — not personal scholarship",
-      "type": "individual_degree_scholarship_or_study_mobility",
+      "type": "excluded_institutional_enterprise_funding",
       "status": "excluded_Serbian_LLC_or_MSME",
       "deadline": null,
       "benefit": "Serbian corporate enterprise grant not available to individual personal scholarship page",
       "eligibility": "Katalitik and AI Voucher funded company schemes require Serbian registered companies and/or specific investment; AI Voucher suspended.",
       "official_url": "https://inovacionifond.rs/en/programs/katalitik/public-call-katalitik-co-investment-grant-program",
       "application_url": "https://inovacionifond.rs/en/programs/katalitik/public-call-katalitik-co-investment-grant-program",
-      "award_recipient": "Qualifying individual applicant only, not Goblis or Ubunifu",
+      "award_recipient": "Qualifying Serbian registered company only; excluded from personal opportunities; no Ubunifu/Goblis eligibility established",
       "source_verified_at": "2026-12-05",
       "application_status": "not_submitted",
       "publication_status": "editorial_research_not_live"
