@@ -212,6 +212,17 @@ function desk_dispatch(string $path): bool {
         $page=max(1,min(100,(int)($_GET['page']??1)));$total=count($items);$pages=max(1,(int)ceil($total/40));$page=min($page,$pages);
         render_write('opportunity_inbox',['writeTitle'=>'Individual opportunity editorial inbox','items'=>array_slice($items,($page-1)*40,40),'state'=>$state,'states'=>$states,'page'=>$page,'pages'=>$pages,'total'=>$total]);return true;
     }
+    if($path==='/write/desk/photo-coverage'){
+        journeys_method(['GET','HEAD']);require_once __DIR__.'/editorial_photo_coverage.php';
+        $coverage=epc_inventory();
+        $filter=is_string($_GET['coverage']??null)?$_GET['coverage']:'needs_review';
+        if(!in_array($filter,['all','needs_review','reviewed','illustration','custom_review','missing'],true))$filter='needs_review';
+        $scope=is_string($_GET['scope']??null)?$_GET['scope']:'all';
+        if(!in_array($scope,['all','articles','opportunities'],true))$scope='all';
+        $filtered=epc_filter($coverage,$filter,$scope);$total=count($filtered);$pages=max(1,(int)ceil($total/40));
+        $page=archive_page_number($_GET['page']??null)??1;$page=min($page,$pages);
+        render_write('photo_coverage',['writeTitle'=>'Editorial photography coverage','coverage'=>$coverage,'items'=>array_slice($filtered,($page-1)*40,40),'filter'=>$filter,'scope'=>$scope,'page'=>$page,'pages'=>$pages,'total'=>$total]);return true;
+    }
     if($path==='/write/desk/research'){
         journeys_method(['GET','HEAD']);require_once __DIR__.'/opportunity_editorial_research.php';
         render_write('opportunity_research',['writeTitle'=>'Individual opportunity research','batches'=>opportunity_editorial_research()]);return true;
