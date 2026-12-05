@@ -50,7 +50,7 @@ class Page(HTMLParser):
             if u.path.startswith("/opportunities/"):
                 slug=u.path[len("/opportunities/"):].strip("/")
             if SLUG.fullmatch(slug) and slug not in {"countries","jobs","suggest","submit"}: self.detail_links.add(slug)
-            if u.path in ("/opportunities","/opportunities/") and "page" in q:
+            if u.path in ("","/opportunities","/opportunities/") and "page" in q:
                 n=q["page"][0]
                 if n.isdecimal() and 1<=int(n)<=40: self.next_pages.add(int(n))
     def handle_endtag(self,tag):
