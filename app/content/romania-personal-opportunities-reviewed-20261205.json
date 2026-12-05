@@ -17,7 +17,9 @@
     "ethnic_Romanian_ancestry_not_assumed": true,
     "already_enrolled_Romanian_university_restrictions": true,
     "no_scholarship_communications_or_applications_submitted": true,
-    "verify_official_2027_round_and_source_before_native_site_publish": true
+    "verify_official_2027_round_and_source_before_native_site_publish": true,
+    "Kenya_Africa_only": true,
+    "closed_entries_private_no_public_open_badge": true
   },
   "items": [
     {
@@ -33,7 +35,10 @@
       "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
       "next_action": "Archive 2026; watch actual 2027/28 call launch; do not invent a 31 March 2027 deadline or email ministry.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:romania:mfa-masters-2026",
@@ -48,7 +53,10 @@
       "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
       "next_action": "Future 2027/28 watch, require current official call and recognized education evidence.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:romania:mfa-phd-2026",
@@ -63,7 +71,10 @@
       "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
       "next_action": "Keep separate degree-level research; do not create tutor consent or application without user.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:romania:tas-masters-2026",
@@ -78,7 +89,10 @@
       "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
       "next_action": "Personal Waithaka university scholarship watch, never public as open 2027 before official announcement.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:romania:arice-foreign-2026",
@@ -93,52 +107,10 @@
       "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
       "next_action": "Archive 2026 and watch exact 2027 programme. Do not send application email or imply award.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:romania:unitbv-academic-bridge-2026",
-      "name": "Transilvania Academic Bridge 2026/27 — diplomatically recommended international candidates",
-      "type": "individual_diplomatic_nomination_university_scholarship",
-      "status": "special_recommendation_only_2026_round_2027_unannounced",
-      "deadline": null,
-      "benefit": "University-based benefits similar to Transilvania Academica subject to distinct institutional programme documents; no independent grant value verified",
-      "eligibility": "Transilvania University board continued an Academic Bridge scheme for non-EU candidates officially recommended by their diplomatic missions, Romanian missions abroad or central authorities. Does not constitute open general Kenyan student application and next 2027 dates unknown.",
-      "official_url": "https://www.unitbv.ro/en/international-cooperation.html",
-      "application_url": "https://www.unitbv.ro/en/",
-      "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
-      "next_action": "Preserve diplomatic nomination restrictions. No contact with embassy or universities without user.",
-      "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:romania:romania-ethnic-heritage-2026",
-      "name": "Romanian State Scholarships for ethnic Romanians abroad",
-      "type": "individual_ancestry_restricted_university_study",
-      "status": "ethnic_Romanian_heritage_required_no_general_Kenyan_eligibility",
-      "deadline": null,
-      "benefit": "Academic fees and stipend depend on Romanian ethnic scholarship, actual 2027 amount/dates unverified",
-      "eligibility": "Romanian Ministry of Education scholarships for documented ethnic Romanian origin and historical communities abroad, not citizenship-only Kenyan applicant. No Romanian ancestry or ethnolinguistic identity is assumed for user.",
-      "official_url": "https://studyinromania.gov.ro/scholarships",
-      "application_url": "https://studyinromania.gov.ro/scholarships",
-      "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
-      "next_action": "Exclude from general Kenyan scholarship list; retain source as conditional personal award.",
-      "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:romania:ulbs-already-enrolled-2026",
-      "name": "Lucian Blaga University Sibiu — Romanian Ministry Scholarship for enrolled foreigners 2026/27",
-      "type": "individual_existing_student_in_Romania_grant",
-      "status": "closed_2026-11-13_already_enrolled_students_only",
-      "deadline": "2026-11-13",
-      "benefit": "University Ministry scholarship consideration, stipend and term under local university awards; new international visitor not automatically eligible",
-      "eligibility": "ULBS 2026/27 international scholarship application required current residency permit in Romania and relevant university documentation; application window Nov2–13 2026. Not an outside-Kenya first-time university admission scholarship.",
-      "official_url": "https://international.ulbsibiu.ro/news/application-for-scholarships-offered-by-the-ministry-of-education-for-ulbs-international-students-2026-2027/",
-      "application_url": "https://international.ulbsibiu.ro/",
-      "award_recipient": "Eligible individual student/candidate only, not Ubunifu or Goblis Foundation",
-      "next_action": "Archive 2026 existing-student opportunity; no application or email.",
-      "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     }
   ]
 }
