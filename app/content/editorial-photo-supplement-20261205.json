@@ -1,0 +1,60 @@
+{
+  "revision": "20261205-photo-v2",
+  "reviewed_on": "2026-12-05",
+  "photos": [
+    {
+      "id": "aalto-otaniemi-campus",
+      "file": "Otaniemi,Espoo, Aalto University.jpg",
+      "credit": "Ranerana",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 3648,
+      "height": 2736,
+      "sha1": "b4c30b8ec27b90e4cb5b915500d9d21d0829d35b",
+      "upload_minute": "2017-09-15T12:56",
+      "alt": "Aalto University Undergraduate Centre in Otaniemi, Espoo, Finland.",
+      "caption": "Aalto University's Otaniemi campus, September 2017; the former Helsinki University of Technology main building. Campus context, not a photograph of scholarship recipients.",
+      "articles": [],
+      "opportunities": [
+        "aalto-masters-excellence-scholarships-2027"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Otaniemi%2CEspoo%2C_Aalto_University.jpg"
+    },
+    {
+      "id": "dcu-oreilly-library",
+      "file": "The John and Aileen O`Reilly Library.jpg",
+      "credit": "SSCOhA",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 3264,
+      "height": 2448,
+      "sha1": "55ad73a88be03720364ae779e0eee468e50e7482",
+      "upload_minute": "2016-11-26T14:25",
+      "alt": "John and Aileen O'Reilly Library at Dublin City University's Glasnevin campus.",
+      "caption": "Dublin City University's O'Reilly Library, November 2016. Campus context for the EMILDAI joint master's programme; no award or endorsement is implied.",
+      "articles": [],
+      "opportunities": [
+        "emildai-erasmus-mundus-masters-2027-2029"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:The_John_and_Aileen_O%60Reilly_Library.jpg"
+    },
+    {
+      "id": "ihe-delft-water-education",
+      "file": "Unesco IHE building Delft.jpg",
+      "credit": "Steven Lek (Tukka)",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 5472,
+      "height": 3648,
+      "sha1": "6c5e357c2ccf6be370667d59b3c6dd0bc31253f9",
+      "upload_minute": "2017-09-28T13:14",
+      "alt": "IHE Delft Institute for Water Education building on Westvest, Delft, Netherlands.",
+      "caption": "The UNESCO-IHE building on Westvest in Delft, September 2017, an institutional context for the FloodRISK consortium. Not a photograph of scholarship recipients.",
+      "articles": [],
+      "opportunities": [
+        "floodrisk-erasmus-mundus-scholarships-2027-2029"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Unesco_IHE_building_Delft.jpg"
+    }
+  ]
+}
