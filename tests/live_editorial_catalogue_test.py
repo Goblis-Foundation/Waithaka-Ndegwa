@@ -17,6 +17,18 @@ def page(status,cta=False):
     button='<a class="desk-button primary" href="https://example.invalid/apply">Apply</a>' if cta else ''
     return audit.Page('<main><aside data-opportunity-status="'+status+'">Status</aside><dl><dt>Deadline</dt><dd>'+ENTRY["deadline_label"]+'</dd></dl><footer class="desk-card desk-cta">'+button+'<p><a href="https://example.invalid/terms">Official source</a></p></footer></main>')
 class AcceptanceTests(unittest.TestCase):
+    def test_separate_deployed_evidence_root(self):
+        self.assertEqual(audit.evidence_root({}),ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            with self.assertRaises(ValueError):
+                audit.evidence_root({"EDITORIAL_RELEASE_ROOT":tmp})
+            (root/"app/content").mkdir(parents=True)
+            (root/"app/opportunity_countries.php").write_text("<?php // fixture")
+            self.assertEqual(audit.evidence_root({"EDITORIAL_RELEASE_ROOT":tmp}),root.resolve())
+            # Historical release evidence need not contain the current audit code or tests.
+            self.assertFalse((root/"tests/live_editorial_catalogue_test.py").exists())
+            self.assertFalse((root/"deploy/aws/audit_live_editorial_catalogue.py").exists())
     def test_exact_lifecycle(self):
         for timestamp,state in [("2026-12-07T06:59:59+00:00","upcoming"),("2026-12-07T07:00:00+00:00","current"),("2027-01-05T21:59:00+00:00","closed"),("2027-05-01T00:00:00+00:00","archived")]:
             self.assertEqual(audit.scholarship_state(ENTRY,at(timestamp)),state)

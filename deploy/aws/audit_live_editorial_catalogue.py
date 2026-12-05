@@ -7,7 +7,14 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 BASE="https://www.waithakandegwa.com"
-ROOT=Path(__file__).resolve().parents[2]
+CODE_ROOT=Path(__file__).resolve().parents[2]
+def evidence_root(environ=None):
+    env=os.environ if environ is None else environ
+    root=Path(env.get("EDITORIAL_RELEASE_ROOT") or CODE_ROOT).resolve()
+    if not (root/"app/opportunity_countries.php").is_file() or not (root/"app/content").is_dir():
+        raise ValueError("Invalid deployed release evidence root")
+    return root
+ROOT=evidence_root()
 POST=re.compile(r"/my-thoughts/[a-z0-9]+(?:-[a-z0-9]+)*$")
 OPP=re.compile(r"/opportunities/[a-z0-9]+(?:-[a-z0-9]+)*$")
 EXCLUDED={"/opportunities/jobs","/opportunities/countries","/opportunities/suggest","/opportunities/submit"}
@@ -283,7 +290,7 @@ def main():
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
             "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified")},
-            "strict_photo_acceptance":strict,"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
+            "audit_revision":os.environ.get("EDITORIAL_AUDIT_SHA"),"evidence_release_revision":os.environ.get("EDITORIAL_RELEASE_SHA"),"strict_photo_acceptance":strict,"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
     out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))
     for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),"PASS" if not r["failures"] else "; ".join(r["failures"]))
