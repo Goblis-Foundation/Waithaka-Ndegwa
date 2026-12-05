@@ -44,7 +44,10 @@
           "Foundation official website",
           "https://gnamamidakisfoundation.org/"
         ]
-      ]
+      ],
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "African_individual_eligible_subject_to_original_programme_and_qualifications",
+      "research_only_not_public": true
     },
     {
       "slug": "smaccs-erasmus-mundus-2027",
@@ -88,7 +91,11 @@
           "Official scholarship details",
           "https://www.smaccs.eu/practical/scholarships/"
         ]
-      ]
+      ],
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "African_individual_eligible_subject_to_original_programme_and_qualifications",
+      "research_only_not_public": true
     }
-  ]
+  ],
+  "policy": "Only worldwide-reachable artistic or Erasmus programme routes retained; publication still needs call-specific official eligibility."
 }
