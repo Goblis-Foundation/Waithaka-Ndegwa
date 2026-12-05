@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="<?=asset('css/writer-login.css')?>">
 <main class="writer-login" aria-labelledby="login-title" data-writer-login>
 <section class="login-intro" aria-labelledby="login-intro-title">
-<span class="login-eyebrow">People · Ideas · Impact</span><h2 id="login-intro-title">A little focus.<br>A meaningful next step.</h2>
+<span class="login-eyebrow">Waithaka Ndegwa · Writer</span><h2 id="login-intro-title">A little focus.<br>A meaningful next step.</h2>
 <p>Your private space to shape ideas, plan your day and keep useful conversations moving.</p>
 <ul class="login-capabilities"><li><span aria-hidden="true">01</span><div><strong>Make room for ideas</strong><p>Capture a thought. Develop it when you are ready.</p></div></li><li><span aria-hidden="true">02</span><div><strong>Bring your day together</strong><p>Your plans, meetings and conversations in one place.</p></div></li><li><span aria-hidden="true">03</span><div><strong>Publish with purpose</strong><p>Review your writing and choose what to share.</p></div></li></ul>
 <a class="login-back" href="<?=url('/')?>">← Back to the website</a></section>

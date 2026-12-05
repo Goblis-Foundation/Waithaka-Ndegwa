@@ -16,14 +16,16 @@ function ep_catalogues(): array {
 function ep_photo(string $slug,string $scope): ?array {
     if(!in_array($scope,['articles','opportunities'],true))return null;
     foreach(ep_catalogues()as$directory=>$catalog)foreach($catalog['photos']as$p){
-        if(!in_array($slug,$p[$scope],true))continue;
+        // Retire the historical campus assignment without rewriting immutable photo provenance.
+        $directoryHero=$scope==='opportunities'&&$slug==='opportunities-directory';
+        if($directoryHero?$p['id']!=='climate-learning':!in_array($slug,$p[$scope],true))continue;
         if(!preg_match('/^[a-z0-9-]+$/D',$p['id']))return null;
         $path='/assets/images/'.$directory.'/'.$p['id'].'-'.$catalog['revision'];
         // Development fixtures can run without the optional compiled asset bundle.
         // The immutable release builder requires every reviewed file.
         if(!is_file(dirname(__DIR__).$path.'.jpg')||!is_file(dirname(__DIR__).$path.'-small.jpg'))return null;
         return ['url'=>url($path.'.jpg'),'small_url'=>url($path.'-small.jpg'),'alt'=>$p['alt'],
-            'caption'=>$p['caption'],'credit'=>$p['credit'],'license'=>$p['license'],'license_url'=>$p['license_url'],'source'=>$p['source'],
+            'caption'=>$directoryHero?'Practical learning in Kenya, Kisumu, 2013. A contextual photograph; no programme, provider or award affiliation is implied.':$p['caption'],'credit'=>$p['credit'],'license'=>$p['license'],'license_url'=>$p['license_url'],'source'=>$p['source'],
             'width'=>1200,'height'=>630,'illustration'=>false,'real_photo'=>true,'article_banner'=>true,'policy'=>'reviewed-photograph'];
     }
     return null;

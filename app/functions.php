@@ -526,7 +526,10 @@ function render(string $view, array $data=[]): void {
     extract($data, EXTR_SKIP);
     $viewFile=__DIR__.'/../views/'.$view.'.php'; if(!file_exists($viewFile))throw new RuntimeException('View not found: '.$view);
     ob_start(); require $viewFile; $content=ob_get_clean();
-    require __DIR__.'/../views/layout.php';
+    if(!empty($privatePage)){require __DIR__.'/../views/layout.php';return;}
+    require_once __DIR__.'/public_presentation.php';
+    ob_start(); require __DIR__.'/../views/layout.php';
+    echo wn_public_same_tab((string)ob_get_clean());
 }
 function render_write(string $view, array $data=[]): void {
     extract($data, EXTR_SKIP); $viewFile=__DIR__.'/../views/write/'.$view.'.php'; ob_start();require $viewFile;$content=ob_get_clean();require __DIR__.'/../views/write/layout.php';

@@ -17,7 +17,7 @@ $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.'
     <div class="story-header-actions"><a class="button button-primary" href="#story-beginning">Begin the story <span aria-hidden="true">↓</span></a><a class="story-text-link" href="#story-chapters">Explore the chapters <span aria-hidden="true">↓</span></a></div>
   </div>
   <figure class="story-photo story-portrait article-featured article-featured-uncropped" data-article-banner data-banner-policy="<?=e($editorialImage['policy']??'approved-custom-image')?>">
-    <a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer" aria-label="Open the article header image at full size in a new tab"><img <?=abp_image_attrs($editorialImage, '(max-width: 900px) calc(100vw - 56px), 400px')?> alt="<?=e($storyHeroAlt)?>" fetchpriority="high" decoding="async"></a>
+    <a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer" aria-label="Open the article header image at full size"><img <?=abp_image_attrs($editorialImage, '(max-width: 900px) calc(100vw - 56px), 400px')?> alt="<?=e($storyHeroAlt)?>" fetchpriority="high" decoding="async"></a>
     <figcaption><span><?=e($storyHeroCaption)?></span><a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer">View full image ↗</a></figcaption>
   </figure>
 </header>
@@ -38,7 +38,7 @@ $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.'
         <?php if($chapter['photos']):?><div class="story-photo-grid<?=count($chapter['photos'])>1?' story-photo-pair':''?>">
           <?php foreach($chapter['photos'] as $photo):$photoUrl=asset('images/journey/'.$photo['file']);?>
           <figure class="story-photo">
-            <a href="<?=e($photoUrl)?>" target="_blank" rel="noopener noreferrer" aria-label="<?=e('Open photograph: '.$photo['caption'].' (new tab)')?>"><img <?=responsive_image_attrs($photoUrl, count($chapter['photos'])>1?'(max-width: 600px) calc(100vw - 56px), (max-width: 900px) 42vw, 350px':'(max-width: 900px) calc(100vw - 56px), 700px')?> alt="<?=e($photo['alt'])?>" loading="lazy" decoding="async"></a>
+            <a href="<?=e($photoUrl)?>" target="_blank" rel="noopener noreferrer" aria-label="<?=e('Open photograph: '.$photo['caption'])?>"><img <?=responsive_image_attrs($photoUrl, count($chapter['photos'])>1?'(max-width: 600px) calc(100vw - 56px), (max-width: 900px) 42vw, 350px':'(max-width: 900px) calc(100vw - 56px), 700px')?> alt="<?=e($photo['alt'])?>" loading="lazy" decoding="async"></a>
             <figcaption><span><?=e($photo['caption'])?></span><a href="<?=e($photoUrl)?>" target="_blank" rel="noopener noreferrer">View full photo ↗</a></figcaption>
           </figure>
           <?php endforeach;?>
