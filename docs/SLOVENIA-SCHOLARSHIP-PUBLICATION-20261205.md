@@ -1,0 +1,9 @@
+# Slovenia programme scholarship publication review — 5 December 2026
+
+Ten researched individual routes were merged in PR #241. This release selects two verified open programmes rather than promoting each alternate funding track into a duplicate article. Fresh official provider results indexed on 5 December show the 2027–2029 FloodRISK and i-MESC windows, although older cached direct-page snapshots still carry 2026 dates. IHE Delft also confirms the 2027–2029 FloodRISK offering.
+
+FloodRISK primary listing is the full partner-country scholarship for Kenyan/African applicants. Official programme deadline: 3 January 2027, 23:59 CET. A distinct later reduced-fee option, due 15 April, is described as requiring private funds; the full scholarship record expires according to the primary January cutoff. Review a separate later reduced-fee listing after the full scholarship closes rather than extending the full-award deadline. Older English-document deadline inconsistencies are disclosed.
+
+i-MESC offers full Erasmus Mundus and industrial funding through one application, not separate applications. The official 26 January 2027 noon Paris cutoff is indicative; the qualification is preserved. Industry-funded awards use part of the grant to cover the EUR 8,000 registration fees. The original research identities and same-programme relationships remain intact. No institution applications, mail, payments or social publication.
+
+Release checks: manifest identity, exact source-linked deadlines, country eligibility, duplicate prevention, individual approval and readback. Production acceptance remains required. No real photograph is assigned by this release. The review window remains 12 December 2026.

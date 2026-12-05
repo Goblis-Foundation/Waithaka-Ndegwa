@@ -201,6 +201,164 @@
         "commitment": "An unsuccessful scholarship application can leave substantial tuition and living expenses. Confirm the award terms and residence arrangements before accepting a place or making irreversible financial commitments. Keep the separate supporting-document deadline on your calendar."
       },
       "routing": "personal_only"
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "fixed",
+      "deadline_date": "",
+      "source_file": "slovenia-personal-opportunities-reviewed-20261205.json",
+      "routing": "personal_only",
+      "slug": "floodrisk-erasmus-mundus-scholarships-2027-2029",
+      "aliases": [
+        "floodrisk-erasmus-mundus-scholarships-2027-2029",
+        "floodrisk-erasmus-mundus-2027",
+        "floodrisk-full-2027"
+      ],
+      "source_key": "waithaka:slovenia:floodrisk-full-2027",
+      "related_source_key": "waithaka:slovenia:floodrisk-reducedfee-2027",
+      "title": "FloodRISK Erasmus Mundus Master's Scholarships 2027–2029",
+      "organisation": "IHE Delft / FloodRISK university consortium",
+      "sectors": "Water, flood risk, civil and environmental engineering, climate resilience, geoscience",
+      "summary": "Eligible applicants from Erasmus+ partner countries, including Kenya, can apply for a competitive two-year scholarship in flood risk management. The programme is delivered by universities in Germany, the Netherlands, Spain and Slovenia.",
+      "support": "Full participation costs and up to EUR 1,400 monthly for 24 months; separate limited reduced-fee option.",
+      "deadline_iso": "2027-01-03T23:59:00+01:00",
+      "deadline_label": "3 January 2027, 23:59 CET for partner-country scholarship applicants (4 January, 01:59 EAT)",
+      "countries": "Erasmus+ partner countries, including Kenya and other eligible African countries. Programme-country and dual-nationality rules and different cutoffs apply.",
+      "apply_url": "https://www.floodriskmaster.org/apply",
+      "benefits": [
+        "The full Erasmus Mundus award covers mandatory participation costs, including tuition and insurance, and provides a monthly contribution of EUR 1,400 for up to two years.",
+        "The 2027–2029 cohort has approximately 14 full awards according to the organiser; selection and final EU approval remain conditional.",
+        "A separate limited reduced-tuition route costs EUR 3,000 before VAT instead of EUR 18,000 before VAT; it does not cover living or travel expenses."
+      ],
+      "eligibility": [
+        "A first degree equivalent to 180 ECTS in a suitable subject, such as civil or environmental engineering, geography, natural resources or geoscience, with an appropriately strong academic record.",
+        "Adequate mathematics, water-related academic knowledge and accepted English-language evidence; final-year students can qualify conditionally under the programme's rules.",
+        "Citizens of partner countries are considered under the relevant country category. Previous Erasmus Mundus scholarship recipients cannot receive another award."
+      ],
+      "conditions": [
+        "The January deadline shown here is the partner-country full scholarship deadline. Programme-country applicants have a separate deadline; confirm the applicable citizenship category with the official provider.",
+        "The later reduced-fee request deadline is 15 April 2027 at 23:59 CET. It is a separate financial route requiring proof of private resources for travel, visas, insurance and living costs. It is not a full scholarship.",
+        "Some application guidance contains inconsistent older dates for uploading English evidence. Submit a complete application by the confirmed main deadline wherever possible, and confirm any later evidence deadline directly with the organiser."
+      ],
+      "steps": [
+        "Review official academic and language requirements and determine the applicable scholarship country category.",
+        "Prepare transcripts, degree or conditional graduation evidence, CV, accepted English evidence and the required motivation statement.",
+        "Complete the programme application with the Erasmus Mundus scholarship funding option before the partner-country cutoff.",
+        "If considering the reduced-fee alternative, follow the separate instructions and establish a realistic financial plan before accepting."
+      ],
+      "notice": "Full scholarship decisions are competitive and subject to EU approval. The April reduced-fee option has different terms; the primary published closing time is the January full scholarship deadline for partner-country applicants.",
+      "sources": [
+        [
+          "Official 2027 admission deadlines and application",
+          "https://www.floodriskmaster.org/apply"
+        ],
+        [
+          "Official scholarship terms",
+          "https://www.floodriskmaster.org/scholarships"
+        ],
+        [
+          "Official application guidance",
+          "https://www.floodriskmaster.org/howtoapply"
+        ],
+        [
+          "IHE Delft's 2027–2029 Erasmus Mundus programme confirmation",
+          "https://apply.un-ihe.org/application-process/master-of-science-erasmus"
+        ]
+      ],
+      "guide": {
+        "context": "FloodRISK is a joint master's degree combining hydrology, engineering, risk analysis and socioeconomic aspects of flood management. Four partner universities deliver the programme across Europe. It is particularly relevant to graduates seeking technical expertise in water systems and climate-resilient infrastructure.",
+        "fit": "Review how your degree and quantitative preparation align with the curriculum. Applicants with environmental or geography backgrounds should demonstrate relevant water-related coursework and mathematical competence. Avoid treating general climate interest as a substitute for the academic entry requirements.",
+        "prepare": [
+          "Collect official academic records, degree certificates and accepted translations.",
+          "Check the applicable country category and language requirements before the January cutoff.",
+          "Prepare a focused motivation statement linking your academic background to a flood-management challenge."
+        ],
+        "strategy": "Explain a specific flood-risk or water-management issue you want to address and how your existing academic or professional experience prepares you for the joint degree. Use concrete examples and avoid unsupported claims about fieldwork or employment. Show how the interdisciplinary programme connects to your future work.",
+        "commitment": "The full award and reduced-fee option have materially different financial consequences. If offered reduced tuition rather than full funding, obtain a written cost schedule and ensure that you have sufficient resources for insurance, travel and living expenses throughout the programme. Do not commit money based on an assumed later full award."
+      }
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "deadline_mode": "fixed",
+      "deadline_date": "",
+      "source_file": "slovenia-personal-opportunities-reviewed-20261205.json",
+      "routing": "personal_only",
+      "slug": "imesc-erasmus-mundus-scholarships-2027-2029",
+      "aliases": [
+        "imesc-erasmus-mundus-scholarships-2027-2029",
+        "i-mesc-erasmus-mundus-2027",
+        "imesc-erasmus-full-2027"
+      ],
+      "source_key": "waithaka:slovenia:imesc-erasmus-full-2027",
+      "related_source_key": "waithaka:slovenia:imesc-industrial-2027",
+      "title": "i-MESC Erasmus Mundus Master's Scholarships 2027–2029",
+      "organisation": "i-MESC international university consortium",
+      "sectors": "Materials science, chemistry, energy storage, conversion and engineering",
+      "summary": "The 2027–2029 i-MESC joint master's intake accepts individual applications for competitive Erasmus Mundus and industry-funded scholarships through a single programme application.",
+      "support": "Full tuition waiver and up to EUR 33,600 EMJM contribution; alternative EUR 20,000 industrial scholarship, with fees deducted.",
+      "deadline_iso": "2027-01-26T12:00:00+01:00",
+      "opens_iso": "2026-11-09T15:00:00+01:00",
+      "deadline_label": "26 January 2027, 12:00 noon Paris time (14:00 EAT); published timetable is indicative",
+      "countries": "Qualified international applicants, including Kenya and other African countries, subject to academic and scholarship selection requirements.",
+      "apply_url": "https://i-mesc.eu/application/student",
+      "benefits": [
+        "Full Erasmus Mundus funding includes a registration-fee waiver and a contribution of EUR 1,400 monthly for up to 24 months.",
+        "The alternative industrial scholarship is EUR 20,000 per selected student; registration fees are funded from part of that amount, not waived separately.",
+        "The programme provides international training in materials for energy storage and conversion, with consortium mobility and research opportunities subject to the study track."
+      ],
+      "eligibility": [
+        "A suitable first degree with at least 180 ECTS or an accepted equivalent, normally in chemistry, engineering, materials or a closely related field.",
+        "Accepted proof of English proficiency; candidates must meet the programme's formal admission and documentation requirements.",
+        "Provide the required academic records, identity and residence evidence, recommendations, CV and short presentation video according to current application instructions."
+      ],
+      "conditions": [
+        "The consortium describes the published 26 January closing time as indicative; confirm any revision on the application page and submit early.",
+        "One admissions application considers candidates for the Erasmus Mundus and industrial scholarships; do not submit duplicate funding applications.",
+        "Non-EMJM registration fees are EUR 4,000 annually, EUR 8,000 for the full degree. For industrial awards these fees come from the grant. Admission is not a guarantee of funding.",
+        "The FAQ states that there is no programme application fee. Other costs and mobility requirements depend on the eventual offer."
+      ],
+      "steps": [
+        "Confirm the 2027–2029 intake and your academic fit using the official admission criteria.",
+        "Prepare the required documents, including a compliant video statement of purpose and independent recommendations.",
+        "Follow the official student application route, register and complete the application before the indicative deadline.",
+        "Review the actual funding decision and costs before accepting a place."
+      ],
+      "notice": "The industrial award and the full Erasmus Mundus scholarship are alternative funding routes within the same application. The closing date and time are published as indicative and may change.",
+      "sources": [
+        [
+          "Official Class 23 application and 2027 timetable",
+          "https://i-mesc.eu/application/student"
+        ],
+        [
+          "Official scholarship terms",
+          "https://i-mesc.eu/for-students"
+        ],
+        [
+          "Admission and evaluation criteria",
+          "https://i-mesc.eu/application/admission-criteria"
+        ],
+        [
+          "Official participation costs",
+          "https://i-mesc.eu/the-course/fees"
+        ],
+        [
+          "Application FAQ",
+          "https://i-mesc.eu/faq"
+        ]
+      ],
+      "guide": {
+        "context": "i-MESC is an international joint master's programme on materials for energy storage and conversion. Its scholarship model offers different funding packages through one admissions and academic selection process. Candidates should understand the scientific prerequisites and mobility commitments before applying.",
+        "fit": "A credible applicant should connect previous coursework or research to materials chemistry, energy systems or related engineering disciplines. Candidates with less conventional backgrounds should explain their technical preparation and show why the curriculum is compatible with their academic record.",
+        "prepare": [
+          "Obtain certified academic transcripts and English-language evidence in the required format.",
+          "Arrange independent recommendation letters using the official instructions.",
+          "Prepare a concise presentation video and a CV that accurately reflect your scientific interests and experience."
+        ],
+        "strategy": "Focus the statement and video on why a specific energy-storage or conversion problem interests you and how your academic preparation supports that interest. Relate your goals to the actual programme curriculum instead of relying on generic sustainability claims. Follow the required video length and format.",
+        "commitment": "The EUR 20,000 industrial scholarship is not equivalent to a full fee waiver plus the maximum Erasmus Mundus allowance. Review the registration-fee deduction, remaining living costs, mobility arrangements and actual award conditions. A self-funded admission decision is not a scholarship and should be assessed separately."
+      }
     }
   ]
 }

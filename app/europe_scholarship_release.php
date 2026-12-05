@@ -1,18 +1,23 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/ubunifu_personal_opportunities_release.php';
-/** Bounded, source-reviewed publication of three individual scholarship rounds. */
+/** Bounded, source-reviewed publication of five individual scholarship rounds. */
 function europe_scholarship_release_catalog(): array {
     $c=json_decode((string)file_get_contents(__DIR__.'/content/europe-scholarship-publication-20261205.json'),true,128,JSON_THROW_ON_ERROR);
-    $expected=['cyprusaid-university-limassol-scholarships-2026-2027'=>'2026-12-30','emildai-erasmus-mundus-masters-2027-2029'=>'2027-01-17','aalto-masters-excellence-scholarships-2027'=>''];
+    $expected=['cyprusaid-university-limassol-scholarships-2026-2027'=>'2026-12-30','emildai-erasmus-mundus-masters-2027-2029'=>'2027-01-17','aalto-masters-excellence-scholarships-2027'=>'','floodrisk-erasmus-mundus-scholarships-2027-2029'=>'','imesc-erasmus-mundus-scholarships-2027-2029'=>''];
     if(($c['release']??null)!=='europe-scholarship-publication-20261205'||($c['checked_on']??null)!=='2026-12-05'||($c['review_through']??null)!=='2026-12-12'||array_column($c['entries'],'deadline_date','slug')!==$expected)throw new RuntimeException('Unexpected scholarship release.');
     foreach($c['entries']as$e){
         if(($e['routing']??'')!=='personal_only'||$e['type']!=='scholarship'||!europe_scholarship_timing_valid($e)||!in_array($e['slug'],$e['aliases'],true))throw new RuntimeException('Invalid individual scholarship scope or date.');
         foreach(['slug','title','organisation','topic','sectors','summary','support','countries','source_key','source_file','deadline_label','notice']as$k)if(!is_string($e[$k]??null)||trim($e[$k])==='')throw new RuntimeException('Missing reviewed field.');
-        if(!in_array($e['source_file'],['cyprus-personal-opportunities-reviewed-20261205.json','europe-personal-opportunities-transfer-extension-20261205.json','europe-personal-opportunities-transfer-20261205.json'],true))throw new RuntimeException('Unexpected source ledger.');
+        if(!in_array($e['source_file'],['cyprus-personal-opportunities-reviewed-20261205.json','europe-personal-opportunities-transfer-extension-20261205.json','europe-personal-opportunities-transfer-20261205.json','slovenia-personal-opportunities-reviewed-20261205.json'],true))throw new RuntimeException('Unexpected source ledger.');
         $ledger=json_decode((string)file_get_contents(__DIR__.'/content/'.$e['source_file']),true,128,JSON_THROW_ON_ERROR);
         $matches=array_filter($ledger['items']??$ledger['entries']??[],static fn($r)=>($r['canonical_key']??$r['key']??'')===$e['source_key']);
         if(count($matches)!==1)throw new RuntimeException('Research provenance mismatch.');
+        // Multiple award routes from the same programme do not become duplicate listings.
+        if(isset($e['related_source_key'])){
+            $primary=reset($matches);$related=array_values(array_filter($ledger['items']??[],static fn($r)=>($r['key']??'')===$e['related_source_key']));
+            if(count($related)!==1||empty($primary['canonical_programme_id'])||($related[0]['canonical_programme_id']??null)!==$primary['canonical_programme_id']||($e['source_key']??'')===$e['related_source_key'])throw new RuntimeException('Related funding route provenance mismatch.');
+        }
         desk_url($e['apply_url'],'application destination',true);
         foreach($e['sources']as$s){if(count($s)!==2)throw new RuntimeException('Invalid source.');desk_url($s[1],'source',true);}
         foreach(['benefits','eligibility','conditions','steps']as$k)if(!is_array($e[$k]??null)||count($e[$k])<2)throw new RuntimeException('Missing scholarship details.');
@@ -23,7 +28,12 @@ function europe_scholarship_release_catalog(): array {
 }
 function europe_scholarship_timing_valid(array $e): bool {
     if($e['deadline_mode']==='unknown')return $e['deadline_iso']===null&&ol_date_valid($e['deadline_date'])&&empty($e['opens_iso']);
-    return $e['slug']==='aalto-masters-excellence-scholarships-2027'&&$e['deadline_mode']==='fixed'&&$e['deadline_date']===''&&$e['deadline_iso']==='2027-01-05T23:59:00+02:00'&&($e['opens_iso']??'')==='2026-12-07T09:00:00+02:00';
+    $reviewed=[
+        'aalto-masters-excellence-scholarships-2027'=>['2027-01-05T23:59:00+02:00','2026-12-07T09:00:00+02:00'],
+        'floodrisk-erasmus-mundus-scholarships-2027-2029'=>['2027-01-03T23:59:00+01:00',''],
+        'imesc-erasmus-mundus-scholarships-2027-2029'=>['2027-01-26T12:00:00+01:00','2026-11-09T15:00:00+01:00'],
+    ];
+    return isset($reviewed[$e['slug']])&&$e['deadline_mode']==='fixed'&&$e['deadline_date']===''&&[$e['deadline_iso'],$e['opens_iso']??'']===$reviewed[$e['slug']];
 }
 function europe_scholarship_expired(array $e,?int $now=null): bool {
     $now??=time();return $e['deadline_iso']!==null?(new DateTimeImmutable($e['deadline_iso']))->getTimestamp()<=$now:ubunifu_personal_expired($e,$now);
@@ -42,7 +52,7 @@ function europe_scholarship_existing(array $entry,array $records): ?array {
     foreach($records as$r){
         if(($r['kind']??'')!=='opportunity')continue;
         $f=$r['public']['fields']??$r['fields']??[];
-        if(in_array($r['slug']??null,$entry['aliases'],true)||($r['research_origin']['identity']??'')===$entry['source_key']||mb_strtolower(trim((string)($f['title']??'')))===$title||in_array($f['source_url']??null,array_column($entry['sources'],1),true)||($f['apply_url']??null)===$entry['apply_url'])return $r;
+        if(in_array($r['slug']??null,$entry['aliases'],true)||in_array($r['research_origin']['identity']??'',array_filter([$entry['source_key'],$entry['related_source_key']??null]),true)||mb_strtolower(trim((string)($f['title']??'')))===$title||in_array($f['source_url']??null,array_column($entry['sources'],1),true)||($f['apply_url']??null)===$entry['apply_url'])return $r;
     }
     return null;
 }
@@ -75,7 +85,7 @@ function europe_scholarship_release_import(int $uid): array {
             writer_save_post($p,$uid,false);
             $r=desk_update($r['id'],['version'=>$r['version'],'action'=>'approve','approval_ack'=>'1','person_eligible_ack'=>'1'],$uid);
             $r=desk_update($r['id'],['version'=>$r['version'],'action'=>'publish'],$uid);
-            if(!opportunity_person_public_approval($r)||!opportunity_person_visible_record($r)||($r['public']['article']['content_html']??'')!==$body||($r['public']['fields']['deadline_date']??'')!==$entry['deadline_date']||(!empty($entry['opens_iso'])&&(($r['public']['fields']['opens_at']??null)!==(new DateTimeImmutable($entry['opens_iso']))->getTimestamp()||($r['public']['fields']['deadline']??null)!==(new DateTimeImmutable($entry['deadline_iso']))->getTimestamp())))throw new RuntimeException('Scholarship publication readback failed: '.$slug);
+            if(!opportunity_person_public_approval($r)||!opportunity_person_visible_record($r)||($r['public']['article']['content_html']??'')!==$body||($r['public']['fields']['deadline_date']??'')!==$entry['deadline_date']||($entry['deadline_iso']!==null&&($r['public']['fields']['deadline']??null)!==(new DateTimeImmutable($entry['deadline_iso']))->getTimestamp())||(!empty($entry['opens_iso'])&&($r['public']['fields']['opens_at']??null)!==(new DateTimeImmutable($entry['opens_iso']))->getTimestamp()))throw new RuntimeException('Scholarship publication readback failed: '.$slug);
             comm_put($key,['record'=>$r['id'],'stage'=>'published','public_digest'=>$r['public']['digest'],'at'=>time()]);
             return ['state'=>'published','url'=>url(desk_path($r))];
         });$report[]=['slug'=>$slug]+$result;
