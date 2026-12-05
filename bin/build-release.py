@@ -82,6 +82,12 @@ def main() -> None:
         if any(Path(name).name != name for name in generated_names):
             raise RuntimeError("Brand compiler returned an unsafe path.")
         generated = {"assets/images/" + name: brand / name for name in generated_names}
+        photos = temporary / "editorial-photos"
+        subprocess.run(["python3", "-B", str(ROOT / "bin/compile-editorial-photos.py"), "--output-dir", str(photos)], cwd=ROOT, check=True)
+        for photo in sorted(photos.iterdir()):
+            if not photo.is_file() or not (photo.name.endswith(".jpg") or photo.name=="provenance.json"):
+                raise RuntimeError("Unexpected compiled photo asset.")
+            generated["assets/images/editorial-photos/"+photo.name] = photo
         application = temporary / "application.zip"
         runtime_manifest = []
         with zipfile.ZipFile(application, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as app:

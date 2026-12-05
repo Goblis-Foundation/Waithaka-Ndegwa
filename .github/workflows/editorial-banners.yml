@@ -46,3 +46,16 @@ jobs:
           php -l assets/editorial-banner.php
           php -l assets/article-banner.php
           php tests/editorial_banners_test.php
+      - name: Check standalone historical articles
+        run: php tests/historical_article_editorial_test.php
+      - name: Retrieve exact reviewed photography and compile local responsive assets
+        run: |
+          python3 -B bin/compile-editorial-photos.py --output-dir assets/images/editorial-photos
+          php tests/editorial_photos_test.php
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-photo-review
+          path: assets/images/editorial-photos/
+          if-no-files-found: ignore
+          retention-days: 30
