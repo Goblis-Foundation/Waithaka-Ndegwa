@@ -2,7 +2,9 @@ name: Hosting cost review
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/hosting-cost-review.yml']
+    paths: ['.github/workflows/hosting-cost-review.yml', 'deploy/aws/hosting_inventory.py']
+  pull_request:
+    paths: ['.github/workflows/hosting-cost-review.yml', 'deploy/aws/hosting_inventory.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,3 +42,45 @@ jobs:
               del data
           print('These are list-price components, not a total bill. Add storage, IPv4, DNS, CDN, logs, backups, traffic and applicable taxes. Target total: USD 40/month. Price data is not actual billing or a topology approval. No infrastructure changes are made by this workflow.')
           PY
+
+  inventory_contract:
+    name: Test bounded inventory without AWS access
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -B deploy/aws/hosting_inventory.py --self-test
+  live_inventory:
+    name: Read existing personal workload topology only
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: inventory_contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::466401734428:role/WaithakaGitHubDeployRole
+          aws-region: af-south-1
+          allowed-account-ids: '466401734428'
+          role-session-name: waithaka-hosting-inventory
+          inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["sts:GetCallerIdentity","cloudformation:DescribeStacks","cloudformation:DescribeStackResource","elasticbeanstalk:DescribeEnvironments","ec2:DescribeInstances","ec2:DescribeNatGateways","ec2:DescribeVolumes","ec2:DescribeAddresses","rds:DescribeDBInstances","elasticloadbalancing:DescribeLoadBalancers","route53:ListHostedZones","cloudfront:ListDistributions"],"Resource":"*"}]}'
+      - name: Read scoped topology without Cost Explorer or infrastructure changes
+        env:
+          AWS_MAX_ATTEMPTS: '2'
+          HOSTING_INVENTORY_OUT: ${{ runner.temp }}/hosting-inventory/report.json
+        run: python3 -B deploy/aws/hosting_inventory.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waithaka-hosting-inventory
+          path: ${{ runner.temp }}/hosting-inventory/report.json
+          retention-days: 14
+          if-no-files-found: ignore

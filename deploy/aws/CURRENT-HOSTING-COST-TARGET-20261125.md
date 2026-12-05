@@ -11,3 +11,7 @@ The existing hosting-cost-review GitHub workflow now compares micro/small/medium
 4. Payer budget readback and Cost Explorer actual/forecast evidence remain distinct from catalog prices. No automatic shutdown on budget alert.
 
 No live topology or actual billed saving is claimed by this change.
+
+## Read-only inventory continuation — 5 December 2026
+
+The hosting review now includes a main-branch-only inventory with a strictly allowlisted OIDC session policy and exact workload account verification. It reads the known network and data stacks and returns counts, resource classes, states and storage dimensions rather than raw infrastructure responses, addresses or credentials. Access-denied or incomplete readings remain unavailable, never zero. The list-price and inventory evidence must be reconciled with actual payer billing separately. No Cost Explorer request (which may be billable), IAM change, cost cap, resource modification or sender change is made. The USD 40 target remains a target, not a proven bill or approved topology change.
