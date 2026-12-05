@@ -87,9 +87,21 @@ function opportunity_reviewed_country_scopes(): array {
         'malawi-drsh-flexible-seed-grants'=>['malawi'],
     ];
 }
+/** Exact reviewed equivalent slugs may be retained by the duplicate-safe importer. */
+function opportunity_reviewed_country_aliases(): array {
+    return [
+        'uwc-malawi-entry-2027'=>'uwc-malawi-scholarships-2027',
+        'beit-trust-scholarships-2027'=>'beit-trust-postgraduate-scholarships-2027-2028',
+        'beit-munro-scholarships-2027'=>'beit-trust-postgraduate-scholarships-2027-2028',
+        'cega-fellowship-programme-2027-2028'=>'cega-african-research-fellowship-2027-2028',
+        'discovery-research-support-hub-flexible-seed-grants'=>'malawi-drsh-flexible-seed-grants',
+    ];
+}
 function opportunity_reviewed_country_match(array $record,array $country): ?bool {
     if(($record['kind']??'opportunity')!=='opportunity')return null;
-    $scope=opportunity_reviewed_country_scopes()[(string)($record['slug']??'')]??null;
+    $recordSlug=(string)($record['slug']??'');
+    $canonical=opportunity_reviewed_country_aliases()[$recordSlug]??$recordSlug;
+    $scope=opportunity_reviewed_country_scopes()[$canonical]??null;
     if($scope===null)return null;
     $slug=$country['slug']??array_search($country['name']??'',array_column(opportunity_africa_countries(),'name'),true);
     if(!is_string($slug)){

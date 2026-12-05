@@ -106,6 +106,10 @@ def archive(path,query):
 def scholarship_state(entry,now):
     """Match the reviewed public lifecycle without inventing a time for date-only deadlines."""
     if now.tzinfo is None:raise ValueError("Timezone-aware audit clock required")
+    if entry.get("deadline_mode")=="rolling":
+        if entry.get("deadline_iso") or entry.get("deadline_date"):raise ValueError("Rolling deadline contradicts reviewed dates")
+        if entry.get("opens_iso") and now<datetime.datetime.fromisoformat(entry["opens_iso"]):return "upcoming"
+        return "current"
     if entry.get("deadline_iso"):
         closing=datetime.datetime.fromisoformat(entry["deadline_iso"])
     else:
@@ -120,32 +124,48 @@ def normalize_text(value):
 
 def scholarship_checks(page,entry,now):
     failures=[];state=scholarship_state(entry,now)
-    if page.opportunity_statuses!=[state]:failures.append("Scholarship public lifecycle status differs from reviewed dates")
+    if page.opportunity_statuses!=[state]:failures.append("Reviewed opportunity public lifecycle status differs from reviewed dates")
     expected_cta=[entry["apply_url"]] if state=="current" else []
-    if page.primary_cta!=expected_cta:failures.append("Scholarship application CTA unavailable, premature, expired or incorrect")
+    if page.primary_cta!=expected_cta:failures.append("Reviewed opportunity application CTA unavailable, premature, expired or incorrect")
     source=entry["sources"][0][1]
     if source not in page.official_links:failures.append("Reviewed official source link missing")
-    if normalize_text(entry["deadline_label"]) not in normalize_text(" ".join(page.text_parts)):failures.append("Reviewed scholarship deadline wording missing")
+    if normalize_text(entry["deadline_label"]) not in normalize_text(" ".join(page.text_parts)):failures.append("Reviewed opportunity deadline wording missing")
     return state,failures
 
-def scholarship_inventory(root,discovered):
-    manifest=root/"app/content/europe-scholarship-publication-20261205.json"
-    if not manifest.is_file():return {},[]
-    data=json.loads(manifest.read_text())
-    if data.get("release")!="europe-scholarship-publication-20261205":raise ValueError("Unexpected scholarship release")
-    entries={};findings=[];seen=set()
-    for entry in data["entries"]:
-        if entry.get("routing")!="personal_only":raise ValueError("Unexpected scholarship routing")
-        aliases={"/opportunities/"+s for s in entry["aliases"]}
-        canonical="/opportunities/"+entry["slug"]
-        if canonical not in aliases or any(not OPP.fullmatch(x) or x in EXCLUDED for x in aliases) or aliases&seen:raise ValueError("Malformed or overlapping scholarship aliases")
-        seen.update(aliases)
-        matches=sorted(aliases&discovered)
-        if len(matches)>1:findings.append({"path":canonical,"failures":["Duplicate scholarship aliases are publicly discoverable: "+", ".join(matches)]})
-        # An existing equivalent is acceptable only if the same source, dates and CTA pass below.
-        path=matches[0] if len(matches)==1 else canonical
-        entries[path]=entry
+REVIEWED_MANIFESTS=(
+    ("europe-scholarship-publication-20261205.json","europe-scholarship-publication-20261205"),
+    ("unaoc-individual-publication-20261205.json","unaoc-individual-peacebuilders-20261205"),
+    ("malawi-individual-publication-20261205.json","malawi-individual-opportunities-20261205"),
+)
+
+def reviewed_inventory(root,discovered,manifests=REVIEWED_MANIFESTS):
+    """Use only explicit manifests from the deployed evidence tree, including older releases."""
+    entries={};findings=[];seen=set();identities=set()
+    for filename,release in manifests:
+        manifest=root/"app/content"/filename
+        if not manifest.is_file():continue
+        data=json.loads(manifest.read_text())
+        if data.get("release")!=release:raise ValueError("Unexpected individual publication release: "+filename)
+        if not isinstance(data.get("entries"),list) or not data["entries"]:raise ValueError("Missing reviewed entries: "+filename)
+        for entry in data["entries"]:
+            if entry.get("routing")!="personal_only":raise ValueError("Unexpected individual publication routing")
+            identity=entry.get("source_key")
+            if not isinstance(identity,str) or not identity or identity in identities:raise ValueError("Missing or duplicate reviewed source identity")
+            identities.add(identity)
+            alias_list=entry["aliases"]
+            aliases={"/opportunities/"+alias for alias in alias_list}
+            canonical="/opportunities/"+entry["slug"]
+            if len(aliases)!=len(alias_list) or canonical not in aliases or any(not OPP.fullmatch(x) or x in EXCLUDED for x in aliases) or aliases&seen:raise ValueError("Malformed or overlapping reviewed opportunity aliases")
+            seen.update(aliases)
+            matches=sorted(aliases&discovered)
+            if len(matches)>1:findings.append({"path":canonical,"failures":["Duplicate reviewed opportunity aliases are publicly discoverable: "+", ".join(matches)]})
+            path=matches[0] if len(matches)==1 else canonical
+            entries[path]=dict(entry,audit_release=release)
     return entries,findings
+
+def scholarship_inventory(root,discovered):
+    # Keep existing scholarship-only caller and historical acceptance tests stable.
+    return reviewed_inventory(root,discovered,REVIEWED_MANIFESTS[:1])
 
 def inspect(path,scholarship=None):
     code,raw,_=get(path);row={"path":path,"http":code,"failures":[]}
@@ -253,19 +273,20 @@ def main():
                 (article if POST.fullmatch(path) else opp).add(path)
     # Preserve public discovery evidence before adding source-declared transfer targets.
     discovered=set(opp)
-    scholarships,scholarship_findings=scholarship_inventory(ROOT,discovered)
+    reviewed,reviewed_findings=reviewed_inventory(ROOT,discovered)
+    scholarships={path:entry for path,entry in reviewed.items() if entry["audit_release"]==REVIEWED_MANIFESTS[0][1]}
     now=datetime.datetime.now(datetime.timezone.utc)
-    for path,entry in scholarships.items():
+    for path,entry in reviewed.items():
         if scholarship_state(entry,now) in {"current","upcoming"} and path not in discovered:
-            scholarship_findings.append({"path":path,"failures":["Active or upcoming scholarship absent from public catalogue and sitemaps"]})
-    upcoming={path for path,entry in scholarships.items() if scholarship_state(entry,now)=="upcoming"}
+            reviewed_findings.append({"path":path,"failures":["Active or upcoming reviewed opportunity absent from public catalogue and sitemaps"]})
+    upcoming={path for path,entry in reviewed.items() if scholarship_state(entry,now)=="upcoming"}
     if upcoming:
         current_links,_,_=archive("/opportunities",{"browse":"all"})
         upcoming_links,_,_=archive("/opportunities",{"browse":"all","status":"upcoming"})
         for path in sorted(upcoming):
             if path in current_links or path not in upcoming_links:
-                scholarship_findings.append({"path":path,"failures":["Upcoming scholarship is incorrectly classified in public filters"]})
-    opp.update(scholarships)
+                reviewed_findings.append({"path":path,"failures":["Upcoming reviewed opportunity is incorrectly classified in public filters"]})
+    opp.update(reviewed)
     held_paths=scope_hold_paths()
     held_rows=[inspect_scope_hold(path,discovered) for path in sorted(held_paths)]
     known={"/my-thoughts/"+p.stem for p in (ROOT/"app/content").glob("*.html")}
@@ -278,15 +299,18 @@ def main():
     if not article or not opp or len(article)+len(opp)>400:raise RuntimeError("Unexpected public catalogue inventory")
     cards={**ac,**oc}
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-        rows=list(pool.map(lambda path:inspect(path,scholarships.get(path)),sorted(article|opp)))
+        rows=list(pool.map(lambda path:inspect(path,reviewed.get(path)),sorted(article|opp)))
     strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1"
     expected=photo_assignments(ROOT)
     for r in rows:
         path=r["path"];r["transfer"]=path in transfer
         if path in cards and r.get("header",{}).get("src")!=cards[path]:r["failures"].append("Archive card/header image differs")
         if strict and path in expected:r["failures"].extend(photo_assignment_failures(r,expected[path]))
-    failures=[r for r in rows+held_rows+scholarship_findings if r["failures"]]
-    report={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
+    failures=[r for r in rows+held_rows+reviewed_findings if r["failures"]]
+    failed_paths={r["path"] for r in failures}
+    reviewed_verified=[r["path"] for r in rows if r["path"] in reviewed and r["path"] not in failed_paths]
+    release_totals={release:{"targets":sum(e["audit_release"]==release for e in reviewed.values()),"verified":sum(reviewed[p]["audit_release"]==release for p in reviewed_verified)} for _,release in REVIEWED_MANIFESTS}
+    report={"reviewed_individual_targets":len(reviewed),"reviewed_individual_verified":reviewed_verified,"reviewed_individual_releases":release_totals,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
             "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified")},

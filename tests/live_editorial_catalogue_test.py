@@ -44,6 +44,38 @@ class AcceptanceTests(unittest.TestCase):
         self.assertTrue(audit.scholarship_checks(page("upcoming",True),ENTRY,future)[1])
         self.assertTrue(audit.scholarship_checks(page("current"),ENTRY,current)[1])
         self.assertTrue(audit.scholarship_checks(audit.Page('<p>Wrong deadline</p>'),ENTRY,current)[1])
+    def test_rolling_reviewed_opportunity(self):
+        e=dict(ENTRY,deadline_mode="rolling",deadline_iso=None,deadline_date="",opens_iso=None)
+        now=at("2026-12-05T13:00:00+00:00")
+        self.assertEqual(audit.scholarship_state(e,now),"current")
+        self.assertEqual(audit.scholarship_checks(page("current",True),e,now),("current",[]))
+        self.assertEqual(audit.scholarship_state(dict(e,opens_iso="2026-12-07T09:00:00+02:00"),now),"upcoming")
+        with self.assertRaises(ValueError):
+            audit.scholarship_state(dict(e,deadline_date="2027-01-01"),now)
+    def test_reviewed_manifest_inventory_and_cross_release_duplicates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);content=root/"app/content";content.mkdir(parents=True)
+            first,second,third=audit.REVIEWED_MANIFESTS
+            def write(manifest,entries):
+                (content/manifest[0]).write_text(json.dumps({"release":manifest[1],"entries":entries}))
+            write(first,[ENTRY])
+            e,findings=audit.reviewed_inventory(root,set())
+            self.assertEqual(len(e),1);self.assertFalse(findings)
+            unaoc=dict(ENTRY,slug="example-peacebuilders-2027",aliases=["example-peacebuilders-2027"],source_key="example:unaoc")
+            malawi=dict(ENTRY,slug="example-malawi-rolling",aliases=["example-malawi-rolling","existing-malawi-rolling"],source_key="example:malawi",deadline_mode="rolling",deadline_iso=None,deadline_date="",opens_iso=None)
+            write(second,[unaoc]);write(third,[malawi])
+            alias="/opportunities/existing-malawi-rolling";canonical="/opportunities/example-malawi-rolling"
+            e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),3);self.assertFalse(findings)
+            self.assertEqual(e[alias]["audit_release"],third[1])
+            e,findings=audit.reviewed_inventory(root,{alias,canonical})
+            self.assertEqual(len(findings),1)
+            write(third,[dict(malawi,source_key=unaoc["source_key"])])
+            with self.assertRaises(ValueError):audit.reviewed_inventory(root,set())
+            write(third,[dict(malawi,aliases=malawi["aliases"]+unaoc["aliases"])])
+            with self.assertRaises(ValueError):audit.reviewed_inventory(root,set())
+            write(third,[dict(malawi,aliases=malawi["aliases"]+[malawi["aliases"][0]])])
+            with self.assertRaises(ValueError):audit.reviewed_inventory(root,set())
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
         row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}
