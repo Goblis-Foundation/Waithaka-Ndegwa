@@ -120,12 +120,17 @@ function desk_round_times(array $quote,string $start,string $zone='Africa/Nairob
 function desk_payment_matches(array $order,array $proof): bool {
     return !empty($order['merchant'])&&($proof['status']??'')==='completed'&&($proof['reference']??'')===$order['id']&&($proof['currency']??'')===$order['quote']['currency']&&is_int($proof['minor']??null)&&$proof['minor']===$order['quote']['minor']&&!empty($proof['transaction'])&&($proof['merchant']??'')===($order['merchant']??null);
 }
+/** New editorial opportunities and public submissions require an exact-version individual eligibility decision. */
+function desk_person_review_required(array $r): bool {
+    return ($r['kind']??'')==='opportunity'&&(!empty($r['person_eligibility_required'])||($r['intake']['source']??'')==='public_submission');
+}
 function desk_publish_errors(array $r,array $post,?array $order=null,?int $now=null): array {
     $errors=[];$now??=time();$digest=desk_digest($r,$post);
     if(desk_closed($r,$now))$errors[]='The opportunity or offer is closed.';
     if(trim(strip_tags((string)($post['content_html']??'')))==='')$errors[]='The article is empty.';
     if(empty($post['category_id']))$errors[]='Select an article topic in the editor.';
     if(($r['owner_approval']??'')!==$digest)$errors[]='Your approval must match the current article, facts and creatives.';
+    if(desk_person_review_required($r)&&($r['person_eligibility_approval']??'')!==$digest)$errors[]='Direct individual applicant eligibility must be verified and approved for this exact version.';
     if(!empty($r['fields']['sponsored'])){
         if(($r['client_approval']??'')!==$digest)$errors[]='Client factual approval is required for this exact version.';
         if(!$order||($order['state']??'')!=='paid'||($order['quote']['hash']??'')!==($order['accepted_hash']??'')||!empty($order['paused']))$errors[]='An accepted quote and verified commercial payment are required.';

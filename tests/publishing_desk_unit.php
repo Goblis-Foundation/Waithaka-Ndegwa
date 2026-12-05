@@ -36,7 +36,17 @@ $t=desk_round_times($q,'2027-01-04T09:00');check(count($t)===4&&$t[3]-$t[0]===21
 $t3=desk_round_times($three,'2027-01-04T09:00');check(count($t3)===12&&$t3[1]-$t3[0]===2*86400&&$t3[11]-$t3[0]===25*86400,'Three rounds in each of four weeks.');
 check(str_contains($q['terms'],'28 days')&&str_contains($q['terms'],'not a calendar month'),'Period wording precise.');
 $r=['kind'=>'opportunity','fields'=>$f,'state'=>'draft','creatives'=>[]];$post=['title'=>$f['title'],'standfirst'=>'Summary','content_html'=>'<p>Useful facts.</p>','category_id'=>1];
-$r['owner_approval']=desk_digest($r,$post);check(desk_publish_errors($r,$post)===[],'Verified owner-approved organic opportunity can publish.');
+$r['owner_approval']=desk_digest($r,$post);check(desk_publish_errors($r,$post)===[],'Verified owner-approved legacy organic opportunity can publish.');
+$person=$r;$person['person_eligibility_required']=true;
+check(count(desk_publish_errors($person,$post))>0,'New individual opportunities require separate person eligibility approval.');
+$person['person_eligibility_approval']=desk_digest($person,$post);
+check(desk_publish_errors($person,$post)===[],'Exact owner and individual eligibility approvals permit reviewed publication.');
+$editedPerson=$person;$editedPerson['fields']['eligibility']='Changed eligibility';$editedPerson['owner_approval']=desk_digest($editedPerson,$post);
+check(count(desk_publish_errors($editedPerson,$post))>0,'Person eligibility approval cannot survive changed eligibility.');
+$publicTip=$r;$publicTip['intake']=['source'=>'public_submission'];check(count(desk_publish_errors($publicTip,$post))>0,'Older public submissions require explicit person approval too.');
+require_once dirname(__DIR__).'/app/opportunity_editorial_research.php';
+$batches=opportunity_editorial_research();check(count($batches)===6&&array_sum(array_map(static fn($b)=>count($b['items']),$batches))===85,'All six source ledgers and 85 source records are available for private research.');
+check(opportunity_editorial_research_url(['official_url'=>'javascript:alert(1)'])==='','Research links reject unsafe schemes.');
 $changed=$post;$changed['content_html'].='<p>Changed</p>';check(count(desk_publish_errors($r,$changed))>0,'Changing text invalidates approval.');
 $r2=$r;$r2['creatives']['square']=['asset'=>1,'sha256'=>'different'];check(desk_digest($r2,$post)!==$r['owner_approval'],'Changing creative invalidates approval.');
 $r2=$r;$r2['fields']['deadline']=time()-1;check(desk_closed($r2),'Expiry enforced.');
@@ -61,7 +71,7 @@ check(wk_opportunity_migration_target('/opportunities', ['type'=>'scholarship'])
 check(wk_opportunity_migration_target('/write/opportunities', ['token'=>'private']) === '/write/desk/reviews', 'Retired Writer opportunity route stays on-site without private query data.');
 check(wk_opportunity_migration_target('/write/desk', []) === null, 'Sponsored Publishing Desk remains independently dispatched.');
 $routeSource=(string)file_get_contents(dirname(__DIR__).'/app/publishing_desk_routes.php');
-check(str_contains($routeSource,"if(\$path==='/write/desk/opportunity/new'){header('Location: '.url('/write/desk'),true,301);return true;}")&&str_contains($routeSource,"array_filter(desk_all(),static fn(\$r)=>(\$r['kind']??'')==='sponsored')"),'Writer Publishing Desk retires direct opportunity creation and hides legacy opportunity records.');
+check(str_contains($routeSource,"/write/desk/opportunities")&&str_contains($routeSource,"/write/desk/(opportunity|sponsored)/new")&&str_contains($routeSource,"person_review_required")&&str_contains($routeSource,"/write/desk/research"),'Owner-only separate opportunity inbox, draft route, person approval and read-only research ledger are restored.');
 $submitView=(string)file_get_contents(dirname(__DIR__).'/views/desk/submit_opportunity.php');$submitRoutes=(string)file_get_contents(dirname(__DIR__).'/app/publishing_desk_routes.php');$publicIndex=(string)file_get_contents(dirname(__DIR__).'/views/desk/index.php');$writerView=(string)file_get_contents(dirname(__DIR__).'/views/write/desk_edit.php');
 check(str_contains($submitView,'public submission → person-eligibility check')&&str_contains($submitView,'organisation-only opportunities will be rejected'),'Public form explains the person-only gated catalogue workflow.');
 check(str_contains($submitRoutes,"if(\$path==='/opportunities/suggest')")&&str_contains($submitRoutes,"person_eligible_ack")&&str_contains($submitRoutes,"'applicant_scope'=>'individual'")&&str_contains($submitRoutes,"'state']='submitted'")&&str_contains($submitRoutes,"'ai_review'=>'available_after_authorised_editor_consent'"),'Public intake requires direct individual eligibility, creates a private submitted record and never auto-runs AI.');

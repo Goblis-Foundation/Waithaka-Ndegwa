@@ -103,11 +103,18 @@ function opportunity_country_match(array $record,array $country): bool {
  * Public Waithaka opportunity visibility is deliberately narrower than the
  * internal grant-research catalogue: a person must be able to apply directly.
  */
+function opportunity_person_public_approval(array $record): bool {
+    $digest=$record['public']['digest']??'';$proof=$record['public']['person_eligibility_approval']??'';
+    return is_string($digest)&&is_string($proof)&&preg_match('/^[a-f0-9]{64}$/D',$digest)===1&&hash_equals($digest,$proof);
+}
 function opportunity_person_visible_record(array $record): bool {
     if(($record['kind']??'opportunity')!=='opportunity')return true;
     $explicit=(string)($record['person_eligibility']??$record['intake']['person_eligibility']??'');
-    if(in_array($explicit,['verified','verified_individual'],true))return true;
     if(in_array($explicit,['rejected','organisation_only'],true))return false;
+    if(opportunity_person_public_approval($record))return true;
+    if(($record['intake']['source']??'')==='public_submission'||$explicit==='editor_verification_required')return false;
+    if(!empty($record['person_eligibility_required'])&&empty($record['public']))return false;
+    if(in_array($explicit,['verified','verified_individual'],true))return true;
     if(($record['intake']['applicant_scope']??'')==='individual'&&$explicit!=='editor_verification_required')return true;
 
     $f=$record['public']['fields']??$record['fields']??[];
@@ -183,7 +190,7 @@ function opportunity_country_coverage_rows(?int $now=null): array {
     $now??=time();$rows=[];
     foreach(opportunity_africa_countries()as$slug=>$meta){
         $country=['slug'=>$slug]+$meta;
-        $all=opportunity_country_records($country,true);
+        $all=opportunity_person_country_records($country,true);
         $current=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'')));
         $direct=array_values(array_filter($current,static fn($r)=>opportunity_country_direct_match($r,$country)));
         $status=$direct?'direct_current':($current?'regional_current':($all?'historical_only':'no_verified_current'));
