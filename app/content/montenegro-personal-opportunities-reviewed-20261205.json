@@ -66,15 +66,5 @@
       "editorial_selection": false,
       "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
     }
-  ],
-  "excluded_related_provenance": [
-    {
-      "key": "waithaka:montenegro:wintour-reserved-wb-2027",
-      "canonical_programme_id": "EU:EMJM-WINTOUR-2027-2029",
-      "original_name": "WINTOUR — four Western Balkans reserved Erasmus Mundus awards 2027",
-      "excluded_from_editorial_catalogue": true,
-      "africa_benefit_verified": false,
-      "reason": "Original alternative student award is not an independent Kenya/Africa funding opportunity; retained only for the existing primary scholarship programme provenance and non-duplication verification."
-    }
   ]
 }
