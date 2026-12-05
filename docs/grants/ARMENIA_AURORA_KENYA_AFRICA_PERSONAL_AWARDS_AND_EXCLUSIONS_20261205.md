@@ -1,0 +1,26 @@
+# Armenia-linked global personal humanitarian awards — Kenya and African applicants only
+**Research review: 5 December 2026.** Source-only Waithaka Ndegwa editorial research. No third-party nomination, student form, email, payment, personal account, public opportunity release or beneficiary claim.
+
+## Currently accepting personal nominations or research applications
+
+**1. 2027 Aurora Prize for Awakening Humanity** — nomination closes **31 December 2026**. Established by the Armenian-origin Aurora Humanitarian Initiative. It is a rare worldwide individual humanitarian prize, for living people or informal groups proven to have **risked their lives saving a significant number of people from violent conflict or atrocity crimes**. African candidates are geographically eligible; that alone does not make Waithaka or anyone in the user group personally qualified. **Self-nominations are prohibited.** Nominations must be made by a genuinely independent person with documentary evidence. The **US$1 million total award structure** comprises a US$300k Laureate direct award, US$600k allocated by the Laureate to other vetted humanitarians and two separate US$50k finalist awards. It is **not a generic US$1m personal scholarship**, not a fund anyone may request, and not cash for Ubunifu or Goblis Foundation. Official rules https://aurorahumanitarian.org/en/prize-faq and nomination form https://aurorahumanitarian.org/en/nominatenow .
+
+**2. Aurora Research Grants** — **rolling applications**, places limited, stipend amount not public. Individuals worldwide (including qualified researchers based in Kenya/Africa) may apply to document five frontline humanitarians over **35 working days** using online research and accurate English profiles. A stipend is paid *on completion*; it is not an up-front project grant and it does not mean selection or travel funding. Official short-form link accessible from https://aurorahumanitarian.org/en/researchgrants . Institutional research partnerships are separate and handled by Ubunifu as noncash partner intelligence.
+
+## Genuine African student / alumni opportunity watches; next intake NOT verified
+
+**3. Young Aurora**, established with United World Colleges, Teach for All and African Leadership Academy, supports participating **student teams**, including African partner-school teams. The winning school project may receive **US$10,000**. Prior winners include UWC East Africa, establishing real African benefit. However the 2025–26 competition was already underway and **no separately verified new 2026–27 application deadline is claimed**. This does not apply to every Kenyan youth; participants must be at qualifying schools. https://aurorahumanitarian.org/en/prize-about and https://aurorahumanitarian.org/en/aurora-and-uwc-open-submissions-for-the-2025-2026-young-aurora-program .
+
+**4. Aurora NextGen**, described by Aurora as launched in 2026, targets alumni of **United World Colleges** individually, with grants of **US$10,000** for eligible humanitarian initiatives. African UWC alumni may qualify, but there is **no verified current 2027 application link or deadline**, so private watch only. https://aurorahumanitarian.org/en/prize-about .
+
+## Explicit exclusions
+- **Armenian diaspora tuition-free special bachelor degrees**, deadline 24 August 2026, are restricted to Armenian-diaspora ancestry; ordinary African international admission is fee-paying, not a grant. https://escs.gov.am/en/articles/announcements/call-for-applications-and-submission-of-documents-of-foreign-applicants-including-diaspora-armenians-for-admission-to-educational-institutions-offering-higher-educational-programs-in-the-republic-of-armenia-2026-2027-academic-year .
+- **Ten Armenia–Georgia 2026/27 master's scholarships**: Georgian citizens only, closed 30 July 2026. https://cu.edu.ge/en/international-relations/cu-ir-call/cu-ir-call-open/armenian-scholarship-program-2026-2027 .
+- **ARISC small research grant**, 11 December 2026 and US$500: only Armenian, Azerbaijani and Georgian citizens, even if other nationalities attend universities there. https://arisc.org/?p=13128 .
+- **ARISC fellowship**, US citizens only; **heritage collaboration**, jointly Armenian and US scholars only. https://arisc.org/?p=12581 and https://arisc.org/?p=13125 .
+- **UNEP Mountains ADAPT** is a genuine Kenya climate-grant watch for locally registered community organisations, **not** a personal scholarship, and its 2026 round is closed. https://www.unep.org/en/events/award/2026-call-proposals-mountains-adapt-small-grants .
+
+**Name correction:** An earlier Ubunifu record titled `Aurora Africa grants 2027: upcoming` identifies **Aurora Tech Award**, a distinct women-tech-founders programme, NOT the humanitarian Aurora Prize. Do not transfer its startup grant amounts or assumed January opening into these personal humanitarian research records.
+
+## Editorial controls
+All four objects remain `research_only_not_public` with `africa_benefit_verified=true` reflecting geographic possibility **under very narrow individual criteria**, not guaranteed eligibility for Waithaka. A separate current-source, applicant and citizenship/age/experience check must precede any public advertisement or form completion. No email or nomination was sent. **Next unreviewed country on the prior Europe list: Azerbaijan.**
