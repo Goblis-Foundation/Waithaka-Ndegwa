@@ -14,11 +14,48 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: waithaka-cross-browser-${{ github.ref }}
+  group: waithaka-cross-browser-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
   cancel-in-progress: true
 jobs:
-  candidate:
+  applicability:
+    name: Establish exact deployed revision and test availability
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      applicable: ${{ steps.scope.outputs.applicable }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - name: Verify revision scope
+        id: scope
+        env:
+          RELEASE_EVENT: ${{ github.event_name }}
+          INTRODUCED: 0d8dddbcc0f8a805b9c11293aeaf4f8db94fd401
+          EXPECTED_CHECKOUT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$EXPECTED_CHECKOUT"
+          if [ "$RELEASE_EVENT" = workflow_run ] && [ "$actual" != "$INTRODUCED" ] && git merge-base --is-ancestor "$actual" "$INTRODUCED"; then
+            # Historical deployments before the cross-browser feature existed
+            # cannot run its new fixture. Do not mislabel absence as acceptance.
+            if [ ! -f .github/workflows/cross-browser-experience.yml ] && [ ! -f tests/editorial_contrast_browser.cjs ]; then
+              echo "applicable=false" >> "$GITHUB_OUTPUT"
+              echo "Not applicable: deployed revision $actual predates the cross-browser implementation." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          test -f .github/workflows/cross-browser-experience.yml
+          test -f tests/editorial_contrast_browser.cjs
+          test -f tests/live_site_sentinel.cjs
+          echo "applicable=true" >> "$GITHUB_OUTPUT"
+  candidate:
+    needs: applicability
+    if: needs.applicability.outputs.applicable == 'true'
     name: Candidate ${{ matrix.engine }} editorial contrast
     runs-on: ubuntu-24.04
     timeout-minutes: 18
