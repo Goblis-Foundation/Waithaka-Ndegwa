@@ -1,5 +1,5 @@
 'use strict';
-/* 15 actual PHP public templates rendered with empty/synthetic data.
+/* Actual PHP public templates rendered with empty/synthetic data.
  * Browser requests stay on the isolated local fixture server. No real intake,
  * payment, publishing, OAuth, provider call or production traffic is generated.
  */
@@ -16,10 +16,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const pages=[
   'group-personal-experiences','group-my-enterprise-journey','group-ideas-perspectives','enterprises-zero','enterprises-reported',
   'start-here','startup-journeys','founder-stories','resources','watch',
-  'enterprises','partner-stories',
+  'enterprises','partner-stories','opportunities','opportunity-countries','opportunity-kenya',
   'monthly-roundup','newsletter','explore','advertise','advertising-policy','promotion-intake'
  ];
- const widths=[320,360,390,440,600,740,820,1024,1180,1280,1440];
+ const widths=[320,360,390,440,600,740,768,820,1024,1180,1280,1440];
  const requiredLinks={
   'start-here':['/my-thoughts','/startup-journeys','/founders','/resources','/contact'],
   'startup-journeys':['/my-thoughts','/newsletter','/founders'],
@@ -28,6 +28,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   'watch':['/start-here','/my-thoughts'],
   'enterprises':['/about#goals-2030','/startup-journeys'],
   'partner-stories':['/promote'],
+  'opportunities':['/opportunities/countries','/opportunities/jobs','/opportunities/suggest','/opportunities/submit'],
+  'opportunity-countries':['/opportunities','/opportunities/country/kenya'],
+  'opportunity-kenya':['/opportunities','/opportunities/countries'],
   'monthly-roundup':['/newsletter'],
   'newsletter':['/newsletter/preferences/request','/feed.xml','/privacy'],
   'explore':['/founders/submit','/promote','/contribute'],
@@ -37,7 +40,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  };
  for(const key of pages){
   await page.setViewportSize({width:1180,height:900});
-  await page.goto(host+'sitewide-'+key+'.html');
+  const response=await page.goto(host+'sitewide-'+key+'.html');
+  ok(response&&response.status()===200,key+' rendered real PHP fixture (HTTP 200)');
   const urls=await page.locator('main#main a[href]').evaluateAll(els=>els.map(el=>new URL(el.href).pathname+new URL(el.href).hash));
   for(const path of requiredLinks[key]||[])ok(urls.includes(path),key+' links to '+path+' without a dead-end');
   if(key==='resources')ok(await page.locator('.editorial-empty h2').innerText()==='No resources are published yet.','Resource-specific empty state');
@@ -72,6 +76,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    ok(stat.main===1,key+' has one main region at '+width+'px');
    ok(stat.heading===1,key+' has one meaningful h1 at '+width+'px');
    ok(stat.overflow<=2,key+' has no horizontal overflow at '+width+'px (overflow '+stat.overflow+')');
+   if(key==='opportunity-countries'){
+    const fits=await page.locator('.desk-hero').evaluate(hero=>{
+     const outer=hero.getBoundingClientRect(),child=hero.firstElementChild.getBoundingClientRect();
+     return child.left>=outer.left-1&&child.right<=outer.right+1&&child.width<=outer.width+1;
+    });
+    ok(fits,'Country directory hero fits its actual container at '+width+'px');
+   }
    const bad=stat.frames.filter(x=>Math.abs(x.rect.left-stat.site.left)>3||Math.abs(x.rect.right-stat.site.right)>3);
    ok(bad.length===0,key+' top-level content shares header gutters at '+width+'px: '+JSON.stringify(bad).slice(0,450));
    const badControls=stat.controls.filter(x=>x.rect.left< -2||x.rect.right>width+2);
