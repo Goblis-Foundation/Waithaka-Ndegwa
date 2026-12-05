@@ -12,3 +12,11 @@ body{accent-color:var(--ux-green)}body :is(input,textarea,select,button,a,summar
 @media print{.ux-page-outline,.ux-form-assist,.ux-table-filter,.ux-command-button,.ux-intent-controls,.ux-dialog{display:none!important}.ux-card{break-inside:avoid}.ux-journey-grid,.ux-stat-grid{display:block}.ux-page{padding:0}.ux-card{margin-bottom:14px}}
 
 .personal-values .ux-card h3{font:600 1.15rem/1.45 Arial,sans-serif;color:var(--ux-blue);margin:0 0 14px}.personal-values-bridge{max-width:85ch;line-height:1.8;color:var(--ux-ink);border-left:3px solid var(--ux-green);padding:12px 20px;margin-top:24px}.personal-home-purpose .personal-story-copy{line-height:1.8}#practical-collaboration .ux-card h3{font:600 1.15rem/1.45 Arial,sans-serif;color:var(--ux-blue)}#practical-collaboration .ux-card>a{display:inline-block;margin-top:12px;color:var(--ux-blue);text-underline-offset:4px}
+
+/* Preserve readable editorial labels on the existing dark-green surfaces.
+ * The global #main eyebrow rule above otherwise overrides the original light
+ * labels. The refreshed dark-green palette also reduced the stage-label ratio
+ * below WCAG AA for normal-sized text. Keep this exception surface-scoped. */
+#main :is(.thought-workflow,.author-card) .eyebrow,
+#main .thought-workflow .thought-path strong{color:#e5f1e7}
+#main :is(.thought-workflow,.author-card) :is(a,button):focus-visible{outline-color:#e5f1e7}

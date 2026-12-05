@@ -7,7 +7,7 @@ on:
         required: false
         type: string
   pull_request:
-    paths: ['tests/live_site_sentinel.cjs', '.github/workflows/cross-browser-experience.yml']
+    paths: ['tests/live_site_sentinel.cjs', 'tests/editorial_contrast_browser.cjs', 'assets/css/unified-experience.css', '.github/workflows/cross-browser-experience.yml']
 permissions:
   contents: read
 concurrency:
@@ -37,6 +37,11 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/cross-browser" --no-package-lock --no-save --ignore-scripts playwright@1.56.1 axe-core@4.11.4
           "$RUNNER_TEMP/cross-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Validate candidate editorial contrast with local CSS and isolated fixtures
+        env:
+          NODE_PATH: ${{ runner.temp }}/cross-browser/node_modules
+          SENTINEL_BROWSER: ${{ matrix.engine }}
+        run: node tests/editorial_contrast_browser.cjs
       - name: Inspect public navigation, keyboard order, accessible layout and editorial journeys
         env:
           NODE_PATH: ${{ runner.temp }}/cross-browser/node_modules
