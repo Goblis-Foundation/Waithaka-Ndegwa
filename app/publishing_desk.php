@@ -37,10 +37,12 @@ function desk_article_html(array $f,string $kind): string {
     foreach($sections as$key=>$heading)if(($f[$key]??'')!=='')$html.='<h2>'.e($heading).'</h2><p>'.nl2br(e($f[$key])).'</p>';
     return $html;
 }
-function desk_new(array $in,string $kind,int $uid,?array $client=null): array {
+function desk_new(array $in,string $kind,int $uid,?array $client=null,bool $personReviewRequired=false): array {
+    if($kind==='opportunity'&&$personReviewRequired){$in['sponsored']=false;$in['sponsor_name']='';$client=null;}
     $fields=desk_fields($in,$kind);$id=bin2hex(random_bytes(16));
     $saved=writer_save_post(['title'=>$fields['title'],'standfirst'=>$fields['summary'],'content_html'=>desk_article_html($fields,$kind)],$uid,false);
     $r=['id'=>$id,'kind'=>$kind,'fields'=>$fields,'state'=>'draft','slug'=>substr(slugify($fields['title']),0,130).'-'.substr($id,0,8),'post_id'=>$saved['id'],'created'=>time(),'version'=>0,'client'=>$client,'creatives'=>[],'orders'=>[],'campaigns'=>[],'owner_approval'=>null,'client_approval'=>null,'public'=>null,'public_visible'=>false];
+    if($kind==='opportunity'&&$personReviewRequired)$r['person_eligibility_required']=true;
     $r=commercial_new_review($r,$in);
     $pdo=db();$pdo->beginTransaction();try{comm_put('desk.post.'.$saved['id'],['id'=>$id,'sponsored'=>$fields['sponsored']]);$r=desk_store($r,'created',(string)$uid);$pdo->commit();return $r;}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
@@ -70,6 +72,7 @@ function desk_update(string $id,array $in,int $uid): array {
         $r=desk_get($id);desk_expect($r,$in);$action=$in['action']??'save';$post=writer_post_by_id((int)$r['post_id']);
         if(!$post)throw new InvalidArgumentException('Source article unavailable.');
         if($action==='save'){
+            if(desk_person_review_required($r)&&empty($r['fields']['sponsored'])&&(!empty($in['sponsored'])||!empty($in['client_email'])))throw new InvalidArgumentException('Create a separate sponsored feature for a commercial brief.');
             $fields=desk_fields($in,$r['kind']);$fields['sponsored']=$fields['sponsored']||$r['fields']['sponsored'];
             if($fields['sponsored']&&$fields['sponsor_name']==='')$fields['sponsor_name']=$fields['organisation'];
             $r['fields']=$fields;if($fields['sponsored']&&!isset($r['suitability']))$r=commercial_new_review($r,$in);$r['owner_approval']=$r['client_approval']=null;$r['state']='draft';
@@ -98,6 +101,10 @@ function desk_update(string $id,array $in,int $uid): array {
             if(($in['approval_ack']??'')!=='1')throw new InvalidArgumentException('Confirm sources, claims and media permissions.');
             desk_fields(desk_edit_fields($r['fields']),$r['kind'],true);$digest=desk_digest($r,$post);
             if($r['fields']['sponsored']&&($r['client_approval']??'')!==$digest)throw new InvalidArgumentException('Request client factual approval of this exact version first.');
+            if($r['kind']==='opportunity'&&(desk_person_review_required($r)||($in['person_review_required']??'')==='1')){
+                if(($in['person_eligible_ack']??'')!=='1')throw new InvalidArgumentException('Verify from the official source that individuals can apply directly for this exact opportunity.');
+                $r['person_eligibility_required']=true;$r['person_eligibility_approval']=$digest;
+            }
             $r['owner_approval']=$digest;$r['state']='approved';
         }elseif(in_array($action,['publish','schedule'],true)){
             desk_assert_publish($r);
@@ -113,6 +120,7 @@ function desk_publish(array $r,int $uid): array {
     $post=desk_assert_publish($r);$input=desk_post_input($post);
     $saved=writer_save_post($input,$uid,true);$post=writer_post_by_id((int)$saved['id']);
     $r['state']='published';$r['public_visible']=true;$r['published_at']=$r['published_at']??time();$r['public']=['fields'=>desk_public_fields($r),'article'=>array_intersect_key($post,array_flip(['title','standfirst','content_html','featured_image','featured_image_alt','featured_image_caption','video_url','category_id'])),'creatives'=>$r['creatives'],'digest'=>desk_digest($r,$post),'at'=>time()];
+    if(desk_person_review_required($r)&&($r['person_eligibility_approval']??'')===$r['public']['digest'])$r['public']['person_eligibility_approval']=$r['public']['digest'];
     if($r['fields']['sponsored']){$o=desk_current_order($r);$r['visible_until']=max((int)($r['visible_until']??0),time()+(int)$o['quote']['visibility_days']*86400);}
     return desk_store($r,'published',(string)$uid);
 }

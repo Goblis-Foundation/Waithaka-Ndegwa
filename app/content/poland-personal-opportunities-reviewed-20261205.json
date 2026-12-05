@@ -1,0 +1,70 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-PL-20261205",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Poland",
+  "source_country_iso": "PL",
+  "checked_at": "2026-12-05",
+  "publication_state": "individual_editorial_research_not_live",
+  "controls": {
+    "all_university_study_and_individual_research_opportunities_here": true,
+    "no_institution_grants_or_company_startup_competitions_here": true,
+    "no_2027_date_inferred": true,
+    "no_unapproved_email_or_application": true,
+    "host_institution_formal_applicant_distinguished": true,
+    "closed_and_Kenyan_ineligible_not_open": true
+  },
+  "items": [
+    {
+      "key": "waithaka:poland:nawa-banach-2026",
+      "slug": "poland-nawa-banach-masters-scholarship-2026",
+      "name": "NAWA Banach Scholarships — Polish Master's Degrees 2026/27",
+      "type": "individual_masters_scholarship",
+      "status": "closed_2026-05-08_Kenyan_nationals_eligible_in_2026_future_round_unannounced",
+      "deadline": "2026-05-08",
+      "award_recipient": "Individual Kenyan citizen with eligible recent bachelor's degree and independent university admission",
+      "benefit": "2026: PLN 2,500/month stipend, public university tuition waiver, one-off PLN 2,500 travel allowance and optional preparatory language route",
+      "eligibility": "For 2026/27 Kenya explicitly eligible; first-cycle bachelor's from 2024 or later, no Master's, B2 study language (or Polish B1 for preparatory). University admission is separate. Official 2026 programme applications closed 8 May 2026, 15:00 Warsaw time, perhaps earlier at country cap. No confirmed new 2027 call or deadline.",
+      "official_url": "https://www.gov.pl/web/kenya/applications-for-the-nawa-banach-scholarship-program-in-2026",
+      "application_url": "https://nawa.gov.pl/en/students/foreign-students/the-banach-scholarship-programme/about-the-programme",
+      "next_action": "Personal editorial future-cycle watch: verify new 2027 NAWA call, exact updated eligibility and application link; never advertise 2026 as open or create a Waithaka-hosted application.",
+      "source_verified_at": "2026-12-05",
+      "publication_status": "research_only_not_live",
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:poland:nawa-ulam-2026",
+      "slug": "poland-ulam-nawa-postdoctoral-research-employment-2026",
+      "name": "Ulam NAWA Programme 2026 — Foreign Postdoctoral Researchers",
+      "type": "individual_research_fellowship_employment_host_applies",
+      "status": "closed_2026-05-15_Polish_host_institution_required",
+      "deadline": "2026-05-15",
+      "award_recipient": "Researcher with doctorate and high-quality outputs based outside Poland, but Polish host research university/institute formally applies and receives award",
+      "benefit": "Host institution remunerates overseas researcher; programme capped eligible staff employment cost at PLN 17,000/month, up to 24 months, not unrestricted researcher stipend or private award",
+      "eligibility": "Open to qualified scientists worldwide in 2026 regardless of age/discipline/nationality, but doctoral credential and publication track record, Polish host and prior Poland stay restrictions apply. Formal applicant/beneficiary is a Polish host institution; qualified Kenyan researcher can join only through host project, not self-submit cash grant. 2026 closed 15 May 2026.",
+      "official_url": "https://nawa.gov.pl/en/nawa/news/call-for-proposals-ulam-nawa-2026",
+      "application_url": "https://nawa.gov.pl/en/scientists/the-ulam-programme/announcement",
+      "next_action": "Preserve as personal researcher mobility information with explicit host-application condition. Await future round confirmation.",
+      "source_verified_at": "2026-12-05",
+      "publication_status": "research_only_not_live",
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:poland:nawa-first-choice-2026",
+      "slug": "poland-my-first-choice-nawa-2026-nationality-exclusion",
+      "name": "Poland My First Choice NAWA Scholarships 2026",
+      "type": "individual_university_merit_scholarship_nationality_restricted",
+      "status": "closed_2026-05-29_Kenyan_citizenship_not_eligible",
+      "deadline": "2026-05-29",
+      "award_recipient": "Individual citizen of named developed-country list, not a Kenyan citizen absent a separate qualifying nationality",
+      "benefit": "2026 monthly PLN 2,000 and university tuition waiver, applicable to eligible nationality only",
+      "eligibility": "2026 official developed-country citizenship roster includes EU, US, Japan etc. but excludes Kenya; it must not be advertised as Kenyan-eligible based on the country's broad study-in-Poland branding. 2026 deadline 29 May 2026.",
+      "official_url": "https://nawa.gov.pl/en/students/foreign-students/poland-my-first-choice-programme/about-the-programme",
+      "application_url": "https://nawa.gov.pl/en/nawa/news/poland-my-first-choice-nawa-2026",
+      "next_action": "Restricted/archive on personal site; do not list as available to Kenyan applicants.",
+      "source_verified_at": "2026-12-05",
+      "publication_status": "research_only_not_live",
+      "application_status": "not_submitted"
+    }
+  ]
+}

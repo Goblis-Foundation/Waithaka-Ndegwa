@@ -1,0 +1,138 @@
+"""Review and optionally repair only the known legacy personal-domain SPF RRset.
+
+The default is a read-only plan. Applying requires explicit confirmation that
+Google Workspace is the only authorized outbound sender for this domain.
+Neither MX, DKIM, verification TXT nor any other DNS record is modified.
+"""
+import argparse
+import json
+import subprocess
+from pathlib import Path
+
+from microsoft_domain_dns import authority_servers, aws, decode_txt, dig
+
+ACCOUNT = '466401734428'
+DOMAIN = 'waithakandegwa.com.'
+LEGACY = 'v=spf1 a mx include:websitewelcome.com include:_spf.google.com ~all'
+DESIRED = 'v=spf1 include:_spf.google.com ~all'
+CONFIRMATION = 'Google Workspace is the only authorized outbound sender'
+GOOGLE_MX = {
+    'smtp.google.com.', 'aspmx.l.google.com.',
+    'alt1.aspmx.l.google.com.', 'alt2.aspmx.l.google.com.',
+    'alt3.aspmx.l.google.com.', 'alt4.aspmx.l.google.com.',
+}
+
+
+def simple_rrset(records, typ):
+    matches = [r for r in records if r['Name'] == DOMAIN and r['Type'] == typ]
+    if len(matches) != 1:
+        raise RuntimeError(f'Expected exactly one apex {typ} RRset.')
+    record = matches[0]
+    if set(record) != {'Name', 'Type', 'TTL', 'ResourceRecords'} or not record['ResourceRecords']:
+        raise RuntimeError(f'Refusing to operate on a non-simple apex {typ} RRset.')
+    return record
+
+
+def normalize_mx(value):
+    parts = value.split()
+    if len(parts) != 2 or not parts[0].isdigit():
+        raise RuntimeError('Unexpected MX value.')
+    return f'{int(parts[0])} {parts[1].lower().rstrip(".")}.'
+
+
+def google_mx_only(records):
+    values = {normalize_mx(r['Value']) for r in simple_rrset(records, 'MX')['ResourceRecords']}
+    if not values or any(v.split()[1] not in GOOGLE_MX for v in values):
+        raise RuntimeError('MX does not exclusively point to recognized Google hosts. Stop for review.')
+    return values
+
+
+def txt_values(record):
+    return {decode_txt(r['Value']) for r in record['ResourceRecords']}
+
+
+def changes_for(records):
+    original = simple_rrset(records, 'TXT')
+    values = [decode_txt(r['Value']) for r in original['ResourceRecords']]
+    spf = [v for v in values if v.lower().startswith('v=spf1')]
+    if spf == [DESIRED]:
+        return []
+    if spf != [LEGACY]:
+        raise RuntimeError('SPF differs from the exact reviewed legacy record. No change.')
+    updated = dict(original)
+    updated['ResourceRecords'] = [
+        {'Value': json.dumps(DESIRED)} if decode_txt(r['Value']) == LEGACY else dict(r)
+        for r in original['ResourceRecords']
+    ]
+    return [
+        {'Action': 'DELETE', 'ResourceRecordSet': original},
+        {'Action': 'CREATE', 'ResourceRecordSet': updated},
+    ]
+
+
+def verify_authority(zone, records):
+    provider = aws('route53', 'get-hosted-zone', '--id', zone)['DelegationSet']['NameServers']
+    servers = authority_servers(dig('NS', DOMAIN), provider, lambda name: dig('A', name))
+    expected_txt = txt_values(simple_rrset(records, 'TXT'))
+    expected_mx = google_mx_only(records)
+    for server in servers:
+        if {decode_txt(v) for v in dig('TXT', DOMAIN, '@' + server)} != expected_txt:
+            raise RuntimeError('Authoritative TXT differs from this hosted zone. No change.')
+        if {normalize_mx(v) for v in dig('MX', DOMAIN, '@' + server)} != expected_mx:
+            raise RuntimeError('Authoritative MX differs from this hosted zone. No change.')
+    return servers
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--confirm-google-only', default='')
+    args = parser.parse_args()
+    if args.apply and args.confirm_google_only != CONFIRMATION:
+        raise RuntimeError('Apply requires explicit confirmation of the domain-wide outbound sender inventory.')
+    if aws('sts', 'get-caller-identity')['Account'] != ACCOUNT:
+        raise RuntimeError('Wrong AWS account.')
+    zones = [z for z in aws('route53', 'list-hosted-zones')['HostedZones']
+             if z['Name'] == DOMAIN and not z['Config']['PrivateZone']]
+    if len(zones) != 1:
+        raise RuntimeError('Expected exactly one public personal-domain hosted zone.')
+    zone = zones[0]['Id']
+    records = aws('route53', 'list-resource-record-sets', '--hosted-zone-id', zone)['ResourceRecordSets']
+    servers = verify_authority(zone, records)
+    changes = changes_for(records)
+    original = simple_rrset(records, 'TXT')
+    before_other_txt = txt_values(original) - {LEGACY, DESIRED}
+    before_mx = google_mx_only(records)
+    Path('legacy-spf-before.json').write_text(json.dumps({
+        'domain': DOMAIN, 'authorities': servers,
+        'txt': original, 'mx': simple_rrset(records, 'MX')
+    }, indent=2))
+    Path('legacy-spf-plan.json').write_text(json.dumps({'Changes': changes}, indent=2))
+    print(json.dumps({
+        'domain': DOMAIN, 'authorities': len(servers), 'google_mx_only': True,
+        'spf_state': 'legacy_repair_available' if changes else 'already_google_only',
+        'mode': 'apply' if args.apply else 'read_only',
+        'outbound_sender_inventory_confirmation_required': not args.apply
+    }))
+    if not args.apply:
+        print('Read-only plan. Google MX does not prove that all outbound senders are Google Workspace.')
+        return
+    if changes:
+        result = aws('route53', 'change-resource-record-sets', '--hosted-zone-id', zone,
+                     '--change-batch', 'file://legacy-spf-plan.json')
+        subprocess.run(['aws', 'route53', 'wait', 'resource-record-sets-changed',
+                        '--id', result['ChangeInfo']['Id']], check=True)
+    after = aws('route53', 'list-resource-record-sets', '--hosted-zone-id', zone)['ResourceRecordSets']
+    after_txt = simple_rrset(after, 'TXT')
+    if (changes_for(after) or after_txt['TTL'] != original['TTL']
+            or txt_values(after_txt) - {DESIRED} != before_other_txt
+            or google_mx_only(after) != before_mx):
+        raise RuntimeError('Route 53 read-back failed. Review the saved before/plan evidence.')
+    if verify_authority(zone, after) != servers:
+        raise RuntimeError('Public authority changed during repair. Review DNS before continuing.')
+    print('PASS: Google-only SPF, preserved other apex TXT and MX, verified on all authoritative nameservers.')
+    print('Actual mail delivery and SPF/DKIM/DMARC alignment still require separately authorized delivery evidence.')
+
+
+if __name__ == '__main__':
+    main()

@@ -27,7 +27,7 @@ $area=static function(string $key,string $label,bool $required=false,int $rows=3
 </div></fieldset>
 <?php endif;?>
 <?php if(!$brief):?><fieldset class="desk-card"><legend>Private editorial checks</legend><div class="desk-grid"><?php $area('source_excerpt','Official announcement text / source excerpt',false,6,'Kept private. Only sent to AI when you explicitly request a draft.');$area('verification_notes','Private verification notes');$area('asset_permissions','Image rights and permissions');?></div></fieldset><?php endif;?>
-<?php if($kind==='sponsored'||!$brief):?><fieldset class="desk-card"><legend>Sponsorship and client contact</legend>
+<?php if($kind==='sponsored'||(!$brief&&!empty($values['sponsored']))):?><fieldset class="desk-card"><legend>Sponsorship and client contact</legend>
 <?php if($kind==='opportunity'):?><label class="desk-check"><input type="checkbox" name="sponsored" value="1" <?=!empty($values['sponsored'])?'checked':''?>>This is a paid / sponsored opportunity placement.</label><p class="desk-note">Once classified as sponsored, the paid-content safeguards cannot be removed by editing this form.</p><?php endif;?>
 <div class="desk-grid"><?php $input('sponsor_name','Public sponsor name');$input('client_name','Client contact name','text',$brief);$input('client_email','Client contact email','email',$brief);?></div>
 </fieldset><?php endif;?>

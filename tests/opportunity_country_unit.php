@@ -41,6 +41,14 @@ $niger=opportunity_country('niger');$ok(!opportunity_country_direct_match($recor
 $personScholarship=$record('Kenya','Kenyan graduates may apply',['type'=>'scholarship','summary'=>'Funded study for graduates']);
 $personScholarship['kind']='opportunity';
 $ok(opportunity_person_visible_record($personScholarship),'Scholarship is visible to individual applicants');
+$tip=$personScholarship;$tip['intake']=['source'=>'public_submission','person_eligibility'=>'editor_verification_required'];$tip['person_eligibility_approval']=str_repeat('a',64);
+$ok(!opportunity_person_visible_record($tip),'Private approval cannot expose an unapproved public submission snapshot');
+$tip['public']['digest']=str_repeat('a',64);$tip['public']['person_eligibility_approval']=str_repeat('b',64);
+$ok(!opportunity_person_visible_record($tip),'Mismatched public snapshot proof is rejected');
+$tip['public']['person_eligibility_approval']=$tip['public']['digest'];
+$ok(opportunity_person_visible_record($tip),'Exact approved individual public snapshot is visible');
+$tip['person_eligibility_approval']=str_repeat('c',64);
+$ok(opportunity_person_visible_record($tip),'A changed private draft does not replace the approved public snapshot');
 $personResearch=$record('Africa','Early-career African researchers and scientists may apply',['type'=>'research','summary'=>'Individual research call']);
 $personResearch['kind']='opportunity';
 $ok(opportunity_person_visible_record($personResearch),'Individual researcher call is visible');
