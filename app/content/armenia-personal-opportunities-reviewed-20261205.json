@@ -1,0 +1,138 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-AM-AFRICA-20261205",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Armenia",
+  "source_country_iso": "AM",
+  "checked_at": "2026-12-05",
+  "publication_state": "private_personal_African_benefit_research_not_live",
+  "controls": {
+    "all_entries_African_personal_route_under_criteria": true,
+    "Aurora_Prize_requires_third_party_nomination_no_self": true,
+    "Prize_USD1m_total_not_NGO_grant": true,
+    "Research_stipend_after_35_days_amount_unpublished": true,
+    "Young_Aurora_only_UWC_ALA_school_teams": true,
+    "NextGen_only_UWC_alumni_no_live_window_verified": true,
+    "no_paid_university_admissions_as_scholarships": true,
+    "no_student_account_or_email_or_application_submission": true
+  },
+  "items": [
+    {
+      "key": "waithaka:armenia:aurora-prize-2027",
+      "canonical_programme_id": "AM:AURORA-PRIZE-2027-GLOBAL",
+      "name": "Aurora Prize for Awakening Humanity 2027 — worldwide humanitarian nomination",
+      "type": "individual_humanitarian_prize_third_party_nomination",
+      "status": "open_nominations_until_2026-12-31",
+      "deadline": "2026-12-31",
+      "benefit": "USD1 million total award structure: USD300,000 direct Laureate award, USD600,000 directed to other vetted humanitarians, plus two USD50,000 finalist awards. Not a USD1 million NGO project grant.",
+      "eligibility": "Nominee must be an individual or informal group, not a registered organisation; alive; proven life-threatening personal risk saving people from violent conflict/atrocity crimes, saving significant number of lives. Global including Africa. No self-nominations, independent nominator required. No assumption Waithaka/Goblis/Ubunifu qualifies.",
+      "countries": "Worldwide including Kenya and other African countries, subject to restrictions.",
+      "official_url": "https://aurorahumanitarian.org/en/prize-faq",
+      "application_url": "https://aurorahumanitarian.org/en/nominatenow",
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "African_humanitarian_individual_nominees",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Verify independently documented extraordinary humanitarian candidate and willing third-party nominator; submit only via nominated individual with evidence before 31 Dec 2026, not through NGO funding system."
+    },
+    {
+      "key": "waithaka:armenia:aurora-research-grants-2026-rolling",
+      "canonical_programme_id": "AM:AURORA-RESEARCH-GRANTS-2026-ROLLING",
+      "name": "Aurora Research Grants — online humanitarian researcher programme",
+      "type": "individual_research_assignment_stipend_not_project_cash",
+      "status": "rolling_applications_2026_limited_places",
+      "deadline": null,
+      "benefit": "A stipend paid upon completion of 35 working days of research documenting five eligible humanitarian nominees; exact stipend amount is not stated, no cash award to fund independent NGO work.",
+      "eligibility": "Open to individuals worldwide, including African countries, able to research humanitarian actors in violent conflict or atrocity contexts, gather evidence, and write accurate English profiles of five candidates. Programme requires selection, places limited.",
+      "countries": "Worldwide including Kenya and other African countries, subject to restrictions.",
+      "official_url": "https://aurorahumanitarian.org/en/researchgrants",
+      "application_url": "https://aurorahumanitarian.org/en/researchgrants",
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "African_researchers_worldwide",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Verify current selection and amount of stipend via official programme before personal application. Institutional partner enquiries are a separate non-cash route and not Waithaka organisational grants."
+    },
+    {
+      "key": "waithaka:armenia:young-aurora-uwc-ala-2027-watch",
+      "canonical_programme_id": "AM:YOUNG-AURORA-2027-UWC-ALA-WATCH",
+      "name": "Young Aurora — United World Colleges / African Leadership Academy student teams",
+      "type": "student_team_humanitarian_project_prize",
+      "status": "next_2026_2027_intake_not_verified",
+      "deadline": null,
+      "benefit": "USD10,000 for selected participating school student team's project; not a general youth scholarship or standalone funding.",
+      "eligibility": "Only student teams at participating UWC schools or African Leadership Academy, including qualifying students based in African countries. Existing winners from UWC East Africa verify regional benefit, but a new 2026/27 open round and deadline are not yet confirmed.",
+      "countries": "Worldwide including Kenya and other African countries, subject to restrictions.",
+      "official_url": "https://aurorahumanitarian.org/en/prize-about",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "African_students_at_participating_UWC_ALA_schools_only",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Monitor the official Young Aurora or partner-school competition invitation for 2026/27 before ever advertising an open application."
+    },
+    {
+      "key": "waithaka:armenia:aurora-nextgen-uwc-alumni-2026-watch",
+      "canonical_programme_id": "AM:AURORA-NEXTGEN-2026-UWC-ALUMNI-WATCH",
+      "name": "Aurora NextGen — UWC alumni humanitarian initiatives",
+      "type": "individual_grant_restricted_UWC_alumni",
+      "status": "programme_started_2026_current_call_not_verified",
+      "deadline": null,
+      "benefit": "Potential USD10,000 for qualifying UWC alumni humanitarian initiative; no verified open 2027 deadline.",
+      "eligibility": "Exclusively United World Colleges alumni worldwide, including potentially African alumni, applying individually with a real humanitarian initiative. No general Kenya public eligibility for non-UWC alumni; 2026 programme launched but current application invitation not verified.",
+      "countries": "Worldwide including Kenya and other African countries, subject to restrictions.",
+      "official_url": "https://aurorahumanitarian.org/en/prize-about",
+      "application_url": null,
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "African_UWC_alumni_only",
+      "publication_status": "private_editorial_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Confirm official next intake and applicant conditions via Aurora and UWC before public announcement or application."
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Armenian diaspora tuition-free bachelor admissions 2026/27",
+      "url": "https://escs.gov.am/en/articles/announcements/call-for-applications-and-submission-of-documents-of-foreign-applicants-including-diaspora-armenians-for-admission-to-educational-institutions-offering-higher-educational-programs-in-the-republic-of-armenia-2026-2027-academic-year",
+      "reason": "Tuition-free Armenian Studies, arts and pedagogy places restricted to Armenian diaspora heritage; 24 August 2026 closed."
+    },
+    {
+      "name": "Armenia–Georgia bilateral 10 master scholarships",
+      "url": "https://cu.edu.ge/en/international-relations/cu-ir-call/cu-ir-call-open/armenian-scholarship-program-2026-2027",
+      "reason": "Only Georgian citizens, 30 July 2026 deadline expired."
+    },
+    {
+      "name": "General fee-paying foreign student admissions",
+      "url": "https://escs.gov.am/en/articles/announcements/call-for-applications-and-submission-of-documents-of-foreign-applicants-including-diaspora-armenians-for-admission-to-educational-institutions-offering-higher-educational-programs-in-the-republic-of-armenia-2026-2027-academic-year",
+      "reason": "Ordinary fee-paying university admission is not scholarship funding."
+    },
+    {
+      "name": "ARISC student small grants",
+      "url": "https://arisc.org/?p=13128",
+      "reason": "Armenian, Azerbaijani and Georgian citizenship required; Kenyan/African citizen ineligible."
+    },
+    {
+      "name": "ARISC short-term research fellowship",
+      "url": "https://arisc.org/?p=12581",
+      "reason": "US citizenship only, South Caucasus research."
+    },
+    {
+      "name": "ARISC collaborative heritage",
+      "url": "https://arisc.org/?p=13125",
+      "reason": "Requires US and Armenian citizen joint investigators, no Kenya benefit."
+    },
+    {
+      "name": "UNEP Mountains ADAPT",
+      "url": "https://www.unep.org/en/events/award/2026-call-proposals-mountains-adapt-small-grants",
+      "reason": "Kenya-eligible NGO/CBO award, not individual, and 2026 round closed. Route to institutional Africa-specific review."
+    }
+  ]
+}
