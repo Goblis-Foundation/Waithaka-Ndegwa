@@ -23,15 +23,17 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
    try{
     await context.route('**/*',route=>route.abort());
     const page=await context.newPage();
-    await page.setContent('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial contrast fixture</title></head><body><main id="main"><h1>My Thoughts</h1><section style="background:white"><span class="eyebrow" id="ordinary">Start with a lens</span></section><section class="section thought-workflow"><div class="container"><div class="section-heading narrow-heading"><div><span class="eyebrow">From experience to a published view</span><h2>The point is to understand better.</h2></div><p>A thought can begin anywhere.</p></div><ol class="thought-path"><li><span>01</span><div><strong>Experience</strong><h3>Notice the question.</h3><p>Begin with observation.</p></div></li><li><span>02</span><div><strong>Context</strong><h3>Follow the system.</h3><p>Understand the context.</p></div></li><li><span>03</span><div><strong>Evidence</strong><h3>Test the answer.</h3><p>Compare evidence.</p></div></li><li><span>04</span><div><strong>View</strong><h3>Publish clearly.</h3><p>Remain revisable.</p></div></li></ol></div></section><article class="article"><footer class="article-reading article-footer"><div class="author-card"><div class="author-monogram" aria-hidden="true">WN</div><div><span class="eyebrow">About the writer</span><h3>Waithaka Ndegwa</h3><p>Personal experience and views.</p><div><a id="author-link" href="/about">About me</a></div></div></div></footer></article></main></body></html>');
-    // Match views/layout.php: the editorial extension group is optional;
-    // the core and final override stylesheets are mandatory.
+    // Build the exact stylesheet order before the first paint; optional
+    // extensions match the production layout's is_file guard.
     const optional=new Set(['editorial','reader','discovery','article-groups','inaugural-essay']);
-    for(const name of styles){
+    const css=styles.map(name=>{
       const file=path.join(root,'assets/css',name+'.css');
-      if(optional.has(name)&&!fs.existsSync(file))continue;
-      await page.addStyleTag({content:fs.readFileSync(file,'utf8')});
-    }
+      return optional.has(name)&&!fs.existsSync(file)?'':fs.readFileSync(file,'utf8');
+    }).join('\n');
+    const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial contrast fixture</title></head><body><main id="main"><h1>My Thoughts</h1><section style="background:white"><span class="eyebrow" id="ordinary">Start with a lens</span><button id="keyboard-start" type="button">Start keyboard test</button></section><section class="section thought-workflow"><div class="container"><div class="section-heading narrow-heading"><div><span class="eyebrow">From experience to a published view</span><h2>The point is to understand better.</h2></div><p>A thought can begin anywhere.</p></div><ol class="thought-path"><li><span>01</span><div><strong>Experience</strong><h3>Notice the question.</h3><p>Begin with observation.</p></div></li><li><span>02</span><div><strong>Context</strong><h3>Follow the system.</h3><p>Understand the context.</p></div></li><li><span>03</span><div><strong>Evidence</strong><h3>Test the answer.</h3><p>Compare evidence.</p></div></li><li><span>04</span><div><strong>View</strong><h3>Publish clearly.</h3><p>Remain revisable.</p></div></li></ol></div></section><article class="article"><footer class="article-reading article-footer"><div class="author-card"><div class="author-monogram" aria-hidden="true">WN</div><div><span class="eyebrow">About the writer</span><h3>Waithaka Ndegwa</h3><p>Personal experience and views.</p><div><a id="author-link" href="/about">About me</a><button id="author-focus" type="button">More about the writer</button></div></div></div></footer></article></main></body></html>';
+    await page.setContent(html.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--ux-green').trim()==='#2f6f3e');
     const result=await page.evaluate(()=>{
       return [...document.querySelectorAll('.thought-workflow .eyebrow,.thought-path strong,.author-card .eyebrow')].map(el=>{
         const panel=el.closest('.thought-workflow,.author-card');
@@ -41,9 +43,19 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     assert.equal(result.length,6,'All six affected editorial labels are represented');
     for(const label of result)assert.ok(contrast(label.color,label.background)>=4.5,label.text+' normal text contrast '+contrast(label.color,label.background));
     assert.equal(await page.locator('#ordinary').evaluate(el=>getComputedStyle(el).color),'rgb(47, 111, 62)','Ordinary eyebrow brand color unchanged');
-    await page.keyboard.press('Tab');
-    const focus=await page.locator('#author-link').evaluate(el=>({focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
-    assert.ok(focus.focused&&focus.style!=='none'&&focus.width>=2&&contrast(focus.color,focus.background)>=3,'Keyboard focus is visible against dark panel');
+    // Start from a real focusable control. Some WebKit configurations skip
+    // links during ordinary Tab navigation; a button remains keyboard reachable.
+    await page.locator('#keyboard-start').focus();
+    for(let attempt=0;attempt<3;attempt++){
+      await page.keyboard.press('Tab');
+      if(await page.locator('#author-focus').evaluate(el=>document.activeElement===el))break;
+    }
+    const focus=await page.locator('#author-focus').evaluate(el=>({active:document.activeElement===el,focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
+    assert.ok(focus.active&&focus.focused&&focus.style!=='none'&&focus.width>=2&&contrast(focus.color,focus.background)>=3,'Keyboard focus is visible against dark panel: '+JSON.stringify(focus));
+    // The actual link must also receive the scoped visible outline when focused.
+    await page.locator('#author-link').focus();
+    const link=await page.locator('#author-link').evaluate(el=>({active:document.activeElement===el,focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
+    assert.ok(link.active&&link.focused&&link.style!=='none'&&link.width>=2&&contrast(link.color,link.background)>=3,'Author link keyboard-mode focus contrast: '+JSON.stringify(link));
     await page.addScriptTag({content:axe});
     const audit=await page.evaluate(async()=>window.axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}}));
     assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],'No color-contrast rule violation in the isolated editorial fixture');
