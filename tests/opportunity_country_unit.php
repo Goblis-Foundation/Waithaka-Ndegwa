@@ -47,6 +47,9 @@ $ok(opportunity_person_visible_record($personResearch),'Individual researcher ca
 $orgGrant=$record('Kenya','Registered organisations only',['type'=>'grant','summary'=>'NGOs only']);
 $orgGrant['kind']='opportunity';
 $ok(!opportunity_person_visible_record($orgGrant),'Organisation-only grant is hidden from the public personal directory');
+$institutionalCall=$record('Sub-Saharan Africa','This is for eligible organisations and consortia under the call documents, not individual applicants.',['type'=>'call','summary'=>'Institutional consortium funding call for regional centres of excellence']);
+$institutionalCall['kind']='opportunity';
+$ok(!opportunity_person_visible_record($institutionalCall),'Institutional consortium call cannot leak through a negative individual-applicant sentence');
 $founderGrant=$record('Kenya','Individual founders and entrepreneurs may apply',['type'=>'startup-capital','summary'=>'Founder programme']);
 $founderGrant['kind']='opportunity';
 $ok(opportunity_person_visible_record($founderGrant),'Founder funding remains visible when a person can apply directly');
