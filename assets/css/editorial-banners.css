@@ -14,3 +14,7 @@ img[data-editorial-photo]{object-fit:contain;background:#eef2f0;aspect-ratio:120
 .editorial-photo-credit{display:block;font-size:.75rem;line-height:1.45;color:#435c64;margin:7px 0 10px;overflow-wrap:anywhere}
 .editorial-photo-credit a{color:#24556a;text-decoration:underline;text-underline-offset:2px}
 .article-featured figcaption .editorial-photo-credit,.editorial-banner figcaption .editorial-photo-credit{margin:4px 0 0}
+
+.editorial-directory-figure{margin:0;min-width:0}
+.editorial-directory-figure figcaption{margin:8px 0 0;text-align:left;line-height:1.45}
+.editorial-directory-figure .editorial-photo-credit{margin:5px 0 0}

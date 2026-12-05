@@ -468,7 +468,7 @@ function discovery_operations_summary(): array {
 
 /** Existing local variants only. No disk writes, synthetic URLs, arbitrary URL fetches, or S3 metadata calls. */
 function discovery_image_attributes(?string $source,array $variants=[],string $sizes='(max-width: 720px) 100vw, 50vw'): array {
-    $fallback=asset('images/social-default.png');$source=trim((string)$source);
+    $fallback=wn_social_default_url();$source=trim((string)$source);
     if($source==='' || preg_match('/[\x00-\x20\x7f]/',$source))$source=$fallback;
     $parts=parse_url($source);$base=parse_url(base_url());$local=!isset($parts['host']) || (strtolower((string)$parts['host'])===strtolower((string)($base['host']??'')) && ($parts['scheme']??'')===($base['scheme']??'') && ($parts['port']??null)===($base['port']??null));
     if(!$local) {
@@ -482,7 +482,7 @@ function discovery_image_attributes(?string $source,array $variants=[],string $s
         $size=@getimagesize($file);return $size && $size[0]>0 && $size[1]>0?['path'=>$candidate,'width'=>$size[0],'height'=>$size[1]]:null;
     };
     $original=$inspect($path);if(!$original)return ['src'=>$fallback];
-    $attributes=['src'=>url($path),'width'=>$original['width'],'height'=>$original['height']];$candidates=[$original['width']=>$original];
+    $attributes=['src'=>$path==='/assets/images/social-default.png'?$fallback:url($path),'width'=>$original['width'],'height'=>$original['height']];$candidates=[$original['width']=>$original];
     $extension=pathinfo($path,PATHINFO_EXTENSION);$stem=substr($path,0,-strlen($extension)-1);
     foreach([320,480,640,800,960,1200,1600]as$width)$variants[]=$stem.'-'.$width.'w.'.$extension;
     foreach(array_slice($variants,0,24)as$variant) {

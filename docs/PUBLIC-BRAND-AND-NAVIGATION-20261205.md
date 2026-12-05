@@ -7,3 +7,7 @@ Remove “People · Ideas · Impact” from the personal website's directory, su
 Public HTML links default to the current tab, including stored editorial source links, social/share links and photo credits. Preserve destinations, anchors, safe rel attributes, user-initiated Ctrl/Cmd-click, form targets, explicit private account/payment/meeting workflows and immutable approval bytes. No change to Facebook publishing suspension, private permissions, newsletter dispatch or provider transactions.
 
 Tests: verify image assignment, accurate credit, safe HTML token handling, existing source URL and lifecycle checks, public page navigation and responsive behavior. Deployment and read-only live acceptance must be independently checked; no claim that a source-code patch is live.
+
+## Additional verified legacy artwork defect
+
+Visual inspection of the repository's default social PNG and original icon-source PNG confirmed that both contained the retired person-shaped logo. Remove those two tracked obsolete binary files, generate their replacements inside every immutable release using the exact approved WN wordmark/monogram, and version default social metadata and discovery fallbacks. Source-only development fixtures fall back to the actual approved wordmark rather than the retired graphic. The existing release compiler already replaces every tracked derived favicon and app icon with its approved WN version. The old social URL remains usable with new bytes rather than breaking historical shares. Previously cached third-party previews may require independent refresh.

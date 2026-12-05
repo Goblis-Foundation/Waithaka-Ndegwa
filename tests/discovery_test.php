@@ -67,8 +67,8 @@ discovery_check(discovery_indexnow_result(200,999)['status']==='accepted','A rea
 $original=discovery_image_attributes('/assets/images/journey/speaking.webp');
 discovery_check(isset($original['width'],$original['height']) && $original['width']>0,'Existing local photography exposes real dimensions.');
 if(isset($original['srcset']))foreach(explode(', ',$original['srcset'])as$candidate){[$src,$width]=explode(' ',$candidate);$path=parse_url($src,PHP_URL_PATH);discovery_check(is_file(dirname(__DIR__).$path) && (int)$width===getimagesize(dirname(__DIR__).$path)[0],'Every responsive candidate is a real file with its actual width.');}
-discovery_check(discovery_image_attributes('/assets/uploads/missing.webp')===['src'=>asset('images/social-default.png')],'Missing local files have a safe visible fallback.');
-foreach(['/storage/private/proof.jpg','/assets/images/../../app/config.php','data:image/png;base64,abc','javascript:alert(1)','http://evil.invalid/a.jpg']as$src)discovery_check(discovery_image_attributes($src)===['src'=>asset('images/social-default.png')],'Unsafe/private image references have no derived candidates.');
+discovery_check(discovery_image_attributes('/assets/uploads/missing.webp')===['src'=>wn_social_default_url()],'Missing local files have a safe visible fallback.');
+foreach(['/storage/private/proof.jpg','/assets/images/../../app/config.php','data:image/png;base64,abc','javascript:alert(1)','http://evil.invalid/a.jpg']as$src)discovery_check(discovery_image_attributes($src)===['src'=>wn_social_default_url()],'Unsafe/private image references have no derived candidates.');
 discovery_check(discovery_image_attributes('https://cdn.example.invalid/photo.webp')===['src'=>'https://cdn.example.invalid/photo.webp'],'Remote HTTPS originals are preserved without fabricated srcset/network calls.');
 $CONFIG['app_env']='production';discovery_rejects(fn()=>discovery_gsc_refresh(28,1,fn()=>[]),'Production cannot accept a report fixture.');
 echo 'Discovery pure checks passed: '.$checks." assertions.\n";

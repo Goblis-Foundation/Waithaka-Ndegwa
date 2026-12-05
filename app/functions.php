@@ -543,12 +543,17 @@ function global_webpage_schema(array $seo, bool $private=false): array {
     return ['@context'=>'https://schema.org','@type'=>'WebPage','@id'=>$canonical.'#webpage','url'=>$canonical,'name'=>(string)($seo['title']??''),'description'=>(string)($seo['description']??''),'inLanguage'=>'en','isPartOf'=>['@type'=>'WebSite','@id'=>url('/#website'),'url'=>url('/'),'name'=>'Waithaka Ndegwa','inLanguage'=>'en'],'about'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')]];
 }
 
+/** Production bundles compile the approved 1200×630 card; source fixtures use the approved wordmark. */
+function wn_social_default_url(): string {
+    return is_file(__DIR__.'/../assets/images/social-default.png')
+        ?asset('images/social-default.png?v=20261205wn'):asset('images/brand-lockup.webp');
+}
 function seo_defaults(): array {
     return [
         'title'=>'Waithaka Ndegwa',
         'description'=>'Waithaka Ndegwa shares personal experience and views from Africa on social entrepreneurship, agribusiness, infrastructure, innovation and travel, connecting East African realities with global ideas.',
         'canonical'=>url('/'),
-        'image'=>asset('images/social-default.png'),
+        'image'=>wn_social_default_url(),
         'type'=>'website',
     ];
 }
@@ -564,7 +569,7 @@ function social_links(): array {
     ];
 }
 
-function featured_image_url(?string $path): string { if(!$path)return asset('images/social-default.png'); if(preg_match('~^https?://~',$path))return $path; return url(ltrim($path,'/')); }
+function featured_image_url(?string $path): string { if(!$path)return wn_social_default_url(); if(preg_match('~^https?://~',$path))return $path; return url(ltrim($path,'/')); }
 function responsive_image_attrs(?string $source,string $sizes='(max-width: 720px) 100vw, 50vw'): string {
     $attributes=function_exists('discovery_image_attributes')?discovery_image_attributes($source,[],$sizes):['src'=>featured_image_url($source)];
     $html=[];foreach($attributes as$key=>$value)if(in_array($key,['src','width','height','srcset','sizes'],true))$html[]=$key.'="'.e((string)$value).'"';
