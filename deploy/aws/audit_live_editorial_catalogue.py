@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Read-only live editorial catalogue acceptance; no login, application or publishing action."""
+from __future__ import annotations
+import concurrent.futures, datetime, json, os, re, urllib.parse, urllib.request, urllib.error
+from html.parser import HTMLParser
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+BASE="https://www.waithakandegwa.com"
+ROOT=Path(__file__).resolve().parents[2]
+POST=re.compile(r"/my-thoughts/[a-z0-9]+(?:-[a-z0-9]+)*$")
+OPP=re.compile(r"/opportunities/[a-z0-9]+(?:-[a-z0-9]+)*$")
+EXCLUDED={"/opportunities/jobs","/opportunities/countries","/opportunities/suggest","/opportunities/submit"}
+PRIOR=re.compile(r"\b(?:my earlier|in an earlier|in a previous|in my previous|earlier note|previous note|earlier article|previous article|previously wrote|earlier piece|previous piece)\b",re.I)
+OLD=re.compile(r"logo|monogram|lockup|favicon|social-default",re.I)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args):return None
+
+def get(path,limit=2_000_000):
+    u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,path))
+    if (u.scheme,u.netloc)!=("https","www.waithakandegwa.com") or u.fragment:
+        raise ValueError("Non-canonical public URL")
+    try:
+        req=urllib.request.Request(u.geturl(),headers={"User-Agent":"Waithaka-Editorial-Acceptance/1.0","Accept":"*/*","Cache-Control":"no-cache"})
+        with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+            raw=response.read(limit+1)
+            if len(raw)>limit:raise ValueError("Response exceeds reviewed limit")
+            return response.status,raw,response.headers.get("Content-Type","")
+    except urllib.error.HTTPError as error:
+        return error.code,b"",""
+
+def local(value):
+    u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,value))
+    return u.path if (u.scheme,u.netloc)==("https","www.waithakandegwa.com") else ""
+
+def detail(path):
+    return bool(POST.fullmatch(path) and path!="/my-thoughts/group" or OPP.fullmatch(path) and path not in EXCLUDED)
+
+class Page(HTMLParser):
+    def __init__(self,html):
+        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False
+        self.feed(html)
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs);classes=set(a.get("class","").split());parent=self.stack[-1] if self.stack else {}
+        body=parent.get("body",False) or "article-body" in classes or "desk-prose" in classes
+        banner=parent.get("banner",False) or tag=="figure" and bool(classes&{"article-featured","editorial-banner"} or "data-article-banner" in a)
+        card=parent.get("card",False) or tag=="article" and bool(classes&{"post-card","desk-feature-card"})
+        if tag=="article" and card and not parent.get("card"):self.card={"image":"","target":""}
+        if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
+        if tag=="meta" and (key:=a.get("property") or a.get("name")):self.meta[key]=a.get("content","")
+        if tag=="img":
+            if banner:self.images.append({"src":a.get("src",""),"alt":a.get("alt",""),"photo":"data-editorial-photo" in a,"srcset":a.get("srcset","")})
+            if card and self.card is not None and not self.card["image"]:self.card["image"]=a.get("src","")
+        if tag=="a":
+            href=a.get("href","");path=local(href)
+            if detail(path):self.links.add(path)
+            if card and self.card is not None and detail(path) and not self.card["target"]:self.card["target"]=path
+            if self.p is not None and POST.fullmatch(path):self.p["linked"]=True
+            u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE+"/",href))
+            if u.netloc=="www.waithakandegwa.com":
+                for v in urllib.parse.parse_qs(u.query).get("page",[]):
+                    if v.isdecimal() and 1<=int(v)<=50:self.pages.add(int(v))
+        if tag=="p" and body:self.p={"text":"","linked":False}
+        if tag not in {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}:self.stack.append({"tag":tag,"body":body,"banner":banner,"card":card})
+    def handle_endtag(self,tag):
+        if tag=="p" and self.p is not None:self.paragraphs.append(self.p);self.p=None
+        if tag=="article" and self.card is not None:
+            if self.card["target"] and self.card["image"]:self.cards[self.card["target"]]=self.card["image"]
+            self.card=None
+        for i in range(len(self.stack)-1,-1,-1):
+            if self.stack[i]["tag"]==tag:del self.stack[i:];break
+    def handle_data(self,data):
+        if any(x["tag"]=="h1" for x in self.stack):self.title+=data.strip()+" "
+        if self.p is not None:self.p["text"]+=data
+
+def archive(path,query):
+    pending=[1];seen=set();links=set();cards={}
+    while pending:
+        n=pending.pop(0)
+        if n in seen:continue
+        if len(seen)>=50:raise ValueError("Public archive page limit exceeded")
+        seen.add(n);q=dict(query)
+        if n>1:q["page"]=n
+        address=path+("?" + urllib.parse.urlencode(q) if q else "")
+        code,raw,_=get(address)
+        if code!=200:raise RuntimeError("Archive unavailable: "+address)
+        p=Page(raw.decode("utf-8","replace"))
+        links.update(x for x in p.links if x.startswith(path+"/") and detail(x))
+        cards.update(p.cards)
+        pending.extend(sorted(p.pages-seen-set(pending)))
+    return links,cards,sorted(seen)
+
+def inspect(path):
+    code,raw,_=get(path);row={"path":path,"http":code,"failures":[]}
+    if code!=200:row["failures"].append("Detail route unavailable");return row
+    p=Page(raw.decode("utf-8","replace"));row.update(title=p.title.strip(),canonical=p.canonical,header=p.images[0] if p.images else {},og=p.meta.get("og:image",""),twitter=p.meta.get("twitter:image",""))
+    if p.canonical!=BASE+path:row["failures"].append("Canonical differs")
+    if not p.title.strip():row["failures"].append("Missing title")
+    if not p.images:row["failures"].append("Missing editorial header")
+    else:
+        img=p.images[0]
+        if not img["alt"].strip():row["failures"].append("Missing alternative text")
+        if OLD.search(urllib.parse.urlsplit(img["src"]).path):row["failures"].append("Logo-only or legacy image")
+        if img["src"]!=row["og"] or img["src"]!=row["twitter"]:row["failures"].append("Header/sharing preview mismatch")
+        if not local(img["src"]):row["failures"].append("Nonlocal header image")
+        else:
+            try:
+                status,body,mime=get(img["src"])
+                row["image_http"]=status;row["image_mime"]=mime
+                if status!=200 or not mime.startswith("image/") or not body:row["failures"].append("Header image unavailable")
+            except Exception as e:row["failures"].append("Image retrieval: "+str(e)[:180])
+        row["photo_kind"]="verified_photo" if img["photo"] else ("generated_illustration" if re.search(r"/assets/(?:article|editorial)-banner\.php",img["src"]) else "custom_unclassified")
+    if POST.fullmatch(path):
+        row["unlinked_prior_references"]=[x["text"][:200] for x in p.paragraphs if PRIOR.search(x["text"]) and not x["linked"]]
+        if row["unlinked_prior_references"]:row["failures"].append("Unlinked earlier-publication reference")
+    return row
+
+def main():
+    article,ac,ap=archive("/my-thoughts",{})
+    opp,oc,op=archive("/opportunities",{"browse":"all","status":"all"})
+    for sitemap in ("/sitemap.xml","/publishing-sitemap.xml"):
+        code,raw,_=get(sitemap)
+        if code!=200:raise RuntimeError("Sitemap unavailable")
+        for loc in ET.fromstring(raw).iter():
+            if loc.tag.rsplit("}",1)[-1]!="loc":continue
+            path=local(loc.text or "")
+            if detail(path):
+                (article if POST.fullmatch(path) else opp).add(path)
+    known={"/my-thoughts/"+p.stem for p in (ROOT/"app/content").glob("*.html")}
+    article.update(known)
+    release=json.loads((ROOT/"app/content/ubunifu-personal-opportunities-20261205.json").read_text())
+    transfer={"/opportunities/"+r["target"] for r in release["classifications"] if r.get("target")}
+    opp.update(transfer)
+    # Jobs use separate approved role snapshots, not the article banner template.
+    opp={p for p in opp if not re.fullmatch(r"/opportunities/[a-f0-9]{32}",p)}
+    if not article or not opp or len(article)+len(opp)>400:raise RuntimeError("Unexpected public catalogue inventory")
+    cards={**ac,**oc}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        rows=list(pool.map(inspect,sorted(article|opp)))
+    photo_file=ROOT/"app/content/editorial-photo-catalogue-20261205.json"
+    strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1" and photo_file.is_file()
+    expected={}
+    if photo_file.is_file():
+        catalogue=json.loads(photo_file.read_text())
+        for p in catalogue["photos"]:
+            for key,prefix in (("articles","/my-thoughts/"),("opportunities","/opportunities/")):
+                for slug in p[key]:
+                    if slug!="opportunities-directory":expected[prefix+slug]=BASE+"/assets/images/editorial-photos/"+p["id"]+"-"+catalogue["revision"]+".jpg"
+    for r in rows:
+        path=r["path"];r["transfer"]=path in transfer
+        if path in cards and r.get("header",{}).get("src")!=cards[path]:r["failures"].append("Archive card/header image differs")
+        if strict and path in expected and r.get("header",{}).get("src")!=expected[path]:
+            # A saved, owner-approved custom photograph is retained by policy.
+            if not (path.startswith("/my-thoughts/") and r.get("photo_kind")=="custom_unclassified"):
+                r["failures"].append("Reviewed photo assignment missing after deployment")
+    failures=[r for r in rows if r["failures"]]
+    report={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
+            "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
+            "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
+            "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified")},
+            "strict_photo_acceptance":strict,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
+    out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))
+    for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),"PASS" if not r["failures"] else "; ".join(r["failures"]))
+    if failures:raise SystemExit("Live editorial acceptance has unresolved findings.")
+if __name__=="__main__":main()
