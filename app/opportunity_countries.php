@@ -119,7 +119,10 @@ function opportunity_person_visible_record(array $record): bool {
         (string)($f['audience']??'')
     ]))));
     if($text==='')return false;
-    if(preg_match('~\b(?:organisations?|organizations?|institutions?|companies|ngos?|universities|public bodies)\s+only\b|\bonly\s+(?:registered\s+)?(?:organisations?|organizations?|institutions?|companies|ngos?|universities)\b~u',$text))return false;
+    // Reject strong organisation-only language before looking for person words.
+    // This prevents sentences such as "not individual applicants" from being
+    // misclassified merely because they contain the word "individual".
+    if(preg_match('~\b(?:organisations?|organizations?|institutions?|companies|ngos?|universities|public bodies)\s+only\b|\bonly\s+(?:registered\s+)?(?:organisations?|organizations?|institutions?|companies|ngos?|universities)\b|\bnot\s+(?:open\s+to\s+|for\s+)?individual\s+applicants?\b|\bindividuals?\s+(?:cannot|can\x{2019}t|can\x{0027}t|may\s+not)\s+apply\b|\b(?:institutional|organisation(?:al)?|organizational|consortium)\s+(?:funding|grant|call|proposal)\b|\beligible\s+(?:organisations?|organizations?|institutions?)\s+and\s+consortia\b~u',$text))return false;
     if(in_array($type,['scholarship','fellowship'],true))return true;
     return preg_match('~\b(?:individuals?|students?|scholars?|graduates?|researchers?|scientists?|artists?|founders?|entrepreneurs?|professionals?|innovators?|citizens?|nationals?|residents?|young people|young leaders?|economists?|creators?|journalists?|applicants aged)\b~u',$text)===1;
 }
