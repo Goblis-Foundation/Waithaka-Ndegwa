@@ -111,6 +111,18 @@ $ok(($summary['countries']??0)===5,'Coverage summary counts countries');
 $ok(($summary['direct_current']??0)===1&&($summary['regional_current']??0)===1&&($summary['historical_only']??0)===1&&($summary['no_verified_current']??0)===1&&($summary['upcoming_only']??0)===1,'Coverage summary separates direct, regional, historical and research-gap states');
 $allCountries=opportunity_africa_countries();
 $ok(count($allCountries)>=54,'African country registry retains continental coverage');
+$malawi=opportunity_country('malawi');$ok($malawi!==null,'Malawi country registry must remain available');
+foreach(opportunity_reviewed_country_scopes()as$slug=>$scope){
+    $sample=$personScholarship;$sample['slug']=$slug;$sample['public']['fields']['countries']='African countries, study in South Africa and Tanzania';
+    foreach(opportunity_africa_countries()as$key=>$meta){
+        $expected=in_array($key,$scope,true);
+        $ok(opportunity_country_match($sample,['slug'=>$key]+$meta)===$expected,'Exact applicant scope '.$slug.' '.$key);
+        $ok(opportunity_country_direct_match($sample,['slug'=>$key]+$meta)===$expected,'Exact direct applicant scope '.$slug.' '.$key);
+    }
+    $ok(opportunity_country_match($sample,$malawi)&&opportunity_person_visible_record($sample),'Malawi personal programme remains eligible: '.$slug);
+}
+$otherMalawi=$personScholarship;$otherMalawi['slug']='malawi-new-individual-fellowship';$otherMalawi['public']['fields']['countries']='Malawi';
+$ok(opportunity_person_visible_record($otherMalawi)&&opportunity_country_match($otherMalawi,$malawi),'Unrelated eligible Malawi rounds are not excluded');
 $closedFixture=$personScholarship;$closedFixture['state']='closed';
 $broadFixture=$personResearch;$broadFixture['public']['fields']['countries']='African applicants';
 $ok(opportunity_country_match($broadFixture,$kenya)&&opportunity_country_match($broadFixture,$egypt),'Explicit Africa-wide applicant wording covers both countries');

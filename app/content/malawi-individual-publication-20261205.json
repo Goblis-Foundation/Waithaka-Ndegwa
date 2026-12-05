@@ -1,0 +1,340 @@
+{
+  "release": "malawi-individual-opportunities-20261205",
+  "checked_on": "2026-12-05",
+  "review_through": "2026-12-12",
+  "guidance_note": "Preparation suggestions are independent editorial advice, not additional organiser conditions. Follow the current provider's instructions.",
+  "entries": [
+    {
+      "slug": "uwc-malawi-scholarships-2027",
+      "aliases": [
+        "uwc-malawi-scholarships-2027",
+        "uwc-malawi-entry-2027"
+      ],
+      "source_key": "waithaka:malawi:uwc-entry-2027",
+      "source_file": "malawi-personal-opportunities-reviewed-20261205.json",
+      "routing": "personal_only",
+      "topic": "innovation",
+      "title": "UWC Malawi National Committee Scholarships — 2027 Entry",
+      "organisation": "United World Colleges Malawi National Committee",
+      "type": "scholarship",
+      "sectors": "Secondary education, intercultural learning, youth leadership",
+      "summary": "Students from Malawi who meet the 2027 entry age and completed secondary examination requirements may compete for financial assistance to study the International Baccalaureate at a UWC school.",
+      "support": "Limited partial or full scholarships based on demonstrated financial need and available placements.",
+      "deadline_mode": "fixed",
+      "deadline_iso": "2027-01-05T23:59:00+02:00",
+      "deadline_date": "",
+      "deadline_label": "5 January 2027, 23:59 CAT (6 January, 00:59 EAT) — earlier official deadline; portal header conflicts",
+      "countries": "Malawian citizens; permanent residents of Malawi may also be considered, with priority for citizens.",
+      "eligible_country_slugs": [
+        "malawi"
+      ],
+      "programme_id": "UWC:MW-ENTRY-2027",
+      "apply_url": "https://apply.uwc.org/prog/uwc_malawi_entry_2027/",
+      "benefits": [
+        "Successful nominees can receive a UWC placement with partial or full financial assistance assessed against family finances and available awards.",
+        "The 2027 scholarship page identifies placements at UWC East Africa in Tanzania and UWC Red Cross Nordic in Norway; the Norway award has an additional SOS Children's Village requirement."
+      ],
+      "eligibility": [
+        "Applicants should be born from 1 September 2008 to 1 June 2011, meeting the 2027 published age window and the relevant school's enrolment rules.",
+        "Recently completed Form 4 MSCE or Form 5 IGCSE; official final examination results are required, not just predictions.",
+        "Citizenship or qualifying permanent residence, an appropriate academic record, motivation for intercultural education and basic English preparation. A parent or legal guardian must authorize the application."
+      ],
+      "conditions": [
+        "One UWC application per academic year, even where more than one national committee could consider the applicant.",
+        "The official application description gives 5 January at 23:59 Malawi time, but its platform header displays 6 January at 23:59 CET. The national committee's current instructions corroborate 5 January. Submit before the earlier stated deadline and confirm it directly.",
+        "Financial assistance is not automatically full funding. Parents and guardians should review the actual offer, costs, residential arrangements and safeguarding information before accepting."
+      ],
+      "steps": [
+        "Check the national committee's age, nationality/residence and academic requirements with your parent or guardian.",
+        "Gather final examination certificates, recent school records, identification, financial evidence, parent or guardian consent and two unrelated referees.",
+        "Complete the official form before the earlier published cutoff and prepare for possible group activities and an interview.",
+        "If nominated, review the exact school, financial award and enrolment arrangements before accepting."
+      ],
+      "notice": "The two official portal deadline displays disagree. This listing uses the earlier date and time in the call description, corroborated by the national committee's published date. Do not rely on the later portal header.",
+      "sources": [
+        [
+          "Official UWC Malawi 2027 entry application",
+          "https://apply.uwc.org/prog/uwc_malawi_entry_2027/"
+        ],
+        [
+          "National committee application instructions",
+          "https://mw.uwc.org/how-to-apply/"
+        ],
+        [
+          "Eligibility criteria",
+          "https://mw.uwc.org/eligibility-criteria/?lang=en-gb"
+        ],
+        [
+          "Available scholarship placements",
+          "https://mw.uwc.org/scholarship-opportunities/"
+        ]
+      ],
+      "guide": {
+        "context": "This is a national committee selection for secondary-level residential international education, not university funding. The committee evaluates the student's academic preparation, engagement with others and financial circumstances, then nominates successful candidates according to the available placements.",
+        "fit": "Review the age window and the completed examination requirement before starting. Discuss residential education, learning in English and the intended school environment with a parent or guardian. Consider whether the school and its educational expectations suit your own interests, wellbeing and educational goals.",
+        "prepare": [
+          "Collect the final results from the relevant examination authority and recent academic records.",
+          "Identify two unrelated adults who can give informed academic and non-academic references.",
+          "Prepare the required household financial documents and signed parent or guardian consent securely through the official application.",
+          "Confirm the correct national committee and the earlier deadline."
+        ],
+        "strategy": "Use the short responses to explain your own interests, experiences of working with other people and reasons for studying in an international setting. Give honest examples of contribution to school or community life. Do not embellish your achievements or submit someone else's personal experiences.",
+        "commitment": "Partial funding may leave a family contribution. Before accepting a placement, have your parent or guardian confirm covered costs, travel, residence, healthcare and safeguarding arrangements with the committee. Do not send personal identity or family financial records to unofficial intermediaries."
+      }
+    },
+    {
+      "slug": "beit-trust-postgraduate-scholarships-2027-2028",
+      "aliases": [
+        "beit-trust-postgraduate-scholarships-2027-2028",
+        "beit-trust-scholarships-2027",
+        "beit-munro-scholarships-2027"
+      ],
+      "source_key": "waithaka:malawi:beit-postgraduate-2027-2028",
+      "source_file": "malawi-personal-opportunities-reviewed-20261205.json",
+      "routing": "personal_only",
+      "topic": "innovation",
+      "title": "Beit Trust Postgraduate Scholarships 2027–2028",
+      "organisation": "The Beit Trust and partner universities",
+      "type": "scholarship",
+      "sectors": "Postgraduate education, health, agriculture, engineering, education, economic development and conservation",
+      "summary": "Eligible graduates who are nationals and permanent residents of Malawi, Zambia or Zimbabwe may apply for competitive postgraduate study support at participating universities in the United Kingdom and South Africa.",
+      "support": "Full academic fees, living allowance, return economy travel and specified additional allowances, subject to the award and partner arrangements.",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "deadline_date": "2027-02-12",
+      "deadline_label": "12 February 2027; Edinburgh specifies 17:00 CAT for its route — submit before that time",
+      "countries": "Malawi, Zambia and Zimbabwe only: applicants must satisfy the Trust's nationality, permanent residence and return requirements.",
+      "eligible_country_slugs": [
+        "malawi",
+        "zambia",
+        "zimbabwe"
+      ],
+      "programme_id": "BEIT:POSTGRADUATE-2027-2028",
+      "apply_url": "https://beittrust.org.uk/beit-trust-scholarships/",
+      "benefits": [
+        "The scholarship covers university tuition and compulsory academic fees, a living allowance and economy-class journeys to and from the destination.",
+        "Published coverage also includes specified UK immigration and health-related expenses and additional arrival, laptop and departure allowances. Dependant support is not included.",
+        "Eligible routes include a one-year UK master's, a two-year South African master's and a highly competitive four-year South African MMed pathway."
+      ],
+      "eligibility": [
+        "Nationality and permanent residence in Malawi, Zambia or Zimbabwe, with an intention to return and contribute to the home country. A course already begun is not eligible.",
+        "A relevant first degree and competitive academic preparation; upper-second or first-class equivalent is preferred. Relevant professional experience and leadership strengthen an application.",
+        "Choose a participating university and developmental field. MBA and initial PhD awards are not supported. Medical or veterinary applicants must meet the published internship and in-country practice conditions."
+      ],
+      "conditions": [
+        "For a UK partner, obtain the offer before submitting the scholarship application; the Trust accepts conditional offers. Check university-specific application deadlines.",
+        "For South African partners whose admissions open later, the scholarship application may list intended courses instead of an offer; check the applicable SAQA qualification evaluation requirement and fees. An eventual university offer is necessary.",
+        "The main Trust call gives a closing date but no general hour. Edinburgh's official 2027–2028 page specifies 17:00 CAT. Use that earlier practical planning deadline and check the relevant university route.",
+        "The FAQ contains older-round dates; use the current 1 December 2026 to 12 February 2027 application window. Selection is competitive, includes in-person interviews, and does not guarantee funding."
+      ],
+      "steps": [
+        "Review the partner university and subject restrictions on the Trust's official page.",
+        "Apply to the relevant UK university or prepare the South African course choices and qualification evaluation documents as required.",
+        "Prepare degree certificates, transcripts, CV, passport, supporting references and a personal statement of no more than 300 words on benefit to your home country.",
+        "Submit only one Beit application covering your eligible choices before the current cutoff and follow interview instructions if shortlisted."
+      ],
+      "notice": "This is one national-eligibility scholarship programme covering different partner routes, not an unrestricted global scholarship or separate duplicate listings. Funding and specific costs must be confirmed in the offer.",
+      "sources": [
+        [
+          "Official Beit Trust scholarship conditions and application",
+          "https://beittrust.org.uk/beit-trust-scholarships/"
+        ],
+        [
+          "University of Edinburgh 2027–2028 partner scholarship",
+          "https://registryservices.ed.ac.uk/student-funding/postgraduate/international/region/africa/beit-trust"
+        ],
+        [
+          "University of Leeds 2027 partner awards",
+          "https://www.leeds.ac.uk/scholarship/21/beit-munro-university-of-leeds-scholarships-2027"
+        ]
+      ],
+      "guide": {
+        "context": "The Trust supports advanced study in fields that contribute to long-term national development. Applicants need to connect their selected degree to credible work and future contributions, while navigating distinct admissions requirements for the UK and South African universities.",
+        "fit": "Choose a programme that builds upon your existing academic and practical preparation and relates to a specific development need in your home country. The scholarship is competitive; professional experience, evidence of leadership and a realistic plan to return are important alongside academic qualifications.",
+        "prepare": [
+          "Identify appropriate partner courses and the university admission deadlines.",
+          "Gather transcripts, academic qualifications, passport, CV and references.",
+          "Obtain required admissions evidence or qualification evaluation and check potential application costs.",
+          "Prepare a concise, original account of how the proposed study would benefit your home country."
+        ],
+        "strategy": "Focus on one concrete development challenge, the relevant skills and knowledge you intend to acquire, and a realistic plan for using those skills on your return. Link your course choice to what you have already done, rather than relying on generic statements about leadership or development.",
+        "commitment": "Check the actual scholarship agreement, maintenance allowance, covered immigration expenses, university deadlines and any costs for qualification evaluation. Do not assume dependants' expenses are included or make non-refundable arrangements before funding and admission are confirmed."
+      }
+    },
+    {
+      "slug": "cega-african-research-fellowship-2027-2028",
+      "aliases": [
+        "cega-african-research-fellowship-2027-2028",
+        "cega-fellowship-programme-2027-2028"
+      ],
+      "source_key": "waithaka:malawi:cega-fellowship-2027-2028",
+      "source_file": "malawi-personal-opportunities-reviewed-20261205.json",
+      "routing": "personal_only",
+      "topic": "innovation",
+      "title": "CEGA Research and Practitioner Fellowships 2027–2028",
+      "organisation": "Center for Effective Global Action, University of California Berkeley",
+      "type": "fellowship",
+      "sectors": "Impact evaluation, quantitative research, evidence-informed policy, economic development",
+      "summary": "A 16-week fellowship for qualified researchers and practitioners from the specifically listed countries, with resident and online routes and academic or practitioner tracks.",
+      "support": "Mentoring, coursework, research networks and a miscellaneous-expense stipend; resident fellows also receive specified travel, accommodation, meals, visa and insurance support. No salary.",
+      "deadline_mode": "fixed",
+      "deadline_iso": "2027-01-17T17:00:00+00:00",
+      "deadline_date": "",
+      "deadline_label": "17 January 2027, 17:00 GMT (20:00 EAT)",
+      "countries": "Resident eligibility list: Djibouti, Ethiopia, Ghana, Guinea, Guinea-Bissau, Kenya, Liberia, Madagascar, Mauritius, Mozambique, Rwanda, Seychelles, Uganda. Non-resident priority list: Benin, Burkina Faso, Burundi, Côte d’Ivoire, The Gambia, Malawi, Mali, Mauritania, Niger, Nigeria, Senegal, Sierra Leone, Tanzania, Togo, Zambia, Zimbabwe. Resident-list applicants may also seek online participation.",
+      "eligible_country_slugs": [
+        "djibouti",
+        "ethiopia",
+        "ghana",
+        "guinea",
+        "guinea-bissau",
+        "kenya",
+        "liberia",
+        "madagascar",
+        "mauritius",
+        "mozambique",
+        "rwanda",
+        "seychelles",
+        "uganda",
+        "benin",
+        "burkina-faso",
+        "burundi",
+        "cote-divoire",
+        "gambia",
+        "malawi",
+        "mali",
+        "mauritania",
+        "niger",
+        "nigeria",
+        "senegal",
+        "sierra-leone",
+        "tanzania",
+        "togo",
+        "zambia",
+        "zimbabwe"
+      ],
+      "programme_id": "CEGA:FELLOWSHIP-2027-2028",
+      "apply_url": "https://cega.berkeley.edu/article/cega-fellowship-program-2027-2028-request-for-applications/",
+      "benefits": [
+        "Sixteen weeks of research-skills development, tailored coursework, academic mentorship and professional networking.",
+        "Both formats receive a stipend for miscellaneous expenses; the amount is shared with selected fellows. The programme does not pay a salary.",
+        "Resident fellows receive return flights, accommodation, meals, J-1 visa fees and health insurance under the published terms. The online route does not imply a US travel award."
+      ],
+      "eligibility": [
+        "Applicants must be nationals of the countries explicitly listed in the official call, with secondary education completed at an African institution, English ability, a relevant postgraduate degree by the start date and an active institutional affiliation.",
+        "Academic applicants need a relevant research or university role or doctoral studies and a quantitative social-science research interest. Practitioner applicants need full-time employment in an eligible ministry, think tank or NGO and a commitment to evidence-informed development.",
+        "Applicants should plan to return to or work through an eligible home-region institution. Malawi is listed for the non-resident route; Kenya is listed for residence and can also seek the online route. Check changing visa eligibility."
+      ],
+      "conditions": [
+        "Choose one preferred academic or practitioner track. The current call anticipates seven practitioner and four academic fellows, but selection is not assured.",
+        "Arrange supervisor or departmental approval for leave and participation. The resident programme requires full-time engagement; the online route requires substantial weekly time over four months.",
+        "The organizer prohibits generative AI from writing applicants' personal statements and full proposals; permitted assistive uses must be disclosed and checked. Write your own substantive materials.",
+        "The call's exact country lists govern eligibility, not geographic shorthand. Stipends are not a salary, and family members are not funded."
+      ],
+      "steps": [
+        "Read the official call, FAQ and country-format lists. Choose the track and preferred fellowship term.",
+        "Obtain the required supervisor support and prepare your CV, academic evidence and two referees.",
+        "Write your own personal statement and, for the academic track, the required research proposal using the official instructions and AI disclosure rules.",
+        "Follow the application link on the official call and submit before 17 January at 17:00 GMT."
+      ],
+      "notice": "This is an individual fellowship with mandatory institutional affiliation, not an institutional research grant. The exact listed nationality and participation-format conditions apply.",
+      "sources": [
+        [
+          "Official CEGA 2027–2028 fellowship call, eligibility, FAQ and application",
+          "https://cega.berkeley.edu/article/cega-fellowship-program-2027-2028-request-for-applications/"
+        ]
+      ],
+      "guide": {
+        "context": "CEGA's fellowship builds individual research capacity and the ability to use evidence in development practice. The academic and practitioner tracks have different professional expectations, and the participation format affects travel support and the time commitment.",
+        "fit": "Review whether your academic background and professional role match the chosen track. A credible quantitative research foundation and an active institution are necessary. Consider the actual policy or programme decision your research could inform and the practical time you can dedicate.",
+        "prepare": [
+          "Check the exact nationality list and applicable resident or online format.",
+          "Secure supervisor support for the required period of leave and identify two referees.",
+          "Read the current proposal and personal statement requirements, including the organizer's AI restrictions.",
+          "Identify relevant research or evidence-use experience and a realistic learning objective."
+        ],
+        "strategy": "Use your own writing to explain the development question you want to investigate or the evidence-use challenge you encounter at work. Describe your actual quantitative background and how the fellowship would help improve your research or decision-making. Avoid claiming methods or data access that you do not have.",
+        "commitment": "Review the actual fellowship agreement, stipend, time commitments and employment arrangements before accepting. Arrange leave with your institution and distinguish a stipend from wages. The online option is a substantive research commitment, not a general short course."
+      }
+    },
+    {
+      "slug": "malawi-drsh-flexible-seed-grants",
+      "aliases": [
+        "malawi-drsh-flexible-seed-grants",
+        "discovery-research-support-hub-flexible-seed-grants"
+      ],
+      "source_key": "waithaka:malawi:drsh-flexible-seed-grants",
+      "source_file": "malawi-personal-opportunities-reviewed-20261205.json",
+      "routing": "personal_only",
+      "topic": "innovation",
+      "title": "Malawi Discovery Research Support Hub Flexible Seed Grants",
+      "organisation": "Discovery Research Support Hub, Malawi-Liverpool-Wellcome Research Programme",
+      "type": "research",
+      "sectors": "Research career development, fellowship preparation, methodological training",
+      "summary": "A rolling, candidate-focused research-support call for early- and mid-career researchers based in Malawi who are preparing a competitive external fellowship application.",
+      "support": "The dedicated Flexible Seed Grants page states up to GBP 10,000 for proposal-development activities; confirm currency, budget and payment arrangements with the Hub.",
+      "deadline_mode": "rolling",
+      "deadline_iso": null,
+      "deadline_date": "",
+      "deadline_label": "Rolling applications; verify current availability before applying",
+      "countries": "Researchers based in Malawi meeting the dedicated seed-grant eligibility requirements.",
+      "eligible_country_slugs": [
+        "malawi"
+      ],
+      "programme_id": "DRSH:MW-FLEXIBLE-SEED-ROLLING",
+      "apply_url": "https://drsh.mw/flexible-seed-grants/",
+      "benefits": [
+        "Candidate-focused assistance may support preliminary research evidence, fellowship-specific methods training, collaboration and proposal-development expertise.",
+        "The dedicated scheme page advertises awards up to GBP 10,000 for qualifying preparation activities. Funding is restricted to the approved purpose, not a personal income payment."
+      ],
+      "eligibility": [
+        "Early- or mid-career researchers based in Malawi, within the dedicated call's two-to-ten-year post-PhD research-career window.",
+        "Applicants need a sufficiently developed fellowship concept, identified target funding scheme and a credible intention to submit the fellowship proposal within 12 months of award.",
+        "Activities must be necessary to improve the competitiveness and feasibility of the intended fellowship application."
+      ],
+      "conditions": [
+        "The fund does not cover full research projects, routine research activity or unrelated travel.",
+        "The Hub's dedicated seed-grant page uses GBP, while another overview page refers to USD. Confirm the actual currency and ceiling before budgeting or accepting an award.",
+        "The scheme is rolling as stated on the dedicated page, but funding availability and administration should be verified. The source does not establish unrestricted payment into a personal account.",
+        "Successful applicants must follow the Hub's review and award-activation instructions, including any institutional, reporting or financial administration requirements."
+      ],
+      "steps": [
+        "Review the dedicated flexible seed-grant page and the Hub's process instructions.",
+        "Identify the target fellowship, anticipated submission date and the preparation activity that the seed award would support.",
+        "Prepare a concise research concept, justified costs and a timetable showing how the work will strengthen the application.",
+        "Use the official page's application link, then confirm the proposed budget and activation arrangements if selected."
+      ],
+      "notice": "This is individual researcher career-development support, distinct from the institution-only NCST research-project grant. Verify the currency and award administration directly; no guaranteed award or personal cash disbursement is implied.",
+      "sources": [
+        [
+          "Official DRSH dedicated Flexible Seed Grants page",
+          "https://drsh.mw/flexible-seed-grants/"
+        ],
+        [
+          "Official application process",
+          "https://drsh.mw/our-application-process/"
+        ],
+        [
+          "Hub services and candidate-focused support",
+          "https://drsh.mw/independent-services/"
+        ],
+        [
+          "General call overview with different currency wording",
+          "https://drsh.mw/call-of-application/"
+        ]
+      ],
+      "guide": {
+        "context": "The Discovery Research Support Hub is intended to help researchers move toward independent research careers by preparing stronger applications to external fellowship schemes. A flexible seed award addresses a focused preparatory need rather than financing an entire independent research programme.",
+        "fit": "Start with a specific target fellowship and assess the main gap between your current concept and a competitive proposal. A small dataset, specialist methods training or a defined collaboration may be appropriate where it is directly connected to the next application.",
+        "prepare": [
+          "Identify the exact external fellowship and its expected submission timetable.",
+          "Describe the evidence or technical gap preventing a stronger application.",
+          "Prepare a costed, focused set of activities and a realistic 12-month submission plan.",
+          "Confirm grant currency, payment and institutional administration with the Hub."
+        ],
+        "strategy": "Explain the relationship between each proposed activity and the quality of the future fellowship proposal. Prioritize the smallest credible intervention that resolves the identified research or methodological gap. Include specific milestones and avoid proposing an unrelated or full-scale research project.",
+        "commitment": "The award is competitive and restricted to approved fellowship preparation. Confirm the amount, currency, eligible costs, administrative arrangements, payment and reporting requirements before incurring expenses. The rolling application statement does not guarantee that funds remain available."
+      }
+    }
+  ]
+}
