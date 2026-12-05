@@ -1,0 +1,79 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MD-20261205",
+  "source_country": "Moldova",
+  "source_country_iso": "MD",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-05",
+  "publication_state": "private_personal_scholarship_research_not_published",
+  "controls": {
+    "individual_to_Waithaka_only": true,
+    "call_2026_closed": true,
+    "year_2027_opening_not_verified": true,
+    "Kenya_Africa_eligible_as_international_students_subject_to_university_rules": true,
+    "no_application_or_payment_or_mail": true,
+    "no_Erasmus_Mundus_duplication": true
+  },
+  "items": [
+    {
+      "key": "waithaka:moldova:usm-academic-excellence-international-2026",
+      "canonical_programme_id": "MD:USM:ACADEMIC-EXCELLENCE-2026",
+      "slug": "moldova-state-university-international-academic-excellence-scholarship",
+      "name": "Moldova State University — Academic Excellence Scholarships for International Students (2026 award)",
+      "organisation": "Moldova State University",
+      "type": "individual_university_partial_tuition_scholarship",
+      "status": "2026_call_closed_2026-04-15_2027_intake_unverified",
+      "deadline": "2026-04-15",
+      "award_recipient": "International university student with high academic merit, including eligible Kenyan and other African foreign applicants subject to scholarship terms",
+      "benefit": "Up to 50% reduction in academic tuition; NOT a full scholarship and no verified airfare or living allowance",
+      "summary": "Moldova State University lists merit scholarships for international applicants, deadline 15 April 2026. Future-round funding has not been announced or verified.",
+      "eligibility": "Moldova State University admissions indicate international students may be eligible based on outstanding academic performance; the Moldovan international study portal says citizens of any foreign country can apply for study. Kenya and other African foreign nationals may be candidates subject to future scholarship-specific rules, required admission, language evidence, legalised qualifications, financial and visa requirements. Verify any nationality exclusions before treating this as open.",
+      "countries": "Potentially Kenya and other African countries as international students, subject to scholarship-specific terms",
+      "official_url": "https://study.usm.md/admission/",
+      "application_url": null,
+      "sources": [
+        "https://study.usm.md/admission/",
+        "https://studyinmd.mec.gov.md/useful-information/"
+      ],
+      "source_verified_at": "2026-12-05",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "conditional_international_individual_tuition_award_for_African_applicant",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "publication_status": "editorial_research_not_live",
+      "next_action": "Verify new 2027/28 USM scholarship call, actual eligible citizenship and admissions route before any publication. Check whether 50% tuition reduction applies to proposed degree, and disclose all residual tuition, admission fee, travel, visa and medical insurance obligations."
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "CEEPUS IV Moldova academic exchange",
+      "url": "https://www.erasmusplus.md/en/students",
+      "reason": "Central European university network funding; no direct Kenya-based home institution eligibility"
+    },
+    {
+      "name": "Moldova government partner-country full scholarships",
+      "url": "https://study.usm.md/admission/",
+      "reason": "Intergovernmental agreement and government nomination required; Kenya nomination route not verified"
+    },
+    {
+      "name": "Global Campus Cross-Regional Climate Action and Human Rights School in Chișinău",
+      "url": "https://www.gchumanrights.org/admissions/",
+      "reason": "Completed October 2026; regional Eastern Partnership/Caucasus/South-East Europe project, not current Africa-targeted funded school"
+    },
+    {
+      "name": "Deeptech GigaHack 2026",
+      "url": "https://gigahack.md/international-applications/",
+      "reason": "Funded international places focus Eastern Partnership and Europe; closed September 8, African funded invitation not verified"
+    },
+    {
+      "name": "EPO Young Inventors Prize 2027 promoted by Moldova IP Office",
+      "url": "https://agepi.gov.md/en/node/18470",
+      "reason": "Global EPO-origin contest, not Moldovan award; nomination closed September 30 2026; no duplicate listing"
+    },
+    {
+      "name": "Erasmus Mundus Joint Masters promoted by Moldova Erasmus office",
+      "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
+      "reason": "Worldwide applicants including Kenyans, but existing EU canonical scholarship records; do not duplicate under Moldova"
+    }
+  ]
+}
