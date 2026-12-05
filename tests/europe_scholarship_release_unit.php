@@ -5,11 +5,11 @@ require_once dirname(__DIR__).'/app/publishing_desk_policy.php';
 require_once dirname(__DIR__).'/app/europe_scholarship_release.php';
 $c=europe_scholarship_release_catalog();
 $ok=static function(bool $p,string $why):void{if(!$p)throw new RuntimeException($why);};
-$ok(count($c['entries'])===5,'exact source-checked batch');
+$ok(count($c['entries'])===8,'exact source-checked batch');
 foreach($c['entries']as$e){
     $ok(europe_scholarship_timing_valid($e),'reviewed exact or date-only timing');
     $ok(!europe_scholarship_expired($e,strtotime('2026-12-05T12:00:00Z')),'future at source review');
-    $ok(europe_scholarship_expired($e,strtotime('2027-02-01T00:00:00Z')),'expiry');
+    $ok(europe_scholarship_expired($e,strtotime('2027-03-01T00:00:00Z')),'expiry');
     if($e['slug']==='aalto-masters-excellence-scholarships-2027'){
         $input=europe_scholarship_input($e,$c['checked_on']);
         $ok($input['opens_at']==='2026-12-07T10:00'&&$input['deadline']==='2027-01-06T00:59','exact Nairobi equivalent of Helsinki times');
@@ -22,7 +22,11 @@ foreach($c['entries']as$e){
         $input=europe_scholarship_input($e,$c['checked_on']);
         $ok($input['opens_at']==='2026-11-09T17:00'&&$input['deadline']==='2027-01-26T14:00','indicative Paris dates retain published time conversion');
         $ok(str_contains($e['deadline_label'],'indicative'),'i-MESC timetable qualification retained');
-    }else $ok($e['deadline_iso']===null&&$e['deadline_mode']==='unknown','date-only sources remain date-only');
+    }else {
+        $ok($e['deadline_iso']===null&&$e['deadline_mode']==='unknown','date-only sources remain date-only');
+        $dateOnly=['globe-erasmus-mundus-scholarships-2027-2029'=>'2027-01-04','eu4m-mechatronics-scholarships-2027-2029'=>'2027-01-15','lawgid-erasmus-mundus-scholarships-2027'=>'2027-02-15'];
+        if(isset($dateOnly[$e['slug']]))$ok($e['deadline_date']===$dateOnly[$e['slug']]&&empty($e['opens_iso'])&&str_contains($e['deadline_label'],'exact time not specified'),'New reviewed dates retain published precision');
+    }
     $r=['kind'=>'opportunity','slug'=>'old-alias','research_origin'=>['identity'=>$e['source_key']]];
     $ok(europe_scholarship_existing($e,[$r])===$r,'exact research identity duplicate');
     if(isset($e['related_source_key'])){
