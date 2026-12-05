@@ -33,6 +33,11 @@ jobs:
           set -euo pipefail
           test "$(git -C release-data rev-parse HEAD)" = "$EXPECTED_RELEASE_SHA"
           python3 -B audit-code/tests/live_editorial_catalogue_test.py
+      - name: Bind successful deployment acceptance to exact live revision
+        if: github.event_name == 'workflow_run'
+        env:
+          EXPECTED_PUBLIC_RELEASE: ${{ github.event.workflow_run.head_sha }}
+        run: python3 -B audit-code/deploy/aws/verify_release_identity.py --expected "$EXPECTED_PUBLIC_RELEASE"
       - name: Audit live article archive, individual opportunities, exact transfer targets and image consistency
         env:
           EDITORIAL_AUDIT_OUT: ${{ runner.temp }}/live-editorial/acceptance.json
@@ -41,6 +46,11 @@ jobs:
           EDITORIAL_AUDIT_SHA: ${{ github.sha }}
           VERIFY_DEPLOYED_PHOTOS: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
         run: python3 -B audit-code/deploy/aws/audit_live_editorial_catalogue.py
+      - name: Confirm unchanged live revision after editorial checks
+        if: always() && github.event_name == 'workflow_run'
+        env:
+          EXPECTED_PUBLIC_RELEASE: ${{ github.event.workflow_run.head_sha }}
+        run: python3 -B audit-code/deploy/aws/verify_release_identity.py --expected "$EXPECTED_PUBLIC_RELEASE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
