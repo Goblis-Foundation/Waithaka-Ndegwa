@@ -24,7 +24,10 @@
       "action": "Present urgent open opportunity to qualified members; preserve existing record and its 12 Nov 2026 review, do not overwrite submission status.",
       "original_country": "uk",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-uk-external-20261203.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:external:commonwealth-startup-fellowships",
@@ -40,7 +43,10 @@
       "action": "Monitor 2027 announcement and verify membership age/venture/operating status before public 'open' reclassification.",
       "original_country": "uk",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-uk-external-20261203.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:external:rufford-first-small-grant",
@@ -58,7 +64,10 @@
       "action": "Member-facing specialist conservation opportunity only, not a generic entrepreneurship grant.",
       "original_country": "uk",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-uk-external-20261203.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:external:whitley-awards-2027",
@@ -75,7 +84,10 @@
       "action": "Watch future year, consider only for suitable established conservation member/partner; do not suggest to general UIMS founder.",
       "original_country": "uk",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-uk-external-20261203.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:sweden:si-global-professionals-2027",
@@ -98,49 +110,10 @@
       "next_action": "Prioritise university course selection and 15 January deadline for individually eligible members; use SI scholarship portal only during February window, do not send institutional application.",
       "original_country": "sweden",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-sweden-external-20261204.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:sweden:si-pioneering-women-stem-2027",
-      "name": "Swedish Institute Pioneering Women in STEM 2027/28",
-      "type": "individual_scholarship",
-      "status": "university_admissions_open_SI_coming",
-      "stage1_deadline": "2027-01-15",
-      "stage2_opens": "2027-02-08",
-      "stage2_deadline": "2027-02-24",
-      "benefit": "Tuition and living-cost support for an eligible master's programme; exact 2027 components and exclusions must be checked against official SI rules.",
-      "eligibility": "Women citizens of Kenya and nine other specified countries; eligible designated STEM programmes, demonstrated prior work and leadership evidence. Individuals only.",
-      "application_url": "https://www.universityadmissions.se/intl/start",
-      "scholarship_url": "https://www.gu.se/en/study-in-gothenburg/apply/scholarships-for-fee-paying-students/si-scholarship-pioneering-women-in-stem",
-      "sources": [
-        "https://www.gu.se/en/study-in-gothenburg/apply/scholarships-for-fee-paying-students/si-scholarship-pioneering-women-in-stem",
-        "https://jue.ju.se/en/education/how-to-apply/scholarships-and-funding/swedish-institute-scholarship-pioneering-women-in-stem",
-        "https://ju.se/en/study-at-ju/application-and-admission/scholarships-and-funding/"
-      ],
-      "next_action": "Verify eligible 2027 STEM courses, university entry conditions and personal eligibility. Avoid duplicate award application if the scholarship portal considers applicants for both SI programmes.",
-      "verification_hold": "2027 dates and Kenyan citizenship eligibility corroborated by participating Jönköping University. Reconfirm personal eligibility, exact SI closing time and award components before publication.",
-      "original_country": "sweden",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-sweden-external-20261204.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:sweden:si-impact-pioneers",
-      "name": "Swedish Institute Impact Pioneers",
-      "type": "ecosystem_leadership_programme",
-      "status": "no_verified_open_kenya_intake",
-      "deadline": null,
-      "benefit": "Programme-specific leadership learning and international networks; not institutional cash support",
-      "award_recipient": "Eligible individual entrepreneurship-ecosystem leaders in the countries named by the round",
-      "eligibility": "Kenya participated in 2025; 2026 official communications describe Europe/MENA cohorts. Past participation does not establish eligibility for a current/future round.",
-      "application_url": "https://si.se/en/apply/si-leadership-programmes/",
-      "sources": [
-        "https://www.linkedin.com/showcase/si-leadership-programmes/",
-        "https://datastore.iatistandard.org/activity/SE-0-SE-24-IMPACT-5028-EGYPT-1"
-      ],
-      "next_action": "Monitor a Kenya-eligible future round; do not publish as currently open to Kenyan members.",
-      "original_country": "sweden",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-sweden-external-20261204.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:denmark:lego-fellowship-2026",
@@ -167,7 +140,10 @@
       "next_action": "Keep archived as closed and monitor official successor announcements for eligible researchers.",
       "original_country": "denmark",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-denmark-external-20261204.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:finland:aalto-masters-excellence-2027",
@@ -193,7 +169,10 @@
       "next_action": "Prepare admission evidence and a living-cost plan; request the scholarship during admission. Keep this in individual member review, not the institute's grant pipeline.",
       "original_country": "finland",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-finland-external-20261204.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:finland:helsinki-masters-scholarships-2027",
@@ -220,7 +199,10 @@
       "next_action": "Prepare the degree application and request the waiver on the same form. Assess remaining tuition and living costs before applying.",
       "original_country": "finland",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-finland-external-20261204.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:austria:saste-5",
@@ -253,111 +235,10 @@
       "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
       "original_country": "austria",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-austria-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:austria:ernst-mach-fh-2027",
-      "canonical_key": "austria:ernst-mach-fh-2027",
-      "name": "Ernst Mach Grant — Austrian Universities of Applied Sciences 2027/28",
-      "status": "open_individual_conditional",
-      "best_applicant": "Eligible Kenyan bachelor’s/master’s exchange student at a non-European university",
-      "eligibility": "Maximum age 35. Bachelor applicants need at least four completed semesters. Austrian applied-sciences exchange/free-mover acceptance and home recognition of at least 16 ECTS are required. Duration 4–10 months; full degree study is not funded.",
-      "instrument": "study_scholarship",
-      "official_url": "https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant/faq-ernst-mach-grant-fachhochschule",
-      "application_url": "https://grants.at/en/?=NDI3MzBfMF80",
-      "sources": [
-        "https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant/faq-ernst-mach-grant-fachhochschule",
-        "https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant",
-        "https://oead.at/en/news/article/2026/09/oead-scholarship-programmes-and-further-grants-to-austria-for-2027-28"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Secure host admission and home credit recognition before the scholarship deadline; check any earlier host nomination date. Current award rate was not independently verified from an accessible primary record.",
-      "deadline": "2027-02-01",
-      "deadline_at_utc": "2027-02-01T22:59:00Z",
-      "date_note": "Deadline 1 February 2027 23:59 CET / 2 February 01:59 EAT. Host admission can have an earlier deadline.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile the existing funder, programme and round before creating any case or public listing; preserve prior application and correspondence state.",
-      "deadline_time": "2027-02-01 23:59 CET",
-      "deadline_eat": "2027-02-02 01:59 Africa/Nairobi",
-      "type": "study_scholarship",
-      "award_recipient": "Eligible Kenyan bachelor’s/master’s exchange student at a non-European university",
-      "benefit": "Not published / confirm current programme terms",
-      "public_visibility": "Private editor review only; no public listing, member notification or institutional application.",
-      "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
-      "original_country": "austria",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-austria-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:austria:ernst-mach-followup-2027",
-      "canonical_key": "austria:ernst-mach-followup-2027",
-      "name": "Ernst Mach Follow-up Grant 2027/28",
-      "status": "open_individual_conditional",
-      "best_applicant": "Postdoctoral researcher/lecturer from a non-European developing country and former OeAD grantee",
-      "eligibility": "Employed at a university/higher-education institution, prior OeAD-funded research visit, at least three years since that visit by the new stay, age limit 45 and duration 1–3 months. Do not assume alumni eligibility from an institutional affiliation.",
-      "instrument": "research_scholarship",
-      "official_url": "https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant",
-      "application_url": "https://grants.at/en/?=NDQ3NzlfMF8w",
-      "sources": [
-        "https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant",
-        "https://oead.at/en/news/article/2026/09/oead-scholarship-programmes-and-further-grants-to-austria-for-2027-28",
-        "https://oead.at/en/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Verify the prior award, university employment, age and Austrian collaboration first; confirm award rate and deadline timezone in the application record.",
-      "deadline": "2027-02-01",
-      "deadline_at_utc": null,
-      "date_note": "1 February 2027; homepage countdown specifies 23:59 but does not explicitly name its timezone. If Vienna local time is intended this is 2 February 01:59 EAT; confirm before submission.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile the existing funder, programme and round before creating any case or public listing; preserve prior application and correspondence state.",
-      "deadline_time": "2027-02-01 23:59; timezone not explicitly stated in reviewed countdown",
-      "type": "research_scholarship",
-      "award_recipient": "Postdoctoral researcher/lecturer from a non-European developing country and former OeAD grantee",
-      "benefit": "Not published / confirm current programme terms",
-      "public_visibility": "Private editor review only; no public listing, member notification or institutional application.",
-      "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
-      "original_country": "austria",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-austria-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:austria:ernst-mach-worldwide-2027",
-      "canonical_key": "austria:ernst-mach-worldwide-2027",
-      "name": "Ernst Mach Grant worldwide 2027/28",
-      "status": "closed_2026_member_watch",
-      "best_applicant": "Eligible PhD student/postgraduate/postdoc or academic at a university outside Austria",
-      "eligibility": "Short visiting research stay of 1–9 months, age limit 35, Austrian academic host and category-specific qualifications. This does not finance a whole degree. The 2027/28 application deadline was brought forward to December.",
-      "instrument": "research_scholarship",
-      "official_url": "https://oead.at/index.php?L=1&id=2967",
-      "application_url": "https://oead.at/index.php?L=1&id=2967",
-      "sources": [
-        "https://oead.at/index.php?L=1&id=2967",
-        "https://oead.at/en/news/article/2026/09/oead-scholarship-programmes-and-further-grants-to-austria-for-2027-28",
-        "https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Keep as a future-cycle watch; remove stale listings that still claim a February 2027 deadline.",
-      "deadline": "2026-12-01",
-      "deadline_at_utc": "2026-12-01T22:59:00Z",
-      "date_note": "Closed 1 December 2026 23:59 CET / 2 December 01:59 EAT. Next cycle not verified.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile the existing funder, programme and round before creating any case or public listing; preserve prior application and correspondence state.",
-      "deadline_time": "2026-12-01 23:59 CET",
-      "deadline_eat": "2026-12-02 01:59 Africa/Nairobi",
-      "type": "research_scholarship",
-      "award_recipient": "Eligible PhD student/postgraduate/postdoc or academic at a university outside Austria",
-      "benefit": "Not published / confirm current programme terms",
-      "public_visibility": "Private editor review only; no public listing, member notification or institutional application.",
-      "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
-      "original_country": "austria",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-austria-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:austria:ith-salzburg-scholarship",
@@ -388,7 +269,10 @@
       "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
       "original_country": "austria",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-austria-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:switzerland:jacobs-cifar-2028-2030",
@@ -424,73 +308,11 @@
       "opens_on": "2026-11-25",
       "original_country": "switzerland",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-switzerland-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:switzerland:swiss-excellence-kenya-2027-2028",
-      "canonical_key": "switzerland:swiss-excellence-kenya-2027-2028",
-      "name": "Swiss Government Excellence Scholarships: Kenya 2027–2028",
-      "status": "closed_member_only",
-      "best_applicant": "Eligible Kenyan researcher with Swiss supervisor",
-      "eligibility": "Kenya country allocation offers research fellowship and PhD; individual academic qualifications and Swiss supervisor required.",
-      "instrument": "individual_scholarship",
-      "official_url": "https://www.sbfi.admin.ch/en/swiss-government-excellence-scholarships",
-      "application_url": "https://www.go.eskas.ch",
-      "sources": [
-        "https://www.sbfi.admin.ch/en/swiss-government-excellence-scholarships",
-        "https://www.sbfi.admin.ch/dam/en/sd-web/yBYiu8PC4jzg/2026-10-26_A_Z_List_of_countries_and_territories_complete.pdf",
-        "https://www.sbfi.admin.ch/en/swiss-government-excellence-scholarships-at-a-glance"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Keep closed/watch; next academic-year information expected August 2027.",
-      "deadline": "2026-12-01",
-      "deadline_at_utc": "2026-11-30T22:59:00Z",
-      "date_note": "",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile the existing funder, programme and round before creating any case or public listing; preserve prior application and correspondence state.",
-      "deadline_eat": "2026-12-01 01:59 Africa/Nairobi",
-      "deadline_time": "30 November 2026,23:59 Swiss local time (CET)",
-      "type": "individual_scholarship",
-      "award_recipient": "Eligible Kenyan researcher with Swiss supervisor",
-      "benefit": "CHF 2,450; Monthly personal living stipend, not organisational project grant.",
-      "public_visibility": "Private editor review only; no public listing, member notification or institutional application.",
-      "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
-      "original_country": "switzerland",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-switzerland-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
-    },
-    {
-      "key": "ubunifu:switzerland:rolex-awards-watch",
-      "canonical_key": "switzerland:rolex-awards-watch",
-      "name": "Rolex Awards for Enterprise: current-edition watch",
-      "status": "current_round_not_verified",
-      "best_applicant": "Eligible individual only if a future official round opens",
-      "eligibility": "Retrieved official application page is closed 2023 round; no current 2027 application verified.",
-      "instrument": "individual_award",
-      "official_url": "https://www.rolex.org/rolex-awards/application",
-      "application_url": null,
-      "sources": [
-        "https://www.rolex.org/rolex-awards/application"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Do not publish an active deadline or transfer old amounts to a new round.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile the existing funder, programme and round before creating any case or public listing; preserve prior application and correspondence state.",
-      "type": "individual_award",
-      "award_recipient": "Eligible individual only if a future official round opens",
-      "benefit": "Not published / confirm current programme terms",
-      "public_visibility": "Private editor review only; no public listing, member notification or institutional application.",
-      "verification_hold": "Confirm individual, host, geography and current call requirements before publication or application. Closed or unverified rounds remain on hold.",
-      "original_country": "switzerland",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-switzerland-external-20261205.json",
-      "original_owner": "Ubunifu Institute LTD"
+      "original_owner": "Ubunifu Institute LTD",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     }
-  ]
+  ],
+  "africa_eligibility_policy": "Only specific African applicant pathways retained; closed research remains private until a new verified live call."
 }
