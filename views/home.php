@@ -21,7 +21,24 @@
 <section class="section personal-home-purpose"><div class="container personal-story-grid"><div><span class="eyebrow">Why this matters to me</span><h2>A meaningful life,<br>shared with others.</h2></div><div class="personal-story-copy"><p>I believe a fulfilling life is connected to the well-being of people and nature. The opportunities others helped me find have shaped a responsibility to create possibilities for others, too.</p><p>My Thoughts is where I share that journey honestly: personal experience, practical ideas, difficult lessons and questions worth exploring together. You do not need to have all the answers to take a useful next step.</p><div class="button-row"><a class="text-link" href="<?=url('/about#personal-values')?>">Read the values behind the work →</a><a class="text-link" href="<?=url('/explore')?>">Choose your next step →</a></div></div></div></section>
 
 <section class="section experience-explore"><div class="container"><span class="eyebrow">Choose your starting point</span><h2>Find the part of the journey that speaks to you.</h2><div class="experience-grid">
-<?php foreach([['/my-thoughts','Read My Thoughts','Personal reflections on enterprise, work, places and the lessons that change a point of view.'],['/startup-journeys','Follow a venture','Read the experiments, decisions and evidence behind a venture as its journey is published.'],['/start-here','Find your starting point','Explore practical resources, founder stories and ways to take part in the learning.']] as $item):?><a class="experience-card" href="<?=url($item[0])?>"><h3><?=e($item[1])?> →</h3><p><?=e($item[2])?></p></a><?php endforeach;?></div></div></section>
+<?php foreach([['/my-thoughts','Read My Thoughts','Personal reflections on enterprise, work, places and the lessons that change a point of view.'],['/opportunities','Find an opportunity','Scholarships, fellowships, individual grants, training, competitions and other opportunities people can apply for directly.'],['/startup-journeys','Follow a venture','Read the experiments, decisions and evidence behind a venture as its journey is published.'],['/start-here','Find your starting point','Explore practical resources, founder stories and ways to take part in the learning.']] as $item):?><a class="experience-card" href="<?=url($item[0])?>"><h3><?=e($item[1])?> →</h3><p><?=e($item[2])?></p></a><?php endforeach;?></div></div></section>
+<section class="section home-opportunities" aria-labelledby="home-opportunities-title"><div class="container">
+  <div class="home-opportunities-head"><div><span class="eyebrow">Opportunities for people</span><h2 id="home-opportunities-title">Useful openings, checked for individual applicants.</h2><p>Scholarships, fellowships, individual research funding, training, competitions, founder programmes and other calls where a person can apply directly. Organisation-only grants stay outside this personal opportunity directory.</p></div><a class="button button-primary" href="<?=url('/opportunities')?>">Explore opportunities</a></div>
+  <nav class="home-opportunity-paths" aria-label="Browse opportunity types">
+    <a href="<?=url('/opportunities?type=scholarship')?>"><strong>Scholarships</strong><span>Funded study and academic routes</span></a>
+    <a href="<?=url('/opportunities?type=fellowship')?>"><strong>Fellowships</strong><span>Professional, academic and leadership programmes</span></a>
+    <a href="<?=url('/opportunities?type=research')?>"><strong>Research</strong><span>Calls and grants open to individual researchers</span></a>
+    <a href="<?=url('/opportunities?type=training')?>"><strong>Training</strong><span>Skills, exchanges and structured learning</span></a>
+  </nav>
+  <?php if(!empty($homeOpportunities)):?><div class="home-opportunity-current"><div class="home-opportunity-current-head"><span class="eyebrow">Current now</span><a class="text-link" href="<?=url('/opportunities?browse=all')?>">View full directory →</a></div><div class="home-opportunity-grid">
+  <?php foreach($homeOpportunities as$r):$of=$r['public']['fields'];?><article class="home-opportunity-card">
+    <div class="home-opportunity-meta"><span><?=e(desk_types()[$of['type']]??'Opportunity')?></span><span><?=e(ol_status(ol_public_record($r)))?></span></div>
+    <h3><a href="<?=e(url(desk_path($r)))?>"><?=e($of['title'])?></a></h3>
+    <p><?=e($of['summary'])?></p>
+    <div class="home-opportunity-foot"><span><?=e($of['organisation'])?></span><strong><?php if(!empty($of['deadline_label'])):?><?=e($of['deadline_label'])?><?php elseif(!empty($of['deadline'])):?>Closes <?=e((new DateTimeImmutable('@'.$of['deadline']))->setTimezone(new DateTimeZone($of['timezone']))->format('j M Y'))?><?php elseif(($of['deadline_mode']??'')==='rolling'):?>Rolling<?php else:?>Check current deadline<?php endif;?></strong></div>
+  </article><?php endforeach;?></div></div><?php endif;?>
+</div></section>
+
 <?php include __DIR__.'/impact_summary.php'; ?>
 <section class="regional-lens">
   <div class="container regional-lens-grid" data-reveal>
