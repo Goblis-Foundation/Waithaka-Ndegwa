@@ -1,0 +1,26 @@
+name: Public Ubunifu to Waithaka opportunity reconciliation
+on:
+  pull_request:
+    paths: ['deploy/aws/audit_ubunifu_opportunity_transfer.py', '.github/workflows/ubunifu-opportunity-transfer-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public_audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read and reconcile anonymous public catalogue pages
+        env:
+          CATALOGUE_AUDIT_OUT: ${{ runner.temp }}/opportunity-transfer-audit/report.json
+        run: python3 -B deploy/aws/audit_ubunifu_opportunity_transfer.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opportunity-transfer-public-audit
+          path: ${{ runner.temp }}/opportunity-transfer-audit/report.json
+          if-no-files-found: ignore
+          retention-days: 14

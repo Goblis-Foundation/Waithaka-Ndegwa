@@ -90,4 +90,23 @@ $sponsored=desk_get($sponsored['id']);$post=writer_post_by_id((int)$sponsored['p
 foreach(['desk/client'=>['r'=>$sponsored,'post'=>$post,'orders'=>$orders,'report'=>$report,'error'=>''],'write/desk_edit'=>['record'=>$sponsored,'kind'=>'sponsored','values'=>desk_edit_fields($sponsored['fields']),'post'=>$post,'orders'=>$orders,'report'=>$report,'error'=>''],'write/desk_settings'=>['cfg'=>desk_config(),'error'=>''],'write/desk_index'=>['items'=>[$sponsored],'orders'=>$orders,'billing'=>false]]as$view=>$data)desk_test(strlen(desk_test_view($view,$data))>100,'Template renders without warnings: '.$view);
 desk_client_action($sponsored['id'],['version'=>$sponsored['version'],'action'=>'cancel','note'=>'Fixture cancellation'],$client['email']);desk_test(desk_order($o['id'])['paused'],'Client cancellation pauses future delivery.');$_sitemap=desk_sitemap();desk_test(count($_sitemap)>=4,'Sitemap contains restored Opportunities plus public sponsored/core routes.');desk_test((bool)array_filter($_sitemap,static fn($e)=>(string)parse_url($e['loc']??'',PHP_URL_PATH)==='/opportunities'),'Publishing sitemap contains the restored Opportunities root.');
 $notices=comm_records('desk.mail',4000);desk_test(count($notices)>=3,'Access and receipt notices are registered for scoped delivery.');
+require_once dirname(__DIR__).'/app/ubunifu_personal_opportunities_release.php';
+$transfer=ubunifu_personal_release_catalog();
+desk_test(count($transfer['classifications'])===73&&count($transfer['entries'])===10,'Entire audited source inventory accounted for and exact ten reviewed targets.');
+$transferBeforeMail=(int)$pdo->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
+$transferBeforeJobs=(int)$pdo->query('SELECT COUNT(*) FROM publishing_jobs')->fetchColumn();
+$transferReport=ubunifu_personal_release_import($uid);
+desk_test(count($transferReport)===13,'Ten reviewed entries and three pre-existing destination checks accounted for.');
+$transferStates=array_column($transferReport,'state','slug');
+foreach($transfer['entries']as$e){
+    if(gmdate('Y-m-d')>$transfer['review_through']||ubunifu_personal_expired($e))continue;
+    desk_test(($transferStates[$e['slug']]??'')==='published','New reviewed fixture published: '.$e['slug']);
+    $r=ubunifu_personal_existing($e,desk_all());
+    desk_test($r!==null&&opportunity_person_public_approval($r)&&$r['public']['fields']['deadline_date']===$e['deadline_date'],'Native exact individual approval and date-only deadline retained: '.$e['slug']);
+    desk_test(post_by_slug($r['slug'])===null,'Transfer remains outside My Thoughts.');
+}
+$transferCount=(int)$pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn();
+ubunifu_personal_release_import($uid);
+desk_test((int)$pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn()===$transferCount,'Repeated releases cannot create duplicate listings.');
+desk_test((int)$pdo->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$transferBeforeMail&&(int)$pdo->query('SELECT COUNT(*) FROM publishing_jobs')->fetchColumn()===$transferBeforeJobs,'Website-only transfer creates no mail or social publishing jobs.');
 restore_error_handler();echo 'Publishing desk database: '.$checks.' assertions passed in fresh disposable schema '.$name.".\n";
