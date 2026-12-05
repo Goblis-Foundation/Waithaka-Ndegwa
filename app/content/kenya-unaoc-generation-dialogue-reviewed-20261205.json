@@ -1,0 +1,36 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-KE-UNAOC-20261205",
+  "source_country": "Kenya",
+  "source_country_iso": "KE",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-05",
+  "publication_state": "global_personal_source_research_only_no_application_not_Albanian",
+  "controls": {
+    "UNAOC_not_an_Albania_origin_programme": true,
+    "Pathway_A_individual_age_18_to_35_unverified_for_user": true,
+    "USD2000_ceiling_is_possible_grant_not_guaranteed": true,
+    "not_simultaneous_Pathway_A_and_Pathway_B_rep": true,
+    "small_project_action_required_regardless_funding": true,
+    "no_auto_nomination_or_submission": true
+  },
+  "items": [
+    {
+      "key": "waithaka:kenya:unaoc-generation-dialogue-pathway-a-2027",
+      "canonical_programme_id": "UN:UNAOC-GENERATION-DIALOGUE-2027-PATHWAY-A",
+      "name": "UNAOC Generation Dialogue — Individual Young Peacebuilders in African Countries",
+      "type": "individual_youth_peacebuilding_training_and_conditional_grant",
+      "status": "open_until_2027-01-15",
+      "deadline": "2027-01-15",
+      "benefit": "Training, networks, regional capacity building; separately assessed potential grant up to USD2,000 for expanded project, not guaranteed",
+      "eligibility": "Individual aged 18 to 35 by deadline working or showing potential in community peacebuilding, able to implement small action without grant; African country applicants including Kenya. Age/experience and conflict-sensitive action must be checked. One personal application, cannot also represent a Pathway B NGO.",
+      "official_url": "https://www.unaoc.org/what-we-do/generation-dialogue-application-guidelines/",
+      "application_url": "https://apply.unaoc.org/gendialogue/",
+      "award_recipient": "Actual eligible individual young peacebuilder aged 18 to 35",
+      "next_action": "Confirm age and relevant real peacebuilding experience; do not assume Waithaka meets criteria. No portal account, document upload or application submitted.",
+      "source_verified_at": "2026-12-05",
+      "application_status": "not_submitted",
+      "publication_status": "private_editorial_not_live"
+    }
+  ]
+}
