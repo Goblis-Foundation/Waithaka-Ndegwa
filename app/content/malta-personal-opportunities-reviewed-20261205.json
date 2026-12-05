@@ -1,0 +1,77 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MT-20261205",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Malta",
+  "source_country_iso": "MT",
+  "checked_at": "2026-12-05",
+  "publication_state": "personal_editorial_research_not_live",
+  "controls": {
+    "no_email_or_application_sent": true,
+    "no_unverified_2027_scholarship_deadlines": true,
+    "individual_awards_only": true,
+    "no_institute_or_foundation_funding_misclassified": true,
+    "exclusion_information_not_presented_as_eligible_Kenyan_scholarships": true,
+    "no_member_notifications": true,
+    "recheck_native_official_links_and_canonical_existing_listings": true
+  },
+  "items": [
+    {
+      "key": "waithaka:malta:um-non-eu-research-pg-waiver",
+      "slug": "university-malta-non-eu-research-postgraduate-fee-waiver",
+      "name": "University of Malta — postgraduate scholarships for non-EU/EEA research students",
+      "type": "individual_university_research_tuition_fee_waiver",
+      "status": "standing_UoM_nonEU_award_admissions_2026_closed_2027_open_date_unverified",
+      "deadline": null,
+      "award_recipient": "Eligible individual non-EU/EEA accepted to a research Master's or PhD at University of Malta; Kenyans may qualify on non-EU basis if specific application rules met",
+      "benefit": "Competitive interview-based 40%, 60%, 80% or full tuition fee waiver by score thresholds, not stipend or living expenses",
+      "eligibility": "University of Malta ISSI official FAQ describes non-EU/EEA university postgraduate fee-waiver awards for Master by Research / PhD. The 2026/27 ISSI research scholarship application schedule had April expression of interest and July final; fresh 2027/28 dates and funding availability not verified. Admission, academic supervision, programme, nationality and selection apply.",
+      "official_url": "https://www.um.edu.mt/issi/aboutus/faqsforprospectivestudents/",
+      "application_url": "https://www.um.edu.mt/issi/aboutus/studyingwithus/",
+      "sources": [
+        "https://www.um.edu.mt/issi/aboutus/faqsforprospectivestudents/",
+        "https://www.um.edu.mt/issi/aboutus/studyingwithus/"
+      ],
+      "next_action": "Personal scholarship watch; do not publish an invented 2027 opening or claim that application is ready. Check current admission before each applicant acts."
+    },
+    {
+      "key": "waithaka:malta:um-issi-sids-2026",
+      "slug": "university-malta-issi-sids-oda-2026",
+      "name": "University of Malta Islands & Small States Institute ODA 2026 scholarships",
+      "type": "individual_restricted_nationality_masters_scholarship",
+      "status": "closed_2026_07_01_sids_only_excludes_Kenya",
+      "deadline": "2026-07-01",
+      "award_recipient": "Nationals of eligible Small Island Developing States only; Kenyan citizens without eligible SIDS nationality excluded",
+      "benefit": "Three 2026 MA research scholarships: tuition fees and up to EUR 1,000 receipted research/fieldwork grant, NOT full living allowance",
+      "eligibility": "2026 official call limited to ODA-eligible Small Island Developing States; Kenya not classified as SIDS. Dual nationality exclusion. Deadline July 1, 2026; cannot claim Kenyan applicant eligible.",
+      "official_url": "https://www.um.edu.mt/study/feesfunding/scholarships/postgraduateissischolarships/",
+      "next_action": "Exclude from Kenya-ready scholarship feed, archive historical eligibility."
+    },
+    {
+      "key": "waithaka:malta:malta-gov-oda-medac-2027",
+      "slug": "university-malta-oda-scholarships-development-country-watch",
+      "name": "Malta government ODA postgraduate scholarships / MEDAC developing-country awards",
+      "type": "individual_government_supported_university_study_funding",
+      "status": "historic_2025_26_developing_country_grants_2027_round_unverified",
+      "deadline": null,
+      "award_recipient": "Individual eligible scholarship student in selected developing or conflict-affected countries; country coverage including Kenya not confirmed for any 2027 round",
+      "benefit": "2024/25 Malta ODA funded postgraduate study across diplomacy, humanitarian action, sustainable energy and development; amount and 2027 grants not published",
+      "eligibility": "University of Malta's April 2025 news reports 16 government-funded postgraduate scholarships with recipients from several countries, not Kenya in that cohort. It does not constitute an active 2027 general competition.",
+      "official_url": "https://www.um.edu.mt/newspoint/news/2025/04/more-scholarships-for-students-from-developing-countries",
+      "next_action": "Watch formal government and University of Malta 2027 scholarship announcement; no general Kenya eligibility inferred, no email."
+    },
+    {
+      "key": "waithaka:malta:mcvs-youth-volunteer-2026",
+      "slug": "malta-youth-volunteer-overseas-personal-mobility",
+      "name": "Malta Youth Volunteer Overseas 2026 (Maltese young volunteers)",
+      "type": "individual_restricted_volunteer_travel_cost_support",
+      "status": "rolling_Maltese_youth_only_not_Kenya_personal_grant",
+      "deadline": null,
+      "award_recipient": "Eligible Maltese 18–35 youth volunteering abroad through a registered Malta VO; Kenyan applicants not generally eligible",
+      "benefit": "Up to EUR 2,500 in travel and insurance-related costs for eligible Maltese volunteers, not cash scholarships to Kenyan students",
+      "eligibility": "Official Malta CVS guidance says Malta and Gozo volunteer organisations send eligible 18–35 young Maltese participants abroad, including Kenya; not a Kenyan resident individual award.",
+      "official_url": "https://maltacvs.org/latest-news/youth-volunteer-overseas-scheme-for-voluntary-work-abroad/",
+      "next_action": "Retain exclusion and potential Kenya host collaboration; do not advertise as Kenyan personal scholarship."
+    }
+  ]
+}
