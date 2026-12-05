@@ -11,7 +11,7 @@ if(srs_dispatch($path)||fitness_dispatch($path)||wa_dispatch($path)||gcs_webhook
 require_once __DIR__.'/app/opportunity_migration_redirect.php';
 $opportunityTarget = wk_opportunity_migration_target($path, $_GET);
 if ($opportunityTarget !== null) { header('Location: '.$opportunityTarget, true, 301); exit; }
-if(desk_dispatch($path))exit;
+if(opportunity_dispatch($path))exit;
 if(enterprise_dispatch($path)||article_group_dispatch($path))exit;
 if(support_receipts_dispatch($path)||monthly_dispatch($path))exit;
 if($path==='/webhooks/paypal')paypal_notifications_webhook();
