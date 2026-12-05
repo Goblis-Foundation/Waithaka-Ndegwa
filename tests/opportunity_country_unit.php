@@ -41,6 +41,14 @@ $niger=opportunity_country('niger');$ok(!opportunity_country_direct_match($recor
 $personScholarship=$record('Kenya','Kenyan graduates may apply',['type'=>'scholarship','summary'=>'Funded study for graduates']);
 $personScholarship['kind']='opportunity';
 $ok(opportunity_person_visible_record($personScholarship),'Scholarship is visible to individual applicants');
+$required=$personScholarship;$required['person_eligibility_required']=true;
+$required['public']['digest']=str_repeat('a',64);
+$ok(!opportunity_person_visible_record($required),'Required individual proof cannot fall back to a keyword match.');
+$required['public']['person_eligibility_approval']=str_repeat('b',64);
+$ok(!opportunity_person_visible_record($required),'Mismatched proof cannot fall back to legacy heuristic.');
+$required['public']['person_eligibility_approval']=$required['public']['digest'];
+$ok(opportunity_person_visible_record($required),'Matching exact public proof permits personal discovery.');
+
 $tip=$personScholarship;$tip['intake']=['source'=>'public_submission','person_eligibility'=>'editor_verification_required'];$tip['person_eligibility_approval']=str_repeat('a',64);
 $ok(!opportunity_person_visible_record($tip),'Private approval cannot expose an unapproved public submission snapshot');
 $tip['public']['digest']=str_repeat('a',64);$tip['public']['person_eligibility_approval']=str_repeat('b',64);

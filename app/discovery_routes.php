@@ -11,7 +11,7 @@ function discovery_dispatch(string $path): bool {
         header('X-Robots-Tag: noindex, follow');
         if(strtoupper($_SERVER['REQUEST_METHOD']??'GET')==='HEAD')return true;
         render('search',$search+['page'=>'search','categories'=>categories(),'suppressAnalytics'=>true,
-            'seo'=>['title'=>($query!==''?'Search: '.$query:'Search').' · Waithaka Ndegwa','description'=>'Search published writing, Startup Journeys, founder stories, resources and videos.',
+            'seo'=>['title'=>($query!==''?'Search: '.$query:'Search').' · Waithaka Ndegwa','description'=>'Search published writing, Startup Journeys, founder stories, resources, videos and current individual opportunities.',
                 'canonical'=>url($search['pagination']['path']),'robots'=>'noindex,follow']]);return true;
     }
     if(preg_match('~\A/([a-zA-Z0-9-]{8,128})\.txt\z~',$path,$match)) {

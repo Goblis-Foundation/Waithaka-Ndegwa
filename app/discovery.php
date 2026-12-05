@@ -6,7 +6,7 @@ require_once __DIR__.'/editorial_visibility.php';
 final class DiscoveryValidationException extends RuntimeException {}
 
 function discovery_types(): array {
-    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','resource'=>'Resources','video'=>'Watch'];
+    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','resource'=>'Resources','video'=>'Watch','opportunity'=>'Opportunities'];
 }
 
 function discovery_query(mixed $value): string {
@@ -80,12 +80,68 @@ function discovery_document_matches(array $document,string $query): bool {
     return $query!=='' && mb_stripos($text,$query,0,'UTF-8')!==false;
 }
 
+/**
+ * Search-only projections. The existing public URL/IndexNow reconciliation stays
+ * unchanged: enabling a new search type must not silently enable external
+ * submission of URLs. Only the exact public snapshot can contribute text.
+ */
+function discovery_opportunity_document(array $r,?int $now=null): ?array {
+    $now??=time();
+    if(($r['kind']??'')!=='opportunity'||empty($r['public_visible'])||empty($r['public']['fields'])||
+       empty($r['public']['article'])||($r['state']??'')==='withdrawn'||
+       !opportunity_person_visible_record($r)||!ol_directory_match(ol_public_record($r),'',$now))return null;
+    $f=$r['public']['fields'];$a=$r['public']['article'];
+    // Paid placements are not silently mixed into the organic search type.
+    if(!empty($f['sponsored']))return null;
+    $slug=$r['slug']??'';$published=(int)($r['published_at']??0);
+    if(!is_string($slug)||preg_match('~^[a-z0-9]+(?:-[a-z0-9]+)+$~D',$slug)!==1||
+       $published<=0||$published>$now)return null;
+    $title=trim((string)($a['title']??$f['title']??''));if($title==='')return null;
+    $text=[];foreach(['title','organisation','summary','description','eligibility','countries','sectors','benefits','conditions','steps','instrument']as$key)
+        $text[]=(string)($f[$key]??'');
+    return ['id'=>'opportunity:'.$slug,'type'=>'opportunity','title'=>$title,
+        'summary'=>(string)($a['standfirst']??$f['summary']??''),
+        'body'=>plain_text((string)($a['content_html']??'')).' '.implode(' ',$text),
+        'keywords'=>(string)($f['type']??''),
+        'url'=>url('/opportunities/'.$slug),'published_at'=>date('Y-m-d H:i:s',$published),
+        'updated_at'=>date('Y-m-d H:i:s',(int)($r['public']['at']??$published)),'image'=>'',
+        'status'=>ol_status(ol_public_record($r),$now)];
+}
+/** A public, approved job/volunteering snapshot; never inspect applicant/contact records. */
+function discovery_role_document(array $p,?int $now=null): ?array {
+    $now??=time();$id=$p['id']??'';$published=(int)($p['published_at']??0);
+    if(!is_string($id)||preg_match('/^[a-f0-9]{32}$/D',$id)!==1||
+        $published<=0||$published>$now||(int)($p['closes_at']??0)<=$now||
+        trim((string)($p['title']??''))==='')return null;
+    $text=[];foreach(['organisation','purpose','responsibilities','essential','desirable','country','city','county','region','remote_countries','mode','type']as$key)
+        $text[]=(string)($p[$key]??'');
+    return ['id'=>'role:'.$id,'type'=>'opportunity','title'=>(string)$p['title'],
+        'summary'=>trim((string)($p['organisation']??'').' — '.(string)($p['purpose']??'')),
+        'body'=>implode(' ',$text),'keywords'=>'jobs employment volunteering role',
+        'url'=>url('/opportunities/'.$id),'published_at'=>date('Y-m-d H:i:s',$published),
+        'updated_at'=>date('Y-m-d H:i:s',(int)($p['reviewed_at']??$published)),'image'=>'',
+        'status'=>'Applications open'];
+}
+function discovery_search_documents(): Generator {
+    yield from discovery_public_documents();
+    if(function_exists('desk_public_list')&&function_exists('opportunity_person_visible_record')){
+        foreach(desk_public_list('opportunity')as$r){
+            $document=discovery_opportunity_document($r);if($document!==null)yield $document;
+        }
+    }
+    if(function_exists('opportunity_public_list')){
+        foreach(opportunity_public_list()as$p){
+            $document=discovery_role_document($p);if($document!==null)yield $document;
+        }
+    }
+}
+
 /** Exact counts without a first-60/first-1000 cut-off; only small matching card projections are retained. */
 function discovery_search(string $query,int $page=1,string $type='all',int $perPage=24): ?array {
     $query=discovery_query($query);
     if(!array_key_exists($type,discovery_types()) || $page<1 || $perPage<1 || $perPage>100)return null;
     $counts=array_fill_keys(array_keys(discovery_types()),0);$results=[];$seen=[];
-    if($query!=='')foreach(discovery_public_documents() as $document) {
+    if($query!=='')foreach(discovery_search_documents() as $document) {
         if(isset($seen[$document['url']]) || !discovery_document_matches($document,$query))continue;
         $seen[$document['url']]=true;$counts['all']++;$counts[$document['type']]++;
         if($type!=='all' && $document['type']!==$type)continue;

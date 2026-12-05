@@ -15,6 +15,13 @@ discovery_check(discovery_document_matches(['title'=>'A 100% lesson','body'=>'<s
 discovery_check(!discovery_document_matches(['body'=>'A learning story'],'%'),'A SQL wildcard cannot become a catch-all.');
 discovery_check(discovery_document_matches(['body'=>'ÉCOLE learning'],'école'),'Matching ignores Unicode letter case.');
 discovery_check(!discovery_document_matches(['body'=>'anything'],''),'Empty search does not enumerate every document.');
+discovery_check(discovery_types()['opportunity']==='Opportunities','Individual opportunities are a separate search type.');
+$role=['id'=>str_repeat('a',32),'title'=>'Fixture analyst','organisation'=>'Fixture employer','purpose'=>'Research and analysis','published_at'=>100,'reviewed_at'=>100,'closes_at'=>300,'private_contact'=>'PRIVATE-NOT-SEARCHABLE'];
+$roleDoc=discovery_role_document($role,200);
+discovery_check($roleDoc!==null&&$roleDoc['type']==='opportunity'&&$roleDoc['url']===url('/opportunities/'.$role['id'])&&!str_contains(json_encode($roleDoc),'PRIVATE-NOT-SEARCHABLE'),'Search projects approved role fields only.');
+discovery_check(discovery_role_document($role,300)===null,'Expired roles never appear in current search.');
+discovery_check(discovery_canonical_url(url('/opportunities/'.str_repeat('a',32)))===null,'Search-only addition does not extend the existing IndexNow URL allowlist.');
+
 foreach(['/my-thoughts/hello','/startup-journeys/season-1','/resources/checklist','/watch/lesson','/founders','/']as$path)discovery_check(discovery_canonical_url(url($path))===url($path),'Canonical public paths are accepted.');
 foreach([
  'https://www.waithakandegwa.co.ke/my-thoughts/hello','https://evil.invalid/my-thoughts/hello','http://www.waithakandegwa.com/my-thoughts/hello',

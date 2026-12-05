@@ -28,7 +28,7 @@ function desk_native_guard(string $path): bool {
         $r=desk_post_record((int)$m[1]);if($r){desk_owner();desk_render('article',['record'=>$r,'post'=>writer_post_by_id((int)$r['post_id']),'preview'=>true],$r['fields']['title'],$path,true);return true;}
     }
     if(preg_match('~^/my-thoughts/([a-z0-9-]+)$~D',$path,$m)){
-        $q=db()->prepare('SELECT id FROM posts WHERE slug=?');$q->execute([$m[1]]);$r=desk_post_record((int)$q->fetchColumn());if($r){if(empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'){http_response_code(404);return true;}redirect(url(desk_path($r)),301);}
+        $q=db()->prepare('SELECT id FROM posts WHERE slug=?');$q->execute([$m[1]]);$r=desk_post_record((int)$q->fetchColumn());if($r){if(empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'||(($r['kind']??'')==='opportunity'&&!opportunity_person_visible_record($r))){http_response_code(404);return true;}redirect(url(desk_path($r)),301);}
     }
     if(!is_post()||!str_starts_with($path,'/write/publishing'))return false;
     $pid=0;
