@@ -24,3 +24,13 @@ REGEX;
     if($result===null)throw new RuntimeException('Public navigation presentation failed.');
     return $result;
 }
+
+/** Public input pages intentionally suppress indexing and analytics, but still
+ * belong to public navigation. Do not change private token/account workflows. */
+function wn_public_navigation_required(bool $privatePage,string $path): bool {
+    return !$privatePage||in_array($path,[
+        '/founders/submit','/founders/follow-up/request',
+        '/newsletter','/newsletter/preferences/request',
+        '/opportunities/submit','/opportunities/suggest','/promote',
+    ],true);
+}

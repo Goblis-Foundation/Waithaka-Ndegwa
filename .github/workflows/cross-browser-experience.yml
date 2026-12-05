@@ -1,0 +1,94 @@
+name: Cross-browser public experience acceptance
+on:
+  workflow_run:
+    workflows: ['Deploy production']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      expected_release:
+        description: 'Optional exact 40-character deployed Git revision; blank is observational baseline only'
+        required: false
+        type: string
+  pull_request:
+    paths: ['tests/live_site_sentinel.cjs', 'tests/editorial_contrast_browser.cjs', 'assets/css/unified-experience.css', '.github/workflows/cross-browser-experience.yml']
+permissions:
+  contents: read
+concurrency:
+  group: waithaka-cross-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    name: Candidate ${{ matrix.engine }} editorial contrast
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned isolated browser engine and axe
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cross-browser" --no-package-lock --no-save --ignore-scripts playwright@1.56.1 axe-core@4.11.4
+          "$RUNNER_TEMP/cross-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Validate candidate editorial contrast with local CSS and isolated fixtures
+        env:
+          NODE_PATH: ${{ runner.temp }}/cross-browser/node_modules
+          SENTINEL_BROWSER: ${{ matrix.engine }}
+        run: node tests/editorial_contrast_browser.cjs
+  live:
+    name: ${{ matrix.engine }} current-site baseline or exact live acceptance
+    needs: candidate
+    # A PR observes the currently deployed version, not its own undeployed CSS.
+    # Manual acceptance remains strict, with no ignored accessibility rules.
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned isolated browser engine and axe
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cross-browser" --no-package-lock --no-save --ignore-scripts playwright@1.56.1 axe-core@4.11.4
+          "$RUNNER_TEMP/cross-browser/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+      - name: Inspect current public navigation, keyboard order, accessible layout and editorial journeys
+        env:
+          NODE_PATH: ${{ runner.temp }}/cross-browser/node_modules
+          SENTINEL_BROWSER: ${{ matrix.engine }}
+          SENTINEL_SCOPE: cross-browser
+          SENTINEL_EXPECTED_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.event_name == 'workflow_dispatch' && inputs.expected_release || '' }}
+          SENTINEL_EVIDENCE_DIR: ${{ runner.temp }}/cross-browser-evidence
+        run: |
+          node --check tests/live_site_sentinel.cjs
+          node tests/live_site_sentinel.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waithaka-cross-browser-${{ matrix.engine }}
+          path: ${{ runner.temp }}/cross-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14

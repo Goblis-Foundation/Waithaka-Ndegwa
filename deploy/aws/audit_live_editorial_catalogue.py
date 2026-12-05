@@ -234,7 +234,7 @@ def inspect_scope_hold(path,discovered):
 
 def photo_assignments(root):
     expected={}
-    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement")):
+    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each")):
         path=root/"app/content"/filename
         if not path.is_file():
             if directory=="editorial-photos":raise ValueError("Base photo catalogue missing")

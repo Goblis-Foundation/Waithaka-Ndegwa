@@ -526,8 +526,8 @@ function render(string $view, array $data=[]): void {
     extract($data, EXTR_SKIP);
     $viewFile=__DIR__.'/../views/'.$view.'.php'; if(!file_exists($viewFile))throw new RuntimeException('View not found: '.$view);
     ob_start(); require $viewFile; $content=ob_get_clean();
-    if(!empty($privatePage)){require __DIR__.'/../views/layout.php';return;}
     require_once __DIR__.'/public_presentation.php';
+    if(!wn_public_navigation_required(!empty($privatePage),path_only())){require __DIR__.'/../views/layout.php';return;}
     ob_start(); require __DIR__.'/../views/layout.php';
     echo wn_public_same_tab((string)ob_get_clean());
 }
@@ -545,8 +545,10 @@ function global_webpage_schema(array $seo, bool $private=false): array {
 
 /** Production bundles compile the approved 1200×630 card; source fixtures use the approved wordmark. */
 function wn_social_default_url(): string {
-    return is_file(__DIR__.'/../assets/images/social-default.png')
-        ?asset('images/social-default.png?v=20261205wn'):asset('images/brand-lockup.webp');
+    $file=__DIR__.'/../assets/images/social-default.png';
+    if(!is_file($file))return asset('images/brand-lockup.webp');
+    $digest=hash_file('sha256',$file);
+    return is_string($digest)?asset('images/social-default.png?v='.substr($digest,0,16)):asset('images/brand-lockup.webp');
 }
 function seo_defaults(): array {
     return [
