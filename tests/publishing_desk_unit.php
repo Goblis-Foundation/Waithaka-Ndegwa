@@ -54,8 +54,8 @@ check(isset($flags['eligibility_unverified'])&&isset($flags['countries_unverifie
 $frontController=(string)file_get_contents(dirname(__DIR__).'/index.php');
 $redirectCall = strpos($frontController, 'wk_opportunity_migration_target($path, $_GET)');
 $redirectExit = strpos($frontController, "if (\$opportunityTarget !== null) { header('Location: '.\$opportunityTarget, true, 301); exit; }");
-$deskCall = strpos($frontController, 'if(desk_dispatch($path))exit;');
-check($redirectCall !== false && $redirectExit !== false && $deskCall !== false && $redirectCall < $redirectExit && $redirectExit < $deskCall, 'Front controller preserves the legacy Writer redirect before dispatching the restored public Opportunities routes.');
+$deskCall = strpos($frontController, 'if(opportunity_dispatch($path))exit;');
+check($redirectCall !== false && $redirectExit !== false && $deskCall !== false && $redirectCall < $redirectExit && $redirectExit < $deskCall, 'Front controller preserves the legacy Writer redirect before dispatching the restored full Opportunities router.');
 require_once dirname(__DIR__).'/app/opportunity_migration_redirect.php';
 check(wk_opportunity_migration_target('/opportunities', ['type'=>'scholarship']) === null, 'Public Opportunities renders on Waithaka Ndegwa again.');
 check(wk_opportunity_migration_target('/write/opportunities', ['token'=>'private']) === '/write/desk/reviews', 'Retired Writer opportunity route stays on-site without private query data.');
