@@ -98,6 +98,54 @@ function opportunity_country_match(array $record,array $country): bool {
     if(in_array($country['slug'],opportunity_eac_slugs(),true)&&preg_match('~\beast\s+african\s+community\b|\beac\s+(countries|member states|region)\b~u',$hay))return true;
     return false;
 }
+
+/**
+ * Public Waithaka opportunity visibility is deliberately narrower than the
+ * internal grant-research catalogue: a person must be able to apply directly.
+ */
+function opportunity_person_visible_record(array $record): bool {
+    if(($record['kind']??'opportunity')!=='opportunity')return true;
+    $explicit=(string)($record['person_eligibility']??$record['intake']['person_eligibility']??'');
+    if(in_array($explicit,['verified','verified_individual'],true))return true;
+    if(in_array($explicit,['rejected','organisation_only'],true))return false;
+    if(($record['intake']['applicant_scope']??'')==='individual'&&$explicit!=='editor_verification_required')return true;
+
+    $f=$record['public']['fields']??$record['fields']??[];
+    $type=strtolower(trim((string)($f['type']??'')));
+    if(!in_array($type,['scholarship','fellowship','training','competition','conference','accelerator','research','grant','startup-capital','call'],true))return false;
+    $text=mb_strtolower(trim(implode(' ',array_filter([
+        (string)($f['title']??''),(string)($f['summary']??''),(string)($f['description']??''),
+        (string)($f['eligibility']??''),(string)($f['conditions']??''),(string)($f['benefits']??''),
+        (string)($f['audience']??'')
+    ]))));
+    if($text==='')return false;
+    if(preg_match('~\b(?:organisations?|organizations?|institutions?|companies|ngos?|universities|public bodies)\s+only\b|\bonly\s+(?:registered\s+)?(?:organisations?|organizations?|institutions?|companies|ngos?|universities)\b~u',$text))return false;
+    if(in_array($type,['scholarship','fellowship'],true))return true;
+    return preg_match('~\b(?:individuals?|students?|scholars?|graduates?|researchers?|scientists?|artists?|founders?|entrepreneurs?|professionals?|innovators?|citizens?|nationals?|residents?|young people|young leaders?|economists?|creators?|journalists?|applicants aged)\b~u',$text)===1;
+}
+
+function opportunity_person_country_records(array $country,bool $includeArchived=false): array {
+    $records=desk_public_list('opportunity',$includeArchived);
+    $records=array_values(array_filter($records,static fn($r)=>opportunity_person_visible_record($r)&&opportunity_country_match($r,$country)));
+    opportunity_sort_deadline($records);
+    return $records;
+}
+function opportunity_person_country_quality(array $country,array $records): bool {
+    $current=array_values(array_filter($records,static fn($r)=>ol_directory_match(ol_public_record($r),'')));
+    if(count($current)<2)return false;
+    foreach($current as$r)if(opportunity_country_direct_match($r,$country))return true;
+    return false;
+}
+function opportunity_person_country_indexable(): array {
+    $out=[];
+    foreach(opportunity_africa_countries()as$slug=>$country){
+        $c=['slug'=>$slug]+$country;
+        $records=opportunity_person_country_records($c);
+        if(opportunity_person_country_quality($c,$records))$out[$slug]=$c;
+    }
+    return $out;
+}
+
 function opportunity_deadline_key(array $record,?int $now=null): array {
     $now??=time();$f=$record['public']['fields']??$record['fields']??[];
     $closed=desk_closed(ol_public_record($record),$now);
@@ -165,8 +213,8 @@ function opportunity_country_coverage_summary(array $rows): array {
 }
 function opportunity_country_seo(array $country,int $count,bool $indexable=false): array {
     $name=$country['name'];$demonym=$country['demonym'];
-    $title='Funding, Grants & Opportunities for '.$demonym.' Applicants';
-    $description='Explore current grants, startup capital, research funding, fellowships, accelerators and programmes open to applicants from '.$name.'. Compare eligibility, financing type and upcoming deadlines from verified official sources.';
+    $title='Scholarships, Fellowships & Individual Opportunities for '.$demonym.' Applicants';
+    $description='Explore current scholarships, fellowships, individual grants, research calls, training, competitions and founder programmes open to people from '.$name.'. Compare eligibility and upcoming deadlines from verified official sources.';
     return ['title'=>$title.' · Waithaka Ndegwa','description'=>$description,'canonical'=>url('/opportunities/country/'.$country['slug']),'robots'=>$count>0&&$indexable?'index,follow':'noindex,follow'];
 }
 function opportunity_country_schema(array $country,array $records): array {
