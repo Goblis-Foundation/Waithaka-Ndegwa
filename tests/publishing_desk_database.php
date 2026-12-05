@@ -10,6 +10,7 @@ date_default_timezone_set('Africa/Nairobi');
 require dirname(__DIR__).'/vendor/autoload.php';
 foreach(['impact','writer_account','studio','media_centre','analytics','operations','media_storage','media_library','mail_feedback','integrations','journeys','journey_routes','newsletter','newsletter_routes','media_library_routes','publishing','publishing_routes','readiness','readiness_routes','editorial','editorial_routes','reader','reader_routes','founder_stories','founder_story_routes','discovery','discovery_routes','campaigns','campaign_routes','google_workspace','meetings','communication','communication_notifications','app_security','communication_mail','trusted_devices','planner','publishing_automation','workspace_reports','contact_experience','enterprises','microsoft_workspace','microsoft_actions','opportunities','opportunity_routes']as$module)require_once dirname(__DIR__).'/app/'.$module.'.php';
 require_once dirname(__DIR__).'/app/publishing_desk.php';
+require_once dirname(__DIR__).'/app/monthly_roundup.php';
 set_error_handler(static function(int $severity,string $message,string $file,int $line):bool{if(error_reporting()&$severity)throw new ErrorException($message,0,$severity,$file,$line);return false;});
 $checks=0;
 function desk_test(bool $ok,string $message):void{global $checks;$checks++;if(!$ok)throw new RuntimeException($message);}
@@ -24,6 +25,7 @@ $organic=desk_new($base,'opportunity',$uid);desk_test($organic['public']===null,
 desk_reject(fn()=>desk_action($organic['id'],'publish',[],$uid),'No publication before approval.');
 $organic=desk_action($organic['id'],'approve',['approval_ack'=>'1'],$uid);$organic=desk_action($organic['id'],'publish',[],$uid);
 desk_test($organic['state']==='published'&&$organic['public_visible'],'Owner-approved organic opportunity publishes.');desk_test(!str_contains(json_encode($organic['public']),'PRIVATE-'),'Private evidence absent from public snapshot.');desk_test(str_starts_with(desk_path($organic),'/opportunities/'),'Canonical opportunity URL.');
+desk_test(!roundup_desk_record_visible($organic),'Entity-only opportunity cannot be relinked through public monthly roundups.');
 $publishedDigest=$organic['public']['digest'];$p=writer_post_by_id((int)$organic['post_id']);$in=desk_post_input($p);$in['content_html'].='<p>A private draft change.</p>';writer_save_post($in,$uid,false);
 desk_test(desk_get($organic['id'])['public']['digest']===$publishedDigest,'Private edits leave public snapshot unchanged.');desk_reject(fn()=>desk_assert_publish(desk_get($organic['id'])),'Private edit invalidates exact approval.');
 $organic=desk_action($organic['id'],'approve',['approval_ack'=>'1'],$uid);$organic=desk_action($organic['id'],'publish',[],$uid);$organic=desk_action($organic['id'],'close',['note'=>'Fixture closure'],$uid);desk_test(desk_closed($organic),'Closed archive has no active call to action.');
@@ -36,6 +38,7 @@ desk_test(discovery_search($searchNeedle,1,'opportunity')['pagination']['total']
 desk_reject(fn()=>desk_action($searchRecord['id'],'approve',['approval_ack'=>'1'],$uid),'Individual eligibility requires its own approval.');
 $searchRecord=desk_action($searchRecord['id'],'approve',['approval_ack'=>'1','person_eligible_ack'=>'1'],$uid);
 $searchRecord=desk_action($searchRecord['id'],'publish',[],$uid);
+desk_test(roundup_desk_record_visible($searchRecord),'Approved individual opportunity remains eligible for monthly roundups.');
 $results=discovery_search($searchNeedle,1,'opportunity');
 desk_test($results['pagination']['total']===1&&$results['counts']['all']===1&&$results['results'][0]['url']===url(desk_path($searchRecord)),'Approved individual opportunity is searchable at its canonical URL.');
 desk_test(discovery_search($searchNeedle,1,'post')['pagination']['total']===0,'Opportunity is not mixed into My Thoughts.');

@@ -54,7 +54,18 @@ function wn_brand_build(string $directory): array {
   if(file_put_contents($directory.'/'.$name,$bytes)===false)throw new RuntimeException('Cannot write compiled icon.');$written[]=$name;if($size<=48)$pngs[$size]=$bytes;
  }
  $header=imagecreatefromwebp($logo);if(!$header||imagesx($header)!==720||imagesy($header)!==160)throw new RuntimeException('Approved logo dimensions differ.');imagealphablending($header,false);imagesavealpha($header,true);
- if(!imagepng($header,$directory.'/brand-lockup.png',9))throw new RuntimeException('Cannot write PNG logo fallback.');imagedestroy($header);$written[]='brand-lockup.png';
+ if(!imagepng($header,$directory.'/brand-lockup.png',9))throw new RuntimeException('Cannot write PNG logo fallback.');$written[]='brand-lockup.png';
+ // Replace the legacy social card with the exact approved wordmark on white.
+ $social=imagecreatetruecolor(1200,630);$paper=imagecolorallocate($social,255,255,255);
+ $blue=imagecolorallocate($social,7,59,106);$green=imagecolorallocate($social,47,111,62);
+ imagefill($social,0,0,$paper);imagealphablending($social,true);
+ imagecopyresampled($social,$header,120,202,0,0,960,213,720,160);
+ imagefilledrectangle($social,0,621,599,629,$blue);imagefilledrectangle($social,600,621,1199,629,$green);
+ if(!imagepng($social,$directory.'/social-default.png',9))throw new RuntimeException('Cannot write the approved social image.');
+ imagedestroy($social);imagedestroy($header);$written[]='social-default.png';
+ // Serve an approved icon even at the historic source URL; never package the old silhouette.
+ if(!copy($directory.'/maskable-icon-512.png',$directory.'/icon-source.png'))throw new RuntimeException('Cannot replace the legacy icon source.');
+ $written[]='icon-source.png';
  ksort($pngs);$offset=6+16*count($pngs);$ico=pack('vvv',0,1,count($pngs));$body='';foreach($pngs as$size=>$bytes){$ico.=pack('CCCCvvVV',$size,$size,0,0,1,32,strlen($bytes),$offset);$offset+=strlen($bytes);$body.=$bytes;}file_put_contents($directory.'/favicon.ico',$ico.$body);$written[]='favicon.ico';
  $svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img"><title>Waithaka Ndegwa</title><circle cx="256" cy="256" r="240" fill="#073B6A"/><circle cx="256" cy="256" r="227" fill="#ffffff"/><g fill-rule="evenodd" transform="translate(81.11 184.64) scale(.3805)">';
  foreach($paths as$i=>$d)$svg.='<path fill="'.$approvedPaints[$i].'" d="'.htmlspecialchars($d,ENT_QUOTES|ENT_XML1,'UTF-8').'"/>';

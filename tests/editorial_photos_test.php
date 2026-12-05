@@ -19,6 +19,8 @@ foreach($c['photos']as$p){
         ensure($s['mime']==='image/jpeg'&&[$s[0],$s[1]]===($small?[640,336]:[1200,630]),'Photographic dimensions');
     }
     foreach(['articles','opportunities']as$scope)foreach($p[$scope]as$slug){
+        // The original campus asset remains in the immutable source archive, not the live directory.
+        if($scope==='opportunities'&&$slug==='opportunities-directory')continue;
         ensure(!isset($seen[$scope][$slug]),'Ambiguous photo assignment');$seen[$scope][$slug]=true;
         $a=ep_photo($slug,$scope);ensure($a!==null&&!$a['illustration']&&$a['real_photo'],'Real asset unavailable: '.$slug);
         ensure(str_contains(ep_credit($a),e($p['source']))&&str_contains(ep_credit($a),e($p['license_url'])),'Photo credit and license link');
@@ -34,6 +36,9 @@ foreach($c['photos']as$p){
     }
 }
 }
+$directory=ep_photo('opportunities-directory','opportunities');
+ensure($directory!==null&&$directory['real_photo']&&str_contains($directory['url'],'climate-learning-')&&!str_contains($directory['url'],'kenya-campus'),'Independent real contextual directory photograph');
+ensure(str_contains($directory['caption'],'no programme, provider or award affiliation')&&!str_contains($directory['alt'],'Strathmore'),'Accurate non-affiliation context');
 ensure($photoCount===23,'Both immutable photo catalogues must be verified');
 ensure(abp_post_image(['slug'=>'christmas-truce-humanity-leadership','featured_image'=>'/assets/images/owner-approved.jpg','featured_image_caption'=>'Approved photograph'])['policy']==='approved-custom-image','Existing approved custom photo retained');
 $paid=['kind'=>'opportunity','slug'=>'idea-wild-equipment','public'=>['fields'=>['sponsored'=>true],'creatives'=>['landscape'=>['url'=>'https://photo.example.com/client.jpg','alt'=>'Client approved']]]];

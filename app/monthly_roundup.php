@@ -12,9 +12,13 @@ function roundup_stamp(mixed $value): ?int {
 function roundup_source_date(mixed $published,mixed $modified,array $window): ?int {
     $m=roundup_stamp($modified);return $m!==null&&$m>=$window['start']&&$m<$window['end']?$m:roundup_stamp($published);
 }
+/** Match public desk routes: historical approval never overrides current individual eligibility. */
+function roundup_desk_record_visible(array $r): bool {
+    return !empty($r['public'])&&!empty($r['public_visible'])&&($r['state']??'')!=='withdrawn'&&(($r['kind']??'')!=='opportunity'||opportunity_person_visible_record($r))&&!ol_archived(ol_public_record($r));
+}
 function roundup_collect(array $window): array {
     $candidates=[];$deskPosts=[];
-    foreach(desk_all()as$r){$deskPosts[(int)$r['post_id']]=true;if(empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'||ol_archived(ol_public_record($r)))continue;
+    foreach(desk_all()as$r){$deskPosts[(int)$r['post_id']]=true;if(!roundup_desk_record_visible($r))continue;
         $f=$r['public']['fields'];$p=$r['public']['article'];$at=roundup_source_date($r['published_at']??null,$r['public']['at']??null,$window);
         $candidates[]=['type'=>!empty($f['sponsored'])?'partner':'opportunity','public'=>true,'published'=>$at,'title'=>$p['title'],'excerpt'=>$p['standfirst']??$f['summary'],'url'=>url(desk_path($r)),'closed'=>desk_closed(ol_public_record($r)),'sponsored'=>!empty($f['sponsored']),'newsletter_permission'=>!empty($f['newsletter_roundup_permission']),'sponsor'=>$f['sponsor_name']??''];
     }

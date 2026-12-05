@@ -112,4 +112,14 @@ check(!monthly_subscription_matches($mr,array_replace($ms,['custom_id'=>'FOREIGN
 check(!monthly_subscription_matches($mr,array_replace($ms,['plan_overridden'=>true])),'Overridden plans require review.');
 check(!monthly_subscription_matches($mr,array_replace($ms,['quantity'=>'2'])),'Unexpected multiplier rejected.');
 check(!monthly_subscription_matches($mr,array_replace($ms,['status'=>'COMPLETED'])),'An instalment status cannot be substituted for a subscription status.');
+
+require_once dirname(__DIR__).'/app/public_presentation.php';
+$navigation=<<<'HTML'
+<!doctype html><base href="/" TARGET="_blank"><script>const sample='<a target="_blank">';</script><!-- <a target="_blank">comment</a> --><a href="/local?x=1&amp;y=2" TARGET = '_blank' rel="noopener noreferrer" title='example target="_blank"'>Local</a><a href="https://example.test" target=external rel="sponsored noopener">External</a><a data-target="_blank" href="#section">Anchor</a><textarea><a target="_blank">literal</a></textarea><form action="/submit" target="payment"><input name="target" value="_blank"></form>
+HTML;
+$normal=wn_public_same_tab($navigation);
+check(str_contains($normal,'<base href="/">')&&str_contains($normal,'href="/local?x=1&amp;y=2" rel="noopener noreferrer" title=')&&str_contains($normal,'href="https://example.test" rel="sponsored noopener"'),'Public anchor and base targets removed without changing destinations or safe relationships');
+check(str_contains($normal,'data-target="_blank"')&&str_contains($normal,'title=\'example target="_blank"\'')&&str_contains($normal,'<script>const sample=\'<a target="_blank">\';</script>')&&str_contains($normal,'<!-- <a target="_blank">comment</a> -->')&&str_contains($normal,'<textarea><a target="_blank">literal</a></textarea>')&&str_contains($normal,'<form action="/submit" target="payment">'),'Public policy preserves other attributes, raw text, comments and explicit form workflows');
+check(wn_public_same_tab($normal)===$normal,'Public navigation policy is idempotent');
+
 echo "PASS: fixed monthly PayPal pricing, no setup fee, subscription identity and no inferred payment settlement.\n";
