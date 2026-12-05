@@ -1,0 +1,8 @@
+# Aurora and EACH photograph review
+
+The two newly reviewed personal opportunities require relevant real photographs. Candidate sources discovered on 5 December 2026:
+
+- [Chemicumi labor.jpg](https://commons.wikimedia.org/wiki/File:Chemicumi_labor.jpg), in [Chemicum](https://commons.wikimedia.org/wiki/Category:Chemicum): a photograph associated with the University of Tartu chemistry facilities. The final caption must distinguish the facility from the scholarship cohort and not imply programme endorsement.
+- [Aurora Prize Ceremony.jpg](https://commons.wikimedia.org/wiki/File:Aurora_Prize_Ceremony.jpg), in [Aurora Prize](https://commons.wikimedia.org/wiki/Category:Aurora_Prize): historic prize context only, not the online research assignment or a guaranteed invitation or stipend.
+
+The category inventories identify the filenames and image dimensions, but direct source-page retrieval was unavailable from the review session. Exact license, author, original SHA-1 and image content must be checked before publication. The bounded read-only source-review workflow queries only these two Wikimedia Commons files, verifies the actual source bytes and a recognized reusable license, and uses the existing no-crop 1200×630/640×336 compiler to prepare review previews. It does not publish, assign or hotlink images, commit binaries, use external credentials, change the immutable photo catalogues or deploy the website. Review the returned attribution, license and visible image before a separate explicit assignment. Do not choose an unrelated campus or pretend a historic ceremony depicts the present research cohort. If either source fails, hold it and review another source. Existing #305 and #268 are not interrupted.
