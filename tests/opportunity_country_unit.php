@@ -3,6 +3,11 @@ declare(strict_types=1);
 function url(string $path): string {return 'https://example.test'.$path;}
 function desk_path(array $r): string {return '/opportunities/'.$r['slug'];}
 function ol_public_record(array $r): array {return $r;}
+function ol_directory_match(array $r,string $status): bool {return !desk_closed($r);}
+function desk_public_list(string $kind,bool $includeArchived=false): array {
+    $GLOBALS['countryCatalogueReads']=($GLOBALS['countryCatalogueReads']??0)+1;
+    return $GLOBALS['countryCatalogueFixture']??[];
+}
 function desk_closed(array $r,?int $now=null): bool {
     $now??=time();$f=$r['public']['fields']??[];
     if(($f['deadline']??0)>0)return (int)$f['deadline']<=$now;
@@ -41,6 +46,14 @@ $niger=opportunity_country('niger');$ok(!opportunity_country_direct_match($recor
 $personScholarship=$record('Kenya','Kenyan graduates may apply',['type'=>'scholarship','summary'=>'Funded study for graduates']);
 $personScholarship['kind']='opportunity';
 $ok(opportunity_person_visible_record($personScholarship),'Scholarship is visible to individual applicants');
+$required=$personScholarship;$required['person_eligibility_required']=true;
+$required['public']['digest']=str_repeat('a',64);
+$ok(!opportunity_person_visible_record($required),'Required individual proof cannot fall back to a keyword match.');
+$required['public']['person_eligibility_approval']=str_repeat('b',64);
+$ok(!opportunity_person_visible_record($required),'Mismatched proof cannot fall back to legacy heuristic.');
+$required['public']['person_eligibility_approval']=$required['public']['digest'];
+$ok(opportunity_person_visible_record($required),'Matching exact public proof permits personal discovery.');
+
 $tip=$personScholarship;$tip['intake']=['source'=>'public_submission','person_eligibility'=>'editor_verification_required'];$tip['person_eligibility_approval']=str_repeat('a',64);
 $ok(!opportunity_person_visible_record($tip),'Private approval cannot expose an unapproved public submission snapshot');
 $tip['public']['digest']=str_repeat('a',64);$tip['public']['person_eligibility_approval']=str_repeat('b',64);
@@ -70,6 +83,21 @@ $ok(($summary['countries']??0)===4,'Coverage summary counts countries');
 $ok(($summary['direct_current']??0)===1&&($summary['regional_current']??0)===1&&($summary['historical_only']??0)===1&&($summary['no_verified_current']??0)===1,'Coverage summary separates direct, regional, historical and research-gap states');
 $allCountries=opportunity_africa_countries();
 $ok(count($allCountries)>=54,'African country registry retains continental coverage');
+$closedFixture=$personScholarship;$closedFixture['state']='closed';
+$broadFixture=$personResearch;$broadFixture['public']['fields']['countries']='African applicants';
+$ok(opportunity_country_match($broadFixture,$kenya)&&opportunity_country_match($broadFixture,$egypt),'Explicit Africa-wide applicant wording covers both countries');
+$GLOBALS['countryCatalogueFixture']=[$personScholarship,$broadFixture,$orgGrant,$closedFixture];
+$GLOBALS['countryCatalogueReads']=0;
+$directory=opportunity_person_country_directory();
+$ok($GLOBALS['countryCatalogueReads']===1,'Country directory reads the published catalogue once');
+$ok(isset($directory['available']['kenya'],$directory['indexed']['kenya']),'Kenya retains substantive direct and broad eligible coverage');
+$ok(isset($directory['available']['egypt'])&&!isset($directory['indexed']['egypt']),'Broad-only coverage is browseable but not indexed');
+$GLOBALS['countryCatalogueFixture']=[$orgGrant,$closedFixture];
+$directory=opportunity_person_country_directory();
+$ok($directory['available']===[]&&$directory['indexed']===[],'Institutional and expired listings never create current country availability');
+$GLOBALS['countryCatalogueFixture']=[];
+$css=(string)file_get_contents(dirname(__DIR__).'/assets/css/publishing-desk.css');
+$ok(str_contains($css,'.desk-hero>div:last-child:not(:first-child){flex-shrink:0}')&&str_contains($css,'.desk-hero>div:only-child{max-width:min(830px,100%)}'),'Single-column country hero can shrink at tablet width');
 $view=(string)file_get_contents(dirname(__DIR__).'/views/write/opportunity_reviews.php');
 $ok(str_contains($view,'African country research coverage')&&str_contains($view,'No verified current listing'),'Private review workspace exposes honest country research gaps');
 $ok(str_contains($view,"/opportunities/country/"),'Coverage ledger links to public country pages without exposing a new public data endpoint');

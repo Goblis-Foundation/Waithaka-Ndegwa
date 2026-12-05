@@ -208,6 +208,8 @@ async function inspect(browser, target, screen) {
   console.log((result.failures.length ? 'FAIL ' : 'PASS ') + label +
     ' · HTTP ' + result.status + ' · ' + result.failures.length + ' acceptance failures · ' +
     result.accessibility.violations.length + ' axe rules for review');
+  // Print bounded diagnostics as well as retaining the complete private run artifact.
+  for (const failure of result.failures) console.log('  ' + label + ': ' + limited(failure));
   return result;
 }
 
