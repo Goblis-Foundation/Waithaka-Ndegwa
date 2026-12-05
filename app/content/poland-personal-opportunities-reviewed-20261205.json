@@ -12,7 +12,9 @@
     "no_2027_date_inferred": true,
     "no_unapproved_email_or_application": true,
     "host_institution_formal_applicant_distinguished": true,
-    "closed_and_Kenyan_ineligible_not_open": true
+    "closed_and_Kenyan_ineligible_not_open": true,
+    "Kenya_Africa_only": true,
+    "closed_entries_private_no_public_open_badge": true
   },
   "items": [
     {
@@ -30,7 +32,10 @@
       "next_action": "Personal editorial future-cycle watch: verify new 2027 NAWA call, exact updated eligibility and application link; never advertise 2026 as open or create a Waithaka-hosted application.",
       "source_verified_at": "2026-12-05",
       "publication_status": "research_only_not_live",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:poland:nawa-ulam-2026",
@@ -47,24 +52,10 @@
       "next_action": "Preserve as personal researcher mobility information with explicit host-application condition. Await future round confirmation.",
       "source_verified_at": "2026-12-05",
       "publication_status": "research_only_not_live",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:poland:nawa-first-choice-2026",
-      "slug": "poland-my-first-choice-nawa-2026-nationality-exclusion",
-      "name": "Poland My First Choice NAWA Scholarships 2026",
-      "type": "individual_university_merit_scholarship_nationality_restricted",
-      "status": "closed_2026-05-29_Kenyan_citizenship_not_eligible",
-      "deadline": "2026-05-29",
-      "award_recipient": "Individual citizen of named developed-country list, not a Kenyan citizen absent a separate qualifying nationality",
-      "benefit": "2026 monthly PLN 2,000 and university tuition waiver, applicable to eligible nationality only",
-      "eligibility": "2026 official developed-country citizenship roster includes EU, US, Japan etc. but excludes Kenya; it must not be advertised as Kenyan-eligible based on the country's broad study-in-Poland branding. 2026 deadline 29 May 2026.",
-      "official_url": "https://nawa.gov.pl/en/students/foreign-students/poland-my-first-choice-programme/about-the-programme",
-      "application_url": "https://nawa.gov.pl/en/nawa/news/poland-my-first-choice-nawa-2026",
-      "next_action": "Restricted/archive on personal site; do not list as available to Kenyan applicants.",
-      "source_verified_at": "2026-12-05",
-      "publication_status": "research_only_not_live",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     }
   ]
 }
