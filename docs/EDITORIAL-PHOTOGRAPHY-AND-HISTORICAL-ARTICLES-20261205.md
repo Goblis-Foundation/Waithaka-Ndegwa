@@ -17,3 +17,7 @@ The public catalogue audit (run 47520697770) checked 14 article routes and 52 op
 ## Immutable photographic release assets
 
 Run 47520911966 received HTTP 429 after 13 verified sources. The complete accepted archive from run 47520600174 was independently retrieved, visually inspected and checked against its exact SHA-256 and all 30 JPEG checksums. The normal build now verifies locally committed binaries rather than repeatedly downloading them. The research compiler remains for explicitly reviewed future sources. The one-time import workflow is confined to the photo review branch and must be removed before merge. The selector regression test now measures its styled, painted baseline before enhancement, preserving the one-pixel threshold.
+
+## Browser validation timeout correction
+
+Both 5 December reruns of the broad browser workflow passed the first two isolated suites but timed out during the public layout suite. The prior test left a deferred script request unresolved while awaiting document fonts and a painted layout. The revised test serves an empty script for the initial document, allows loading and fonts to finish, measures the baseline, and executes the same original local script afterwards. Readiness and paint waits are bounded, the original one-pixel layout-shift threshold remains intact, and the script-capture/selector assertions are retained. This is a test-harness correction, not a relaxation of the product acceptance criterion. Fresh CI is still required.
