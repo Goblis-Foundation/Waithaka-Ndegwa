@@ -60,6 +60,106 @@
           "bytes": 46282
         }
       ]
+    },
+    {
+      "id": "urjc-campus-context",
+      "source": "https://commons.wikimedia.org/wiki/File:Campus_Universidad_Rey_Juan_Carlos.jpg",
+      "source_sha1": "9bede9520f48290441657967a9d909c2ddd5b191",
+      "credit": "Raquelcg",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "urjc-campus-context-20261205-photo-v2.jpg",
+          "sha256": "fe2e2d3e54a84f4549876c094dfefd18e7576529596c6644001227f613318624",
+          "bytes": 147789
+        },
+        {
+          "name": "urjc-campus-context-20261205-photo-v2-small.jpg",
+          "sha256": "b110b72fd548012c0268ae0868b845df99f68eed7819254170afdb9c46d27e7e",
+          "bytes": 42623
+        }
+      ]
+    },
+    {
+      "id": "upjv-amiens-science-campus",
+      "source": "https://commons.wikimedia.org/wiki/File:Amiens%2C_the_university_of_Picardie%2C_p%C3%B4le_scientifique.jpg",
+      "source_sha1": "92e909c9300b01dcf9f848d508a1e13f5ec43ddb",
+      "credit": "Dguendel",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "name": "upjv-amiens-science-campus-20261205-photo-v2.jpg",
+          "sha256": "c878d29be19fdd447d452b5e897cc3712f4a0d3e532ab162dddd32348d81f8d5",
+          "bytes": 133157
+        },
+        {
+          "name": "upjv-amiens-science-campus-20261205-photo-v2-small.jpg",
+          "sha256": "479bd0e3537f7b76d1763d02e58850068fbee66ecfe53c35ddc76178f690cab9",
+          "bytes": 43630
+        }
+      ]
+    },
+    {
+      "id": "belgrade-faculty-law",
+      "source": "https://commons.wikimedia.org/wiki/File:Pravni_fakultet_Univerziteta_u_Beogradu_2022.jpg",
+      "source_sha1": "da1c0dc7740dbba051c2f50d57e6184c07fb48b9",
+      "credit": "Imeao",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "files": [
+        {
+          "name": "belgrade-faculty-law-20261205-photo-v2.jpg",
+          "sha256": "04e0c18c414d46ff9d1594e367304ca0aaecb4a24878e1767d3ac4278a35afa0",
+          "bytes": 139229
+        },
+        {
+          "name": "belgrade-faculty-law-20261205-photo-v2-small.jpg",
+          "sha256": "f79b338aa3e968214a2464ea69f66e44ed8bd20ace9df7a0dd3fc07447dfe55f",
+          "bytes": 46679
+        }
+      ]
+    },
+    {
+      "id": "oviedo-gijon-engineering",
+      "source": "https://commons.wikimedia.org/wiki/File:Building_at_the_university_of_Oviedo.jpg",
+      "source_sha1": "24884ab0d1a544e329efd10792aeea75e8b4d90d",
+      "credit": "Rafael de Castro Ruiz",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "files": [
+        {
+          "name": "oviedo-gijon-engineering-20261205-photo-v2.jpg",
+          "sha256": "a1ee85cd378b1491be22d2ab6f475b371601c8435e33d066da7252a24ed09dba",
+          "bytes": 120493
+        },
+        {
+          "name": "oviedo-gijon-engineering-20261205-photo-v2-small.jpg",
+          "sha256": "fe6f05f7394be61a79c75587420499a53971630efd5e9dd64668403e91f60484",
+          "bytes": 36272
+        }
+      ]
+    },
+    {
+      "id": "urv-tarragona-rectorate",
+      "source": "https://commons.wikimedia.org/wiki/File:Rectorat_de_la_Universitat_Rovira_i_Virgili_-_Tarragona.jpg",
+      "source_sha1": "567dfd85881be50c8fc34206bacccdb6e5668b4c",
+      "credit": "Carme Ribes Moreno",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "files": [
+        {
+          "name": "urv-tarragona-rectorate-20261205-photo-v2.jpg",
+          "sha256": "a3fb862785c46e131f2c3ab343a7c7ed02191db4deb597e61b9d7d28babaa04e",
+          "bytes": 151475
+        },
+        {
+          "name": "urv-tarragona-rectorate-20261205-photo-v2-small.jpg",
+          "sha256": "f795cd184485ea189b098a1b1d8e51c0be50073913a3ef2688d0681a700f9719",
+          "bytes": 51215
+        }
+      ]
     }
   ]
 }

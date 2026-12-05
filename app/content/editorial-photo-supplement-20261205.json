@@ -55,6 +55,96 @@
         "floodrisk-erasmus-mundus-scholarships-2027-2029"
       ],
       "source": "https://commons.wikimedia.org/wiki/File:Unesco_IHE_building_Delft.jpg"
+    },
+    {
+      "id": "urjc-campus-context",
+      "file": "Campus Universidad Rey Juan Carlos.jpg",
+      "credit": "Raquelcg",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 4032,
+      "height": 3024,
+      "sha1": "9bede9520f48290441657967a9d909c2ddd5b191",
+      "upload_minute": "2020-02-14T10:21",
+      "alt": "A student building at Universidad Rey Juan Carlos in Madrid, Spain.",
+      "caption": "A student building at Universidad Rey Juan Carlos, Madrid, February 2020. University context for the GLOBE coordinating institution; not a photograph of the GLOBE teaching location or recipients.",
+      "articles": [],
+      "opportunities": [
+        "globe-erasmus-mundus-scholarships-2027-2029"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Campus_Universidad_Rey_Juan_Carlos.jpg"
+    },
+    {
+      "id": "upjv-amiens-science-campus",
+      "file": "Amiens, the university of Picardie, pôle scientifique.jpg",
+      "credit": "Dguendel",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "width": 4757,
+      "height": 3452,
+      "sha1": "92e909c9300b01dcf9f848d508a1e13f5ec43ddb",
+      "upload_minute": "2019-04-02T07:15",
+      "alt": "Science campus of Université de Picardie Jules Verne in Amiens, France.",
+      "caption": "Université de Picardie Jules Verne science campus, Amiens, photographed in September 2017. Institutional context for i-MESC; no scholarship recipient or endorsement is implied.",
+      "articles": [],
+      "opportunities": [
+        "imesc-erasmus-mundus-scholarships-2027-2029"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Amiens%2C_the_university_of_Picardie%2C_p%C3%B4le_scientifique.jpg"
+    },
+    {
+      "id": "belgrade-faculty-law",
+      "file": "Pravni fakultet Univerziteta u Beogradu 2022.jpg",
+      "credit": "Imeao",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "width": 4096,
+      "height": 3072,
+      "sha1": "da1c0dc7740dbba051c2f50d57e6184c07fb48b9",
+      "upload_minute": "2022-05-05T06:30",
+      "alt": "Faculty of Law building at the University of Belgrade, Serbia.",
+      "caption": "University of Belgrade Faculty of Law, May 2022. Institutional context for the LAWGID programme; not a photograph of the scholarship cohort.",
+      "articles": [],
+      "opportunities": [
+        "lawgid-erasmus-mundus-scholarships-2027"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Pravni_fakultet_Univerziteta_u_Beogradu_2022.jpg"
+    },
+    {
+      "id": "oviedo-gijon-engineering",
+      "file": "Building at the university of Oviedo.jpg",
+      "credit": "Rafael de Castro Ruiz",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "width": 2592,
+      "height": 1944,
+      "sha1": "24884ab0d1a544e329efd10792aeea75e8b4d90d",
+      "upload_minute": "2006-05-04T10:16",
+      "alt": "Telecommunications building on the University of Oviedo's Gijón campus, Spain.",
+      "caption": "University of Oviedo telecommunications building in Gijón, photographed in November 2005. Engineering campus context for EU4M; not a photograph of its current students.",
+      "articles": [],
+      "opportunities": [
+        "eu4m-mechatronics-scholarships-2027-2029"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Building_at_the_university_of_Oviedo.jpg"
+    },
+    {
+      "id": "urv-tarragona-rectorate",
+      "file": "Rectorat de la Universitat Rovira i Virgili - Tarragona.jpg",
+      "credit": "Carme Ribes Moreno",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "width": 2604,
+      "height": 1733,
+      "sha1": "567dfd85881be50c8fc34206bacccdb6e5668b4c",
+      "upload_minute": "2013-09-30T16:45",
+      "alt": "Rectorate of Universitat Rovira i Virgili in Tarragona, Spain.",
+      "caption": "Universitat Rovira i Virgili rectorate, Tarragona; published photograph from September 2013. Coordinating university context for WINTOUR, not its scholarship recipients.",
+      "articles": [],
+      "opportunities": [
+        "wintour-erasmus-mundus-scholarships-2027-2029"
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Rectorat_de_la_Universitat_Rovira_i_Virgili_-_Tarragona.jpg"
     }
   ]
 }
