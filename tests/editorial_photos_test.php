@@ -7,8 +7,9 @@ function e(string $s):string{return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
 function featured_image_url(?string $source):string{return url((string)$source);}
 function responsive_image_attrs(?string $source,string $sizes='100vw'):string{return 'src="'.e((string)$source).'"';}
 function ensure(bool $v,string $why):void{if(!$v)throw new RuntimeException($why);}
-$c=ep_catalog();$count=0;$seen=[];
-$base=dirname(__DIR__).'/assets/images/editorial-photos/';
+$count=0;$seen=[];$photoCount=0;
+foreach(ep_catalogues()as$directory=>$c){$photoCount+=count($c['photos']);
+$base=dirname(__DIR__).'/assets/images/'.$directory.'/';
 $evidence=json_decode((string)file_get_contents($base.'provenance.json'),true,64,JSON_THROW_ON_ERROR);
 $proof=array_column($evidence['photos'],null,'id');
 foreach($c['photos']as$p){
@@ -32,8 +33,10 @@ foreach($c['photos']as$p){
         $count++;
     }
 }
+}
+ensure($photoCount===18,'Both immutable photo catalogues must be verified');
 ensure(abp_post_image(['slug'=>'christmas-truce-humanity-leadership','featured_image'=>'/assets/images/owner-approved.jpg','featured_image_caption'=>'Approved photograph'])['policy']==='approved-custom-image','Existing approved custom photo retained');
 $paid=['kind'=>'opportunity','slug'=>'idea-wild-equipment','public'=>['fields'=>['sponsored'=>true],'creatives'=>['landscape'=>['url'=>'https://photo.example.com/client.jpg','alt'=>'Client approved']]]];
 ensure(eb_record_image($paid)===$paid['public']['creatives']['landscape'],'Commercial creative remains isolated');
 ensure(ep_photo('unknown','articles')===null,'No inferred or misleading photography');
-echo "PASS: ".count($c['photos'])." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";
+echo "PASS: ". $photoCount." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";

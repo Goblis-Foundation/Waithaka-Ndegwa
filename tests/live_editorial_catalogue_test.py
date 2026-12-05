@@ -32,6 +32,13 @@ class AcceptanceTests(unittest.TestCase):
         self.assertTrue(audit.scholarship_checks(page("upcoming",True),ENTRY,future)[1])
         self.assertTrue(audit.scholarship_checks(page("current"),ENTRY,current)[1])
         self.assertTrue(audit.scholarship_checks(audit.Page('<p>Wrong deadline</p>'),ENTRY,current)[1])
+    def test_immutable_photo_acceptance(self):
+        expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
+        row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}
+        self.assertFalse(audit.photo_assignment_failures(row,expected))
+        self.assertTrue(audit.photo_assignment_failures(dict(row,image_sha256="b"*64),expected))
+        self.assertTrue(audit.photo_assignment_failures(dict(row,photo_kind="custom_unclassified"),expected))
+        self.assertTrue(audit.photo_assignment_failures(dict(row,header={"src":"https://www.waithakandegwa.com/incorrect.jpg"}),expected))
     def test_preserved_alias_and_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);manifest=root/"app/content/europe-scholarship-publication-20261205.json";manifest.parent.mkdir(parents=True)

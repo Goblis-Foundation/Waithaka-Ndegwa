@@ -6,6 +6,14 @@ ROOT=Path(__file__).resolve().parents[1]
 CAT=ROOT/"app/content/editorial-photo-supplement-20261205.json"
 DEST=ROOT/"assets/images/editorial-photos-supplement"
 EXPECTED={"aalto-otaniemi-campus","dcu-oreilly-library","ihe-delft-water-education"}
+ACCEPTED_VARIANTS={
+  "aalto-otaniemi-campus-20261205-photo-v2.jpg": "a383618f597b656968e0e986ff5e9bbcc072f2bf2bc3aeca8948439339b4d270",
+  "aalto-otaniemi-campus-20261205-photo-v2-small.jpg": "cf307e872dc4a2143a7254830869125d90897995325e497e1c46cab63eb9d225",
+  "dcu-oreilly-library-20261205-photo-v2.jpg": "ef561d86edcc30adfa0a4ca4198c8d6d3bbb5c53a02a324eb26226a768b5f6c9",
+  "dcu-oreilly-library-20261205-photo-v2-small.jpg": "c53018f91df2e52745e48c6937471fc20ff23d014ad9c514ae895a37fb9994de",
+  "ihe-delft-water-education-20261205-photo-v2.jpg": "8728dc75b413a38a0fa2c7878e9105ab885787f31dc2a4bfcc8bba595cdff23a",
+  "ihe-delft-water-education-20261205-photo-v2-small.jpg": "533ca2e3b6e4a427880e742f2fd879ce70fed15fcf5d9bbfcff40754040ba451"
+}
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 def catalogue():
     c=json.loads(CAT.read_text())
@@ -24,7 +32,7 @@ def verify():
             n=f["name"];names.add(n);path=DEST/n
             if path.is_symlink() or not path.is_file():raise ValueError("Invalid asset path")
             raw=path.read_bytes()
-            if not raw.startswith(b"\xff\xd8") or len(raw)!=f["bytes"] or len(raw)>500000 or digest(raw)!=f["sha256"]:raise ValueError("Asset mismatch")
+            if not raw.startswith(b"\xff\xd8") or len(raw)!=f["bytes"] or len(raw)>500000 or digest(raw)!=f["sha256"] or f["sha256"]!=ACCEPTED_VARIANTS.get(n):raise ValueError("Asset mismatch")
     if {p.name for p in DEST.iterdir()}!=names:raise ValueError("Unexpected asset inventory")
     print("PASS: three reviewed source hashes and six immutable responsive files.")
 def compile_assets():
