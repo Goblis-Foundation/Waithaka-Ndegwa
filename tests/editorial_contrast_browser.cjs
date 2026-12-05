@@ -1,0 +1,74 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium,firefox,webkit} = require('playwright');
+const axe = require('axe-core').source;
+const root = path.resolve(__dirname,'..');
+const engine = process.env.SENTINEL_BROWSER || 'chromium';
+const engines = {chromium,firefox,webkit};
+assert.ok(Object.hasOwn(engines,engine),'Valid isolated browser engine');
+const styles = ['site','experience','impact','journeys','editorial','reader','discovery','article-groups','inaugural-essay','personal-refresh','brand-refresh','unified-experience','layout-refinement'];
+function luminance(rgb){
+  const channels = rgb.match(/[\d.]+/g).slice(0,3).map(Number);
+  assert.equal(channels.length,3,'RGB color available');
+  return channels.map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((s,c,i)=>s+c*[.2126,.7152,.0722][i],0);
+}
+function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}
+(async()=>{
+ const browser=await engines[engine].launch({headless:true});
+ try{
+  for(const width of [390,1366]){
+   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+   try{
+    await context.route('**/*',route=>route.abort());
+    const page=await context.newPage();
+    // Build the exact stylesheet order before the first paint; optional
+    // extensions match the production layout's is_file guard.
+    const optional=new Set(['editorial','reader','discovery','article-groups','inaugural-essay']);
+    const css=styles.map(name=>{
+      const file=path.join(root,'assets/css',name+'.css');
+      return optional.has(name)&&!fs.existsSync(file)?'':fs.readFileSync(file,'utf8');
+    }).join('\n');
+    const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial contrast fixture</title></head><body><main id="main"><h1>My Thoughts</h1><section style="background:white"><span class="eyebrow" id="ordinary">Start with a lens</span><button id="keyboard-start" type="button">Start keyboard test</button></section><section class="section thought-workflow"><div class="container"><div class="section-heading narrow-heading"><div><span class="eyebrow">From experience to a published view</span><h2>The point is to understand better.</h2></div><p>A thought can begin anywhere.</p></div><ol class="thought-path"><li><span>01</span><div><strong>Experience</strong><h3>Notice the question.</h3><p>Begin with observation.</p></div></li><li><span>02</span><div><strong>Context</strong><h3>Follow the system.</h3><p>Understand the context.</p></div></li><li><span>03</span><div><strong>Evidence</strong><h3>Test the answer.</h3><p>Compare evidence.</p></div></li><li><span>04</span><div><strong>View</strong><h3>Publish clearly.</h3><p>Remain revisable.</p></div></li></ol></div></section><article class="article"><footer class="article-reading article-footer"><div class="author-card"><div class="author-monogram" aria-hidden="true">WN</div><div><span class="eyebrow">About the writer</span><h3>Waithaka Ndegwa</h3><p>Personal experience and views.</p><div><a id="author-link" href="/about">About me</a><button id="author-focus" type="button">More about the writer</button></div></div></div></footer></article></main></body></html>';
+    await page.setContent(html.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--ux-green').trim()==='#2f6f3e');
+    const result=await page.evaluate(()=>{
+      return [...document.querySelectorAll('.thought-workflow .eyebrow,.thought-path strong,.author-card .eyebrow')].map(el=>{
+        const panel=el.closest('.thought-workflow,.author-card');
+        return {text:el.textContent,color:getComputedStyle(el).color,background:getComputedStyle(panel).backgroundColor};
+      });
+    });
+    assert.equal(result.length,6,'All six affected editorial labels are represented');
+    for(const label of result)assert.ok(contrast(label.color,label.background)>=4.5,label.text+' normal text contrast '+contrast(label.color,label.background));
+    assert.equal(await page.locator('#ordinary').evaluate(el=>getComputedStyle(el).color),'rgb(47, 111, 62)','Ordinary eyebrow brand color unchanged');
+    // Start from a real focusable control. Some WebKit configurations skip
+    // links during ordinary Tab navigation; a button remains keyboard reachable.
+    await page.locator('#keyboard-start').focus();
+    for(let attempt=0;attempt<3;attempt++){
+      await page.keyboard.press('Tab');
+      if(await page.locator('#author-focus').evaluate(el=>document.activeElement===el))break;
+    }
+    await page.waitForFunction(id=>{
+      const el=document.getElementById(id),css=getComputedStyle(el);
+      return document.activeElement===el&&el.matches(':focus-visible')&&parseFloat(css.outlineWidth)>=2;
+    },'author-focus',{timeout:3000});
+    const focus=await page.locator('#author-focus').evaluate(el=>({active:document.activeElement===el,focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
+    assert.ok(focus.active&&focus.focused&&focus.style!=='none'&&focus.width>=2&&contrast(focus.color,focus.background)>=3,'Keyboard focus is visible against dark panel: '+JSON.stringify(focus));
+    // The actual link must also receive the scoped visible outline when focused.
+    await page.locator('#author-link').focus();
+    await page.waitForFunction(id=>{
+      const el=document.getElementById(id),css=getComputedStyle(el);
+      return document.activeElement===el&&el.matches(':focus-visible')&&parseFloat(css.outlineWidth)>=2;
+    },'author-link',{timeout:3000});
+    const link=await page.locator('#author-link').evaluate(el=>({active:document.activeElement===el,focused:el.matches(':focus-visible'),style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),color:getComputedStyle(el).outlineColor,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
+    assert.ok(link.active&&link.focused&&link.style!=='none'&&link.width>=2&&contrast(link.color,link.background)>=3,'Author link keyboard-mode focus contrast: '+JSON.stringify(link));
+    await page.addScriptTag({content:axe});
+    const audit=await page.evaluate(async()=>window.axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}}));
+    assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],'No color-contrast rule violation in the isolated editorial fixture');
+    console.log('PASS '+engine+' '+width+'px: six editorial labels, unchanged light-surface color, keyboard focus and axe contrast');
+   }finally{await context.close();}
+  }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
