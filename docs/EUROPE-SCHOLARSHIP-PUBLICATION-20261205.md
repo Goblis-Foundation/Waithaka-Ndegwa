@@ -1,0 +1,7 @@
+# Two source-rechecked European scholarships — release 5 December 2026
+
+Native Publishing Desk release for two currently announced individual application windows: CyprusAid at University of Limassol (30 December 2026) and EMILDAI (17 January 2027). Official source pages were rechecked on 5 December. Kenya appears in the CyprusAid list and EMILDAI considers qualified international individuals. Exact source URLs and eligibility details are in the release manifest.
+
+Only these two records are released by this hook. Other country research is not automatically published, and the source ledgers remain unchanged. The EMILDAI official funding page now specifies 12 full awards at most, EUR 1,400 monthly for 24 months in addition to tuition, six full fee waivers and four partial fee waivers. CyprusAid benefits remain conditional, with no invented cash figure. Both deadlines are date-only. The release fails closed beyond its 12 December review window and preserves existing/partial records and collisions. No applications, mailbox changes, notifications, paid promotions or social publication are initiated. No real photograph assignment is claimed; the existing banner policy applies until a reviewed asset is assigned.
+
+Production acceptance: confirm two exact canonical public URLs (or a preserved existing equivalent), public scope approval, deadline precision, no duplicates and the official application link. A merge alone is not public acceptance.
