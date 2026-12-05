@@ -9,6 +9,7 @@ function opportunity_editorial_research(): array {
         'portugal-personal-opportunities-transfer-20261205.json'=>'Portugal',
         'cyprus-personal-opportunities-reviewed-20261205.json'=>'Cyprus',
         'malta-personal-opportunities-reviewed-20261205.json'=>'Malta',
+        'kenya-unaoc-generation-dialogue-reviewed-20261205.json'=>null,
     ];
     $directory=__DIR__.'/content/';
     $files=glob($directory.'*-personal-opportunities-*.json');
