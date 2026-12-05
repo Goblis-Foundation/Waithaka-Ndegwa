@@ -1,0 +1,94 @@
+{
+  "release": "greece-personal-opportunities-research-20261205",
+  "checked_on": "2026-12-05",
+  "publication_state": "editorial_review_not_live",
+  "owner": "Waithaka Ndegwa",
+  "country_of_source": "Greece",
+  "guidance_note": "Research only; verify organiser's live terms and direct application link before editorial publication. These are individual awards, not grants to Goblis Foundation or Ubunifu Institute. Do not send emails, submit applications or notify subscribers.",
+  "entries": [
+    {
+      "slug": "mamidakis-art-prize-2027",
+      "title": "G. & A. Mamidakis Foundation Art Prize 2027",
+      "organisation": "G. & A. Mamidakis Foundation",
+      "type": "prize",
+      "topic": "creative-economy",
+      "sectors": "visual arts, sculpture, outdoor installation, site-specific environmental art",
+      "summary": "International artist award for an original outdoor site-specific installation to be permanently exhibited on Crete, Greece; eligibility extends beyond Greece subject to artist portfolio and work specifications.",
+      "support": "EUR 15,000 prize; production, installation and travel support subject to official award rules",
+      "deadline_mode": "fixed",
+      "deadline_iso": null,
+      "deadline_date": "2026-12-30",
+      "deadline_label": "30 December 2026; confirm exact local cutoff time on the organiser's application form",
+      "countries": "International artist applicants, including Kenyan artists if requirements met; installation in Crete, Greece",
+      "apply_url": "https://gnamamidakisfoundation.org/",
+      "benefits": [
+        "EUR 15,000 individual art prize for the selected eligible artist",
+        "Work production/installation support according to the organiser's call"
+      ],
+      "eligibility": [
+        "Eligible individual artist or eligible artist duo with professional portfolio",
+        "Proposal for an original, site-specific permanent outdoor work in the required Crete setting"
+      ],
+      "conditions": [
+        "Art prize is not an operating grant, university scholarship or unrestricted startup grant",
+        "Check 2027 award announcement, full application form, size/safety/ownership conditions and precise deadline before publishing"
+      ],
+      "steps": [
+        "Open the organiser's official 2027 award announcement and application form",
+        "Check applicant eligibility and installation specifications",
+        "Prepare portfolio, proposal, technical drawings and any requested production budget"
+      ],
+      "notice": "Greece-linked personal opportunity; editorial review required before publication. Not for Ubunifu's Opportunities Centre.",
+      "sources": [
+        [
+          "Foundation official website",
+          "https://gnamamidakisfoundation.org/"
+        ]
+      ]
+    },
+    {
+      "slug": "smaccs-erasmus-mundus-2027",
+      "title": "SMACCs Erasmus Mundus Joint Master 2027 — Scholarships",
+      "organisation": "SMACCs Erasmus Mundus consortium (including International Hellenic University, Greece)",
+      "type": "scholarship",
+      "topic": "innovation",
+      "sectors": "smart cities, sustainability, engineering, digital innovation, urban systems",
+      "summary": "International joint master's course with competitive Erasmus Mundus scholarship support; programme includes a Greek academic partner. Eligible Kenyan individuals may apply after satisfying academic and mobility requirements.",
+      "support": "Competitive scholarship of EUR 1,400 per month for up to 24 months for eligible selected scholars, with participation-fee exemption per programme terms",
+      "deadline_mode": "fixed",
+      "deadline_iso": null,
+      "deadline_date": "2027-02-01",
+      "deadline_label": "1 February 2027; verify exact cutoff and 2027 programme schedule",
+      "countries": "International applicants, including eligible Kenyan individuals; multi-country study including Greece",
+      "apply_url": "https://www.smaccs.eu/admissions/deadlines/",
+      "benefits": [
+        "Erasmus Mundus scholarship funding for selected students, subject to available funded places",
+        "Joint international master's training involving consortium mobility"
+      ],
+      "eligibility": [
+        "Individual student with programme-compatible undergraduate academic qualification",
+        "Meet language, admission, document, mobility and scholarship selection requirements"
+      ],
+      "conditions": [
+        "Do not apply to an institute for an individual master's scholarship",
+        "Verify official 2027 admissions timeline, scholarship availability, programme consortium and actual applicant country rules"
+      ],
+      "steps": [
+        "Review consortium admission and 2027 scholarship information",
+        "Prepare transcripts, academic recommendation letters and other admissions evidence",
+        "Apply directly through official consortium instructions before the deadline"
+      ],
+      "notice": "Individual education funding; no institutional award for Goblis Foundation or Ubunifu Institute.",
+      "sources": [
+        [
+          "Official programme admission deadlines",
+          "https://www.smaccs.eu/admissions/deadlines/"
+        ],
+        [
+          "Official scholarship details",
+          "https://www.smaccs.eu/practical/scholarships/"
+        ]
+      ]
+    }
+  ]
+}

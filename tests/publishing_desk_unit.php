@@ -54,18 +54,21 @@ check(isset($flags['eligibility_unverified'])&&isset($flags['countries_unverifie
 $frontController=(string)file_get_contents(dirname(__DIR__).'/index.php');
 $redirectCall = strpos($frontController, 'wk_opportunity_migration_target($path, $_GET)');
 $redirectExit = strpos($frontController, "if (\$opportunityTarget !== null) { header('Location: '.\$opportunityTarget, true, 301); exit; }");
-$deskCall = strpos($frontController, 'if(desk_dispatch($path))exit;');
-check($redirectCall !== false && $redirectExit !== false && $deskCall !== false && $redirectCall < $redirectExit && $redirectExit < $deskCall, 'Front controller redirects retired Opportunities before independently dispatching sponsored Publishing Desk routes.');
+$deskCall = strpos($frontController, 'if(opportunity_dispatch($path))exit;');
+check($redirectCall !== false && $redirectExit !== false && $deskCall !== false && $redirectCall < $redirectExit && $redirectExit < $deskCall, 'Front controller preserves the legacy Writer redirect before dispatching the restored full Opportunities router.');
 require_once dirname(__DIR__).'/app/opportunity_migration_redirect.php';
-check(wk_opportunity_migration_target('/write/opportunities', ['token'=>'private']) === 'https://www.ubunifuinstitute.com/opportunities', 'Retired private opportunity route stays redirected without private query data.');
+check(wk_opportunity_migration_target('/opportunities', ['type'=>'scholarship']) === null, 'Public Opportunities renders on Waithaka Ndegwa again.');
+check(wk_opportunity_migration_target('/write/opportunities', ['token'=>'private']) === '/write/desk/reviews', 'Retired Writer opportunity route stays on-site without private query data.');
 check(wk_opportunity_migration_target('/write/desk', []) === null, 'Sponsored Publishing Desk remains independently dispatched.');
 $routeSource=(string)file_get_contents(dirname(__DIR__).'/app/publishing_desk_routes.php');
 check(str_contains($routeSource,"if(\$path==='/write/desk/opportunity/new'){header('Location: '.url('/write/desk'),true,301);return true;}")&&str_contains($routeSource,"array_filter(desk_all(),static fn(\$r)=>(\$r['kind']??'')==='sponsored')"),'Writer Publishing Desk retires direct opportunity creation and hides legacy opportunity records.');
 $submitView=(string)file_get_contents(dirname(__DIR__).'/views/desk/submit_opportunity.php');$submitRoutes=(string)file_get_contents(dirname(__DIR__).'/app/publishing_desk_routes.php');$publicIndex=(string)file_get_contents(dirname(__DIR__).'/views/desk/index.php');$writerView=(string)file_get_contents(dirname(__DIR__).'/views/write/desk_edit.php');
-check(str_contains($submitView,'public submission → structured verification flags')&&str_contains($submitView,'does not guarantee publication'),'Public form explains the gated catalogue workflow.');
-check(str_contains($submitRoutes,"if(\$path==='/opportunities/suggest')")&&str_contains($submitRoutes,"'state']='submitted'")&&str_contains($submitRoutes,"'ai_review'=>'available_after_authorised_editor_consent'"),'Public intake creates a private submitted record and never auto-runs AI.');
-check(str_contains($publicIndex,"/opportunities/suggest")&&str_contains($publicIndex,'Submit an employment role'),'Catalogue and employment submission routes remain distinct.');
+check(str_contains($submitView,'public submission → person-eligibility check')&&str_contains($submitView,'organisation-only opportunities will be rejected'),'Public form explains the person-only gated catalogue workflow.');
+check(str_contains($submitRoutes,"if(\$path==='/opportunities/suggest')")&&str_contains($submitRoutes,"person_eligible_ack")&&str_contains($submitRoutes,"'applicant_scope'=>'individual'")&&str_contains($submitRoutes,"'state']='submitted'")&&str_contains($submitRoutes,"'ai_review'=>'available_after_authorised_editor_consent'"),'Public intake requires direct individual eligibility, creates a private submitted record and never auto-runs AI.');
+check(str_contains($publicIndex,"/opportunities/suggest")&&str_contains($publicIndex,'For individual applicants.')&&str_contains($publicIndex,'Individual grants')&&str_contains($publicIndex,'Submit an employment role'),'Restored catalogue is explicitly person-focused while employment submission remains distinct.');
 check(str_contains($writerView,'Public catalogue submission')&&str_contains($writerView,'Verification queue'),'Authorised Writer review exposes submission flags.');
+$layout=(string)file_get_contents(dirname(__DIR__).'/views/layout.php');$home=(string)file_get_contents(dirname(__DIR__).'/views/home.php');
+check(str_contains($layout,'href="<?=url(\'/opportunities\')?>"')&&str_contains($home,'Opportunities for people')&&str_contains($home,'Find an opportunity'),'Opportunities is integrated into primary navigation and the homepage reader journey.');
 
 $paid=$r;$paid['kind']='sponsored';$paid['fields']['sponsored']=true;$paid['fields']['sponsor_name']='Example sponsor';$paid['owner_approval']=desk_digest($paid,$post);$paid['client_approval']=$paid['owner_approval'];
 check(count(desk_publish_errors($paid,$post))>0,'No paid publication without payment.');
