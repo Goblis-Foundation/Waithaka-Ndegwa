@@ -22,6 +22,18 @@ const targets = [
   { slug: 'contribute', path: '/contribute', public: true },
   { slug: 'newsletter', path: '/newsletter', public: true },
   { slug: 'founder-submit', path: '/founders/submit', public: true },
+  { slug: 'opportunities', path: '/opportunities', public: true, exactPath: true,
+    links: ['/opportunities/countries', '/opportunities/jobs', '/opportunities/suggest', '/opportunities/submit'] },
+  { slug: 'opportunity-countries', path: '/opportunities/countries', public: true, exactPath: true,
+    links: ['/opportunities', '/opportunities/country/kenya'] },
+  { slug: 'opportunity-kenya', path: '/opportunities/country/kenya', public: true, exactPath: true,
+    links: ['/opportunities'] },
+  { slug: 'opportunity-jobs', path: '/opportunities/jobs', public: true, exactPath: true,
+    links: ['/opportunities', '/opportunities/submit'] },
+  { slug: 'opportunity-suggest', path: '/opportunities/suggest', public: true, exactPath: true, noindex: true,
+    fields: ['contact_name', 'contact_email', 'title', 'organisation', 'source_url', 'summary', 'person_eligible_ack', 'privacy_ack'] },
+  { slug: 'opportunity-submit', path: '/opportunities/submit', public: true, exactPath: true, noindex: true,
+    fields: ['contact_name', 'contact_email', 'organisation', 'title', 'privacy_ack', 'no_fee_ack'] },
   { slug: 'login', path: '/write/login', public: false }
 ];
 const screens = [
@@ -82,6 +94,9 @@ async function inspect(browser, target, screen) {
     const final = new URL(page.url());
     result.finalPath = final.pathname;
     if (final.origin !== ORIGIN) result.failures.push('Navigation left the canonical HTTPS origin.');
+    if (target.exactPath && (final.pathname !== target.path || final.search || final.hash)) {
+      result.failures.push('Restored opportunity route redirected instead of rendering its exact path.');
+    }
     if (result.status !== 200) result.failures.push('Expected HTTP 200; received ' + result.status + '.');
 
     const observed = await page.evaluate(() => {
@@ -97,6 +112,7 @@ async function inspect(browser, target, screen) {
         mainCount: main.length,
         h1Count: headings.length,
         formCount: document.querySelectorAll('form').length,
+        fieldNames: [...document.querySelectorAll('main input[name], main select[name], main textarea[name]')].map(el => el.name),
         mainTextLength: main[0] ? (main[0].innerText || '').trim().length : 0,
         visibleLinks: main[0] ? [...main[0].querySelectorAll('a[href]')].filter(a => a.getClientRects().length > 0).map(a => { try { return new URL(a.href).pathname; } catch (_) { return ''; } }) : [],
         scrollWidth: width,
@@ -125,6 +141,21 @@ async function inspect(browser, target, screen) {
       if (observed.mainTextLength < 600) result.failures.push('Start Here is empty or missing its substantive public content.');
       for (const path of ['/my-thoughts', '/startup-journeys', '/resources', '/founders', '/contact']) {
         if (!observed.visibleLinks.includes(path)) result.failures.push('Start Here is missing the visible journey link ' + path + '.');
+      }
+    }
+    for (const required of target.links || []) {
+      if (!observed.visibleLinks.includes(required)) result.failures.push('Required opportunity navigation missing: ' + required + '.');
+    }
+    for (const field of target.fields || []) {
+      if (!observed.fieldNames.includes(field)) result.failures.push('Required intake field missing: ' + field + '.');
+    }
+    if (target.fields && !observed.fieldNames.some(name => /csrf/i.test(name))) {
+      result.failures.push('Required intake form is missing a CSRF field.');
+    }
+    if (target.noindex) {
+      const headers = response ? response.headers() : {};
+      if (!(observed.robots + ',' + (headers['x-robots-tag'] || '')).toLowerCase().includes('noindex')) {
+        result.failures.push('Intake form should not be indexed.');
       }
     }
     if (observed.scrollWidth > screen.width + 2) {
