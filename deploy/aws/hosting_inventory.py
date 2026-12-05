@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Bounded, read-only personal workload inventory; never changes AWS or calls billed Cost Explorer."""
+import collections
+import datetime
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+ACCOUNT = "466401734428"
+REGION = "af-south-1"
+ENVIRONMENT = "waithaka-ndegwa-production"
+NETWORK_STACK = "waithaka-network"
+DATA_STACK = "waithaka-ndegwa-production-466401734428-data"
+DOMAINS = {"waithakandegwa.com", "www.waithakandegwa.com",
+           "waithakandegwa.co.ke", "www.waithakandegwa.co.ke"}
+
+# No CLI command accepts external input or performs mutation; use a finite
+# operation allowlist as a second boundary in addition to the OIDC session policy.
+ALLOWED = {
+    ("sts", "get-caller-identity"), ("cloudformation", "describe-stacks"),
+    ("cloudformation", "describe-stack-resource"),
+    ("elasticbeanstalk", "describe-environments"), ("ec2", "describe-instances"),
+    ("ec2", "describe-nat-gateways"), ("ec2", "describe-volumes"),
+    ("ec2", "describe-addresses"), ("rds", "describe-db-instances"),
+    ("elbv2", "describe-load-balancers"), ("elb", "describe-load-balancers"),
+    ("route53", "list-hosted-zones"), ("cloudfront", "list-distributions"),
+}
+
+def aws(service, operation, *args):
+    if (service, operation) not in ALLOWED:
+        raise ValueError("Operation is not allowlisted.")
+    try:
+        proc = subprocess.run(
+            ["aws", service, operation, *args, "--region", REGION, "--output", "json",
+             "--no-cli-pager", "--cli-connect-timeout", "8", "--cli-read-timeout", "15"],
+            text=True, capture_output=True, timeout=50, check=False,
+        )
+        if proc.returncode:
+            match = re.search(r"An error occurred \(([A-Za-z0-9_.-]{1,80})\)", proc.stderr)
+            return None, match.group(1) if match else "command_failed"
+        return json.loads(proc.stdout), None
+    except subprocess.TimeoutExpired:
+        return None, "timeout"
+    except (OSError, ValueError):
+        return None, "unavailable"
+
+def count_by(rows, keys):
+    """Count only projected cost dimensions; no identifiers, tags, IPs or secrets."""
+    counter = collections.Counter(tuple(str(row.get(k, "unknown")) for k in keys) for row in rows)
+    return [dict(zip(keys, values), count=count) for values, count in sorted(counter.items())]
+
+def inventory(call=aws):
+    identity, error = call("sts", "get-caller-identity")
+    if error or not isinstance(identity, dict) or identity.get("Account") != ACCOUNT:
+        raise RuntimeError("Refusing inventory: verified caller must match the Waithaka workload account.")
+
+    sections = {}
+    def read(label, service, operation, *args, project):
+        data, error = call(service, operation, *args)
+        if error:
+            sections[label] = {"status": "unavailable", "reason": error}
+            return None
+        try:
+            values = project(data)
+            sections[label] = {"status": "observed", "values": values}
+            return values
+        except (TypeError, KeyError, ValueError, IndexError, AttributeError):
+            sections[label] = {"status": "unavailable", "reason": "unexpected_response"}
+            return None
+
+    read("environment", "elasticbeanstalk", "describe-environments",
+         "--environment-names", ENVIRONMENT,
+         project=lambda d: [dict((k, r.get(k)) for k in ("Status", "Health", "HealthStatus", "Tier"))
+                            for r in d["Environments"] if r.get("EnvironmentName") == ENVIRONMENT])
+    # The VPC and RDS physical identifiers are obtained only from the exact
+    # workload-owned stacks, never included in the evidence file.
+    network, nerr = call("cloudformation", "describe-stacks", "--stack-name", NETWORK_STACK)
+    vpc = None
+    if not nerr:
+        try:
+            stack = network["Stacks"]
+            if len(stack) == 1 and stack[0]["StackName"] == NETWORK_STACK:
+                matches = [r["OutputValue"] for r in stack[0]["Outputs"] if r["OutputKey"] == "VpcId"]
+                if len(matches) == 1 and re.fullmatch(r"vpc-[a-f0-9]+", matches[0]):
+                    vpc = matches[0]
+        except (TypeError, KeyError, ValueError):
+            pass
+    if vpc:
+        read("ec2_vpc_instances", "ec2", "describe-instances", "--filters", "Name=vpc-id,Values="+vpc,
+             "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
+             project=lambda d: count_by([{"type": i.get("InstanceType"), "architecture": i.get("Architecture"),
+                                          "state": i["State"]["Name"], "tenancy": i.get("Placement", {}).get("Tenancy")}
+                                         for r in d["Reservations"] for i in r["Instances"]], ["type","architecture","state","tenancy"]))
+        read("nat_vpc", "ec2", "describe-nat-gateways", "--filter", "Name=vpc-id,Values="+vpc,
+             project=lambda d: count_by([{"state": r.get("State"), "connectivity": r.get("ConnectivityType")}
+                                        for r in d["NatGateways"] if r.get("State") != "deleted"], ["state","connectivity"]))
+        read("load_balancers_v2_vpc", "elbv2", "describe-load-balancers",
+             project=lambda d: count_by([{"type": r.get("Type"), "scheme": r.get("Scheme"), "state": r.get("State", {}).get("Code")}
+                                        for r in d["LoadBalancers"] if r.get("VpcId") == vpc], ["type","scheme","state"]))
+        read("classic_load_balancers_vpc", "elb", "describe-load-balancers",
+             project=lambda d: count_by([{"type":"classic","scheme":r.get("Scheme")}
+                                        for r in d["LoadBalancerDescriptions"] if r.get("VPCId") == vpc], ["type","scheme"]))
+    else:
+        for label in ("ec2_vpc_instances","nat_vpc","load_balancers_v2_vpc","classic_load_balancers_vpc"):
+            sections[label]={"status":"unavailable","reason":nerr or "vpc_scope_not_confirmed"}
+
+    db, derr = call("cloudformation","describe-stack-resource","--stack-name",DATA_STACK,"--logical-resource-id","Database")
+    db_id = None
+    if not derr:
+        try:
+            detail = db["StackResourceDetail"]
+            candidate = detail["PhysicalResourceId"]
+            if detail["LogicalResourceId"] == "Database" and detail["ResourceType"] == "AWS::RDS::DBInstance" and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9-]{0,62}", candidate):
+                db_id = candidate
+        except (TypeError, KeyError, ValueError):
+            pass
+    if db_id:
+        read("rds_data_stack","rds","describe-db-instances","--db-instance-identifier",db_id,
+             project=lambda d: [{k:r.get(k) for k in ("DBInstanceClass","DBInstanceStatus","Engine","EngineVersion",
+                 "MultiAZ","AllocatedStorage","StorageType","Iops","BackupRetentionPeriod","PubliclyAccessible")}
+                 for r in d["DBInstances"] if r.get("DBInstanceIdentifier")==db_id])
+    else:
+        sections["rds_data_stack"]={"status":"unavailable","reason":derr or "database_scope_not_confirmed"}
+
+    # Regional account-level aggregates deliberately include retained/detached
+    # volumes and addresses; they cannot establish which workload incurs a charge.
+    read("ebs_regional_account","ec2","describe-volumes",
+         project=lambda d: count_by([{"type":r.get("VolumeType"),"gib":r.get("Size"),"state":r.get("State")}
+                                    for r in d["Volumes"]],["type","gib","state"]))
+    read("elastic_ips_regional_account","ec2","describe-addresses",
+         project=lambda d: {"associated":sum(bool(r.get("AssociationId")) for r in d["Addresses"]),
+                             "unassociated":sum(not bool(r.get("AssociationId")) for r in d["Addresses"])})
+    read("public_dns_domains","route53","list-hosted-zones",
+         project=lambda d: {"matching_public_zones":sum(r.get("Name","").rstrip(".") in DOMAINS
+                         and not r.get("Config",{}).get("PrivateZone") for r in d["HostedZones"])})
+    read("cloudfront_domains","cloudfront","list-distributions",
+         project=lambda d: count_by([{"enabled":r.get("Enabled"),"price_class":r.get("PriceClass"),"status":r.get("Status")}
+                                    for r in (d["DistributionList"].get("Items") or [])
+                                    if set(r.get("Aliases",{}).get("Items") or []) & DOMAINS],
+                                    ["enabled","price_class","status"]))
+    return {"schema_version":1,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "account":ACCOUNT,"region":REGION,"target_monthly_usd":40,
+            "sections":sections,"observations_complete":all(v["status"]=="observed" for v in sections.values()),
+            "billing_actuals":"not_read","forecast":"not_read","cost_explorer_called":False,
+            "mutations_performed":False,
+            "limitations":["This is a point-in-time inventory, not actual billing.",
+                           "Storage, usage, transfer, logs, backups, taxes, discounts, credits and payer charges are not reconciled.",
+                           "An unavailable API is not a zero resource count.",
+                           "No topology change or reduction in safety/availability is authorized."]}
+
+def self_test():
+    commands=[]
+    def mock(service,op,*args):
+        commands.append((service,op))
+        fixtures={
+          ("sts","get-caller-identity"):{"Account":ACCOUNT},
+          ("cloudformation","describe-stacks"):{"Stacks":[{"StackName":NETWORK_STACK,"Outputs":[{"OutputKey":"VpcId","OutputValue":"vpc-abcdef"}]}]},
+          ("cloudformation","describe-stack-resource"):{"StackResourceDetail":{"LogicalResourceId":"Database","ResourceType":"AWS::RDS::DBInstance","PhysicalResourceId":"test-db"}},
+          ("ec2","describe-instances"):{"Reservations":[{"Instances":[{"InstanceType":"t3.small","Architecture":"x86_64","State":{"Name":"running"},"Placement":{"Tenancy":"default"},"InstanceId":"i-private-fixture"}]}]},
+          ("ec2","describe-nat-gateways"):{"NatGateways":[{"State":"available","ConnectivityType":"public","NatGatewayId":"nat-private-fixture"},{"State":"deleted"}]},
+          ("ec2","describe-volumes"):{"Volumes":[{"VolumeType":"gp3","Size":20,"State":"available","VolumeId":"vol-private-fixture"}]},
+          ("ec2","describe-addresses"):{"Addresses":[{"AssociationId":"eipassoc-private-fixture"},{"PublicIp":"192.0.2.1"}]},
+          ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"Endpoint":{"Address":"private-fixture"}}]},
+          ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"Status":"Ready","Health":"Green"}]},
+          ("elbv2","describe-load-balancers"):{"LoadBalancers":[{"VpcId":"vpc-abcdef","Type":"application","Scheme":"internet-facing","State":{"Code":"active"}},{"VpcId":"vpc-other","Type":"network"}]},
+          ("elb","describe-load-balancers"):{"LoadBalancerDescriptions":[]},
+          ("route53","list-hosted-zones"):{"HostedZones":[{"Name":"waithakandegwa.com.","Config":{"PrivateZone":False}}]},
+          ("cloudfront","list-distributions"):{"DistributionList":{"Items":[]}},
+        }
+        if (service,op)==("cloudfront","list-distributions"): return None,"AccessDenied"
+        return fixtures[(service,op)],None
+    result=inventory(mock)
+    assert result["sections"]["nat_vpc"]["values"][0]["count"]==1
+    assert result["sections"]["load_balancers_v2_vpc"]["values"][0]["count"]==1
+    assert result["sections"]["cloudfront_domains"]=={"status":"unavailable","reason":"AccessDenied"}
+    assert result["sections"]["elastic_ips_regional_account"]["values"]=={"associated":1,"unassociated":1}
+    assert not result["observations_complete"] and not result["mutations_performed"]
+    assert set(commands)<=ALLOWED and "private-fixture" not in json.dumps(result)
+    try:
+        inventory(lambda *a:({"Account":"000000000000"},None))
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Wrong account must fail closed.")
+    print("PASS: exact account gate, scoped topology, bounded dimensions, denied reads remain unavailable, no mutation or billed API.")
+
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--self-test"]:
+        self_test()
+    elif len(sys.argv)==1:
+        report=inventory()
+        path=Path(os.environ["HOSTING_INVENTORY_OUT"])
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+        print(json.dumps(report,indent=2))
+    else:
+        raise SystemExit("Unsupported argument.")
