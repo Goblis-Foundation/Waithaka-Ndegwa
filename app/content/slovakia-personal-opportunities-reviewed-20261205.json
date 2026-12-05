@@ -15,7 +15,9 @@
     "April_2027_regular_deadline_not_guarantee_portal_open": true,
     "talented_Sep_2026_closed": true,
     "Visegrad_citizenship_excludes_Kenya": true,
-    "no_application_or_email_created": true
+    "no_application_or_email_created": true,
+    "Kenya_Africa_only": true,
+    "closed_entries_private_no_public_open_badge": true
   },
   "items": [
     {
@@ -31,7 +33,10 @@
       "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
       "next_action": "Archive closed; wait actual Kenyan 2027/28 government quota and national nomination.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:slovakia:nsp-master-2027",
@@ -46,7 +51,10 @@
       "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
       "next_action": "Verify exact 2027 call, invite and residency documents. Person-only Waithaka editorial.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:slovakia:nsp-doctoral-2027",
@@ -61,7 +69,10 @@
       "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
       "next_action": "Check 2027 application portal opening, host letter and study visa. No application sent.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:slovakia:nsp-researcher-2027",
@@ -76,7 +87,10 @@
       "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
       "next_action": "Individual only, verify 2027 opened and host before applying.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:slovakia:talented-bachelor-2026",
@@ -91,7 +105,10 @@
       "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
       "next_action": "2026 closed; watch distinct future 2027 published application, not claim open.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:slovakia:talented-master-2026",
@@ -106,22 +123,10 @@
       "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
       "next_action": "Wait verified 2027 programme deadline and college application. No submissions.",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:slovakia:visegrad-scholar-2027",
-      "name": "Visegrad Scholarship Programme 2027 — Kenyan citizenship excluded",
-      "type": "individual_master_postmaster_scholarship_geographic_exclusion",
-      "status": "opens_2027_01_01_EaP_WB6_V4_citizens_only_Kenya_excluded",
-      "deadline": "2027-04-15",
-      "benefit": "EUR 3,500/semester for eligible student and EUR 2,000/semester for host, but not Kenyan-only nationals.",
-      "eligibility": "Official 2027 requires V4, Western Balkans or Eastern Partnership citizenship, different host country and mobility criteria; Kenya not included.",
-      "official_url": "https://www.visegradfund.org/visegrad-scholarship-program-apply",
-      "application_url": "https://www.visegradfund.org/visegrad-scholarship-program-apply",
-      "award_recipient": "Eligible individual applicant subject to stated nationality and enrolment conditions, not Ubunifu Institute or Goblis Foundation",
-      "next_action": "Record exclusion, do not advertise to Kenya as eligible.",
-      "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     }
   ]
 }

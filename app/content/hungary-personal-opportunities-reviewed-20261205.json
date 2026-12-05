@@ -15,7 +15,9 @@
     "diaspora_ancestry_not_assumed": true,
     "doctoral_undergraduate_rates_separate": true,
     "previous_stipend_rates_not_guaranteed_2027": true,
-    "no_email_or_scholarship_application_sent": true
+    "no_email_or_scholarship_application_sent": true,
+    "Kenya_Africa_only": true,
+    "closed_entries_private_no_public_open_badge": true
   },
   "items": [
     {
@@ -31,7 +33,10 @@
       "next_action": "Do not infer 2027 deadline from Jan 15 2026 previous cycle. Follow official call and Kenyan nomination.",
       "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:hungary:stipendium-masters-2027",
@@ -46,7 +51,10 @@
       "next_action": "Verify fresh official call, qualified subject, documents and sending partner requirements before submitting.",
       "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:hungary:stipendium-doctoral-2027",
@@ -61,7 +69,10 @@
       "next_action": "No invented dates or applicant acceptance.",
       "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:hungary:fao-agriculture-2026",
@@ -76,7 +87,10 @@
       "next_action": "Wait for verified 2027 programme. Do not send a new application email.",
       "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:hungary:scyp-2026",
@@ -91,37 +105,10 @@
       "next_action": "Archive and verify later round. No new email or student application.",
       "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
       "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:hungary:diaspora-heritage-2027",
-      "name": "Hungarian Diaspora Scholarship 2027/28 — Hungarian heritage required",
-      "type": "individual_education_scholarship_or_personal_award",
-      "status": "open_since_2026_11_30_deadline_2027_02_01_restricted_to_Hungarian_roots",
-      "deadline": "2027-02-01",
-      "benefit": "Tuition exemption, insurance, selected stipend/housing/travel upon request and conditions",
-      "eligibility": "Official 2027/28 applications opened Nov 30 2026; closes Feb 1 2027. Individuals must prove Hungarian roots and submit accepted official Hungarian diaspora organisation/diplomatic mission recommendation. Kenya residence or citizenship alone is insufficient, no personal ancestry assumption.",
-      "official_url": "https://diasporascholarship.hu/en/",
-      "application_url": "https://diasporascholarship.hu/en/apply/",
-      "next_action": "Keep in personal restricted archive, do not promote as Kenyan general scholarship without proof.",
-      "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
-      "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:hungary:hungary-individual-patent-2026",
-      "name": "Hungarian NRDI individual IP protection grant 2026",
-      "type": "individual_education_scholarship_or_personal_award",
-      "status": "open_until_2026_12_18_Hungary_resident_only",
-      "deadline": "2026-12-18",
-      "benefit": "HUF 0.01–7.5 million domestic industrial IP protection cost grant",
-      "eligibility": "Person-only route from Hungarian IP fund requires individual actually resident in Hungary, not Kenyan-only residence. Other commercial applicant version separately in Ubunifu queue. Not a university grant.",
-      "official_url": "https://nkfih.gov.hu/english/nrdi-fund/fostering-domestic-international-protection-of-intellectual-property-2025-111-iparjog/call-for-proposals",
-      "application_url": "https://nkfih.gov.hu/for-the-applicants/",
-      "next_action": "Nationality/country eligibility restrictive, do not list as Kenya-open.",
-      "award_recipient": "Eligible individual person subject to exact programme criteria; not Ubunifu Institute or Goblis Foundation",
-      "source_verified_at": "2026-12-05",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     }
   ]
 }

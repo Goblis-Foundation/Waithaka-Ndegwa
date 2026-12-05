@@ -47,7 +47,10 @@
       "original_batch": "UI-BE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-belgium-external-20261205.json",
       "original_status": "open_individual_conditional",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:belgium:ares-international-training-2027-2028",
@@ -82,7 +85,10 @@
       "original_batch": "UI-BE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-belgium-external-20261205.json",
       "original_status": "closed_member_watch",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:luxembourg:unilu-dupaix-masters-2026",
@@ -116,41 +122,10 @@
       "original_batch": "UI-LU-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-luxembourg-external-20261205.json",
       "original_status": "closed_2026_member_2027_watch",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:luxembourg:unilu-phd-guillaume-2026",
-      "canonical_key": "luxembourg:unilu-phd-guillaume-2026",
-      "name": "University of Luxembourg — Guillaume Dupaix International PhD mobility scholarship",
-      "status": "kenya_nationality_excluded",
-      "best_applicant": "Not available solely on Kenyan nationality: Kenya absent from published selected-country list",
-      "eligibility": "Requires nominated PhD candidate from named countries (Canada, China, US, South Korea, Japan, Australia, Morocco, South Africa, Brazil, Chile, Colombia, Mexico, Uruguay, Thailand, Singapore, Vietnam and UK). Kenya not listed; generic 'Non-EU' tag does not override this.",
-      "instrument": "individual_scholarship",
-      "official_url": "https://www.uni.lu/life-en/scholarships/guillaume-dupaix-international-phd-scholarship/",
-      "application_url": null,
-      "sources": [
-        "https://www.uni.lu/life-en/scholarships/guillaume-dupaix-international-phd-scholarship/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Exclude Kenyan candidates unless independent qualifying nationality/current university confirmation; do not promote 31 December deadline as Kenya opportunity.",
-      "deadline": "2026-12-31",
-      "deadline_at_utc": null,
-      "date_note": "31 December 2026 is site headline; body describes continuous nomination and restricts nationality; closed to Kenya nationality.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Record individual applicant only, preserve original programme and year.",
-      "type": "phd_mobility",
-      "award_recipient": "Eligible individual, not Goblis Foundation Ltd or Ubunifu Institute LTD institutional account",
-      "benefit": "Listed mobility stipend approximately EUR 1,150–1,200 per month; programme page has inconsistent amount snippets; travel benefit must be verified.",
-      "public_visibility": "Private editor review only, not published",
-      "verification_hold": "Kenya omitted from specific country list; 31 Dec header versus continuously accepted nominations is inconsistent.",
-      "source_country": "luxembourg",
-      "original_key": "ubunifu:luxembourg:unilu-phd-guillaume-2026",
-      "original_batch": "UI-LU-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-luxembourg-external-20261205.json",
-      "original_status": "kenya_nationality_excluded",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:luxembourg:unilu-jacqueline-noel-inclusive-finance-2026",
@@ -184,41 +159,10 @@
       "original_batch": "UI-LU-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-luxembourg-external-20261205.json",
       "original_status": "closed_2026_next_edition_watch",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:luxembourg:fnr-afdoc-2027",
-      "canonical_key": "luxembourg:fnr-afdoc-2027",
-      "name": "Luxembourg FNR AFdoc doctoral funding — first 2027 call",
-      "status": "announced_2027_luxembourg_link_required",
-      "best_applicant": "Eligible doctoral candidate with verified Luxembourg link and eligible host institution",
-      "eligibility": "AFdoc explicitly requires a Luxembourg link, PhD enrolment, and public PhD-awarding host abroad or accredited Luxembourg R&D company; funding administered by host employer. Being Kenyan or interested in a PhD alone is insufficient.",
-      "instrument": "individual_scholarship",
-      "official_url": "https://www.fnr.lu/funding-instruments/afdoc/",
-      "application_url": null,
-      "sources": [
-        "https://www.fnr.lu/funding-instruments/afdoc/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Watch mid-February 2027 opening; screen genuine Luxembourg link, host and doctoral admission before individual application.",
-      "deadline": "2027-04-28",
-      "deadline_at_utc": null,
-      "date_note": "Source states 28 April 2027 at 14:00 CET; because April uses local daylight time, confirm authoritative local deadline before converting to EAT.",
-      "next_call_window": "Mid-February 2027 launch indicated, deadline 28 April 2027 at 14:00 as stated; exact timezone at April is not independently reconciled.",
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Record individual applicant only, preserve original programme and year.",
-      "type": "doctoral_research_employment",
-      "award_recipient": "Eligible individual, not Goblis Foundation Ltd or Ubunifu Institute LTD institutional account",
-      "benefit": "Up to four years' employment funding; annual salary contribution cap EUR 54,574 payable via eligible host, NOT a cash stipend to a Kenyan organisation.",
-      "public_visibility": "Private editor review only, not published",
-      "verification_hold": "Luxembourg link mandatory; not an open general Africa scholarship. Funding host-administered.",
-      "source_country": "luxembourg",
-      "original_key": "ubunifu:luxembourg:fnr-afdoc-2027",
-      "original_batch": "UI-LU-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-luxembourg-external-20261205.json",
-      "original_status": "announced_2027_luxembourg_link_required",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:luxembourg:unilu-atoz-masters-tax-2026",
@@ -252,7 +196,10 @@
       "original_batch": "UI-LU-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-luxembourg-external-20261205.json",
       "original_status": "closed_2026_specific_course",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:ucc-futures-scholars-2027",
@@ -288,7 +235,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "open_individual_supervisor_gate",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:emildai-erasmus-mundus-masters-2027-2029",
@@ -325,7 +275,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "open_scholarship_first_round",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:ucd-global-excellence-2027-2028",
@@ -361,7 +314,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "2027_reported_open_official_html_stale_hold",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:galway-global-scholarships-2027-2028",
@@ -397,7 +353,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "open_programme_specific_tuition_scholarships",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:ucc-international-merit-2027-2028",
@@ -432,7 +391,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "automatic_assessment_course_entry",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:hea-goi-ies-2027",
@@ -468,7 +430,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "2027_call_not_yet_published",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:ireland-fellows-africa-2027-2028",
@@ -504,77 +469,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "closed_invitation_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:ireland:research-ireland-industry-fellowship-2027",
-      "canonical_key": "ireland:research-ireland-industry-fellowship-2027",
-      "name": "Research Ireland Industry Fellowship — 2027 assessment batch",
-      "status": "open_irish_research_employee_industry_host_only",
-      "best_applicant": "Researcher employed at eligible Irish research body, with approved industry partner",
-      "eligibility": "Researcher remains employed by eligible Irish research body; industry partner provides placement and in-kind contribution. Kenyan researcher not hired by an eligible Irish body is not eligible to apply as fellow; Kenyan company involvement must be validated as an eligible Industry Partner under call rules.",
-      "instrument": "researcher_industry_mobility",
-      "official_url": "https://www.researchireland.ie/funding/industry-fellowship/",
-      "application_url": "https://www.researchireland.ie/funding/industry-fellowship/",
-      "sources": [
-        "https://www.researchireland.ie/funding/industry-fellowship/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Keep host-only research collaboration, not an unrestricted public Kenya opportunity. Irish research employee application can be reviewed when individually qualified.",
-      "deadline": "2027-03-31",
-      "deadline_at_utc": "2027-03-31T12:00:00Z",
-      "date_note": "2027 batch assessment deadline 31 March at 13:00 Irish summer time = 15:00 EAT; subsequent 30 September 2027 batch listed.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Check existing public catalogue slug, organiser, programme and round; if published already, refresh only through approved checksum-bound review. Do not replace application history or duplicate.",
-      "type": "researcher_industry_mobility",
-      "award_recipient": "Eligible individual, not Ubunifu Institute LTD or Goblis Foundation Ltd",
-      "benefit": "Up to €130,000 in direct costs to Irish host for eligible salary, teaching buy-out, travel and training, including €10,000 travel/training component. Not Kenyan institutional grant.",
-      "public_visibility": "Private editorial review candidate; do not represent as already live.",
-      "publication_recommendation": "partner_restricted_public_only_if_audience_filtering_possible",
-      "verification_hold": "Check real applicant eligibility, current call and native publication controls before making public.",
-      "source_country": "ireland",
-      "original_key": "ubunifu:ireland:research-ireland-industry-fellowship-2027",
-      "original_batch": "UI-IE-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
-      "original_status": "open_irish_research_employee_industry_host_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:ireland:ucc-futures-fellows-2027",
-      "canonical_key": "ireland:ucc-futures-fellows-2027",
-      "name": "UCC Futures Fellows postdoctoral awards 2027",
-      "status": "upcoming_january_2027_terms_unpublished",
-      "best_applicant": "Potential international postdoctoral applicant subject to UCC programme terms when released",
-      "eligibility": "UCC announces a forthcoming January 2027 postdoctoral awards process under Research Ireland Empower. Specific citizenship, PhD experience, salary, host nominations and deadlines not yet published.",
-      "instrument": "university_postdoctoral_fellowship",
-      "official_url": "https://www.ucc.ie/en/doctoral-institute/empower/",
-      "application_url": "https://www.ucc.ie/en/doctoral-institute/empower/",
-      "sources": [
-        "https://www.ucc.ie/en/doctoral-institute/empower/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Watch January opening, verify official full call; do not list as currently open or imply a confirmed award amount.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "Deadline hour or current round is not verified; do not invent.",
-      "next_call_window": "UCC says application process opens January 2027, exact date unverified.",
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Check existing public catalogue slug, organiser, programme and round; if published already, refresh only through approved checksum-bound review. Do not replace application history or duplicate.",
-      "type": "university_postdoctoral_fellowship",
-      "award_recipient": "Eligible individual, not Ubunifu Institute LTD or Goblis Foundation Ltd",
-      "benefit": "Postdoctoral opportunity funded at UCC; award remuneration/term and eligibility not yet published.",
-      "public_visibility": "Private editorial review candidate; do not represent as already live.",
-      "publication_recommendation": "upcoming_watch_no_published_application",
-      "verification_hold": "Check real applicant eligibility, current call and native publication controls before making public.",
-      "source_country": "ireland",
-      "original_key": "ubunifu:ireland:ucc-futures-fellows-2027",
-      "original_batch": "UI-IE-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
-      "original_status": "upcoming_january_2027_terms_unpublished",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:ireland:ul-international-merit-scholarships-2027",
@@ -609,77 +507,10 @@
       "original_batch": "UI-IE-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
       "original_status": "2026_27_offered_2027_28_unverified",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:ireland:ul-stepping-stones-ma-2027",
-      "canonical_key": "ireland:ul-stepping-stones-ma-2027",
-      "name": "University of Limerick Irish World Academy Stepping Stones master's scholarship — 2027 verification",
-      "status": "2027_deadline_conflicting_source_versions",
-      "best_applicant": "International non-EU applicant for Academy taught MA in music/dance or related performing arts",
-      "eligibility": "Official scholarship page in recent indexed result describes 2027 non-EU applications, but available official open-page copy still states February 2026; amount and 2027 deadline cannot be treated as verified. Requires relevant performance/academic track record, programme admission and course director backing.",
-      "instrument": "specialist_arts_masters_scholarship",
-      "official_url": "https://www.ul.ie/irish-world-academy/scholarships",
-      "application_url": "https://www.ul.ie/irish-world-academy/scholarships",
-      "sources": [
-        "https://www.ul.ie/irish-world-academy/scholarships"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Hold publication pending reconciled university 2027 notice and programme selection.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "Conflicting 2026/2027 deadline on official page versions; machine deadline null until 2027 primary authoritative confirmation.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Check existing public catalogue slug, organiser, programme and round; if published already, refresh only through approved checksum-bound review. Do not replace application history or duplicate.",
-      "type": "specialist_arts_masters_scholarship",
-      "award_recipient": "Eligible individual, not Ubunifu Institute LTD or Goblis Foundation Ltd",
-      "benefit": "Fee support for MA performing-arts student; 2027 award value not verified; not organisational grant.",
-      "public_visibility": "Private editorial review candidate; do not represent as already live.",
-      "publication_recommendation": "hold_conflicting_dates_no_public_open_tag",
-      "verification_hold": "Check real applicant eligibility, current call and native publication controls before making public.",
-      "source_country": "ireland",
-      "original_key": "ubunifu:ireland:ul-stepping-stones-ma-2027",
-      "original_batch": "UI-IE-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
-      "original_status": "2027_deadline_conflicting_source_versions",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "source_verified_at": "2026-12-05",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "public_visibility": "Private Opportunities editorial queue, not publicly published",
-      "canonical_handling": "Check existing public organiser/programme/round identity, user eligibility, source date and native publication review before posting.",
-      "key": "ubunifu:ireland:stand-ideas-collective-2027",
-      "canonical_key": "ireland:stand-ideas-collective-2027",
-      "name": "STAND Ideas Collective — Irish student social enterprise bootcamp and incubator",
-      "status": "2026_closed_2027_interest_only_irish_students",
-      "best_applicant": "Kenyan national who is currently resident in Ireland and enrolled in or recently graduated from Irish third-level institution",
-      "eligibility": "Must be resident on island of Ireland; current or recent (up to one year) graduate of Irish third-level institution with real social-enterprise idea. The current official page says 2026 applications closed; 2027 dates appear in newer indexed content but no verified active 2027 application form.",
-      "instrument": "social_enterprise_training_and_seed_awards",
-      "official_url": "https://stand.ie/what-we-do/ideas-collective",
-      "application_url": "https://stand.ie/what-we-do/ideas-collective",
-      "sources": [
-        "https://stand.ie/what-we-do/ideas-collective"
-      ],
-      "next_action": "Interest-only for Ireland-based eligible individual; no Kenya-resident applicant route and no current 2027 grant application. Reconfirm year, dates and prize distribution on official next call.",
-      "date_note": "2026 applications closed; 2027 source versions conflict. No verified 2027 deadline; no machine closing date.",
-      "next_call_window": "Interest form available; next actual application window unverified.",
-      "type": "social_innovation_bootcamp_and_prize",
-      "award_recipient": "Individual Ireland-resident student or recent graduate",
-      "benefit": "Five-day free bootcamp, pitch showcase awards (2026 page says €1,500 spread across three projects) and possible nine-month incubator with €5,000 final prize; 2027 funding unverified.",
-      "publication_recommendation": "watch_only_geography_restricted_not_kenyan_general_opportunity",
-      "verification_hold": "Ireland residence, tertiary enrolment and next year's official call required.",
-      "source_country": "ireland",
-      "original_key": "ubunifu:ireland:stand-ideas-collective-2027",
-      "original_batch": "UI-IE-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-ireland-external-20261205.json",
-      "original_status": "2026_closed_2027_interest_only_irish_students",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:unipd-international-excellence-2027-28",
@@ -716,7 +547,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "admissions_second_round_open_scholarship_rare_in_second_call",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:polimi-merit-international-2027-28",
@@ -751,7 +585,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "initial_admissions_cutoff_closed_existing_early_bird_eligible_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:maeci-studyinitaly-2027-28",
@@ -787,42 +624,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "2027-28_not_announced_2026-27_closed",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:italy:invest-your-talent-in-italy-2027-28",
-      "canonical_key": "italy:invest-your-talent-in-italy-2027-28",
-      "name": "Invest Your Talent in Italy scholarships and internships",
-      "status": "2026-27_kenya_not_listed_2027-28_not_announced",
-      "best_applicant": "Not an established Kenyan applicant route in current 2026/27 published country list",
-      "eligibility": "Programme is selective by named nationality. Politecnico di Milano 2027 admissions guidance lists 16 Invest Your Talent in Italy countries, excluding Kenya, and no official 2027/28 change was established. Claim that all developing countries including Kenya qualify would be false.",
-      "instrument": "country_restricted_individual_scholarship",
-      "official_url": "https://dynamicpoli.polimi.it/en/prospective-students/how-much-does-it-cost/scholarships",
-      "application_url": "https://investyourtalentapplication.esteri.it/",
-      "sources": [
-        "https://dynamicpoli.polimi.it/en/prospective-students/how-much-does-it-cost/scholarships"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Exclude Kenyan promotion until an official revised country list explicitly includes Kenya.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "No valid 2027/28 Kenya deadline; current official Polimi named-country list omits Kenya.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing published listing and programme round; preserve earlier application history; checksum-bound native review required to publish.",
-      "type": "country_restricted_individual_scholarship",
-      "award_recipient": "Eligible individual, venture or diaspora association as specified, not Ubunifu Institute LTD institutional project grant",
-      "benefit": "Historically scholarships and internships for selected nationality countries; no Kenyan amount or 2027 eligibility verified.",
-      "public_visibility": "Private Opportunities editorial research, not published as a result of this batch.",
-      "publication_recommendation": "exclude_kenya_until_new_eligibility",
-      "verification_hold": "Confirm exact current call, applicant eligibility, fee and any country/degree restrictions before public promotion.",
-      "source_country": "italy",
-      "original_key": "ubunifu:italy:invest-your-talent-in-italy-2027-28",
-      "original_batch": "UI-IT-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
-      "original_status": "2026-27_kenya_not_listed_2027-28_not_announced",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:eni-award-2027-young-talents-africa",
@@ -857,7 +662,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "closed_2027_awards_2026_submission_deadline",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:eni-award-2027-main-science-prizes",
@@ -892,7 +700,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "closed_2027_main_awards",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:cnr-prp-kenya-ai-fellowships-2026",
@@ -927,7 +738,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "closed_2026_kenya_specifically_eligible",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:cnr-ispc-kenya-heritage-mobility-2026",
@@ -962,7 +776,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "closed_2026_kenya_specific_research",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:unina-naples-kenya-biotech-2026",
@@ -998,7 +815,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "closed_2026_kenya_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:italy:aeya-new-leaders-lab-2026",
@@ -1033,42 +853,10 @@
       "original_batch": "UI-IT-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
       "original_status": "closed_2026_kenya_eligible_youth",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:italy:unibo-international-talents-post2026",
-      "canonical_key": "italy:unibo-international-talents-post2026",
-      "name": "University of Bologna International Talents scholarship — new awards watch",
-      "status": "new_2027_round_unverified_and_prior_halted",
-      "best_applicant": "Kenyan overseas individual seeking University of Bologna degree; no current scholarship intake established",
-      "eligibility": "University planning documents indicate the past International Talents @Unibo intake is NOT being relaunched as a recurring programme in subsequent financial plans. A 2026/27 beneficiary list consists of renewals from prior calls, not evidence of new 2027/28 scholarship competition.",
-      "instrument": "university_merit_scholarship_historic",
-      "official_url": "https://www.unibo.it/it/ateneo/amministrazione-trasparente/archivio-amministrazione-trasparente/archivio-sovvenzioni-contributi-sussidi-vantaggi-economici/archivio-atti-di-concessione/archivio-atti-di-concessione-2026/borse-international-talents-unibo-a-a-2026-2027",
-      "application_url": "https://www.unibo.it/en/study",
-      "sources": [
-        "https://www.unibo.it/it/ateneo/amministrazione-trasparente/archivio-amministrazione-trasparente/archivio-sovvenzioni-contributi-sussidi-vantaggi-economici/archivio-atti-di-concessione/archivio-atti-di-concessione-2026/borse-international-talents-unibo-a-a-2026-2027"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Do not publish 'International Talents @Unibo 2027 open' based on past-year pages. Watch official new scholarship mechanisms only.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "Closing hour and timezone unverified unless separately stated; do not infer.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing published listing and programme round; preserve earlier application history; checksum-bound native review required to publish.",
-      "type": "university_merit_scholarship_historic",
-      "award_recipient": "Eligible individual, venture or diaspora association as specified, not Ubunifu Institute LTD institutional project grant",
-      "benefit": "Historical merit awards; no confirmed new 2027/28 cash award.",
-      "public_visibility": "Private Opportunities editorial research, not published as a result of this batch.",
-      "publication_recommendation": "exclude_false_recurring_call",
-      "verification_hold": "Confirm exact current call, applicant eligibility, fee and any country/degree restrictions before public promotion.",
-      "source_country": "italy",
-      "original_key": "ubunifu:italy:unibo-international-talents-post2026",
-      "original_batch": "UI-IT-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-italy-external-20261205.json",
-      "original_status": "new_2027_round_unverified_and_prior_halted",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:caixa-inphinit-incoming-phd-2027",
@@ -1105,78 +893,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "open_individual_phd_STEM_mobility",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:spain:caixa-inphinit-retaining-phd-2027",
-      "canonical_key": "spain:caixa-inphinit-retaining-phd-2027",
-      "name": "Fundación ”la Caixa” INPhINIT Retaining PhD Fellowships 2027",
-      "status": "open_individual_existing_spain_portugal_presence_required",
-      "best_applicant": "Kenyan member only if actual qualifying prior residence/work/study in Spain or Portugal",
-      "eligibility": "All nationalities and any discipline at eligible Spain/Portugal doctoral research host, but Retaining requires actual residence/work/study in Spain/Portugal for 12 or more months over preceding three years. Doctoral early-career and host rules also apply; cannot treat Kenyan-only residence as qualifying.",
-      "instrument": "phd_research_employment_fellowship",
-      "official_url": "https://fundacionlacaixa.org/es/becas-doctorado-inphinit",
-      "application_url": "https://fundacionlacaixa.org/es/becas-doctorado-inphinit",
-      "sources": [
-        "https://fundacionlacaixa.org/es/becas-doctorado-inphinit",
-        "https://fundacionlacaixa.org/es/becas-doctorado-inphinit-faqs"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Advertise only with explicit Spain/Portugal prior-presence gate and individual application; do not present as universally Kenya-accessible.",
-      "deadline": "2027-03-02",
-      "deadline_at_utc": "2027-03-02T13:00:00Z",
-      "date_note": "2 Mar 2027 14:00 CET = 16:00 EAT.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing public canonical organiser/programme/round and prior application status; no duplicate public listing. Approved native publication required.",
-      "type": "phd_research_employment_fellowship",
-      "award_recipient": "Qualifying individual or registered startup, not an institutional grant recipient",
-      "benefit": "Host employment budget EUR 35,800/year plus EUR 3,500/year research and tuition; not directly paid project grant.",
-      "public_visibility": "Private editor review only; no auto-publication in live Opportunities.",
-      "publication_recommendation": "open_geo_restricted_eligibility_explicit",
-      "verification_hold": "Official source, residency/legal status and real application documentation must be rechecked before publication.",
-      "source_country": "spain",
-      "original_key": "ubunifu:spain:caixa-inphinit-retaining-phd-2027",
-      "original_batch": "UI-ES-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
-      "original_status": "open_individual_existing_spain_portugal_presence_required",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:spain:ie-university-middle-east-africa-award",
-      "canonical_key": "spain:ie-university-middle-east-africa-award",
-      "name": "IE University Middle East & Africa Award — 2027 admission",
-      "status": "rolling_university_education_award_conditional",
-      "best_applicant": "Applicant resident in Kenya if Kenya confirmed within the exact 69-country IE Middle East/Africa regional list and program acceptance",
-      "eligibility": "IE merit leadership award restricted to 69 specified residences in Middle East/Africa; all nationalities, qualifying IE course/academic application, financial aid application. Kenya country should be checked against live region detail before public claims. Award is partial tuition support, not a guaranteed full scholarship.",
-      "instrument": "university_merit_tuition_award",
-      "official_url": "https://www.ie.edu/financial-aid/scholarship-list/",
-      "application_url": "https://www.ie.edu/financial-aid/scholarship-list/",
-      "sources": [
-        "https://www.ie.edu/financial-aid/scholarship-list/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Show as course-associated scholarship only after verifying Kenya on exact residence list and approved admissions intake; no universal 2027 deadline established.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "Financial aid assessed with course application; 2027 intake deadlines vary.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing public canonical organiser/programme/round and prior application status; no duplicate public listing. Approved native publication required.",
-      "type": "university_merit_tuition_award",
-      "award_recipient": "Qualifying individual or registered startup, not an institutional grant recipient",
-      "benefit": "Partial tuition-award amount not independently verified for this regional category; programme fees vary.",
-      "public_visibility": "Private editor review only; no auto-publication in live Opportunities.",
-      "publication_recommendation": "conditional_course_award_review",
-      "verification_hold": "Official source, residency/legal status and real application documentation must be rechecked before publication.",
-      "source_country": "spain",
-      "original_key": "ubunifu:spain:ie-university-middle-east-africa-award",
-      "original_batch": "UI-ES-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
-      "original_status": "rolling_university_education_award_conditional",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:ie-university-entrepreneurship-award",
@@ -1211,7 +931,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "rolling_university_merit_course_award",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:ie-foundation-alumni-excellence-2027",
@@ -1247,7 +970,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "rolling_university_merit_financial_need",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:ie-laidlaw-women-leadership-mba",
@@ -1282,42 +1008,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "eligible_women_selected_MBA_course",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:spain:ie-kistefos-africa-2027",
-      "canonical_key": "spain:ie-kistefos-africa-2027",
-      "name": "IE Kistefos Young Talented Leaders for Africa",
-      "status": "kenyan_nationality_excluded_specific_6_countries",
-      "best_applicant": "Kenyan-only nationality not eligible; genuine alternate citizenship among listed six would require individual confirmation",
-      "eligibility": "Despite name 'Africa', only nationals Ethiopia, Ghana, Liberia, Nigeria, South Africa and Tanzania are listed; Kenya not eligible by ordinary Kenyan nationality. Award limited to named degrees and special essay.",
-      "instrument": "regionally_restricted_study_scholarship",
-      "official_url": "https://www.ie.edu/financial-aid/scholarship-list/",
-      "application_url": "https://www.ie.edu/financial-aid/scholarship-list/",
-      "sources": [
-        "https://www.ie.edu/financial-aid/scholarship-list/"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Exclude general Kenya member feed; track as explicit false lead to prevent inaccurate scholarship promotion.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "Verify actual programme-year date/hour and eligibility before publication.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing public canonical organiser/programme/round and prior application status; no duplicate public listing. Approved native publication required.",
-      "type": "regionally_restricted_study_scholarship",
-      "award_recipient": "Qualifying individual or registered startup, not an institutional grant recipient",
-      "benefit": "Full or partial tuition/living grants for named six nationalities, not Kenya.",
-      "public_visibility": "Private editor review only; no auto-publication in live Opportunities.",
-      "publication_recommendation": "exclude_kenya_country_restriction",
-      "verification_hold": "Official source, residency/legal status and real application documentation must be rechecked before publication.",
-      "source_country": "spain",
-      "original_key": "ubunifu:spain:ie-kistefos-africa-2027",
-      "original_batch": "UI-ES-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
-      "original_status": "kenyan_nationality_excluded_specific_6_countries",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:santander-academy-powerbi-2026",
@@ -1352,7 +1046,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "open_worldwide_short_course_2026",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:santander-academy-innovation-2026",
@@ -1387,7 +1084,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "open_worldwide_short_course_2026",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:mujeres-africa-learn-africa-2026",
@@ -1422,7 +1122,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "closed_2026_next_call_unpublished",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:mujeres-africa-science-by-women-2026",
@@ -1457,7 +1160,10 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "closed_2026_early_career_african_scientists",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     },
     {
       "key": "ubunifu:spain:aecid-africa-med-masters-2026-27",
@@ -1492,106 +1198,11 @@
       "original_batch": "UI-ES-20261205",
       "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
       "original_status": "closed_2026_public_sector_employees_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:spain:caixa-postgrad-abroad-2027",
-      "canonical_key": "spain:caixa-postgrad-abroad-2027",
-      "name": "Fundación ”la Caixa” Postgraduate Abroad 2027",
-      "status": "open_spanish_portuguese_nationality_only",
-      "best_applicant": "Kenyan citizen without Spanish or Portuguese citizenship does not qualify",
-      "eligibility": "Even though global host universities/subjects covered, award explicitly requires Spanish or Portuguese citizenship and degree at respective country institution. No general Kenya nationality inclusion.",
-      "instrument": "individual_postgraduate_scholarship_geography_excluded",
-      "official_url": "https://fundacionlacaixa.org/es/becas-posgrado-extranjero-convocatoria",
-      "application_url": "https://fundacionlacaixa.org/es/becas-posgrado-extranjero-convocatoria",
-      "sources": [
-        "https://fundacionlacaixa.org/es/becas-posgrado-extranjero-convocatoria"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Exclude from general Kenya member feed; do not confuse host abroad coverage with applicant eligibility.",
-      "deadline": "2027-01-21",
-      "deadline_at_utc": null,
-      "date_note": "Verify actual programme-year date/hour and eligibility before publication.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing public canonical organiser/programme/round and prior application status; no duplicate public listing. Approved native publication required.",
-      "type": "individual_postgraduate_scholarship_geography_excluded",
-      "award_recipient": "Qualifying individual or registered startup, not an institutional grant recipient",
-      "benefit": "100 planned awards for qualified Spanish/Portuguese citizens, not Kenyan members without qualifying citizenship.",
-      "public_visibility": "Private editor review only; no auto-publication in live Opportunities.",
-      "publication_recommendation": "exclude_kenya_nationality",
-      "verification_hold": "Official source, residency/legal status and real application documentation must be rechecked before publication.",
-      "source_country": "spain",
-      "original_key": "ubunifu:spain:caixa-postgrad-abroad-2027",
-      "original_batch": "UI-ES-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
-      "original_status": "open_spanish_portuguese_nationality_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:spain:fundacion-carolina-iberoamerica-scholarships",
-      "canonical_key": "spain:fundacion-carolina-iberoamerica-scholarships",
-      "name": "Fundación Carolina Ibero-American Spanish postgraduate scholarships",
-      "status": "spanish_iberian_latam_nationality_only",
-      "best_applicant": "Not ordinary Kenyan passport holder; eligible Ibero-America or Portugal nationality/residence only",
-      "eligibility": "Specific Latin-American/Ibero-American or Portuguese citizenship and applicable residence/degree conditions. Spanish host country alone does not make fellowship universally open.",
-      "instrument": "iberoamerican_study_scholarship_exclusion",
-      "official_url": "https://gestion.fundacioncarolina.es/programas/6361",
-      "application_url": "https://gestion.fundacioncarolina.es/programas/6361",
-      "sources": [
-        "https://gestion.fundacioncarolina.es/programas/6361"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Keep country-exclusion note and no public Kenya scholarship announcement.",
-      "deadline": null,
-      "deadline_at_utc": null,
-      "date_note": "Verify actual programme-year date/hour and eligibility before publication.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile existing public canonical organiser/programme/round and prior application status; no duplicate public listing. Approved native publication required.",
-      "type": "iberoamerican_study_scholarship_exclusion",
-      "award_recipient": "Qualifying individual or registered startup, not an institutional grant recipient",
-      "benefit": "Scholarship for specific Ibero-American eligible applicants, not Kenya-organisational grant.",
-      "public_visibility": "Private editor review only; no auto-publication in live Opportunities.",
-      "publication_recommendation": "exclude_kenya_nationality",
-      "verification_hold": "Official source, residency/legal status and real application documentation must be rechecked before publication.",
-      "source_country": "spain",
-      "original_key": "ubunifu:spain:fundacion-carolina-iberoamerica-scholarships",
-      "original_batch": "UI-ES-20261205",
-      "original_research_file": "migration/public-opportunity-intake-20261111/research-queue/europe-spain-external-20261205.json",
-      "original_status": "spanish_iberian_latam_nationality_only",
-      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action."
-    },
-    {
-      "key": "ubunifu:luxembourg:fnr-inter-mobility-2026",
-      "canonical_key": "luxembourg:fnr-inter-mobility-2026",
-      "name": "FNR INTER Mobility — researcher exchange",
-      "status": "closed_2026_luxembourg_host_required",
-      "best_applicant": "Ubunifu Institute LTD possible research partner only with eligible Luxembourg public research host",
-      "eligibility": "2026 call closed. Established researchers only (not PhD candidates), with host Luxembourg public research institutions. Kenya researcher partnership requires documented research qualifications and Luxembourg institutional sponsor.",
-      "amount": "Award depends on host, seniority and length; no generic cash grant",
-      "instrument": "research_mobility_grant",
-      "official_url": "https://www.fnr.lu/funding-instruments/inter-mobility",
-      "application_url": null,
-      "sources": [
-        "https://www.fnr.lu/funding-instruments/inter-mobility"
-      ],
-      "source_verified_at": "2026-12-05",
-      "next_action": "Watch next call and member/research qualification; cannot submit generic institute grant.",
-      "deadline": "2026-04-01",
-      "deadline_at_utc": null,
-      "date_note": "Do not infer an open round, unrestricted Kenya eligibility or an individual award amount from this programme listing.",
-      "next_call_window": null,
-      "application_status": "not_created_by_this_research",
-      "submission_ready": false,
-      "canonical_handling": "Reconcile canonical funder/programme/round and prior applications; preserve all existing cases and user permissions.",
-      "target_centre": "uims_grants_centre",
-      "legal_restriction": "2026 call closed. Established researchers only (not PhD candidates), with host Luxembourg public research institutions. Kenya researcher partnership requires documented research qualifications and Luxembourg institutional sponsor.",
-      "source_country": "luxembourg",
-      "original_research_file": "grants-centre/research-intake/europe-luxembourg-reviewed-20261205.json",
-      "routing_note": "Individual international researcher mobility; Luxembourg institutional host required"
+      "source_note": "Transferred from research-only Ubunifu queue; not previously published by this action.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_or_African_personal_applicant_subject_to_verified_admissions",
+      "research_only_not_public": true
     }
-  ]
+  ],
+  "africa_eligibility_policy": "Only specific African applicant pathways retained; closed research remains private until a new verified live call."
 }

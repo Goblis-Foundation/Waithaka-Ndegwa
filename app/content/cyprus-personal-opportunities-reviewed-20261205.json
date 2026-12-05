@@ -14,7 +14,9 @@
     "deadline_at_source_not_inferred": true,
     "kenyan_nationality_must_be_verified": true,
     "archived_awards_are_not_open": true,
-    "university_admission_not_equivalent_scholarship_award": true
+    "university_admission_not_equivalent_scholarship_award": true,
+    "Kenya_Africa_only": true,
+    "closed_entries_private_no_public_open_badge": true
   },
   "items": [
     {
@@ -44,7 +46,10 @@
       "sources": [
         "https://www.uol.ac.cy/en/uol-scholarships-2026-2027/"
       ],
-      "next_action": "Priority personal editorial verification and duplicate review. Apply personally using official international admissions process by Dec 30 if qualified; no behalf-of-user submission or outreach."
+      "next_action": "Priority personal editorial verification and duplicate review. Apply personally using official international admissions process by Dec 30 if qualified; no behalf-of-user submission or outreach.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:cyprus:unic-cyprusaid-spring-2027",
@@ -58,7 +63,10 @@
       "eligibility": "Official 2026 university notice included Kenya for individual applicants. Spring 2027 intake deadline expired Nov 6, 2026; no later opportunity presumed.",
       "application_url": "https://www.unic.ac.cy/university-of-nicosia-announces-cyprusaid-scholarship-opportunities-for-students-from-selected-countries",
       "official_url": "https://www.unic.ac.cy/university-of-nicosia-announces-cyprusaid-scholarship-opportunities-for-students-from-selected-countries",
-      "next_action": "Archive 2026-27 spring scholarship and watch a separately announced next cohort."
+      "next_action": "Archive 2026-27 spring scholarship and watch a separately announced next cohort.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:cyprus:cut-cyprusaid-2026",
@@ -72,7 +80,10 @@
       "eligibility": "Official 5 March 2026 announcement included Kenya among country nationalities for September 2026 study; next 2027 intake not verified.",
       "official_url": "https://cut.ac.cy/news/article/?contentId=636570&languageId=1",
       "application_url": "https://cut.ac.cy/news/article/?contentId=636570&languageId=1",
-      "next_action": "Watch future CyprusAid/CUT new official call, not publish September 2026 as open."
+      "next_action": "Watch future CyprusAid/CUT new official call, not publish September 2026 as open.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:cyprus:cyi-graduate-merit-scholarships",
@@ -86,7 +97,10 @@
       "eligibility": "Official financial support page offers university scholarships and fellowships; admission, faculty/host and specific award conditions control. No guarantee for all Kenyan students and no verified general 2027 deadline.",
       "official_url": "https://www.cyi.ac.cy/index.php/education/prospective-students/financial-support.html",
       "application_url": "https://www.cyi.ac.cy/index.php/education/prospective-students/financial-support.html",
-      "next_action": "Verify programme/2027 round, admission, individual funding terms and admissions portal before publishing."
+      "next_action": "Verify programme/2027 round, admission, individual funding terms and admissions portal before publishing.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     },
     {
       "key": "waithaka:cyprus:leventis-postgraduate-annual-2027",
@@ -100,35 +114,10 @@
       "eligibility": "Funder official annual portal ordinarily opens March 1–31 for next academic year. It excludes undergraduate, post-doctoral and distance learning. Country/nationality coverage for Kenyan applicants has not been established, so do not present as a confirmed Kenya-eligible 2027 award.",
       "official_url": "https://www.leventisscholarships.org/",
       "application_url": "https://www.leventisscholarships.org/",
-      "next_action": "Verify personal nationality/host university eligibility and official March 2027 portal opening before publishing or submitting; don't duplicate institutional foundation inquiry."
-    },
-    {
-      "key": "waithaka:cyprus:ucy-financial-analysis-2027",
-      "slug": "university-cyprus-financial-analysis-msc-admissions-2027",
-      "name": "University of Cyprus MSc Financial Analysis September 2027 admission",
-      "type": "individual_university_admission_not_grant",
-      "status": "open_admissions_not_verified_scholarship",
-      "deadline": "2027-03-31",
-      "deadline_time": "12:00 noon Cyprus local time per official postgraduate announcement",
-      "award_recipient": "Individual student with recognised degree and admission qualifications",
-      "benefit": "Master's degree admission only; no scholarship award evidenced by the cited call",
-      "eligibility": "Official UCY call accepts September 2027 admissions from November 16 2026 through 31 March 2027. A separate financial scholarship would require independent source verification; user must not confuse admission and funding.",
-      "official_url": "https://www.ucy.ac.cy/graduateschool/studies/postgraduate-programmes-places/?lang=en",
-      "application_url": "https://www.ucy.ac.cy/graduateschool/studies/postgraduate-programmes-places/?lang=en",
-      "next_action": "Show under individual study admissions only and verify independently if any genuine scholarship exists."
-    },
-    {
-      "key": "waithaka:cyprus:cypriot-diaspora-restricted",
-      "slug": "cyprus-government-overseas-cypriot-scholarships",
-      "name": "Cyprus government scholarships for overseas/repatriated Cypriots",
-      "type": "individual_special_citizenship_scholarship",
-      "status": "diaspora_cypriot_only_not_general_kenyan_scholarship",
-      "deadline": null,
-      "award_recipient": "Eligible overseas Cypriot or repatriated Cypriot individual, not Kenyan citizen absent required Cyprus connection",
-      "benefit": "University-specific partial/full tuition scholarship and selected internships",
-      "eligibility": "Official Cyprus Ministry of Foreign Affairs scheme requires evidence of overseas/repatriated Cypriot status, with recognised diaspora organisation or embassy certification. A Kenya-resident individual without the required Cypriot eligibility is not qualified.",
-      "official_url": "https://www.gov.cy/mfa/en/service-for-overseas-cypriots-and-repatriated-cypriots/",
-      "next_action": "Retain as restricted individual source, not as an open general Kenya scholarship."
+      "next_action": "Verify personal nationality/host university eligibility and official March 2027 portal opening before publishing or submitting; don't duplicate institutional foundation inquiry.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Kenya_Africa_individual_applicant_subject_to_call",
+      "research_only_not_public": true
     }
   ]
 }

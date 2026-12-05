@@ -34,6 +34,10 @@ foreach($c['entries']as$e){
     $r=['kind'=>'opportunity','slug'=>'old-alias','research_origin'=>['identity'=>$e['source_key']]];
     $ok(europe_scholarship_existing($e,[$r])===$r,'exact research identity duplicate');
     if(isset($e['related_source_key'])){
+        $ledger=json_decode((string)file_get_contents(dirname(__DIR__).'/app/content/'.$e['source_file']),true,128,JSON_THROW_ON_ERROR);
+        $archive=array_values(array_filter($ledger['publication_provenance_only']??[],static fn($r)=>($r['key']??'')===$e['related_source_key']));
+        $ok(count($archive)===1&&($archive[0]['provenance_only']??false)===true&&($archive[0]['editorial_selection']??null)===false&&($archive[0]['africa_benefit_verified']??null)===false,'Related evidence is retained outside selectable opportunities');
+        $ok(!in_array($e['related_source_key'],array_column($ledger['items']??[],'key'),true),'Excluded alternate route not restored to selectable research');
         $alternative=['kind'=>'opportunity','research_origin'=>['identity'=>$e['related_source_key']]];
         $ok(europe_scholarship_existing($e,[$alternative])===$alternative,'related funding route is not published as a duplicate');
     }
