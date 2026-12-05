@@ -5,13 +5,20 @@ function ep_catalog(): array {
     static $catalog=null;
     return $catalog??=json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-catalogue-20261205.json'),true,64,JSON_THROW_ON_ERROR);
 }
+/** Only explicitly reviewed, versioned local catalogues; no user-controlled paths. */
+function ep_catalogues(): array {
+    static $catalogues=null;
+    return $catalogues??=[
+        'editorial-photos'=>ep_catalog(),
+        'editorial-photos-supplement'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-supplement-20261205.json'),true,64,JSON_THROW_ON_ERROR)
+    ];
+}
 function ep_photo(string $slug,string $scope): ?array {
     if(!in_array($scope,['articles','opportunities'],true))return null;
-    $catalog=ep_catalog();
-    foreach($catalog['photos']as$p){
+    foreach(ep_catalogues()as$directory=>$catalog)foreach($catalog['photos']as$p){
         if(!in_array($slug,$p[$scope],true))continue;
         if(!preg_match('/^[a-z0-9-]+$/D',$p['id']))return null;
-        $path='/assets/images/editorial-photos/'.$p['id'].'-'.$catalog['revision'];
+        $path='/assets/images/'.$directory.'/'.$p['id'].'-'.$catalog['revision'];
         // Development fixtures can run without the optional compiled asset bundle.
         // The immutable release builder requires every reviewed file.
         if(!is_file(dirname(__DIR__).$path.'.jpg')||!is_file(dirname(__DIR__).$path.'-small.jpg'))return null;

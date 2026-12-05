@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only live editorial catalogue acceptance; no login, application or publishing action."""
 from __future__ import annotations
-import concurrent.futures, datetime, json, os, re, urllib.parse, urllib.request, urllib.error
+import concurrent.futures, datetime, hashlib, json, os, re, urllib.parse, urllib.request, urllib.error
 from html.parser import HTMLParser
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -156,7 +156,7 @@ def inspect(path,scholarship=None):
         else:
             try:
                 status,body,mime=get(img["src"])
-                row["image_http"]=status;row["image_mime"]=mime
+                row["image_http"]=status;row["image_mime"]=mime;row["image_sha256"]=hashlib.sha256(body).hexdigest() if status==200 and body else ""
                 if status!=200 or not mime.startswith("image/") or not body:row["failures"].append("Header image unavailable")
             except Exception as e:row["failures"].append("Image retrieval: "+str(e)[:180])
         row["photo_kind"]="verified_photo" if img["photo"] else ("generated_illustration" if re.search(r"/assets/(?:article|editorial)-banner\.php",img["src"]) else "custom_unclassified")
@@ -200,6 +200,39 @@ def inspect_scope_hold(path,discovered):
         failures.append("Held exact round remains accessible or has unexpected HTTP status")
     return {"path":path,"http":code,"publicly_discovered":path in discovered,"failures":failures}
 
+def photo_assignments(root):
+    expected={}
+    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement")):
+        path=root/"app/content"/filename
+        if not path.is_file():
+            if directory=="editorial-photos":raise ValueError("Base photo catalogue missing")
+            continue
+        catalogue=json.loads(path.read_text())
+        proof=json.loads((root/"assets/images"/directory/"provenance.json").read_text())
+        if proof["revision"]!=catalogue["revision"]:raise ValueError("Photo proof revision mismatch")
+        records={p["id"]:p for p in proof["photos"]}
+        for p in catalogue["photos"]:
+            basename=p["id"]+"-"+catalogue["revision"]+".jpg"
+            variant=[x for x in records[p["id"]]["files"] if x["name"]==basename]
+            if len(variant)!=1 or not re.fullmatch(r"[a-f0-9]{64}",variant[0]["sha256"]):raise ValueError("Missing immutable photo proof")
+            entry={"url":BASE+"/assets/images/"+directory+"/"+basename,"sha256":variant[0]["sha256"]}
+            for key,prefix in (("articles","/my-thoughts/"),("opportunities","/opportunities/")):
+                for slug in p[key]:
+                    if slug=="opportunities-directory":continue
+                    route=prefix+slug
+                    if route in expected:raise ValueError("Duplicate photo assignment")
+                    expected[route]=entry
+    return expected
+
+def photo_assignment_failures(row,expected):
+    if row.get("header",{}).get("src")!=expected["url"]:
+        # Keep an explicitly retained custom article image pending independent provenance review.
+        return [] if row["path"].startswith("/my-thoughts/") and row.get("photo_kind")=="custom_unclassified" else ["Reviewed photo assignment missing after deployment"]
+    failures=[]
+    if row.get("photo_kind")!="verified_photo":failures.append("Reviewed photo marker missing")
+    if row.get("image_sha256")!=expected["sha256"]:failures.append("Served photo bytes differ from the accepted immutable asset")
+    return failures
+
 def main():
     article,ac,ap=archive("/my-thoughts",{})
     opp,oc,op=archive("/opportunities",{"browse":"all","status":"all"})
@@ -239,22 +272,12 @@ def main():
     cards={**ac,**oc}
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         rows=list(pool.map(lambda path:inspect(path,scholarships.get(path)),sorted(article|opp)))
-    photo_file=ROOT/"app/content/editorial-photo-catalogue-20261205.json"
-    strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1" and photo_file.is_file()
-    expected={}
-    if photo_file.is_file():
-        catalogue=json.loads(photo_file.read_text())
-        for p in catalogue["photos"]:
-            for key,prefix in (("articles","/my-thoughts/"),("opportunities","/opportunities/")):
-                for slug in p[key]:
-                    if slug!="opportunities-directory":expected[prefix+slug]=BASE+"/assets/images/editorial-photos/"+p["id"]+"-"+catalogue["revision"]+".jpg"
+    strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1"
+    expected=photo_assignments(ROOT)
     for r in rows:
         path=r["path"];r["transfer"]=path in transfer
         if path in cards and r.get("header",{}).get("src")!=cards[path]:r["failures"].append("Archive card/header image differs")
-        if strict and path in expected and r.get("header",{}).get("src")!=expected[path]:
-            # A saved, owner-approved custom photograph is retained by policy.
-            if not (path.startswith("/my-thoughts/") and r.get("photo_kind")=="custom_unclassified"):
-                r["failures"].append("Reviewed photo assignment missing after deployment")
+        if strict and path in expected:r["failures"].extend(photo_assignment_failures(r,expected[path]))
     failures=[r for r in rows+held_rows+scholarship_findings if r["failures"]]
     report={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
