@@ -107,8 +107,25 @@ function opportunity_person_public_approval(array $record): bool {
     $digest=$record['public']['digest']??'';$proof=$record['public']['person_eligibility_approval']??'';
     return is_string($digest)&&is_string($proof)&&preg_match('/^[a-f0-9]{64}$/D',$digest)===1&&hash_equals($digest,$proof);
 }
+/** Exact legacy rounds reviewed against the original source catalogue; no deletion or cross-site write. */
+function opportunity_person_legacy_scope_holds(): array {
+    return [
+        'eu-arcx-africa-regional-centres-excellence-2026'=>'Institutional consortium call; no personal direct route.',
+        'oceanhub-africa-accelerator-cohort-8-2027'=>'Revenue-generating blue-economy venture programme.',
+        'octopus-african-energy-entrepreneurship-awards-2026'=>'Startup-company eligibility and prizes intended for winning businesses; hold any separate concept-stage personal pathway until verified.',
+        'tanzania-ict-startup-wezesha-fund-2026-2027'=>'Business registration and lending eligibility required.',
+        'tanzania-costech-innovation-credit-guarantee-2026'=>'Registered business entity and commercial credit assessment required.',
+        'kenya-uwezo-fund-enterprise-loans-2026'=>'Registered groups and group bank accounts required.',
+        'ifad-crisis-response-farmers-organisations-2026'=>'The lead applicant must be a registered qualifying non-profit farmers organisation with prior IFAD grant history.',
+        'global-eba-fund-medium-grants-2026'=>'Lead applicant is a legally recognised organisation under the original medium-grant call; the deadline passed in November 2026.',
+        'drk-foundation-social-enterprise-funding'=>'The grant or investment goes to an impact-first organisation or qualifying fiscally sponsored initiative rather than a personal award.',
+    ];
+}
 function opportunity_person_visible_record(array $record): bool {
     if(($record['kind']??'opportunity')!=='opportunity')return true;
+    // A documented entity-only round (or unresolved mixed route) cannot be exposed by
+    // generic founder/citizen keywords or a stale legacy eligibility assertion.
+    if(isset(opportunity_person_legacy_scope_holds()[(string)($record['slug']??'')]))return false;
     $explicit=(string)($record['person_eligibility']??$record['intake']['person_eligibility']??'');
     if(in_array($explicit,['rejected','organisation_only'],true))return false;
     if(opportunity_person_public_approval($record))return true;
