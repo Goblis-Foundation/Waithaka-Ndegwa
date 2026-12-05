@@ -78,12 +78,33 @@ function opportunity_country_excluded(string $text,array $country): bool {
     }
     return false;
 }
+/** Exact source-reviewed applicant geography; study location and general text do not establish eligibility. */
+function opportunity_reviewed_country_scopes(): array {
+    return [
+        'uwc-malawi-scholarships-2027'=>['malawi'],
+        'beit-trust-postgraduate-scholarships-2027-2028'=>['malawi','zambia','zimbabwe'],
+        'cega-african-research-fellowship-2027-2028'=>['djibouti','ethiopia','ghana','guinea','guinea-bissau','kenya','liberia','madagascar','mauritius','mozambique','rwanda','seychelles','uganda','benin','burkina-faso','burundi','cote-divoire','gambia','malawi','mali','mauritania','niger','nigeria','senegal','sierra-leone','tanzania','togo','zambia','zimbabwe'],
+        'malawi-drsh-flexible-seed-grants'=>['malawi'],
+    ];
+}
+function opportunity_reviewed_country_match(array $record,array $country): ?bool {
+    if(($record['kind']??'opportunity')!=='opportunity')return null;
+    $scope=opportunity_reviewed_country_scopes()[(string)($record['slug']??'')]??null;
+    if($scope===null)return null;
+    $slug=$country['slug']??array_search($country['name']??'',array_column(opportunity_africa_countries(),'name'),true);
+    if(!is_string($slug)){
+        foreach(opportunity_africa_countries()as$key=>$meta)if(($meta['name']??null)===($country['name']??null)){$slug=$key;break;}
+    }
+    return is_string($slug)&&in_array($slug,$scope,true);
+}
 function opportunity_country_direct_match(array $record,array $country): bool {
+    $reviewed=opportunity_reviewed_country_match($record,$country);if($reviewed!==null)return $reviewed;
     $f=$record['public']['fields']??$record['fields']??[];$text=trim(implode(' ',array_filter([(string)($f['countries']??''),(string)($f['eligibility']??''),(string)($f['conditions']??''),(string)($f['summary']??''),(string)($f['description']??'')]))) ;
     if($text===''||opportunity_country_excluded($text,$country))return false;
     foreach($country['aliases']as$alias){$a=preg_quote($alias,'~');if(preg_match('~(?<![\\p{L}\\p{N}])'.$a.'(?![\\p{L}\\p{N}])~iu',$text))return true;}return false;
 }
 function opportunity_country_match(array $record,array $country): bool {
+    $reviewed=opportunity_reviewed_country_match($record,$country);if($reviewed!==null)return $reviewed;
     $f=$record['public']['fields']??$record['fields']??[];
     $text=trim(implode(' ',array_filter([
         (string)($f['countries']??''),(string)($f['eligibility']??''),(string)($f['conditions']??''),
