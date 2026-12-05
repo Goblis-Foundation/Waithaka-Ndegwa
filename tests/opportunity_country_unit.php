@@ -84,6 +84,9 @@ $expectedHolds=[
     'tanzania-ict-startup-wezesha-fund-2026-2027',
     'tanzania-costech-innovation-credit-guarantee-2026',
     'kenya-uwezo-fund-enterprise-loans-2026',
+    'ifad-crisis-response-farmers-organisations-2026',
+    'global-eba-fund-medium-grants-2026',
+    'drk-foundation-social-enterprise-funding',
 ];
 $ok(array_keys(opportunity_person_legacy_scope_holds())===$expectedHolds,'Exact reviewed round inventory is stable');
 foreach($expectedHolds as $heldSlug){

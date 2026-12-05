@@ -116,6 +116,9 @@ function opportunity_person_legacy_scope_holds(): array {
         'tanzania-ict-startup-wezesha-fund-2026-2027'=>'Business registration and lending eligibility required.',
         'tanzania-costech-innovation-credit-guarantee-2026'=>'Registered business entity and commercial credit assessment required.',
         'kenya-uwezo-fund-enterprise-loans-2026'=>'Registered groups and group bank accounts required.',
+        'ifad-crisis-response-farmers-organisations-2026'=>'The lead applicant must be a registered qualifying non-profit farmers organisation with prior IFAD grant history.',
+        'global-eba-fund-medium-grants-2026'=>'Lead applicant is a legally recognised organisation under the original medium-grant call; the deadline passed in November 2026.',
+        'drk-foundation-social-enterprise-funding'=>'The grant or investment goes to an impact-first organisation or qualifying fiscally sponsored initiative rather than a personal award.',
     ];
 }
 function opportunity_person_visible_record(array $record): bool {
