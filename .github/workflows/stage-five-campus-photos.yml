@@ -1,0 +1,56 @@
+name: Stage five source-pinned scholarship photos
+on:
+  push:
+    branches: ['editorial/stage-five-campus-photos-20261205']
+    paths: ['.github/workflows/stage-five-campus-photos.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    if: github.ref == 'refs/heads/editorial/stage-five-campus-photos-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - run: python3 -B bin/stage-five-campus-photos.py --compile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: five-campus-photos
+          path: assets/images/editorial-photos-staged-five/
+          if-no-files-found: error
+          retention-days: 7
+  stage:
+    needs: compile
+    if: github.ref == 'refs/heads/editorial/stage-five-campus-photos-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: five-campus-photos
+          path: assets/images/editorial-photos-staged-five/
+      - name: Verify and commit only eleven compiled asset files on the staging branch
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B bin/stage-five-campus-photos.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/images/editorial-photos-staged-five/
+          test "$(git diff --cached --name-only | wc -l)" -eq 11
+          test -z "$(git diff --cached --name-only | grep -v '^assets/images/editorial-photos-staged-five/' || true)"
+          git commit -m "Stage five exact reviewed university photographs"
+          git push origin HEAD:refs/heads/editorial/stage-five-campus-photos-20261205
