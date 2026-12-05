@@ -1,0 +1,7 @@
+# 5 December 2026 implementation register continuation
+
+Retain all 34 existing work-area IDs, without deleting or rewriting historical source records. Add a 35th row solely for the unresolved personal-domain SPF issue #209. The eight distinct acceptance streams are derived from the actual issue-link map, not hardcoded to #70–76. The visible register still distinguishes implemented software from owner/provider acceptance.
+
+Reconcile current brand wording with the owner-approved public presentation correction; the retired institutional slogan is not the active website identity. Preserve the explicit personal Facebook posting pause and no-Metricool native tooling policy. Record the actual prior #305 live editorial result (60 public opportunities, 16 reviewed individual targets, 13 transferred targets) and the #306 deployed immutable brand asset read-back. These are dated, bounded observations. Do not treat the pending independent navigation or cross-browser audit as a pass. No provider grants, payment evidence, source impact figures, mailbox writes, live DNS changes, or physical-device results are invented. All eight external acceptance issues remain open.
+
+This update changes only the private implementation register, its display count, regression checks and this evidence note; earlier correspondence snapshots and the separate mail template are untouched. Independent release acceptance remains required.
