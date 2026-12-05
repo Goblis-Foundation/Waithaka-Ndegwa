@@ -1,0 +1,7 @@
+# Upcoming individual opportunities and Aalto 2027
+
+A reviewed future opening is Upcoming, not open, closed, or closing soon. Current discovery excludes future calls; explicit Upcoming and All filters retain them. Before opening, the application invitation is unavailable while official source links remain readable. Country research coverage separates upcoming-only from historical-only. Existing commercial offers and date-only cutoff logic remain unchanged.
+
+Aalto official 2027 admissions and scholarship information was rechecked on 5 December 2026: https://www.aalto.fi/en/admission-services/apply-to-masters-programmes and https://www.aalto.fi/en/admissions. Opening: 7 December 09:00 UTC+2; closing: 5 January 2027 23:59 UTC+2; documents: 12 January 23:59 UTC+2. The competitive award waives tuition, not living expenses. Required application fee and tuition amounts are disclosed. Existing CyprusAid and EMILDAI records are preserved. No applications, payments, outbound mail or social publishing.
+
+Acceptance requires deployment, exact canonical readback, upcoming filter and detail status, no premature application CTA, opening/closing boundary and original source links. Review window ends 12 December 2026.

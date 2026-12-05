@@ -30,7 +30,8 @@ PAGES={
     "/watch": ["/start-here"],
     "/enterprises": ["/about#goals-2030"],
     "/opportunities": ["/opportunities/countries","/opportunities/jobs","/opportunities/suggest","/opportunities/submit"],
-    "/opportunities/countries": ["/opportunities"],
+    "/opportunities/countries": ["/opportunities","/opportunities/country/kenya"],
+    "/opportunities/country/kenya": ["/opportunities"],
     "/opportunities/jobs": ["/opportunities","/opportunities/submit","/enterprises"],
     "/opportunities/suggest": ["/opportunities"],
     "/opportunities/submit": ["/opportunities"],
@@ -105,6 +106,11 @@ def get_page(path:str)->tuple[str,Page,int]:
         destination=response.geturl()
         if urlsplit(destination).hostname!="www.waithakandegwa.com":
             raise RuntimeError(f"Unexpected destination for {path}")
+        # The restored local catalogue must not silently fall back to another
+        # page on the same origin. Compare both path and query for these routes.
+        requested=urlsplit(url);actual=urlsplit(destination)
+        if requested.path.startswith("/opportunities") and (actual.scheme!="https" or actual.path!=requested.path or actual.query!=requested.query):
+            raise RuntimeError(f"Opportunity route redirected rather than rendering: {path}")
         if "text/html" not in response.headers.get("Content-Type",""):
             raise RuntimeError(f"Not an HTML page: {path}")
         body=response.read(2_000_000)

@@ -3,7 +3,7 @@ declare(strict_types=1);
 function url(string $path): string {return 'https://example.test'.$path;}
 function desk_path(array $r): string {return '/opportunities/'.$r['slug'];}
 function ol_public_record(array $r): array {return $r;}
-function ol_directory_match(array $r,string $status): bool {return !desk_closed($r);}
+function ol_directory_match(array $r,string $status,?int $now=null): bool {$now??=time();$f=$r['public']['fields']??$r['fields']??[];$upcoming=(int)($f['opens_at']??0)>$now&&!desk_closed($r,$now);return $status==='upcoming'?$upcoming:(!$upcoming&&!desk_closed($r,$now));}
 function desk_public_list(string $kind,bool $includeArchived=false): array {
     $GLOBALS['countryCatalogueReads']=($GLOBALS['countryCatalogueReads']??0)+1;
     return $GLOBALS['countryCatalogueFixture']??[];
@@ -75,12 +75,39 @@ $founderGrant=$record('Kenya','Individual founders and entrepreneurs may apply',
 $founderGrant['kind']='opportunity';
 $ok(opportunity_person_visible_record($founderGrant),'Founder funding remains visible when a person can apply directly');
 
+// Previously curated entity-only rounds retain their records but must not enter
+// discovery, country indexes, detail routes or sitemap/search via this shared gate.
+$expectedHolds=[
+    'eu-arcx-africa-regional-centres-excellence-2026',
+    'oceanhub-africa-accelerator-cohort-8-2027',
+    'octopus-african-energy-entrepreneurship-awards-2026',
+    'tanzania-ict-startup-wezesha-fund-2026-2027',
+    'tanzania-costech-innovation-credit-guarantee-2026',
+    'kenya-uwezo-fund-enterprise-loans-2026',
+    'ifad-crisis-response-farmers-organisations-2026',
+    'global-eba-fund-medium-grants-2026',
+    'drk-foundation-social-enterprise-funding',
+];
+$ok(array_keys(opportunity_person_legacy_scope_holds())===$expectedHolds,'Exact reviewed round inventory is stable');
+foreach($expectedHolds as $heldSlug){
+    $legacy=$founderGrant;$legacy['slug']=$heldSlug;
+    $ok(!opportunity_person_visible_record($legacy),'Reviewed scope overrides founder keyword: '.$heldSlug);
+    $legacy['person_eligibility']='verified_individual';
+    $legacy['public']['digest']=str_repeat('a',64);
+    $legacy['public']['person_eligibility_approval']=$legacy['public']['digest'];
+    $ok(!opportunity_person_visible_record($legacy),'Reviewed scope overrides stale legacy proof: '.$heldSlug);
+}
+$newRound=$founderGrant;$newRound['slug']='octopus-african-energy-entrepreneurship-awards-2027';
+$ok(opportunity_person_visible_record($newRound),'A different round is not blocked by the exact-round ledger');
+$unrelated=$founderGrant;$unrelated['slug']=$expectedHolds[0];$unrelated['kind']='sponsored';
+$ok(opportunity_person_visible_record($unrelated),'Opportunity scope does not affect sponsored stories');
+
 $coverageFixtureRows=[
- ['status'=>'direct_current'],['status'=>'regional_current'],['status'=>'historical_only'],['status'=>'no_verified_current']
+ ['status'=>'direct_current'],['status'=>'regional_current'],['status'=>'historical_only'],['status'=>'no_verified_current'],['status'=>'upcoming_only']
 ];
 $summary=opportunity_country_coverage_summary($coverageFixtureRows);
-$ok(($summary['countries']??0)===4,'Coverage summary counts countries');
-$ok(($summary['direct_current']??0)===1&&($summary['regional_current']??0)===1&&($summary['historical_only']??0)===1&&($summary['no_verified_current']??0)===1,'Coverage summary separates direct, regional, historical and research-gap states');
+$ok(($summary['countries']??0)===5,'Coverage summary counts countries');
+$ok(($summary['direct_current']??0)===1&&($summary['regional_current']??0)===1&&($summary['historical_only']??0)===1&&($summary['no_verified_current']??0)===1&&($summary['upcoming_only']??0)===1,'Coverage summary separates direct, regional, historical and research-gap states');
 $allCountries=opportunity_africa_countries();
 $ok(count($allCountries)>=54,'African country registry retains continental coverage');
 $closedFixture=$personScholarship;$closedFixture['state']='closed';

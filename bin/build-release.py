@@ -82,6 +82,10 @@ def main() -> None:
         if any(Path(name).name != name for name in generated_names):
             raise RuntimeError("Brand compiler returned an unsafe path.")
         generated = {"assets/images/" + name: brand / name for name in generated_names}
+        subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photos.py")], cwd=ROOT, check=True)
+        photo_paths = {"assets/images/editorial-photos/" + item.name for item in (ROOT / "assets/images/editorial-photos").iterdir()}
+        if not photo_paths.issubset(set(paths)):
+            raise RuntimeError("Verified photographic assets must be committed to the release source.")
         application = temporary / "application.zip"
         runtime_manifest = []
         with zipfile.ZipFile(application, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as app:

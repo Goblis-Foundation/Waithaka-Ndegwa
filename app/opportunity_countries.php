@@ -107,8 +107,25 @@ function opportunity_person_public_approval(array $record): bool {
     $digest=$record['public']['digest']??'';$proof=$record['public']['person_eligibility_approval']??'';
     return is_string($digest)&&is_string($proof)&&preg_match('/^[a-f0-9]{64}$/D',$digest)===1&&hash_equals($digest,$proof);
 }
+/** Exact legacy rounds reviewed against the original source catalogue; no deletion or cross-site write. */
+function opportunity_person_legacy_scope_holds(): array {
+    return [
+        'eu-arcx-africa-regional-centres-excellence-2026'=>'Institutional consortium call; no personal direct route.',
+        'oceanhub-africa-accelerator-cohort-8-2027'=>'Revenue-generating blue-economy venture programme.',
+        'octopus-african-energy-entrepreneurship-awards-2026'=>'Startup-company eligibility and prizes intended for winning businesses; hold any separate concept-stage personal pathway until verified.',
+        'tanzania-ict-startup-wezesha-fund-2026-2027'=>'Business registration and lending eligibility required.',
+        'tanzania-costech-innovation-credit-guarantee-2026'=>'Registered business entity and commercial credit assessment required.',
+        'kenya-uwezo-fund-enterprise-loans-2026'=>'Registered groups and group bank accounts required.',
+        'ifad-crisis-response-farmers-organisations-2026'=>'The lead applicant must be a registered qualifying non-profit farmers organisation with prior IFAD grant history.',
+        'global-eba-fund-medium-grants-2026'=>'Lead applicant is a legally recognised organisation under the original medium-grant call; the deadline passed in November 2026.',
+        'drk-foundation-social-enterprise-funding'=>'The grant or investment goes to an impact-first organisation or qualifying fiscally sponsored initiative rather than a personal award.',
+    ];
+}
 function opportunity_person_visible_record(array $record): bool {
     if(($record['kind']??'opportunity')!=='opportunity')return true;
+    // A documented entity-only round (or unresolved mixed route) cannot be exposed by
+    // generic founder/citizen keywords or a stale legacy eligibility assertion.
+    if(isset(opportunity_person_legacy_scope_holds()[(string)($record['slug']??'')]))return false;
     $explicit=(string)($record['person_eligibility']??$record['intake']['person_eligibility']??'');
     if(in_array($explicit,['rejected','organisation_only'],true))return false;
     if(opportunity_person_public_approval($record))return true;
@@ -207,9 +224,10 @@ function opportunity_country_coverage_rows(?int $now=null): array {
     foreach(opportunity_africa_countries()as$slug=>$meta){
         $country=['slug'=>$slug]+$meta;
         $all=opportunity_person_country_matches($country,$catalogue);
-        $current=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'')));
+        $current=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'',$now)));
+        $upcoming=array_values(array_filter($all,static fn($r)=>ol_directory_match(ol_public_record($r),'upcoming',$now)));
         $direct=array_values(array_filter($current,static fn($r)=>opportunity_country_direct_match($r,$country)));
-        $status=$direct?'direct_current':($current?'regional_current':($all?'historical_only':'no_verified_current'));
+        $status=$direct?'direct_current':($current?'regional_current':($upcoming?'upcoming_only':($all?'historical_only':'no_verified_current')));
         $next=null;
         foreach($current as$r){
             $f=$r['public']['fields']??[];
@@ -220,20 +238,20 @@ function opportunity_country_coverage_rows(?int $now=null): array {
         $rows[]=[
             'slug'=>$slug,'name'=>$country['name'],'region'=>$country['region'],
             'status'=>$status,'current'=>count($current),'direct'=>count($direct),
-            'historical'=>max(0,count($all)-count($current)),'next_deadline'=>$next
+            'upcoming'=>count($upcoming),'historical'=>max(0,count($all)-count($current)-count($upcoming)),'next_deadline'=>$next
         ];
     }
     usort($rows,static function($a,$b){
         if(($a['slug']??'')==='kenya')return -1;
         if(($b['slug']??'')==='kenya')return 1;
-        $rank=['no_verified_current'=>0,'historical_only'=>1,'regional_current'=>2,'direct_current'=>3];
+        $rank=['no_verified_current'=>0,'historical_only'=>1,'upcoming_only'=>2,'regional_current'=>3,'direct_current'=>4];
         $r=($rank[$a['status']]??9)<=>($rank[$b['status']]??9);
         return $r!==0?$r:strcmp($a['name'],$b['name']);
     });
     return $rows;
 }
 function opportunity_country_coverage_summary(array $rows): array {
-    $out=['countries'=>count($rows),'direct_current'=>0,'regional_current'=>0,'historical_only'=>0,'no_verified_current'=>0];
+    $out=['countries'=>count($rows),'direct_current'=>0,'regional_current'=>0,'upcoming_only'=>0,'historical_only'=>0,'no_verified_current'=>0];
     foreach($rows as$row)if(isset($out[$row['status']]))$out[$row['status']]++;
     return $out;
 }

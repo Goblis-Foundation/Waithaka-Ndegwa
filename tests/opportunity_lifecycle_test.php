@@ -25,4 +25,15 @@ $r=['kind'=>'sponsored','state'=>'published','fields'=>['offer_expires'=>$at,'sp
 $r=['kind'=>'opportunity','slug'=>'brahmam-global-innovation-grand-challenge-2026','state'=>'published','fields'=>['deadline'=>null,'deadline_date'=>'']];olt(ol_boundary($r)['precision']==='date','Legacy date-only source seed applies.');
 $r['fields']['deadline']=$at;olt(ol_boundary($r)['precision']==='exact','Reviewed exact deadline overrides date-only seed.');
 $r['fields']['deadline']=null;$r['fields']['deadline_mode']='rolling';olt(ol_boundary($r)['at']===null,'Explicit rolling status overrides a legacy date seed.');
+$opens=strtotime('2026-12-07T07:00:00Z');$closes=strtotime('2027-01-05T21:59:00Z');
+$r=['kind'=>'opportunity','state'=>'published','fields'=>['opens_at'=>$opens,'deadline'=>$closes,'apply_url'=>'https://example.test/apply']];
+olt(ol_upcoming($r,$opens-1)&&!ol_upcoming($r,$opens),'Opening boundary uses exact reviewed time.');
+olt(ol_status($r,$opens-1)==='Upcoming'&&ol_status($r,$opens)==='Open','Future round is not labelled open.');
+olt(!ol_directory_match($r,'',$opens-1)&&ol_directory_match($r,'upcoming',$opens-1)&&ol_directory_match($r,'all',$opens-1),'Explicit upcoming and all views include future rounds.');
+olt(!ol_directory_match($r,'soon',$opens-1)&&ol_directory_match($r,'',$opens),'Current and closing soon filters do not include future rounds.');
+olt(!ol_upcoming($r,$closes)&&ol_closed($r,$closes),'Closing takes precedence.');
+$body='<p><a href="https://example.test/apply">Apply now</a> <a href="https://example.test/apply">Official source</a></p>';
+$future=ol_public_body($body,$r,$opens-1);
+olt(!str_contains($future,'Apply now')&&str_contains($future,'Official source'),'Future rounds retain source but not application invitations.');
+olt(ol_public_body($body,$r,$opens)===$body,'Application body restored at opening.');
 echo 'PASS: '.$n." deterministic closure, precision, archive and cadence checks.\n";

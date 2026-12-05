@@ -248,9 +248,13 @@ function abp_asset(array $post): array {
 
 function abp_post_image(array $post): array {
     $source=(string)($post['featured_image']??'');
+    $caption=(string)($post['featured_image_caption']??'');
+    $illustration=preg_match('~(?:ai[- ]generated|editorial (?:illustration|composite)|illustrative composite)~i',$caption)===1;
+    // Preserve an explicitly approved custom photograph; replace generated artwork and logo-only values.
+    if($source===''||abp_is_logo_only($source)||$illustration){
+        if(($photo=ep_photo((string)($post['slug']??''),'articles'))!==null)return $photo;
+    }
     if($source!==''&&!abp_is_logo_only($source)){
-        $caption=(string)($post['featured_image_caption']??'');
-        $illustration=preg_match('~(?:ai[- ]generated|editorial (?:illustration|composite))~i',$caption)===1;
         return [
             'url'=>featured_image_url($source),
             'alt'=>(string)(($post['featured_image_alt']??'')?:($post['title']??'Article image')),
@@ -262,6 +266,7 @@ function abp_post_image(array $post): array {
 }
 
 function abp_image_attrs(array $image,string $sizes='100vw'): string {
+    if(!empty($image['real_photo']))return ep_attrs($image,$sizes);
     if(!empty($image['article_banner'])&&!empty($image['illustration']))return 'src="'.e((string)$image['url']).'" width="1200" height="630"';
     return responsive_image_attrs((string)$image['url'],$sizes);
 }

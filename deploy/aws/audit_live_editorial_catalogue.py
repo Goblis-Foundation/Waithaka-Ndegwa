@@ -38,10 +38,15 @@ def detail(path):
 
 class Page(HTMLParser):
     def __init__(self,html):
-        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False
+        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[]
         self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);classes=set(a.get("class","").split());parent=self.stack[-1] if self.stack else {}
+        cta=parent.get("cta",False) or "desk-cta" in classes
+        if "data-opportunity-status" in a:self.opportunity_statuses.append(a["data-opportunity-status"])
+        if cta and tag=="a":
+            if {"desk-button","primary"}<=classes:self.primary_cta.append(a.get("href",""))
+            else:self.official_links.append(a.get("href",""))
         body=parent.get("body",False) or "article-body" in classes or "desk-prose" in classes
         banner=parent.get("banner",False) or tag=="figure" and bool(classes&{"article-featured","editorial-banner"} or "data-article-banner" in a)
         card=parent.get("card",False) or tag=="article" and bool(classes&{"post-card","desk-feature-card"})
@@ -61,7 +66,7 @@ class Page(HTMLParser):
                 for v in urllib.parse.parse_qs(u.query).get("page",[]):
                     if v.isdecimal() and 1<=int(v)<=50:self.pages.add(int(v))
         if tag=="p" and body:self.p={"text":"","linked":False}
-        if tag not in {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}:self.stack.append({"tag":tag,"body":body,"banner":banner,"card":card})
+        if tag not in {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}:self.stack.append({"tag":tag,"body":body,"banner":banner,"card":card,"cta":cta})
     def handle_endtag(self,tag):
         if tag=="p" and self.p is not None:self.paragraphs.append(self.p);self.p=None
         if tag=="article" and self.card is not None:
@@ -70,6 +75,7 @@ class Page(HTMLParser):
         for i in range(len(self.stack)-1,-1,-1):
             if self.stack[i]["tag"]==tag:del self.stack[i:];break
     def handle_data(self,data):
+        self.text_parts.append(data)
         if any(x["tag"]=="h1" for x in self.stack):self.title+=data.strip()+" "
         if self.p is not None:self.p["text"]+=data
 
@@ -90,7 +96,51 @@ def archive(path,query):
         pending.extend(sorted(p.pages-seen-set(pending)))
     return links,cards,sorted(seen)
 
-def inspect(path):
+def scholarship_state(entry,now):
+    """Match the reviewed public lifecycle without inventing a time for date-only deadlines."""
+    if now.tzinfo is None:raise ValueError("Timezone-aware audit clock required")
+    if entry.get("deadline_iso"):
+        closing=datetime.datetime.fromisoformat(entry["deadline_iso"])
+    else:
+        closing=datetime.datetime.fromisoformat(entry["deadline_date"]).replace(tzinfo=datetime.timezone.utc)+datetime.timedelta(days=1,hours=12)
+    if now>=closing+datetime.timedelta(days=90):return "archived"
+    if now>=closing:return "closed"
+    if entry.get("opens_iso") and now<datetime.datetime.fromisoformat(entry["opens_iso"]):return "upcoming"
+    return "current"
+
+def normalize_text(value):
+    return " ".join(value.split())
+
+def scholarship_checks(page,entry,now):
+    failures=[];state=scholarship_state(entry,now)
+    if page.opportunity_statuses!=[state]:failures.append("Scholarship public lifecycle status differs from reviewed dates")
+    expected_cta=[entry["apply_url"]] if state=="current" else []
+    if page.primary_cta!=expected_cta:failures.append("Scholarship application CTA unavailable, premature, expired or incorrect")
+    source=entry["sources"][0][1]
+    if source not in page.official_links:failures.append("Reviewed official source link missing")
+    if normalize_text(entry["deadline_label"]) not in normalize_text(" ".join(page.text_parts)):failures.append("Reviewed scholarship deadline wording missing")
+    return state,failures
+
+def scholarship_inventory(root,discovered):
+    manifest=root/"app/content/europe-scholarship-publication-20261205.json"
+    if not manifest.is_file():return {},[]
+    data=json.loads(manifest.read_text())
+    if data.get("release")!="europe-scholarship-publication-20261205":raise ValueError("Unexpected scholarship release")
+    entries={};findings=[];seen=set()
+    for entry in data["entries"]:
+        if entry.get("routing")!="personal_only":raise ValueError("Unexpected scholarship routing")
+        aliases={"/opportunities/"+s for s in entry["aliases"]}
+        canonical="/opportunities/"+entry["slug"]
+        if canonical not in aliases or any(not OPP.fullmatch(x) or x in EXCLUDED for x in aliases) or aliases&seen:raise ValueError("Malformed or overlapping scholarship aliases")
+        seen.update(aliases)
+        matches=sorted(aliases&discovered)
+        if len(matches)>1:findings.append({"path":canonical,"failures":["Duplicate scholarship aliases are publicly discoverable: "+", ".join(matches)]})
+        # An existing equivalent is acceptable only if the same source, dates and CTA pass below.
+        path=matches[0] if len(matches)==1 else canonical
+        entries[path]=entry
+    return entries,findings
+
+def inspect(path,scholarship=None):
     code,raw,_=get(path);row={"path":path,"http":code,"failures":[]}
     if code!=200:row["failures"].append("Detail route unavailable");return row
     p=Page(raw.decode("utf-8","replace"));row.update(title=p.title.strip(),canonical=p.canonical,header=p.images[0] if p.images else {},og=p.meta.get("og:image",""),twitter=p.meta.get("twitter:image",""))
@@ -110,6 +160,11 @@ def inspect(path):
                 if status!=200 or not mime.startswith("image/") or not body:row["failures"].append("Header image unavailable")
             except Exception as e:row["failures"].append("Image retrieval: "+str(e)[:180])
         row["photo_kind"]="verified_photo" if img["photo"] else ("generated_illustration" if re.search(r"/assets/(?:article|editorial)-banner\.php",img["src"]) else "custom_unclassified")
+    if scholarship is not None:
+        state,failures=scholarship_checks(p,scholarship,datetime.datetime.now(datetime.timezone.utc))
+        row["scholarship_expected_status"]=state;row["scholarship_actual_status"]=p.opportunity_statuses
+        row["scholarship_identity"]=scholarship["source_key"]
+        row["failures"].extend(failures)
     if POST.fullmatch(path):
         row["unlinked_prior_references"]=[x["text"][:200] for x in p.paragraphs if PRIOR.search(x["text"]) and not x["linked"]]
         if row["unlinked_prior_references"]:row["failures"].append("Unlinked earlier-publication reference")
@@ -158,6 +213,19 @@ def main():
                 (article if POST.fullmatch(path) else opp).add(path)
     # Preserve public discovery evidence before adding source-declared transfer targets.
     discovered=set(opp)
+    scholarships,scholarship_findings=scholarship_inventory(ROOT,discovered)
+    now=datetime.datetime.now(datetime.timezone.utc)
+    for path,entry in scholarships.items():
+        if scholarship_state(entry,now) in {"current","upcoming"} and path not in discovered:
+            scholarship_findings.append({"path":path,"failures":["Active or upcoming scholarship absent from public catalogue and sitemaps"]})
+    upcoming={path for path,entry in scholarships.items() if scholarship_state(entry,now)=="upcoming"}
+    if upcoming:
+        current_links,_,_=archive("/opportunities",{"browse":"all"})
+        upcoming_links,_,_=archive("/opportunities",{"browse":"all","status":"upcoming"})
+        for path in sorted(upcoming):
+            if path in current_links or path not in upcoming_links:
+                scholarship_findings.append({"path":path,"failures":["Upcoming scholarship is incorrectly classified in public filters"]})
+    opp.update(scholarships)
     held_paths=scope_hold_paths()
     held_rows=[inspect_scope_hold(path,discovered) for path in sorted(held_paths)]
     known={"/my-thoughts/"+p.stem for p in (ROOT/"app/content").glob("*.html")}
@@ -170,7 +238,7 @@ def main():
     if not article or not opp or len(article)+len(opp)>400:raise RuntimeError("Unexpected public catalogue inventory")
     cards={**ac,**oc}
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-        rows=list(pool.map(inspect,sorted(article|opp)))
+        rows=list(pool.map(lambda path:inspect(path,scholarships.get(path)),sorted(article|opp)))
     photo_file=ROOT/"app/content/editorial-photo-catalogue-20261205.json"
     strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1" and photo_file.is_file()
     expected={}
@@ -187,12 +255,12 @@ def main():
             # A saved, owner-approved custom photograph is retained by policy.
             if not (path.startswith("/my-thoughts/") and r.get("photo_kind")=="custom_unclassified"):
                 r["failures"].append("Reviewed photo assignment missing after deployment")
-    failures=[r for r in rows+held_rows if r["failures"]]
+    failures=[r for r in rows+held_rows+scholarship_findings if r["failures"]]
     report={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
             "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified")},
-            "strict_photo_acceptance":strict,"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
+            "strict_photo_acceptance":strict,"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
     out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))
     for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),"PASS" if not r["failures"] else "; ".join(r["failures"]))

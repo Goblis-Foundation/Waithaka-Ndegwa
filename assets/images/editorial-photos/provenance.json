@@ -1,0 +1,305 @@
+{
+  "revision": "20261205-photo-v1",
+  "photos": [
+    {
+      "id": "christmas-truce",
+      "source": "https://commons.wikimedia.org/wiki/File:Christmas_Truce_1914_IWM_Q_50719.jpg",
+      "source_sha1": "8c6a647e76d9ea9fad0fa2cfbdb354e73089e31d",
+      "credit": "Harold Burge Robson / Imperial War Museums, Q 50719",
+      "license": "Public domain (expired UK Crown copyright)",
+      "license_url": "https://www.nationalarchives.gov.uk/legal/copyright/",
+      "files": [
+        {
+          "name": "christmas-truce-20261205-photo-v1.jpg",
+          "sha256": "04d2dec8c7419124e6b1b1bedd1a6dc6c81fadad6cb2b04604ec2b95f59a319b",
+          "bytes": 144724
+        },
+        {
+          "name": "christmas-truce-20261205-photo-v1-small.jpg",
+          "sha256": "fe2e5f48b8c3c84fe7a18bc3f6216f78d69fb6cf03fdcc035ac14f9ccd84f1a3",
+          "bytes": 44511
+        }
+      ]
+    },
+    {
+      "id": "tanzania-sgr",
+      "source": "https://commons.wikimedia.org/wiki/File:EMU_Train_of_Tanzania.jpg",
+      "source_sha1": "9c6a3a6c70f4f3fc8e917ba97a6303f4b79b516e",
+      "credit": "Robert E Mawere",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "name": "tanzania-sgr-20261205-photo-v1.jpg",
+          "sha256": "a97c02e3c8b860d03fa6cb51a3acda765303daa558b4f78bf74385461425adab",
+          "bytes": 205540
+        },
+        {
+          "name": "tanzania-sgr-20261205-photo-v1-small.jpg",
+          "sha256": "33d795b2159959b2a9b6669e8783745608c321bd06dad8df8b0df22f4cd897f2",
+          "bytes": 65310
+        }
+      ]
+    },
+    {
+      "id": "kenya-tomato-harvest",
+      "source": "https://commons.wikimedia.org/wiki/File:Harvested_Tomatoes.jpg",
+      "source_sha1": "96d56437097d881e95527aeb675bf1ecb8b83bc8",
+      "credit": "Samuel Kiongo",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "kenya-tomato-harvest-20261205-photo-v1.jpg",
+          "sha256": "5582fdec15e22ba7bfea63285493770395686c22922964493ed0e96e11562f8d",
+          "bytes": 323922
+        },
+        {
+          "name": "kenya-tomato-harvest-20261205-photo-v1-small.jpg",
+          "sha256": "f3ec7bbb3ed765eaf1aded9023be47024799ebbc5a50c3f828bc529b284e8421",
+          "bytes": 96604
+        }
+      ]
+    },
+    {
+      "id": "sugar-beet-harvest",
+      "source": "https://commons.wikimedia.org/wiki/File:Sugar_beet_harvest.jpg",
+      "source_sha1": "3416c170981ea29a426ee4af39df5125e3fbf59d",
+      "credit": "kallerna",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "sugar-beet-harvest-20261205-photo-v1.jpg",
+          "sha256": "a07ab1011a72d2a1289489c8718d300b6d6be0c7ebf5f4a9c7026580634dbc35",
+          "bytes": 175785
+        },
+        {
+          "name": "sugar-beet-harvest-20261205-photo-v1-small.jpg",
+          "sha256": "6c0640529165557349dd5ef616e56363a1b31b409aa4ecbe73ae25b2a883920f",
+          "bytes": 55651
+        }
+      ]
+    },
+    {
+      "id": "nyeri-mount-kenya",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Kenya_from_Nyeri.jpg",
+      "source_sha1": "dd5a96ecd24b2f4f1c9a43b27bf865f1330d207a",
+      "credit": "Shyamal",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "nyeri-mount-kenya-20261205-photo-v1.jpg",
+          "sha256": "527f60863330232aea0f05869712c343e446ef77a489d9840be4ad283e551d37",
+          "bytes": 71632
+        },
+        {
+          "name": "nyeri-mount-kenya-20261205-photo-v1-small.jpg",
+          "sha256": "97dddc54467524ae0d6fc0efcc3d485791f97b61cd06a40f130462effa853a7f",
+          "bytes": 20913
+        }
+      ]
+    },
+    {
+      "id": "nairobi-merchant",
+      "source": "https://commons.wikimedia.org/wiki/File:Famous_merchant_in_Nairobi.jpg",
+      "source_sha1": "5813491ab4994ffe66f5b995b56b45d7d30484da",
+      "credit": "Simionescu Victor",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "nairobi-merchant-20261205-photo-v1.jpg",
+          "sha256": "be4ef026386df607bf7f00a34118d4fb2b6ae02e36bc6dcc0711e2a3a81fd635",
+          "bytes": 196985
+        },
+        {
+          "name": "nairobi-merchant-20261205-photo-v1-small.jpg",
+          "sha256": "7d49dc7fce8a21c2a1e24ccdd2bdc548fe1143de2c6c1d303a7e834c0ba3665c",
+          "bytes": 64910
+        }
+      ]
+    },
+    {
+      "id": "nairobi-airport",
+      "source": "https://commons.wikimedia.org/wiki/File:Jomo_Kenyatta_International_Airport_terminal_building.jpg",
+      "source_sha1": "149bddfc7a741123957af9fd2688411d3df4cb46",
+      "credit": "Sdkb",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "nairobi-airport-20261205-photo-v1.jpg",
+          "sha256": "439f40a70d65424a5ec654eb2456eabbf741db5ed6a4b7211737fbd64e2a5146",
+          "bytes": 144853
+        },
+        {
+          "name": "nairobi-airport-20261205-photo-v1-small.jpg",
+          "sha256": "fdb440276d407c847d7afe1da48b9afb8a3cc6b62c197b5692c2736b565b70cb",
+          "bytes": 47855
+        }
+      ]
+    },
+    {
+      "id": "dhl-freight",
+      "source": "https://commons.wikimedia.org/wiki/File:D-AALT_DHL_Aviation.jpg",
+      "source_sha1": "a584fdf19e401c6d3111524ec5617c0341460dbf",
+      "credit": "Moritz 2011",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "dhl-freight-20261205-photo-v1.jpg",
+          "sha256": "821d86c9d1a28d07469accb0aa79e38890557676f521b7dafe6b1d8a167dc469",
+          "bytes": 67232
+        },
+        {
+          "name": "dhl-freight-20261205-photo-v1-small.jpg",
+          "sha256": "4f8efe00fd3cae80ccfa43bef5e27e6c9be9d0c6a51a137ef9d26255916746c6",
+          "bytes": 23138
+        }
+      ]
+    },
+    {
+      "id": "alibaba-campus",
+      "source": "https://commons.wikimedia.org/wiki/File:Alibaba_group_Headquarters.jpg",
+      "source_sha1": "d4b4d9159c89b0917e2541c2ba0208d1d6c297a5",
+      "credit": "Thomas LOMBARD; architecture by HASSELL",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "files": [
+        {
+          "name": "alibaba-campus-20261205-photo-v1.jpg",
+          "sha256": "53961ef9aa2bbb747ca04a65c530c041112e511de14a30d1793379ab8ab60225",
+          "bytes": 162331
+        },
+        {
+          "name": "alibaba-campus-20261205-photo-v1-small.jpg",
+          "sha256": "8d3c42a209430141a8d4f2dc03f2c34d940a33d6eaaeb3bae988063045c627d8",
+          "bytes": 55536
+        }
+      ]
+    },
+    {
+      "id": "wastewater-recovery",
+      "source": "https://commons.wikimedia.org/wiki/File:BluePlainsWaste-4126-022022.jpg",
+      "source_sha1": "b4e549980ff71619e93128bdbc58969afcb4760c",
+      "credit": "Duane Lempke",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "files": [
+        {
+          "name": "wastewater-recovery-20261205-photo-v1.jpg",
+          "sha256": "006f6b07bdfab354b6fe591b437685ed5d6a6d177d9ce5a8871bdbe13d6caeb3",
+          "bytes": 233823
+        },
+        {
+          "name": "wastewater-recovery-20261205-photo-v1-small.jpg",
+          "sha256": "c8f50e6a3edda98779e8dcebe801393ba411917f77e9ea9bb1889324c6907da9",
+          "bytes": 68459
+        }
+      ]
+    },
+    {
+      "id": "cambridge-kings",
+      "source": "https://commons.wikimedia.org/wiki/File:Kings_College_Cambridge_UK.jpg",
+      "source_sha1": "80c1e528803f214991978f7edf7c71aff1e036bd",
+      "credit": "Dcrjsr",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "files": [
+        {
+          "name": "cambridge-kings-20261205-photo-v1.jpg",
+          "sha256": "71c96983d0467b5ec7ea3680b8370f2ea7c1d57ecc02219ad7cc1ea0d595c8dd",
+          "bytes": 112558
+        },
+        {
+          "name": "cambridge-kings-20261205-photo-v1-small.jpg",
+          "sha256": "349bd0c57d6d578b89a0f0df80707c24718385dd2a20dcdf256c873d3aa36716",
+          "bytes": 38999
+        }
+      ]
+    },
+    {
+      "id": "kenya-campus",
+      "source": "https://commons.wikimedia.org/wiki/File:Strathmore-University.jpg",
+      "source_sha1": "90e401be8edcd19e6a52161205c0206302864f6e",
+      "credit": "Strathmore University Kenya (photo metadata: Victor Anyura)",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "kenya-campus-20261205-photo-v1.jpg",
+          "sha256": "5c06ee2c7eb55a181b79feb679a6bd242d3e739f0da8418167a6281d796e29a8",
+          "bytes": 119165
+        },
+        {
+          "name": "kenya-campus-20261205-photo-v1-small.jpg",
+          "sha256": "78bfeefa523b989178e092b9937eca6b552e71bde1b936e02d29e3bd3d8664a8",
+          "bytes": 42806
+        }
+      ]
+    },
+    {
+      "id": "conservation-fieldwork",
+      "source": "https://commons.wikimedia.org/wiki/File:Community_Conservancy_rangers_on_a_training_march_in_Kenya.jpg",
+      "source_sha1": "706115b469b6a59eba0ef0f1947d30d5f0e160de",
+      "credit": "Athuman Komora Garisse",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "conservation-fieldwork-20261205-photo-v1.jpg",
+          "sha256": "008071a8224d373941ef7e70118a978c1db38dbad7db2d5b937217d08cf428e7",
+          "bytes": 113883
+        },
+        {
+          "name": "conservation-fieldwork-20261205-photo-v1-small.jpg",
+          "sha256": "9f0ac5bbb3a06477050f62e9ba082cee9cc7aeda1c54e5860127114445928785",
+          "bytes": 44418
+        }
+      ]
+    },
+    {
+      "id": "agriculture-learning",
+      "source": "https://commons.wikimedia.org/wiki/File:Farm_Extension_Worker.jpg",
+      "source_sha1": "c80af35d10f6d8fb4bd85034e4343ceb9eb04744",
+      "credit": "Samuel Macharia",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "agriculture-learning-20261205-photo-v1.jpg",
+          "sha256": "c11e5e851c09a71832ed4a075877ca1f606fe5295aedd4544ce1aff36bb1c1a0",
+          "bytes": 227194
+        },
+        {
+          "name": "agriculture-learning-20261205-photo-v1-small.jpg",
+          "sha256": "9d370f6109512b7a30e2d85e04774b7bfbdc54eb25ddaaf8facbd524e22e3c0b",
+          "bytes": 75036
+        }
+      ]
+    },
+    {
+      "id": "climate-learning",
+      "source": "https://commons.wikimedia.org/wiki/File:Training_women_farmers_on_climate_smart_innovations_in_Nyando%2C_Kenya_(9417196732).jpg",
+      "source_sha1": "5ee97f245fea41d0348f9e379422a3e897c50b38",
+      "credit": "V. Atakos / CCAFS (Climate Change, Agriculture and Food Security)",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "files": [
+        {
+          "name": "climate-learning-20261205-photo-v1.jpg",
+          "sha256": "09ad757bfb902bfdb638785fcc16582b2c5d6583d83a925921f93febcceb4d88",
+          "bytes": 185150
+        },
+        {
+          "name": "climate-learning-20261205-photo-v1-small.jpg",
+          "sha256": "b65e8bf6ec6b30288371f5e817cf32675b89b518e0abd5bea99b610959b05642",
+          "bytes": 66085
+        }
+      ]
+    }
+  ]
+}

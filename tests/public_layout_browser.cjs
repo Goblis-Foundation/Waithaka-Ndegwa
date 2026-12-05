@@ -16,14 +16,31 @@ const fs=require('node:fs');
  // Delay enhancement until after first paint: the existing selector must not push either hero down.
  for(const [file,hero] of [['public-home.html','.home-hero'],['sitewide-start-here.html','.editorial-hero']]){
   await page.setViewportSize({width:390,height:844});
-  let release;const ready=new Promise(resolve=>{release=resolve;});
   const pattern='**/assets/js/unified-experience.js*';
-  await page.route(pattern,async route=>{await ready;await route.continue();});
-  await page.goto(host+file,{waitUntil:'commit'});
-  await page.locator('[data-page-outline-pending]').waitFor({state:'visible'});
+  let enhancementUrl='';
+  // Complete the initial document lifecycle using an empty script response.
+  // Leaving a deferred script pending can deadlock document/font/paint readiness.
+  await page.route(pattern,async route=>{
+   enhancementUrl=route.request().url();
+   await route.fulfill({status:200,contentType:'application/javascript',body:'/* Enhancement intentionally delayed by test. */'});
+  });
+  try{
+   await page.goto(host+file,{waitUntil:'load',timeout:30000});
+   await page.locator('[data-page-outline-pending]').waitFor({state:'visible',timeout:10000});
+   await page.waitForFunction(()=>[...document.querySelectorAll('link[rel="stylesheet"]')].every(link=>link.sheet!==null),null,{timeout:10000});
+   await page.waitForFunction(()=>document.fonts.status==='loaded',null,{timeout:10000});
+   // Bound the two-frame wait independently of document readiness.
+   await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Paint baseline did not settle')),10000);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve();}));
+   }));
+  }finally{await page.unroute(pattern);}
+  check(enhancementUrl.startsWith(host),'The actual local enhancement request was captured: '+file);
   const before=await page.locator(hero).evaluate(el=>el.getBoundingClientRect().top);
   check(await page.locator('[data-page-outline-pending] select').isDisabled(),'Server reserves disabled section selector before enhancement: '+file);
-  release();await page.waitForLoadState('load');await page.unroute(pattern);
+  // Execute the exact original script after measuring the pre-enhancement layout.
+  await page.addScriptTag({url:enhancementUrl});
+  await page.locator('[data-page-outline]').waitFor({state:'visible',timeout:10000});
   const after=await page.locator(hero).evaluate(el=>el.getBoundingClientRect().top);
   check(Math.abs(after-before)<=1,'Section selector does not move the painted hero: '+file+' ('+before+' → '+after+')');
   check(await page.locator('[data-page-outline]').count()===1&&await page.locator('[data-page-outline] option').count()>3,'Server selector is hydrated once with real section targets: '+file);

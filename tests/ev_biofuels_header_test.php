@@ -22,3 +22,12 @@ evh_check(evb_header_clean_html($clean)===$clean,'Cleanup is idempotent.');
 $publisher=(string)file_get_contents(dirname(__DIR__).'/bin/publish-ev-biofuels-article.php');
 evh_check(str_contains($publisher,'evb_header_apply'),'Established deployment hook reaches the exact update.');
 echo "PASS: approved image fingerprint, caption, exact-note removal, unchanged chapters/links and repeat safety.\n";
+
+$legacy='<p>My earlier concern about ever-larger vehicles remains. Changing the drivetrain does not remove congestion, road-space consumption or the need to move people efficiently. Keep the existing conclusion and <a href="https://example.com">source</a>.</p>';
+$standalone=str_replace('My earlier concern about ever-larger vehicles remains.','Ever-larger vehicles raise a separate transport problem.',$legacy);
+evh_check(evb_standalone_clean_html($legacy)===$standalone,'Only the exact live legacy sentence is replaced with the reviewed source wording.');
+evh_check(evb_standalone_clean_html($standalone)===$standalone,'Standalone wording is byte-for-byte preserved on repeat.');
+try{evb_standalone_clean_html($legacy.$legacy);throw new LogicException('Duplicate reference unexpectedly accepted');}catch(RuntimeException $expected){}
+try{evb_standalone_clean_html(str_replace('Changing the drivetrain','A new drivetrain',$legacy));throw new LogicException('Changed context unexpectedly accepted');}catch(RuntimeException $expected){}
+evh_check(str_contains($publisher,'evb_standalone_apply'),'Established deployment hook reaches the historical correction.');
+echo "PASS: exact live standalone correction, repeat safety and ambiguous-context rejection.\n";

@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Offline acceptance-rule tests; no requests or public writes."""
+import datetime as dt
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("audit",ROOT/"deploy/aws/audit_live_editorial_catalogue.py")
+audit=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+def at(value):return dt.datetime.fromisoformat(value)
+ENTRY={"routing":"personal_only","slug":"example-scholarship-2027","aliases":["example-scholarship-2027","existing-scholarship-2027"],"source_key":"example:2027","deadline_iso":"2027-01-05T23:59:00+02:00","opens_iso":"2026-12-07T09:00:00+02:00","deadline_label":"5 January 2027; confirm official cutoff","apply_url":"https://example.invalid/apply","sources":[["Official source","https://example.invalid/terms"]]}
+def page(status,cta=False):
+    button='<a class="desk-button primary" href="https://example.invalid/apply">Apply</a>' if cta else ''
+    return audit.Page('<main><aside data-opportunity-status="'+status+'">Status</aside><dl><dt>Deadline</dt><dd>'+ENTRY["deadline_label"]+'</dd></dl><footer class="desk-card desk-cta">'+button+'<p><a href="https://example.invalid/terms">Official source</a></p></footer></main>')
+class AcceptanceTests(unittest.TestCase):
+    def test_exact_lifecycle(self):
+        for timestamp,state in [("2026-12-07T06:59:59+00:00","upcoming"),("2026-12-07T07:00:00+00:00","current"),("2027-01-05T21:59:00+00:00","closed"),("2027-05-01T00:00:00+00:00","archived")]:
+            self.assertEqual(audit.scholarship_state(ENTRY,at(timestamp)),state)
+    def test_date_only_worldwide_boundary(self):
+        e=dict(ENTRY,deadline_iso=None,deadline_date="2026-12-30",opens_iso=None)
+        self.assertEqual(audit.scholarship_state(e,at("2026-12-31T11:59:59+00:00")),"current")
+        self.assertEqual(audit.scholarship_state(e,at("2026-12-31T12:00:00+00:00")),"closed")
+    def test_application_gates(self):
+        future=at("2026-12-05T13:00:00+00:00")
+        current=at("2026-12-08T13:00:00+00:00")
+        self.assertEqual(audit.scholarship_checks(page("upcoming"),ENTRY,future),("upcoming",[]))
+        self.assertEqual(audit.scholarship_checks(page("current",True),ENTRY,current),("current",[]))
+        self.assertTrue(audit.scholarship_checks(page("upcoming",True),ENTRY,future)[1])
+        self.assertTrue(audit.scholarship_checks(page("current"),ENTRY,current)[1])
+        self.assertTrue(audit.scholarship_checks(audit.Page('<p>Wrong deadline</p>'),ENTRY,current)[1])
+    def test_preserved_alias_and_duplicates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);manifest=root/"app/content/europe-scholarship-publication-20261205.json";manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"release":"europe-scholarship-publication-20261205","entries":[ENTRY]}))
+            canonical="/opportunities/"+ENTRY["slug"];alias="/opportunities/"+ENTRY["aliases"][1]
+            e,findings=audit.scholarship_inventory(root,{alias});self.assertEqual(set(e),{alias});self.assertFalse(findings)
+            e,findings=audit.scholarship_inventory(root,{alias,canonical});self.assertEqual(set(e),{canonical});self.assertTrue(findings)
+            e,findings=audit.scholarship_inventory(root,set());self.assertEqual(set(e),{canonical});self.assertFalse(findings)
+if __name__=="__main__":unittest.main(verbosity=2)

@@ -59,3 +59,8 @@ if(evb_header_apply($pdo,(int)(comm_config()['owner']??0))){
     if(function_exists('editorial_sync_discovery'))editorial_sync_discovery();
     fwrite(STDOUT,"Approved article header saved and exact trailing research note removed.\n");
 }else fwrite(STDOUT,"Header edit already applied; later Writer changes preserved.\n");
+
+if(evb_standalone_apply($pdo,(int)(comm_config()['owner']??0))){
+    if(function_exists('editorial_sync_discovery'))editorial_sync_discovery();
+    fwrite(STDOUT,"Corrected the exact historical earlier-publication reference; original publication date and all other article content preserved.\n");
+}

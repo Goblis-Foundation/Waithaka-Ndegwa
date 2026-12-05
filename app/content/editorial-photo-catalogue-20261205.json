@@ -1,0 +1,277 @@
+{
+  "revision": "20261205-photo-v1",
+  "reviewed_on": "2026-12-05",
+  "photos": [
+    {
+      "id": "christmas-truce",
+      "file": "Christmas Truce 1914 IWM Q 50719.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Christmas_Truce_1914_IWM_Q_50719.jpg",
+      "credit": "Harold Burge Robson / Imperial War Museums, Q 50719",
+      "license": "Public domain (expired UK Crown copyright)",
+      "license_url": "https://www.nationalarchives.gov.uk/legal/copyright/",
+      "width": 5800,
+      "height": 3622,
+      "sha1": "8c6a647e76d9ea9fad0fa2cfbdb354e73089e31d",
+      "upload_minute": "2026-01-29T14:34",
+      "alt": "British and German soldiers meeting during a local Christmas truce in 1914.",
+      "caption": "Archival photograph of the informal truce on the Western Front, 1914.",
+      "articles": [
+        "christmas-truce-humanity-leadership"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "tanzania-sgr",
+      "file": "EMU Train of Tanzania.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:EMU_Train_of_Tanzania.jpg",
+      "credit": "Robert E Mawere",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "width": 4032,
+      "height": 2268,
+      "sha1": "9c6a3a6c70f4f3fc8e917ba97a6303f4b79b516e",
+      "upload_minute": "2026-11-09T05:11",
+      "alt": "An electric multiple-unit train on Tanzania's standard gauge railway.",
+      "caption": "Tanzania's operational SGR at Morogoro, photographed in September 2025. This is not the proposed southern railway or TAZARA extension.",
+      "articles": [
+        "tanzania-railways-vision-2050"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "kenya-tomato-harvest",
+      "file": "Harvested Tomatoes.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Harvested_Tomatoes.jpg",
+      "credit": "Samuel Kiongo",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 3840,
+      "height": 2160,
+      "sha1": "96d56437097d881e95527aeb675bf1ecb8b83bc8",
+      "upload_minute": "2025-04-21T13:06",
+      "alt": "Tomatoes harvested from a farm in Kenya.",
+      "caption": "Tomato harvest in Kenya, April 2025. Context for the article's discussion of post-harvest markets and processing.",
+      "articles": [
+        "tomato-processing-cooperatives-kenya"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "sugar-beet-harvest",
+      "file": "Sugar beet harvest.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Sugar_beet_harvest.jpg",
+      "credit": "kallerna",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 5200,
+      "height": 3435,
+      "sha1": "3416c170981ea29a426ee4af39df5125e3fbf59d",
+      "upload_minute": "2022-11-02T07:56",
+      "alt": "A mechanised sugar beet harvest in Vampula, Finland.",
+      "caption": "Sugar beet harvesting in Finland, October 2022, as a comparative agronomic example—not evidence of Kenyan cultivation.",
+      "articles": [
+        "sugar-beet-kenya-complement-not-cure"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "nyeri-mount-kenya",
+      "file": "Mount Kenya from Nyeri.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Kenya_from_Nyeri.jpg",
+      "credit": "Shyamal",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 3000,
+      "height": 3000,
+      "sha1": "dd5a96ecd24b2f4f1c9a43b27bf865f1330d207a",
+      "upload_minute": "2025-10-02T02:25",
+      "alt": "Mount Kenya viewed from Nyeri.",
+      "caption": "Mount Kenya seen from Nyeri, August 2025. Regional context for the author's origins; not a personal family photograph.",
+      "articles": [
+        "impact-driven-inspiration"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "nairobi-merchant",
+      "file": "Famous merchant in Nairobi.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Famous_merchant_in_Nairobi.jpg",
+      "credit": "Simionescu Victor",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 6000,
+      "height": 4000,
+      "sha1": "5813491ab4994ffe66f5b995b56b45d7d30484da",
+      "upload_minute": "2015-10-28T20:42",
+      "alt": "A shopkeeper in Nairobi with signs for mobile-money and delivery services.",
+      "caption": "A Nairobi merchant photographed in 2015. Historical context for digital payments, not an image of the fintech companies discussed.",
+      "articles": [
+        "africas-fintechs-are-becoming-banks"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "nairobi-airport",
+      "file": "Jomo Kenyatta International Airport terminal building.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Jomo_Kenyatta_International_Airport_terminal_building.jpg",
+      "credit": "Sdkb",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 4080,
+      "height": 3072,
+      "sha1": "149bddfc7a741123957af9fd2688411d3df4cb46",
+      "upload_minute": "",
+      "alt": "Inside the terminal at Jomo Kenyatta International Airport.",
+      "caption": "Nairobi's Jomo Kenyatta International Airport, August 2025; not an image of an eTA procedure.",
+      "articles": [
+        "kenya-visa-free-eta-2026"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "dhl-freight",
+      "file": "D-AALT DHL Aviation.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:D-AALT_DHL_Aviation.jpg",
+      "credit": "Moritz 2011",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 6000,
+      "height": 4000,
+      "sha1": "a584fdf19e401c6d3111524ec5617c0341460dbf",
+      "upload_minute": "2022-10-19T15:45",
+      "alt": "A DHL Aviation cargo aircraft at Frankfurt Airport.",
+      "caption": "DHL Aviation at Frankfurt Airport, October 2022. Context for the logistics analysis, not the author's shipment.",
+      "articles": [
+        "dhl-friction-logistics-lesson"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "alibaba-campus",
+      "file": "Alibaba group Headquarters.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Alibaba_group_Headquarters.jpg",
+      "credit": "Thomas LOMBARD; architecture by HASSELL",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "width": 6090,
+      "height": 2676,
+      "sha1": "d4b4d9159c89b0917e2541c2ba0208d1d6c297a5",
+      "upload_minute": "2012-04-28T07:34",
+      "alt": "Alibaba Group headquarters in Hangzhou, photographed in 2012.",
+      "caption": "Alibaba Group headquarters, Hangzhou, April 2012; architectural design by HASSELL. The image does not depict Tong Wenhong.",
+      "articles": [
+        "tong-wenhong-long-term-value"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "wastewater-recovery",
+      "file": "BluePlainsWaste-4126-022022.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:BluePlainsWaste-4126-022022.jpg",
+      "credit": "Duane Lempke",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "width": 2000,
+      "height": 898,
+      "sha1": "b4e549980ff71619e93128bdbc58969afcb4760c",
+      "upload_minute": "2022-03-18T16:32",
+      "alt": "Aerial photograph of the Blue Plains Advanced Wastewater Treatment Plant.",
+      "caption": "Blue Plains Advanced Wastewater Treatment Plant, Washington, D.C., February 2022. An international comparison, not the Nairobi or Apeldoorn facility.",
+      "articles": [
+        "the-gold-that-is-nairobis-sewage"
+      ],
+      "opportunities": []
+    },
+    {
+      "id": "cambridge-kings",
+      "file": "Kings College Cambridge UK.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Kings_College_Cambridge_UK.jpg",
+      "credit": "Dcrjsr",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "width": 2560,
+      "height": 1600,
+      "sha1": "80c1e528803f214991978f7edf7c71aff1e036bd",
+      "upload_minute": "2011-11-11T04:48",
+      "alt": "King's College lawn and entrance at the University of Cambridge.",
+      "caption": "King's College, Cambridge, 2007. University context; the photo does not identify scholarship awardees.",
+      "articles": [],
+      "opportunities": [
+        "mastercard-cambridge-scholars-2027-2028"
+      ]
+    },
+    {
+      "id": "kenya-campus",
+      "file": "Strathmore-University.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Strathmore-University.jpg",
+      "credit": "Strathmore University Kenya (photo metadata: Victor Anyura)",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 5184,
+      "height": 3456,
+      "sha1": "90e401be8edcd19e6a52161205c0206302864f6e",
+      "upload_minute": "2019-03-08T14:21",
+      "alt": "University students walking to class on the Strathmore University campus in Kenya.",
+      "caption": "Higher-education context at Strathmore University, March 2019. No affiliation with the listed awards is implied.",
+      "articles": [],
+      "opportunities": [
+        "opportunities-directory"
+      ]
+    },
+    {
+      "id": "conservation-fieldwork",
+      "file": "Community Conservancy rangers on a training march in Kenya.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Community_Conservancy_rangers_on_a_training_march_in_Kenya.jpg",
+      "credit": "Athuman Komora Garisse",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 4272,
+      "height": 2848,
+      "sha1": "706115b469b6a59eba0ef0f1947d30d5f0e160de",
+      "upload_minute": "2017-11-23T10:20",
+      "alt": "Community conservancy rangers training in Kenya.",
+      "caption": "Community conservation work in Kenya, September 2017. Contextual photography; these are not identified Rufford or IDEA WILD awardees.",
+      "articles": [],
+      "opportunities": [
+        "rufford-small-grants-nature-conservation",
+        "idea-wild-equipment"
+      ]
+    },
+    {
+      "id": "agriculture-learning",
+      "file": "Farm Extension Worker.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Farm_Extension_Worker.jpg",
+      "credit": "Samuel Macharia",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 2880,
+      "height": 1728,
+      "sha1": "c80af35d10f6d8fb4bd85034e4343ceb9eb04744",
+      "upload_minute": "2017-11-13T12:18",
+      "alt": "An agricultural extension worker using a Talking Book during farmer training in Meru County.",
+      "caption": "Agricultural extension in Meru County, July 2017. Context for professional learning; not a photograph of an FAO course.",
+      "articles": [],
+      "opportunities": [
+        "fao-elearning-academy"
+      ]
+    },
+    {
+      "id": "climate-learning",
+      "file": "Training women farmers on climate smart innovations in Nyando, Kenya (9417196732).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Training_women_farmers_on_climate_smart_innovations_in_Nyando%2C_Kenya_(9417196732).jpg",
+      "credit": "V. Atakos / CCAFS (Climate Change, Agriculture and Food Security)",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "width": 4288,
+      "height": 2848,
+      "sha1": "5ee97f245fea41d0348f9e379422a3e897c50b38",
+      "upload_minute": "2018-02-23T14:05",
+      "alt": "Women farmers receiving training on climate-smart practices in Kenya.",
+      "caption": "CCAFS climate-smart training for women farmers from Nyando at the Kisumu fair, August 2013. Context for climate education, not UN CC:Learn participants.",
+      "articles": [],
+      "opportunities": [
+        "uncc-learn-self-paced"
+      ]
+    }
+  ]
+}
