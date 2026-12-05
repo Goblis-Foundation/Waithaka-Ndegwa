@@ -37,3 +37,25 @@ $a=['account'=>'@fixture','source'=>'Connected provider API','basis'=>'snapshot'
 mc_check(count(media_centre_trend([$b,$a])['points'])===2,'Comparable observations produce a graph.');
 mc_check(media_centre_trend([$b,array_replace($a,['account'=>'other'])])===[],'Different accounts never share a graph.');
 mc_check(media_centre_trend([$b,array_replace($a,['source'=>'Owner-recorded native report'])])===[],'Manual and API reports never share a graph.');
+
+$xTarget=['x'=>['service'=>'x','status'=>'connected','selected_resource'=>'123','display_name'=>'Fixture']];
+$target=media_centre_reporting_target('x',$xTarget);
+mc_check($target['refreshable']&&!$target['mismatch'],'Confirmed X account has a read route.');
+$bound=['source'=>'Connected provider API','account_id'=>'123','connection_service'=>'x'];
+mc_check(media_centre_report_relation($bound,$target)==='Saved report for current confirmed account','Structured account and grant match.');
+mc_check(str_contains(media_centre_report_relation(array_replace($bound,['account_id'=>'456']),$target),'different connected account'),'Old account metrics are historical.');
+mc_check(str_contains(media_centre_report_relation(['source'=>'Connected provider API'],$target),'not recorded'),'Legacy display labels do not establish account identity.');
+mc_check(str_contains(media_centre_report_relation($bound,media_centre_reporting_target('x',[])),'no confirmed'),'Disconnected reports stay historical.');
+mc_check(str_contains(media_centre_report_relation(['source'=>'Owner-recorded native report'],$target),'not account-verified'),'Manual provenance remains distinct.');
+$read=['service'=>'google_youtube_read','status'=>'connected','selected_resource'=>'UCfixture'];
+$upload=['service'=>'google_youtube_upload','status'=>'connected','selected_resource'=>'UCdifferent'];
+$yt=media_centre_reporting_target('youtube',['google_youtube_read'=>$read,'google_youtube_upload'=>$upload]);
+mc_check($yt['mismatch']&&!$yt['refreshable'],'Different read and publishing YouTube channels block refresh.');
+$yt=media_centre_reporting_target('youtube',['google_youtube_upload'=>$upload]);
+mc_check($yt['refreshable']&&$yt['connection']===$upload,'Confirmed upload grant remains an eligible existing reporting route.');
+$igA=['service'=>'instagram','status'=>'connected','selected_resource'=>'123'];$igB=['service'=>'instagram_insights','status'=>'connected','selected_resource'=>'456'];
+mc_check(media_centre_reporting_target('instagram',['instagram'=>$igA,'instagram_insights'=>$igB])['mismatch'],'Instagram account mismatch remains guarded.');
+mc_check(!media_centre_reporting_target('facebook',['facebook_profile'=>['status'=>'connected','selected_resource'=>'123']])['refreshable'],'Personal Facebook remains manual analytics.');
+$older=array_replace($a,['account_id'=>'other','connection_service'=>'x']);$newer=array_replace($b,['account_id'=>'current','connection_service'=>'x']);
+mc_check(media_centre_trend([$newer,$older])===[]&&media_centre_trend([$newer,$a])===[],'Structured snapshots never merge accounts or unbound history.');
+echo "PASS: reporting target and historical account provenance checks.\n";

@@ -27,6 +27,44 @@ function writer_workspace_summary(): array {
     foreach($statuses as$row){if($row['status']==='scheduled')$scheduled+=(int)$row['n'];elseif(in_array($row['status'],['assisted','reminder_queued','reminder_sent','failed','reconnect','ambiguous'],true))$attention+=(int)$row['n'];}
     return ['connected'=>$connected,'attention'=>$attention,'scheduled'=>$scheduled];
 }
+/** One read-only reporting target selector for the UI, refresh and export.
+ * Only compare cross-grant IDs where both grants identify the same resource type. */
+function media_centre_reporting_target(string $slug,array $connections): array {
+    $platform=media_centre_platforms()[$slug]??null;
+    if(!$platform)throw new InvalidArgumentException('Unknown account.');
+    $service=$platform['service'];
+    $connected=static fn($c)=>is_array($c)&&($c['status']??'')==='connected'&&!empty($c['selected_resource']);
+    $connection=$service!==''?($connections[$service]??null):null;
+    $mismatch=false;
+    if($slug==='instagram'){
+        $insights=$connections['instagram_insights']??null;
+        if($connected($insights)){
+            $mismatch=$connected($connection)&&(string)$connection['selected_resource']!==(string)$insights['selected_resource'];
+            if(!$mismatch)$connection=$insights;
+        }
+    }
+    if($slug==='youtube'){
+        $upload=$connections['google_youtube_upload']??null;
+        $mismatch=$connected($connection)&&$connected($upload)&&(string)$connection['selected_resource']!==(string)$upload['selected_resource'];
+        if(!$connected($connection)&&$connected($upload))$connection=$upload;
+    }
+    return ['connection'=>$connection,'mismatch'=>$mismatch,'refreshable'=>$service!==''&&!$mismatch&&$connected($connection)];
+}
+function media_centre_reporting_connections(): array {
+    $out=[];foreach(db()->query('SELECT * FROM publishing_connections')->fetchAll()as$c)$out[$c['service']]=$c;return $out;
+}
+/** Historical reports remain visible but are not presented as the currently connected account. */
+function media_centre_report_relation(array $report,array $target): string {
+    if(($report['source']??'')==='Owner-recorded native report')return 'Owner-recorded; not account-verified';
+    if(($report['source']??'')!=='Connected provider API')return 'Unverified report source';
+    if(empty($report['account_id'])||empty($report['connection_service']))return 'Historical report; account binding not recorded';
+    if(!empty($target['mismatch']))return 'Historical report; connected accounts differ';
+    if(empty($target['refreshable']))return 'Historical report; no confirmed reporting connection';
+    $connection=$target['connection'];
+    if((string)$report['account_id']!==(string)$connection['selected_resource'])return 'Historical report; different connected account';
+    if($report['connection_service']!==($connection['service']??null))return 'Historical report; different reporting grant';
+    return 'Saved report for current confirmed account';
+}
 function media_centre_count(mixed $value): ?int {
     if(is_int($value)&&$value>=0&&$value<=1000000000000)return $value;
     if(is_string($value)&&preg_match('/\A(?:0|[1-9][0-9]{0,12})\z/',$value)&&strlen($value)<=13&&(float)$value<=1000000000000)return (int)$value;
@@ -81,7 +119,7 @@ function media_centre_api_report(string $slug,array $connection,?callable $trans
         }
     }
     if(!$metrics)throw new InvalidArgumentException('The provider returned no supported metrics. Missing data is unavailable, not zero.');
-    return ['platform'=>$slug,'account'=>(string)$connection['display_name'].' · '.$id,'source'=>'Connected provider API','basis'=>$basis,'period'=>$period,'observed_at'=>gmdate('c'),'metrics'=>$metrics];
+    return ['platform'=>$slug,'account'=>(string)$connection['display_name'].' · '.$id,'source'=>'Connected provider API','account_id'=>$id,'connection_service'=>(string)$connection['service'],'basis'=>$basis,'period'=>$period,'observed_at'=>gmdate('c'),'metrics'=>$metrics];
 }
 /** A daily reach series is never summed into unique people across days. */
 function media_centre_instagram_insights(array $connection, callable $get, array $headers): array {
@@ -101,13 +139,15 @@ function media_centre_instagram_insights(array $connection, callable $get, array
     }
     if(!$points)throw new InvalidArgumentException('Instagram returned no daily reach values. Check Insights approval and account eligibility; missing data is unavailable, not zero.');
     ksort($points);$points=array_values($points);$latest=$points[count($points)-1];
-    return ['platform'=>'instagram','account'=>(string)$connection['display_name'].' · '.$id,'source'=>'Connected provider API','basis'=>'Instagram daily reach, provider-defined day boundaries. The same person may appear on multiple days. Daily reach is not added into a unique weekly audience. Latest daily value ends '.$latest['label'].'.','period'=>$start->format('Y-m-d').' to '.$end->format('Y-m-d').' (exclusive end, UTC query)','observed_at'=>gmdate('c'),'metrics'=>['Latest daily accounts reached'=>$latest['value']],'series'=>['label'=>'Daily accounts reached','points'=>$points]];
+    return ['platform'=>'instagram','account'=>(string)$connection['display_name'].' · '.$id,'source'=>'Connected provider API','account_id'=>$id,'connection_service'=>(string)$connection['service'],'basis'=>'Instagram daily reach, provider-defined day boundaries. The same person may appear on multiple days. Daily reach is not added into a unique weekly audience. Latest daily value ends '.$latest['label'].'.','period'=>$start->format('Y-m-d').' to '.$end->format('Y-m-d').' (exclusive end, UTC query)','observed_at'=>gmdate('c'),'metrics'=>['Latest daily accounts reached'=>$latest['value']],'series'=>['label'=>'Daily accounts reached','points'=>$points]];
 }
 /** Comparable snapshot history only: never mix API and owner-entered reports or periods. */
 function media_centre_trend(array $history): array {
     $latest=$history[0]??[];$metrics=$latest['metrics']??[];
     if(!$metrics)return []; $label=array_key_first($metrics);$points=[];
     foreach(array_reverse($history)as$r){if(($r['account']??null)!==($latest['account']??null)||($r['source']??null)!==($latest['source']??null)||($r['period']??null)!==($latest['period']??null)||($r['basis']??null)!==($latest['basis']??null))continue;
+        // A structured identity may never be combined with a different or unbound identity.
+        if(($r['account_id']??null)!==($latest['account_id']??null)||($r['connection_service']??null)!==($latest['connection_service']??null))continue;
         $value=media_centre_count($r['metrics'][$label]??null);if($value===null)continue;$points[]=['label'=>(string)$r['observed_at'],'value'=>$value];
     }
     return count($points)>1?['label'=>$label.' — comparable saved snapshots','points'=>$points]:[];
@@ -122,10 +162,10 @@ function media_centre_dispatch(string $path): bool {
             if(($_POST['action']??'')==='record')$report=media_centre_manual($_POST);
             elseif(($_POST['action']??'')==='refresh'){
                 $slug=$_POST['platform']??'';if(!is_string($slug)||!isset(media_centre_platforms()[$slug]))throw new InvalidArgumentException('Choose a social account.');
-                $service=media_centre_platforms()[$slug]['service'];if($service==='')throw new InvalidArgumentException('Record a native report for this personal profile.');$connection=publishing_connection($service);
-                if($slug==='instagram'){$insights=publishing_connection('instagram_insights');if($insights&&$insights['status']==='connected'&&!empty($insights['selected_resource'])){if($connection&&$connection['status']==='connected'&&$connection['selected_resource']!==$insights['selected_resource'])throw new InvalidArgumentException('Instagram publishing and Insights accounts differ. Confirm the same account before refreshing.');$connection=$insights;}}
-                if($slug==='youtube'&&(!$connection||$connection['status']!=='connected'))$connection=publishing_connection('google_youtube_upload');
-                $report=media_centre_api_report($slug,$connection??[]);
+                $target=media_centre_reporting_target($slug,media_centre_reporting_connections());
+                if($target['mismatch'])throw new InvalidArgumentException('Reporting and publishing accounts differ. Confirm the same account before refreshing.');
+                if(!$target['refreshable'])throw new InvalidArgumentException('Confirm an eligible reporting connection or record a native report.');
+                $report=media_centre_api_report($slug,$target['connection']);
             }else throw new InvalidArgumentException('Choose a reporting action.');
             $report['recorded_by']=(int)current_user()['id'];media_centre_save_report($report);flash('success','Report saved privately with its account, period and source. No social post was sent.');
         }catch(InvalidArgumentException $e){flash('error',$e->getMessage());}
@@ -133,7 +173,7 @@ function media_centre_dispatch(string $path): bool {
         catch(Throwable $e){flash('error','The report could not be saved. Your last saved report is retained.');}
         redirect(url('/write/media-centre#analytics'));
     }
-    $connections=[];foreach(db()->query('SELECT * FROM publishing_connections')->fetchAll()as$c)$connections[$c['service']]=$c;
+    $connections=media_centre_reporting_connections();
     $reports=[];foreach(array_keys(media_centre_platforms())as$slug)$reports[$slug]=media_centre_history($slug);
     $jobs=db()->query('SELECT j.status,j.scheduled_at,j.external_url,r.package_id,p.title,c.name channel_name FROM publishing_jobs j JOIN publishing_revisions r ON r.id=j.revision_id JOIN publishing_packages p ON p.id=r.package_id JOIN publishing_channels c ON c.id=j.channel_id ORDER BY j.id DESC LIMIT 12')->fetchAll();
     render_write('media_centre',['writeTitle'=>'Media centre','connections'=>$connections,'reports'=>$reports,'jobs'=>$jobs,'channels'=>publishing_channels()]);return true;
