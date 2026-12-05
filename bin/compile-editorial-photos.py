@@ -50,8 +50,17 @@ def resolve(p):
         info = doc["query"]["pages"][0]["imageinfo"][0]
         if not info["timestamp"].startswith(p["upload_minute"] + ":") or (info["width"], info["height"]) != (p["width"], p["height"]) or info["mime"] != "image/jpeg":
             raise ValueError("Reviewed image revision or geometry changed: " + p["id"])
-        if urllib.parse.unquote(info["url"]) != urllib.parse.unquote(url):
-            raise ValueError("Unexpected original file address")
+        # Commons returns its canonical original file URL. Its storage path
+        # is not a public contract; validate the origin and exact reviewed
+        # filename, then use the API's digest and exact revision binding.
+        resolved = urllib.parse.urlsplit(info["url"])
+        original_path = urllib.parse.unquote(resolved.path)
+        if (resolved.scheme != "https" or resolved.netloc != "upload.wikimedia.org"
+                or resolved.query or resolved.fragment
+                or not re.fullmatch(r"/wikipedia/commons/[0-9a-f]/[0-9a-f]{2}/[^/]+", original_path)
+                or original_path.rsplit("/", 1)[1].replace(" ", "_") != name):
+            raise ValueError("Unexpected canonical original file address: " + p["id"] + " (" + original_path[:240] + ")")
+        url = info["url"]
         expected = sha1_hex(info["sha1"])
     if not re.fullmatch("[0-9a-f]{40}", expected):
         raise ValueError("No exact source digest")
