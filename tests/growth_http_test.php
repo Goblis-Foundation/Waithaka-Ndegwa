@@ -52,6 +52,12 @@ try{
         $r=growth_request($route);growth_check($r['status']===$expectedStatus,'Sensitive route returns its expected response: '.$route);
         growth_check(!str_contains($r['body'],'googletagmanager.com'),'Sensitive routes do not load the tag: '.$route);
     }
+    foreach(['/founders/submit','/founders/follow-up/request','/newsletter','/newsletter/preferences/request','/opportunities/submit','/opportunities/suggest','/promote']as$route){
+        $r=growth_request($route);growth_check($r['status']===200,'Public form remains reachable: '.$route);
+        $dom=new DOMDocument();@$dom->loadHTML($r['body']);$xp=new DOMXPath($dom);
+        growth_check($xp->query('//a[@target]|//area[@target]|//base[@target]')->length===0,'Privacy-protected public form uses same-tab navigation: '.$route);
+        growth_check(str_contains($r['headers']['cache-control']??'','no-store')&&!str_contains($r['body'],'googletagmanager.com'),'Public form keeps no-store and analytics privacy: '.$route);
+    }
     $r=growth_request('/?utm_source=instagram&utm_medium=social&utm_campaign=post-'.$post.'&token=PRIVATE_QUERY&email=PRIVATE_EMAIL');
     preg_match('~<script>\s*(.*?)</script>~s',$r['body'],$script);growth_check(isset($script[1])&&!str_contains($script[1],'PRIVATE_QUERY')&&!str_contains($script[1],'PRIVATE_EMAIL')&&str_contains($script[1],'utm_source=instagram'),'Only approved campaign identifiers reach the tag.');
     $about=growth_request('/about');preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s',$about['body'],$schemas);

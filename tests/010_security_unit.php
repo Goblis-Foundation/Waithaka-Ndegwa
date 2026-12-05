@@ -121,5 +121,8 @@ $normal=wn_public_same_tab($navigation);
 check(str_contains($normal,'<base href="/">')&&str_contains($normal,'href="/local?x=1&amp;y=2" rel="noopener noreferrer" title=')&&str_contains($normal,'href="https://example.test" rel="sponsored noopener"'),'Public anchor and base targets removed without changing destinations or safe relationships');
 check(str_contains($normal,'data-target="_blank"')&&str_contains($normal,'title=\'example target="_blank"\'')&&str_contains($normal,'<script>const sample=\'<a target="_blank">\';</script>')&&str_contains($normal,'<!-- <a target="_blank">comment</a> -->')&&str_contains($normal,'<textarea><a target="_blank">literal</a></textarea>')&&str_contains($normal,'<form action="/submit" target="payment">'),'Public policy preserves other attributes, raw text, comments and explicit form workflows');
 check(wn_public_same_tab($normal)===$normal,'Public navigation policy is idempotent');
+foreach(['/founders/submit','/founders/follow-up/request','/newsletter','/newsletter/preferences/request','/opportunities/submit','/opportunities/suggest','/promote']as$route)check(wn_public_navigation_required(true,$route),'Noindex public form still uses same-tab navigation: '.$route);
+foreach(['/newsletter/preferences','/founders/follow-up','/client/order','/write/login','/consent']as$route)check(!wn_public_navigation_required(true,$route),'Private token/account route retains explicit workflow targets: '.$route);
+check(wn_public_navigation_required(false,'/opportunities'),'Ordinary public browsing remains same-tab.');
 
 echo "PASS: fixed monthly PayPal pricing, no setup fee, subscription identity and no inferred payment settlement.\n";

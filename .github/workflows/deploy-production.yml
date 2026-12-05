@@ -63,6 +63,8 @@ jobs:
       - run: php tests/run.php --lint
       - name: Test immutable release identity contracts
         run: python3 -B tests/release_identity_test.py
+      - name: Test bounded brand cache reconciliation contracts
+        run: python3 -B tests/brand_cache_reconciliation_test.py
       - name: Run isolated application suites
         env:
           WK_TEST_DB_PORT: ${{ job.services.mysql.ports[3306] }}
@@ -176,6 +178,16 @@ jobs:
 
       - name: Verify exact public application revision after AWS rollout
         run: python3 -B deploy/aws/verify_release_identity.py --expected "$GITHUB_SHA" --attempts 8
+
+      - name: Reconcile only stale approved brand image cache entries
+        run: python3 -B deploy/aws/reconcile_brand_cache.py --bundle ../deployment/application.zip --expected-revision "$GITHUB_SHA" --report "$RUNNER_TEMP/brand-cache/reconciliation.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-brand-cache-reconciliation
+          path: ${{ runner.temp }}/brand-cache
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Production smoke test
         run: |
