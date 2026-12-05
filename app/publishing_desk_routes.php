@@ -66,16 +66,16 @@ function desk_dispatch(string $path): bool {
     if($path==='/publishing-sitemap.xml'){journeys_method(['GET','HEAD']);header('Content-Type: application/xml; charset=utf-8');echo sitemap_xml(desk_sitemap());return true;}
     if($path==='/robots.txt'){journeys_method(['GET','HEAD']);header('Content-Type: text/plain; charset=utf-8');echo "User-agent: *\nAllow: /\nDisallow: /write\nDisallow: /install\nDisallow: /app\nDisallow: /storage\nDisallow: /client/\nDisallow: /payments/\nDisallow: /consent/\nDisallow: /webhooks/\nDisallow: /newsletter/confirm\nDisallow: /newsletter/unsubscribe\nDisallow: /newsletter/preferences\nDisallow: /founders/follow-up\nDisallow: /opportunities/review\nDisallow: /opportunities/evidence\n\nSitemap: ".url('/sitemap.xml')."\nSitemap: ".url('/publishing-sitemap.xml')."\n";return true;}
     if($path==='/opportunities/countries'){
-        journeys_method(['GET','HEAD']);$countries=opportunity_africa_countries();$indexed=opportunity_country_indexable();$available=[];foreach($countries as$slug=>$meta){$country=['slug'=>$slug]+$meta;if(array_filter(opportunity_country_records($country),static fn($r)=>ol_directory_match(ol_public_record($r),'')))$available[$slug]=true;}
+        journeys_method(['GET','HEAD']);$countries=opportunity_africa_countries();$indexed=opportunity_person_country_indexable();$available=[];foreach($countries as$slug=>$meta){$country=['slug'=>$slug]+$meta;if(array_filter(opportunity_person_country_records($country),static fn($r)=>ol_directory_match(ol_public_record($r),'')))$available[$slug]=true;}
         desk_render('countries',compact('countries','indexed','available'),'Opportunities by African country',$path,false,[
-            'title'=>'Funding & Opportunities by African Country · Waithaka Ndegwa',
-            'description'=>'Browse grants, fellowships, accelerators, training and business opportunities by applicant country across Africa. Country pages only enter search indexes when current eligible opportunities are available.',
+            'title'=>'Individual Opportunities by African Country · Waithaka Ndegwa',
+            'description'=>'Browse scholarships, fellowships, individual grants, research calls, training, competitions and person-eligible programmes by applicant country across Africa.',
             'canonical'=>url($path),'robots'=>'index,follow'
         ]);return true;
     }
     if(preg_match('~^/opportunities/country/([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$cm)){
         journeys_method(['GET','HEAD']);$country=opportunity_country($cm[1]);if(!$country){http_response_code(404);return true;}
-        $items=opportunity_country_records($country,true);$filters=[];foreach(['q','type','sector','status']as$key)$filters[$key]=is_string($_GET[$key]??null)?mb_substr(trim($_GET[$key]),0,120):'';
+        $items=opportunity_person_country_records($country,true);$filters=[];foreach(['q','type','sector','status']as$key)$filters[$key]=is_string($_GET[$key]??null)?mb_substr(trim($_GET[$key]),0,120):'';
         $items=array_values(array_filter($items,static function($r)use($filters){$f=$r['public']['fields'];
             if($filters['q']!==''&&mb_stripos($f['title'].' '.$f['organisation'].' '.$f['summary'],$filters['q'])===false)return false;
             if($filters['type']!==''&&($f['type']??'')!==$filters['type'])return false;
@@ -83,12 +83,12 @@ function desk_dispatch(string $path): bool {
             return ol_directory_match(ol_public_record($r),$filters['status']);
         }));opportunity_sort_deadline($items);
         $total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/18))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*18,18);
-        $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$allCountryRecords=opportunity_country_records($country);$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$schema=opportunity_country_schema($country,$currentCountryRecords);$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_country_quality($country,$allCountryRecords));
+        $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$allCountryRecords=opportunity_person_country_records($country);$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$schema=opportunity_country_schema($country,$currentCountryRecords);$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_person_country_quality($country,$allCountryRecords));
         if($pageNumber>1){$seo['title']='Page '.$pageNumber.' · '.$seo['title'];$seo['canonical']=url($path).'?page='.$pageNumber;}
         desk_render('index',compact('kind','items','filters','pageNumber','total','jobs','countryPage','schema'),'Opportunities for '.$country['demonym'].' applicants',$path,false,$seo);return true;
     }
     if($path==='/opportunities'||$path==='/partner-stories'){
-        journeys_method(['GET','HEAD']);$kind=$path==='/opportunities'?'opportunity':'sponsored';$items=desk_public_list($kind,true);
+        journeys_method(['GET','HEAD']);$kind=$path==='/opportunities'?'opportunity':'sponsored';$items=desk_public_list($kind,true);if($kind==='opportunity')$items=array_values(array_filter($items,'opportunity_person_visible_record'));
         $filters=[];foreach(['q','type','country','sector','status','browse']as$key)$filters[$key]=is_string($_GET[$key]??null)?mb_substr(trim($_GET[$key]),0,120):'';
         $filters['browse']=$filters['browse']==='all'?'all':'';
         $items=array_values(array_filter($items,static function($r)use($filters){$f=$r['public']['fields'];
@@ -106,7 +106,7 @@ function desk_dispatch(string $path): bool {
         $landing=$kind==='opportunity'&&$filters['browse']!== 'all'&&$filters['q']===''&&$filters['type']===''&&$filters['country']===''&&$filters['sector']===''&&$filters['status']==='';
         $pageSize=$landing?6:18;$total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*$pageSize,$pageSize);
         $jobs=$kind==='opportunity'&&!$landing&&in_array($filters['type'],['','jobs'],true)?opportunity_public_list():[];
-        if($kind==='opportunity'){$seo=['title'=>'Funding, Scholarships, Research & Opportunities for Africans · Waithaka Ndegwa','description'=>'Find current scholarships, research calls, fellowships, grants, training and enterprise opportunities for Kenyan and African applicants, in Africa and abroad.','canonical'=>url('/opportunities'),'robots'=>'index,follow'];}else $seo=[];
+        if($kind==='opportunity'){$seo=['title'=>'Scholarships, Fellowships & Individual Opportunities for Africans · Waithaka Ndegwa','description'=>'Find current scholarships, fellowships, individual research calls, person-eligible grants, training, competitions, founder programmes and jobs for Kenyan and African applicants.','canonical'=>url('/opportunities'),'robots'=>'index,follow'];}else $seo=[];
         desk_render('index',compact('kind','items','filters','pageNumber','total','jobs','landing'),$kind==='opportunity'?'Opportunities':'Partner stories',$path,false,$seo);return true;
     }
     if($path==='/opportunities/suggest'){
@@ -119,6 +119,7 @@ function desk_dispatch(string $path): bool {
                     $name=desk_text($_POST['contact_name']??'','Your name',120,true);
                     $email=strtolower(desk_text($_POST['contact_email']??'','Your email',254,true));if(!filter_var($email,FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('Enter a valid email address.');
                     if(($_POST['privacy_ack']??'')!=='1')throw new InvalidArgumentException('Confirm that the information may be reviewed editorially and that the public source links may be checked.');
+                    if(($_POST['person_eligible_ack']??'')!=='1')throw new InvalidArgumentException('Waithaka Ndegwa Opportunities only accepts opportunities where a person can apply directly.');
                     if(!journeys_rate_limit('desk-public-opportunity-ip',ip_hash(),5,3600)||!journeys_rate_limit('desk-public-opportunity-email',$email,3,86400))throw new InvalidArgumentException('Please wait before submitting another opportunity.');
                     $input=$_POST;$input['summary']=desk_text($_POST['summary']??'','Summary',800,true);$input['description']=desk_text($_POST['description']??$input['summary'],'Description',16000,true);
                     $input['verified_on']='';$input['verification_notes']='Public submission awaiting authorised editorial source verification.';$input['source_excerpt']='';
@@ -127,7 +128,7 @@ function desk_dispatch(string $path): bool {
                         if(count(desk_all())>=2000)throw new InvalidArgumentException('Please contact the editor before submitting another opportunity.');
                         $r=desk_new($input,'opportunity',$uid);
                         $r['state']='submitted';
-                        $r['intake']=['source'=>'public_submission','submitted_at'=>time(),'contact_name'=>$name,'contact_email'=>$email,'verification_flags'=>desk_submission_flags($r['fields']),'ai_review'=>'available_after_authorised_editor_consent'];
+                        $r['intake']=['source'=>'public_submission','submitted_at'=>time(),'contact_name'=>$name,'contact_email'=>$email,'applicant_scope'=>'individual','person_eligibility'=>'editor_verification_required','verification_flags'=>desk_submission_flags($r['fields']),'ai_review'=>'available_after_authorised_editor_consent'];
                         return desk_store($r,'public_opportunity_submitted','public');
                     });
                     $received=true;
@@ -160,7 +161,7 @@ function desk_dispatch(string $path): bool {
     }
     if(preg_match('~^/(opportunities|partner-stories)/([a-z0-9]+(?:-[a-z0-9]+)+)$~D',$path,$m)){
         journeys_method(['GET','HEAD']);$r=null;foreach(desk_all()as$candidate)if(desk_path($candidate)===$path){$r=$candidate;break;}
-        if(!$r||empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'){http_response_code(404);desk_render('message',['heading'=>'This feature is unavailable.','message'=>'It may be private, withdrawn or not yet published.'],'Unavailable',$path,true);return true;}
+        if(!$r||empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'||(($r['kind']??'')==='opportunity'&&!opportunity_person_visible_record($r))){http_response_code(404);desk_render('message',['heading'=>'This feature is unavailable.','message'=>'It may be private, withdrawn, outside the individual-applicant scope or not yet published.'],'Unavailable',$path,true);return true;}
         $r['fields']=$r['public']['fields'];$post=$r['public']['article'];$schema=[['@context'=>'https://schema.org','@type'=>'Article','headline'=>$post['title'],'description'=>$post['standfirst'],'url'=>url($path),'datePublished'=>gmdate('c',$r['published_at']),'dateModified'=>gmdate('c',$r['public']['at']),'author'=>['@type'=>'Person','name'=>'Waithaka Ndegwa']]];
         if($r['fields']['sponsored'])$schema[0]['sponsor']=['@type'=>'Organization','name'=>$r['fields']['sponsor_name']];
         desk_render('article',['record'=>$r,'post'=>$post,'preview'=>false,'schema'=>$schema],$post['title'],$path);return true;

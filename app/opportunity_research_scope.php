@@ -68,12 +68,66 @@ function opportunity_research_country_order(): array {
     return $order;
 }
 
+function opportunity_person_public_types(): array {
+    return [
+        'scholarship',
+        'fellowship',
+        'training',
+        'competition',
+        'conference',
+        'accelerator',
+        'research',
+        'grant',
+        'startup-capital',
+        'call',
+    ];
+}
+
+/**
+ * Waithaka Ndegwa publishes opportunities only when a person can apply directly.
+ * Organisation-only grants, procurement, institutional calls and entity-only finance
+ * stay in the relevant grant/funding workflows and do not enter this public catalogue.
+ */
+function opportunity_person_related_entry(array $entry): bool {
+    $forms=$entry['applicant_forms']??[];
+    if(is_string($forms))$forms=array_values(array_filter(array_map('trim',preg_split('/[,;|]/',$forms)?:[])));
+    if(!is_array($forms))return false;
+    $forms=array_values(array_unique(array_map(static fn($v)=>strtolower(trim((string)$v)),$forms)));
+    if(!in_array('individual',$forms,true))return false;
+    $type=strtolower(trim((string)($entry['type']??'')));
+    return in_array($type,opportunity_person_public_types(),true);
+}
+
+function opportunity_person_public_policy(): array {
+    return [
+        'rule'=>'A named individual, student, researcher, professional, founder, innovator, artist, applicant or participant must be able to apply directly.',
+        'include'=>[
+            'Scholarships and funded study',
+            'Fellowships and stipends',
+            'Individual research grants and researcher calls',
+            'Competitions and prizes open to people or individual founders',
+            'Training, exchanges, residencies and professional development',
+            'Accelerators or startup programmes where an individual founder can apply',
+            'Jobs, internships, placements and volunteering',
+            'Other calls where a person is an eligible direct applicant',
+        ],
+        'exclude'=>[
+            'Organisation-only grants',
+            'NGO, university, company or public-institution-only funding',
+            'Procurement and institutional tenders',
+            'Entity-only debt, equity, guarantees or blended finance',
+            'Calls where a person cannot submit an application directly',
+        ],
+    ];
+}
+
 function opportunity_research_policy(): array {
     return [
         'countries'=>opportunity_research_country_order(),
         'themes'=>opportunity_research_themes(),
         'applicant_forms'=>array_keys(opportunity_research_applicant_forms()),
         'instruments'=>array_keys(opportunity_research_instruments()),
+        'public_person_policy'=>opportunity_person_public_policy(),
         'source_rules'=>[
             'Prefer the funder, government, university, multilateral, foundation or programme owner as the primary source.',
             'Record the exact eligible countries and applicant form instead of inferring from geography.',

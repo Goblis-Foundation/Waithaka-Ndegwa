@@ -8,8 +8,10 @@ if (!installed()) {
 
 $path = path_only();
 if(srs_dispatch($path)||fitness_dispatch($path)||wa_dispatch($path)||gcs_webhook($path)||gcs_dispatch($path)||gwa_dispatch($path)||yta_dispatch($path)||gmeet_dispatch($path)||mwa_dispatch($path)||ms_dispatch($path))exit;
-if(str_starts_with($path,'/opportunities')||str_starts_with($path,'/write/opportunities')){header('Location: https://www.ubunifuinstitute.com/opportunities',true,301);exit;}
-if(desk_dispatch($path))exit;
+require_once __DIR__.'/app/opportunity_migration_redirect.php';
+$opportunityTarget = wk_opportunity_migration_target($path, $_GET);
+if ($opportunityTarget !== null) { header('Location: '.$opportunityTarget, true, 301); exit; }
+if(opportunity_dispatch($path))exit;
 if(enterprise_dispatch($path)||article_group_dispatch($path))exit;
 if(support_receipts_dispatch($path)||monthly_dispatch($path))exit;
 if($path==='/webhooks/paypal')paypal_notifications_webhook();
@@ -47,7 +49,9 @@ if ($path === '/') {
         'inLanguage'=>'en',
         'audience'=>['@type'=>'Audience','audienceType'=>'Readers worldwide interested in African development, social entrepreneurship, agribusiness, infrastructure, innovation and travel']
     ]];
-    render('home',['page'=>'home','schema'=>$schema,'seo'=>['title'=>'Waithaka Ndegwa · Social Entrepreneur, Innovation Strategist & Ecosystem Builder','description'=>'Social entrepreneur, innovation strategist and ecosystem builder advancing sustainable enterprises, inclusive growth and practical solutions across Africa.','canonical'=>url('/')]]);
+    $homeOpportunities=array_values(array_filter(desk_public_list('opportunity'),static fn($r)=>opportunity_person_visible_record($r)&&ol_directory_match(ol_public_record($r),'') ));
+    opportunity_sort_deadline($homeOpportunities);$homeOpportunities=array_slice($homeOpportunities,0,3);
+    render('home',['page'=>'home','schema'=>$schema,'homeOpportunities'=>$homeOpportunities,'seo'=>['title'=>'Waithaka Ndegwa · Social Entrepreneur, Innovation Strategist & Ecosystem Builder','description'=>'Social entrepreneur, innovation strategist and ecosystem builder advancing sustainable enterprises, inclusive growth and practical solutions across Africa.','canonical'=>url('/')]]);
     exit;
 }
 
