@@ -108,23 +108,5 @@
       "editorial_selection": false,
       "provenance_reason": "Related award route retained solely to substantiate the distinctions and exact programme identity in the existing reviewed scholarship publication; not a standalone Kenya/Africa opportunity."
     }
-  ],
-  "excluded_related_provenance": [
-    {
-      "key": "waithaka:slovenia:floodrisk-reducedfee-2027",
-      "canonical_programme_id": "EU:EMJM-FLOODRISK-2027",
-      "original_name": "FloodRISK Joint MSc 2027 — reduced tuition award (not living grant)",
-      "excluded_from_editorial_catalogue": true,
-      "africa_benefit_verified": false,
-      "reason": "Original alternative student award is not an independent Kenya/Africa funding opportunity; retained only for the existing primary scholarship programme provenance and non-duplication verification."
-    },
-    {
-      "key": "waithaka:slovenia:imesc-industrial-2027",
-      "canonical_programme_id": "EU:EMJM-IMESC-CLASS23-2027",
-      "original_name": "i-MESC 2027–29 industrial scholarship — same student application",
-      "excluded_from_editorial_catalogue": true,
-      "africa_benefit_verified": false,
-      "reason": "Original alternative student award is not an independent Kenya/Africa funding opportunity; retained only for the existing primary scholarship programme provenance and non-duplication verification."
-    }
   ]
 }
