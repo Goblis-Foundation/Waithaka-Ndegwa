@@ -1,0 +1,85 @@
+{
+  "release": "unaoc-individual-peacebuilders-20261205",
+  "checked_on": "2026-12-05",
+  "review_through": "2026-12-12",
+  "guidance_note": "Preparation suggestions are independent editorial advice, not additional organiser conditions.",
+  "entries": [
+    {
+      "slug": "unaoc-generation-dialogue-young-peacebuilders-2027",
+      "aliases": [
+        "unaoc-generation-dialogue-young-peacebuilders-2027",
+        "unaoc-generation-dialogue-pathway-a-2027",
+        "unaoc-generation-dialogue-individual-young-peacebuilders-2027"
+      ],
+      "source_key": "waithaka:kenya:unaoc-generation-dialogue-pathway-a-2027",
+      "source_file": "kenya-unaoc-generation-dialogue-reviewed-20261205.json",
+      "title": "UNAOC Generation Dialogue: Individual Young Peacebuilders 2027",
+      "organisation": "United Nations Alliance of Civilizations (UNAOC)",
+      "type": "training",
+      "topic": "innovation",
+      "sectors": "Youth leadership, peacebuilding, intercultural and interfaith dialogue, conflict prevention, community development",
+      "summary": "An individual capacity-building and regional learning programme for young peacebuilders in African countries, with a separately assessed possibility of funding an expanded community action. Applicants must be able to deliver a feasible core action without relying on a grant.",
+      "support": "Training, regional workshop and peer network; possible separately assessed project grant of up to USD 2,000 for selected individuals. No guaranteed grant.",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "deadline_date": "2027-01-15",
+      "deadline_label": "15 January 2027; exact closing hour not specified",
+      "countries": "Individual young peacebuilders in African countries. Kenya is within the stated geographic audience; confirm any country-specific restriction in the current Pathway A portal.",
+      "apply_url": "https://apply.unaoc.org/gendialogue/",
+      "benefits": [
+        "Selected individuals participate in online learning, an in-person regional workshop and exchanges with other young peacebuilders.",
+        "Participants develop and carry out community actions and contribute to a regional network. A limited number of expanded proposals may receive a project grant of up to USD 2,000 after a separate assessment.",
+        "Training participation does not guarantee grant funding, travel reimbursement, an allowance or selection for a funded collaboration; verify the actual arrangements with UNAOC."
+      ],
+      "eligibility": [
+        "Individual applicants must be aged 18–35 by the application deadline according to the guidelines; the portal also describes the age requirement at application. Confirm that both stated conditions are met.",
+        "Applicants should already be engaged in, or demonstrate potential for, dialogue between cultural or religious communities, peacebuilding or conflict prevention. Informal or volunteer experience can be relevant.",
+        "Be able to participate throughout the online, regional workshop and follow-up components. Organizational affiliation is not required. Propose a safe and realistic community action using existing resources."
+      ],
+      "conditions": [
+        "Choose Pathway A for an individual application. The organization pathway is distinct; do not submit both an individual application and an application as an organizational nominee.",
+        "All selected participants are expected to deliver a core action independent of UNAOC funding, subject to safety and feasibility. The action should not require personal expenditure. The expanded proposal is contingent on funding.",
+        "The expanded initiative must include activities, intended results, a timeframe and indicative costs. Individual awards are competitive, limited and subject to review, available funds and payment due diligence.",
+        "Disclose relevant affiliations accurately. Selection of multiple participants linked to the same organization is restricted. Programme activities and award decisions are indicatively scheduled through 2027 and follow-up networking through 2028."
+      ],
+      "steps": [
+        "Read the official guidelines and confirm personal eligibility, country availability and time commitments.",
+        "Choose Pathway A on the official application portal. Prepare a feasible small action and a distinct expanded proposal with a realistic budget.",
+        "Describe relevant experience and motivations truthfully, including informal or volunteer work, and explain your approach to inclusion and safety.",
+        "Submit one complete application before 15 January 2027; follow the official notification process and confirm any later due-diligence requirements."
+      ],
+      "notice": "This page covers only Pathway A for individuals. An award is not assured, and selection does not depend on accepting personal spending. No closing time is published in the reviewed guidelines. Verify individual country availability directly before submitting.",
+      "sources": [
+        [
+          "Official UNAOC Generation Dialogue application guidelines",
+          "https://www.unaoc.org/what-we-do/generation-dialogue-application-guidelines/"
+        ],
+        [
+          "Official programme overview",
+          "https://www.unaoc.org/what-we-do/generation-dialogue/"
+        ],
+        [
+          "Official 3 December 2026 launch announcement",
+          "https://www.unaoc.org/2026/12/unaoc-launches-new-initiative-to-strengthen-youth-led-peacebuilding-efforts-in-africa/"
+        ],
+        [
+          "Official application portal: select Pathway A",
+          "https://apply.unaoc.org/gendialogue/"
+        ]
+      ],
+      "guide": {
+        "context": "Generation Dialogue is designed to help young individuals develop practical conflict-sensitive community work alongside regional learning. The important distinction is between admission to the programme and subsequent consideration for an expanded-project grant. A realistic action that can proceed with available networks and resources is central to the individual application.",
+        "fit": "Consider whether you can demonstrate a genuine relationship with the community you intend to work with, an understanding of the local tensions or barriers to constructive dialogue, and a realistic way to engage people safely. A formal title or affiliation is less important than credible motivation, participation and local trust. Do not describe community representation you have not been authorized to claim.",
+        "prepare": [
+          "Check the published age criteria and that your country can be selected on the official Pathway A form.",
+          "Identify a modest core activity, the existing resources and collaborators needed, and safeguards for participants.",
+          "Develop a separate expanded project description with specific outcomes, timetable and a justified indicative budget that does not exceed the stated individual grant cap.",
+          "Review the full programme schedule and disclose any relevant organizational links."
+        ],
+        "strategy": "Explain the specific dialogue or peacebuilding issue you have observed, why your proposed action is appropriate in its local context, and how you will seek participation across relevant communities without exposing participants to avoidable risks. Distinguish what is achievable using existing resources from additional activities that would proceed only if supported. Describe realistic measures of progress rather than promising broad social change that you cannot demonstrate.",
+        "commitment": "Do not begin an expanded project or incur costs in anticipation of a grant. Keep the core action feasible without funding or personal expenditure, and confirm travel, participation, accessibility and payment arrangements if selected. Any support for the expanded action is conditional on separate assessment and may be lower than the stated maximum."
+      },
+      "routing": "personal_only"
+    }
+  ]
+}

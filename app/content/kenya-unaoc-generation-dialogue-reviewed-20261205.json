@@ -5,7 +5,7 @@
   "source_country_iso": "KE",
   "owner": "Waithaka Ndegwa",
   "checked_at": "2026-12-05",
-  "publication_state": "global_personal_source_research_only_no_application_not_Albanian",
+  "publication_state": "private_person_research_only_not_live",
   "controls": {
     "UNAOC_not_an_Albania_origin_programme": true,
     "Pathway_A_individual_age_18_to_35_unverified_for_user": true,
@@ -23,14 +23,16 @@
       "status": "open_until_2027-01-15",
       "deadline": "2027-01-15",
       "benefit": "Training, networks, regional capacity building; separately assessed potential grant up to USD2,000 for expanded project, not guaranteed",
-      "eligibility": "Individual aged 18 to 35 by deadline working or showing potential in community peacebuilding, able to implement small action without grant; African country applicants including Kenya. Age/experience and conflict-sensitive action must be checked. One personal application, cannot also represent a Pathway B NGO.",
+      "eligibility": "Individual peacebuilders in African countries aged 18–35 by the published deadline, with relevant engagement or potential and a feasible action independent of a UNAOC grant. Kenya is within the geographic audience; check the current portal for country-specific restrictions. One personal application, not also the Pathway B nominee.",
       "official_url": "https://www.unaoc.org/what-we-do/generation-dialogue-application-guidelines/",
       "application_url": "https://apply.unaoc.org/gendialogue/",
       "award_recipient": "Actual eligible individual young peacebuilder aged 18 to 35",
       "next_action": "Confirm age and relevant real peacebuilding experience; do not assume Waithaka meets criteria. No portal account, document upload or application submitted.",
       "source_verified_at": "2026-12-05",
       "application_status": "not_submitted",
-      "publication_status": "private_editorial_not_live"
+      "publication_status": "private_editorial_not_live",
+      "africa_benefit_verified": true,
+      "africa_scope_evidence": "Official UNAOC guidelines invite individual young peacebuilders in African countries. The project overview refers to selected countries; confirm country availability in the official Pathway A portal. No assertion of an individual applicant's age or selection."
     }
   ]
 }
