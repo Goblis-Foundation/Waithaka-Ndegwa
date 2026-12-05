@@ -1,0 +1,76 @@
+{
+  "release": "aurora-individual-research-20261205",
+  "checked_on": "2026-12-05",
+  "review_through": "2026-12-12",
+  "guidance_note": "Independent preparation guidance is not an additional organiser requirement.",
+  "entries": [
+    {
+      "slug": "aurora-humanitarian-research-grants",
+      "aliases": [
+        "aurora-humanitarian-research-grants",
+        "aurora-research-grants",
+        "aurora-research-grants-2026-rolling"
+      ],
+      "source_key": "waithaka:armenia:aurora-research-grants-2026-rolling",
+      "source_file": "armenia-personal-opportunities-reviewed-20261205.json",
+      "programme_id": "AM:AURORA-RESEARCH-GRANTS-2026-ROLLING",
+      "routing": "personal_only",
+      "title": "Aurora Research Grants: Stipend-supported Humanitarian Research",
+      "organisation": "Aurora Humanitarian Initiative",
+      "type": "research",
+      "topic": "innovation",
+      "sectors": "Humanitarian research, evidence gathering, conflict-sensitive documentation, human rights",
+      "summary": "An individual online research assignment to identify and document humanitarian candidates for the Aurora Prize. Selected researchers investigate five potential nominees and prepare evidence-based profiles in English over 35 working days. A completion stipend is offered; the amount and application cutoff are not published.",
+      "support": "A stipend upon successful programme completion; amount not published. Selected participants whose nominees become finalists may be invited to the ceremony. This is not funding for an independent research or charity project.",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "deadline_date": "",
+      "deadline_label": "No fixed application deadline published; confirm current intake with the organiser",
+      "countries": "Open to individuals worldwide, including Kenya and all African countries, subject to the organiser's selection and assignment requirements.",
+      "apply_url": "https://aurorahumanitarian.org/en/researchgrants",
+      "benefits": [
+        "A stipend in recognition of completing the assigned research. The official programme description does not state an amount, payment currency or payment timetable.",
+        "Independent online research experience and participation in the Aurora Prize candidate-identification process. A ceremony invitation may be offered if a candidate becomes a finalist."
+      ],
+      "eligibility": [
+        "Individuals who can undertake careful independent online research and contribute to the humanitarian mission. The programme description does not impose an African nationality restriction.",
+        "Applicants should be comfortable checking diverse evidence, organizing information, and preparing clear profiles in English. Research may be conducted in languages the participant knows.",
+        "Selected participants must be able to complete five documented candidate profiles during the stated 35-working-day assignment."
+      ],
+      "conditions": [
+        "The programme is a defined research assignment, not an unrestricted project grant, and selection is not guaranteed.",
+        "Confirm the stipend amount, assignment dates, reporting requirements, and current intake with the organiser before accepting. The programme page does not state a closing date or guarantee continuous recruitment.",
+        "Use reliable public information and follow the programme's candidate criteria. Respect the safety, dignity and privacy of people affected by conflict; never expose them to risk to obtain research evidence.",
+        "Institutional partnerships and the separate Aurora Prize nomination process are not the individual research application. The Prize does not permit self-nomination."
+      ],
+      "steps": [
+        "Read the official Aurora Research Grants programme page and confirm the expectations for individual researchers.",
+        "Consider whether you can complete the assignment within 35 working days and write evidence-based profiles in English.",
+        "Follow the short application form linked from the official programme page. Provide accurate personal information and relevant skills; no application is submitted by this directory.",
+        "If selected, confirm the work schedule, research guidance and stipend arrangements directly with the Secretariat before committing."
+      ],
+      "notice": "The organiser invites applications through its programme page. No fixed closing date or stipend amount is stated; confirm intake and payment terms. The programme does not fund independent NGO projects or guarantee an award.",
+      "sources": [
+        [
+          "Official Aurora Research Grants programme and application route",
+          "https://aurorahumanitarian.org/en/researchgrants"
+        ],
+        [
+          "Official Aurora Prize FAQ",
+          "https://aurorahumanitarian.org/en/prize-faq"
+        ]
+      ],
+      "guide": {
+        "context": "The research programme supports Aurora's search for individuals whose humanitarian work has saved lives in situations of conflict or atrocity. Participants undertake a specific documentation assignment, rather than proposing an independently funded research project. Review the stated criteria and decide whether this work matches your experience and availability.",
+        "fit": "This route may suit applicants who can evaluate public evidence carefully, write clear English summaries, and handle sensitive humanitarian material with respect. It is not a substitute for a scholarship or research award to cover unrelated tuition, equipment, or a charity's operating costs.",
+        "prepare": [
+          "Review the official programme criteria and application invitation.",
+          "Identify relevant examples of responsible research, verification and writing skills without disclosing confidential personal information.",
+          "Check whether you can allocate the stated 35 working days and confirm stipend terms before committing."
+        ],
+        "strategy": "Describe your ability to check information across sources and distinguish corroborated evidence from claims. Explain how you would document candidates responsibly, including appropriate attention to consent and potential safety concerns. Do not promise particular candidate outcomes or claim experience you do not have.",
+        "commitment": "Confirm current intake, selection requirements, assigned deliverables and stipend terms with the organiser. The stipend follows completion, and neither selection nor a particular amount is guaranteed. Avoid spending money or collecting sensitive personal details in anticipation of admission."
+      }
+    }
+  ]
+}

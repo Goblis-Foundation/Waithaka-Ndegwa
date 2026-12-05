@@ -110,6 +110,9 @@ def scholarship_state(entry,now):
         if entry.get("deadline_iso") or entry.get("deadline_date"):raise ValueError("Rolling deadline contradicts reviewed dates")
         if entry.get("opens_iso") and now<datetime.datetime.fromisoformat(entry["opens_iso"]):return "upcoming"
         return "current"
+    if entry.get("deadline_mode")=="unknown" and not entry.get("deadline_iso") and not entry.get("deadline_date"):
+        if entry.get("opens_iso") and now<datetime.datetime.fromisoformat(entry["opens_iso"]):return "upcoming"
+        return "current"
     if entry.get("deadline_iso"):
         closing=datetime.datetime.fromisoformat(entry["deadline_iso"])
     else:
@@ -136,6 +139,8 @@ REVIEWED_MANIFESTS=(
     ("europe-scholarship-publication-20261205.json","europe-scholarship-publication-20261205"),
     ("unaoc-individual-publication-20261205.json","unaoc-individual-peacebuilders-20261205"),
     ("malawi-individual-publication-20261205.json","malawi-individual-opportunities-20261205"),
+    ("aurora-individual-publication-20261205.json","aurora-individual-research-20261205"),
+    ("each-individual-publication-20261205.json","each-estonia-individual-scholarship-20261205"),
 )
 
 def reviewed_inventory(root,discovered,manifests=REVIEWED_MANIFESTS):

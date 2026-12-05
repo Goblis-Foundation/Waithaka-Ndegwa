@@ -1,0 +1,79 @@
+{
+  "release": "each-estonia-individual-scholarship-20261205",
+  "checked_on": "2026-12-05",
+  "review_through": "2026-12-12",
+  "guidance_note": "Independent preparation advice is not an additional organiser requirement.",
+  "entries": [
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "routing": "personal_only",
+      "slug": "each-erasmus-mundus-analytical-chemistry-2027",
+      "aliases": [
+        "each-erasmus-mundus-analytical-chemistry-2027",
+        "each-erasmus-mundus-masters-2027",
+        "each-analytical-chemistry-erasmus-mundus-2027"
+      ],
+      "source_key": "waithaka:estonia:each-erasmus-mundus-masters-2027",
+      "source_file": "estonia-personal-opportunities-reviewed-20261205.json",
+      "programme_id": "EU:EMJM:EACH-ANALYTICAL-CHEMISTRY-2027",
+      "title": "EACH Erasmus Mundus Joint Masters in Analytical Chemistry — 2027",
+      "organisation": "University of Tartu-led EACH consortium",
+      "sectors": "Analytical chemistry, laboratory science, industrial quality and environmental analysis",
+      "summary": "Two-year English-taught joint master's programme for qualified individual applicants worldwide, including Kenya and other African countries. The first admissions round is open for competitive Erasmus Mundus scholarships, tuition waivers and fee-paying places.",
+      "support": "Competitive Erasmus Mundus award: EUR 18,000 participation costs including insurance, plus EUR 1,400 monthly for up to 24 months. The separate tuition-waiver route does not provide the monthly allowance.",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "deadline_date": "2027-01-05",
+      "deadline_label": "5 January 2027 — Erasmus Mundus scholarship round; confirm the closing time directly",
+      "countries": "Worldwide, including Kenya and all African countries, subject to degree completion, academic, language and scholarship rules.",
+      "apply_url": "https://each.ut.ee/EACH/admission-requirements/",
+      "benefits": [
+        "The full scholarship funds programme participation and provides a monthly allowance covering living, travel, visa and installation needs.",
+        "Study across the consortium's European universities with analytical chemistry training relevant to laboratories, industry and scientific research."
+      ],
+      "eligibility": [
+        "Relevant bachelor's qualification with at least 60 ECTS chemistry or chemical engineering and 20 ECTS mathematics or physics; average grade of at least 66%.",
+        "Proof of English proficiency as specified by the consortium and participation in its admissions calculation test.",
+        "Applicants expecting to graduate in 2027 may use an unfinished transcript only when graduating in an explicitly listed country. Kenya is not listed; an applicant still completing a Kenyan degree must not assume eligibility."
+      ],
+      "conditions": [
+        "Scholarships are limited and selection is competitive; admission does not guarantee funding.",
+        "The 1–15 February 2027 round offers tuition-waiver and fee-paying places, not Erasmus Mundus scholarships.",
+        "Prior Erasmus Mundus master's scholarship holders are ineligible for a further award under the stated rules; concurrent EU grant funding is restricted.",
+        "AI assistance is prohibited during the calculation test. Read all current programme and study-track requirements before applying."
+      ],
+      "steps": [
+        "Use the programme's official admissions page and follow its DreamApply application link.",
+        "Collect completed degree and transcript evidence, proof of English, passport and residence documentation; prepare an original motivation letter.",
+        "Submit the complete first-round application by 5 January 2027 and follow official instructions for the later admissions test."
+      ],
+      "notice": "The full-scholarship closing date is published without a verified time. The second admissions round is not a full-scholarship extension. African nationality eligibility does not override degree-completion or academic requirements.",
+      "sources": [
+        [
+          "Official EACH admissions and application instructions",
+          "https://each.ut.ee/EACH/admission-requirements/"
+        ],
+        [
+          "Official scholarship and tuition information",
+          "https://each.ut.ee/EACH/tuition-fees-scholarships/"
+        ],
+        [
+          "2027 programme announcement",
+          "https://each.ut.ee/EACH/apply-for-the-each-programme-intake-2027/"
+        ]
+      ],
+      "guide": {
+        "context": "This is a personal postgraduate training route, not a grant for a laboratory, business or institution. Read the full-scholarship conditions separately from ordinary admission, and consider whether advanced analytical science is a useful next step in your professional development.",
+        "fit": "Compare your completed degree and course credits with the admission threshold. If your university records credits differently, collect course descriptions and the grading scale so the admissions committee can assess equivalence. Do not assume that professional experience substitutes for mandatory academic preparation.",
+        "prepare": [
+          "Obtain official academic records and check document certification requirements.",
+          "Set aside time for an accepted language test if no official exemption applies.",
+          "Prepare an original motivation letter and independently revise fundamental quantitative chemistry skills."
+        ],
+        "strategy": "Explain your technical interests and realistic career goals using your own study and work experience. Connect your preferred study track to the skills you need, and prepare independently for the assessment rather than relying on prohibited assistance.",
+        "commitment": "Compare the full award, tuition-only waiver and fee-paying offers carefully. Budget for timing, immigration and relocation requirements, and wait for written confirmation of the actual award before making non-refundable commitments."
+      }
+    }
+  ]
+}

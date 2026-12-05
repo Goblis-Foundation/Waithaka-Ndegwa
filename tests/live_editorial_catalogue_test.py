@@ -52,10 +52,16 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(audit.scholarship_state(dict(e,opens_iso="2026-12-07T09:00:00+02:00"),now),"upcoming")
         with self.assertRaises(ValueError):
             audit.scholarship_state(dict(e,deadline_date="2027-01-01"),now)
+    def test_unknown_date_is_not_invented(self):
+        e=dict(ENTRY,deadline_mode="unknown",deadline_iso=None,deadline_date="",opens_iso=None)
+        now=at("2026-12-05T13:00:00+00:00")
+        self.assertEqual(audit.scholarship_state(e,now),"current")
+        self.assertEqual(audit.scholarship_checks(page("current",True),e,now),("current",[]))
+        self.assertEqual(audit.scholarship_state(dict(e,opens_iso="2026-12-07T09:00:00+02:00"),now),"upcoming")
     def test_reviewed_manifest_inventory_and_cross_release_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);content=root/"app/content";content.mkdir(parents=True)
-            first,second,third=audit.REVIEWED_MANIFESTS
+            first,second,third,fourth,fifth=audit.REVIEWED_MANIFESTS
             def write(manifest,entries):
                 (content/manifest[0]).write_text(json.dumps({"release":manifest[1],"entries":entries}))
             write(first,[ENTRY])
@@ -68,6 +74,16 @@ class AcceptanceTests(unittest.TestCase):
             e,findings=audit.reviewed_inventory(root,{alias})
             self.assertEqual(len(e),3);self.assertFalse(findings)
             self.assertEqual(e[alias]["audit_release"],third[1])
+            aurora=dict(ENTRY,slug="example-aurora-research",aliases=["example-aurora-research"],source_key="example:aurora",deadline_mode="unknown",deadline_iso=None,deadline_date="",opens_iso=None)
+            write(fourth,[aurora])
+            e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),4);self.assertFalse(findings)
+            self.assertEqual(e["/opportunities/example-aurora-research"]["audit_release"],fourth[1])
+            each=dict(ENTRY,slug="example-each",aliases=["example-each"],source_key="example:each",deadline_mode="unknown",deadline_iso=None,deadline_date="2027-01-05",opens_iso=None)
+            write(fifth,[each])
+            e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),5);self.assertFalse(findings)
+            self.assertEqual(e["/opportunities/example-each"]["audit_release"],fifth[1])
             e,findings=audit.reviewed_inventory(root,{alias,canonical})
             self.assertEqual(len(findings),1)
             write(third,[dict(malawi,source_key=unaoc["source_key"])])
