@@ -140,6 +140,7 @@ REVIEWED_MANIFESTS=(
     ("unaoc-individual-publication-20261205.json","unaoc-individual-peacebuilders-20261205"),
     ("malawi-individual-publication-20261205.json","malawi-individual-opportunities-20261205"),
     ("aurora-individual-publication-20261205.json","aurora-individual-research-20261205"),
+    ("each-individual-publication-20261205.json","each-estonia-individual-scholarship-20261205"),
 )
 
 def reviewed_inventory(root,discovered,manifests=REVIEWED_MANIFESTS):
