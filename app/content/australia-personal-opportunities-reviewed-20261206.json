@@ -5,7 +5,7 @@
   "source_country": "Australia",
   "source_country_iso": "AU",
   "checked_at": "2026-12-06",
-  "publication_state": "private_personal_awards_jobs_eligibility_source_not_live",
+  "publication_state": "private_personal_awards_jobs_eligibility_research_not_live",
   "geographic_scope": "Only actual Kenyan/African citizenship, country, employer and candidate-specific eligibility, with closed and restricted calls clearly noted.",
   "items": [
     {
@@ -140,7 +140,7 @@
         "https://www.dfat.gov.au/people-to-people/australian-volunteers-program"
       ],
       "source_verified_at": "2026-12-06",
-      "africa_benefit_verified": true,
+      "africa_benefit_verified": false,
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted"
