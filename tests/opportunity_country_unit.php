@@ -137,7 +137,32 @@ foreach($reviewedMalawi['entries']as$entry){
         }
     }
 }
-$ok(opportunity_reviewed_country_aliases()===$expectedAliases,'Reviewed alias map matches the exact published source manifest');
+$reviewedAsiaEgypt=json_decode((string)file_get_contents(dirname(__DIR__).'/app/content/asia-egypt-individual-publication-20261206.json'),true,512,JSON_THROW_ON_ERROR);
+$broadScopes=opportunity_reviewed_broad_country_scopes();
+$ok(array_keys($broadScopes)===['ait-scholarships-january-2027','ejust-ticad9-african-scholarships-fall-2027'],'Exact broad scholarship rounds retained');
+$ok($broadScopes['ait-scholarships-january-2027']===array_keys($allCountries),'AIT accepts all nationalities: every represented African country is covered');
+$ok($broadScopes['ejust-ticad9-african-scholarships-fall-2027']===array_values(array_diff(array_keys($allCountries),['egypt'])),'E-JUST African applicant scope excludes Egyptian nationality');
+$broadFixtures=[];
+foreach($reviewedAsiaEgypt['entries']as$entry){
+    $slug=$entry['slug'];$scope=$broadScopes[$slug]??[];
+    $ok($scope!==[],'Reviewed broad country scope exists: '.$slug);
+    foreach($entry['aliases']as$alias){
+        if($alias!==$slug)$expectedAliases[$alias]=$slug;
+        $sample=$personScholarship;$sample['slug']=$alias;
+        $sample['public']['fields']['countries']='Kenya and Egypt, study in Egypt';
+        foreach($allCountries as$key=>$meta){
+            $country=['slug'=>$key]+$meta;
+            $ok(opportunity_country_match($sample,$country)===in_array($key,$scope,true),'Exact reviewed broad applicant scope '.$alias.' '.$key);
+            $ok(!opportunity_country_direct_match($sample,$country),'Broad scholarship is not country-specific '.$alias.' '.$key);
+        }
+        if($alias===$slug)$broadFixtures[]=$sample;
+    }
+}
+$ok(count($broadFixtures)===2,'Both reviewed scholarship rounds covered');
+$GLOBALS['countryCatalogueFixture']=$broadFixtures;
+$broadsOnly=opportunity_person_country_directory();
+$ok(count($broadsOnly['available'])===count($allCountries)&&$broadsOnly['indexed']===[],'International scholarships make eligible country discovery available without pretending there is country-specific coverage');
+$ok(opportunity_reviewed_country_aliases()===$expectedAliases,'Reviewed alias map matches both exact published source manifests');
 $otherMalawi=$personScholarship;$otherMalawi['slug']='malawi-new-individual-fellowship';$otherMalawi['public']['fields']['countries']='Malawi';
 $ok(opportunity_person_visible_record($otherMalawi)&&opportunity_country_match($otherMalawi,$malawi),'Unrelated eligible Malawi rounds are not excluded');
 $closedFixture=$personScholarship;$closedFixture['state']='closed';

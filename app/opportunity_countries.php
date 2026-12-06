@@ -87,6 +87,17 @@ function opportunity_reviewed_country_scopes(): array {
         'malawi-drsh-flexible-seed-grants'=>['malawi'],
     ];
 }
+/** Explicit regional/international applicant scopes are not country-specific programmes.
+ * These exact reviewed rounds must not infer eligibility from study location or incidental text.
+ * Geographic discovery is conditional on the published nationality/residence and academic rules.
+ */
+function opportunity_reviewed_broad_country_scopes(): array {
+    $countries=array_keys(opportunity_africa_countries());
+    return [
+        'ait-scholarships-january-2027'=>$countries,
+        'ejust-ticad9-african-scholarships-fall-2027'=>array_values(array_diff($countries,['egypt'])),
+    ];
+}
 /** Exact reviewed equivalent slugs may be retained by the duplicate-safe importer. */
 function opportunity_reviewed_country_aliases(): array {
     return [
@@ -95,14 +106,22 @@ function opportunity_reviewed_country_aliases(): array {
         'beit-munro-scholarships-2027'=>'beit-trust-postgraduate-scholarships-2027-2028',
         'cega-fellowship-programme-2027-2028'=>'cega-african-research-fellowship-2027-2028',
         'discovery-research-support-hub-flexible-seed-grants'=>'malawi-drsh-flexible-seed-grants',
+        'asian-institute-of-technology-scholarship-january-2027'=>'ait-scholarships-january-2027',
+        'ait-january-2027-scholarships'=>'ait-scholarships-january-2027',
+        'egypt-japan-university-ticad9-scholarships-2027'=>'ejust-ticad9-african-scholarships-fall-2027',
+        'ejust-ticad9-2027'=>'ejust-ticad9-african-scholarships-fall-2027',
     ];
 }
-function opportunity_reviewed_country_match(array $record,array $country): ?bool {
+function opportunity_reviewed_country_match(array $record,array $country,bool $direct=false): ?bool {
     if(($record['kind']??'opportunity')!=='opportunity')return null;
     $recordSlug=(string)($record['slug']??'');
     $canonical=opportunity_reviewed_country_aliases()[$recordSlug]??$recordSlug;
     $scope=opportunity_reviewed_country_scopes()[$canonical]??null;
-    if($scope===null)return null;
+    if($scope===null){
+        $scope=opportunity_reviewed_broad_country_scopes()[$canonical]??null;
+        if($scope===null)return null;
+        if($direct)return false;
+    }
     $slug=$country['slug']??array_search($country['name']??'',array_column(opportunity_africa_countries(),'name'),true);
     if(!is_string($slug)){
         foreach(opportunity_africa_countries()as$key=>$meta)if(($meta['name']??null)===($country['name']??null)){$slug=$key;break;}
@@ -110,7 +129,7 @@ function opportunity_reviewed_country_match(array $record,array $country): ?bool
     return is_string($slug)&&in_array($slug,$scope,true);
 }
 function opportunity_country_direct_match(array $record,array $country): bool {
-    $reviewed=opportunity_reviewed_country_match($record,$country);if($reviewed!==null)return $reviewed;
+    $reviewed=opportunity_reviewed_country_match($record,$country,true);if($reviewed!==null)return $reviewed;
     $f=$record['public']['fields']??$record['fields']??[];$text=trim(implode(' ',array_filter([(string)($f['countries']??''),(string)($f['eligibility']??''),(string)($f['conditions']??''),(string)($f['summary']??''),(string)($f['description']??'')]))) ;
     if($text===''||opportunity_country_excluded($text,$country))return false;
     foreach($country['aliases']as$alias){$a=preg_quote($alias,'~');if(preg_match('~(?<![\\p{L}\\p{N}])'.$a.'(?![\\p{L}\\p{N}])~iu',$text))return true;}return false;
