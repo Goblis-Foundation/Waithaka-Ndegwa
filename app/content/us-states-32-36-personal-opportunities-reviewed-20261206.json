@@ -69,7 +69,6 @@
       "type": "individual_fully_funded_peace_development_postgraduate",
       "status": "next_call_opens_february_2027_current_2027_28_closed",
       "deadline": null,
-      "opens_on": "2027-02-01",
       "benefit": "Rotary master’s fellowship covers Duke or UNC qualifying tuition/fees, monthly stipend for room and board, research and conference funds, internships, and round-trip international travel. Extremely competitive; no doctoral coverage.",
       "eligibility": "Qualified international candidate with relevant degree, English proficiency, meaningful peacebuilding/international development work and documented leadership; Rotary Peace Fellowship 2027–28 closed. 2028–29 application announced for February 2027, with Rotary's standard online deadline 15 May; exact 2027 year-specific portal date should be rechecked. Rotary members and specified relatives excluded; master’s scholars must study outside home country.",
       "countries": "Qualified international applicants including Kenyans with peace, development, public health or related relevant professional experience; placement is competitive and not guaranteed at Duke–UNC.",
@@ -79,7 +78,8 @@
       "africa_benefit_verified": true,
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "date_note": "The funder has announced only February 2027 as the opening month for the 2028–29 fellowship. No exact February opening day has been published or inferred. Standard application cutoff has historically been May 15; reconfirm the 2028–29 cycle before storing a dated cutoff."
     },
     {
       "key": "waithaka:us:north-dakota:ndsu-international-undergrad-fall-2027",
