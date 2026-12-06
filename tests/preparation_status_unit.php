@@ -7,7 +7,7 @@ $saved=$store['preparation.status.editorial'];if($saved['state']!=='completed'||
 preparation_stage('calendars',static fn()=>['enabled'=>false,'checked'=>0]);if($store['preparation.status.calendars']['state']!=='disabled')throw new RuntimeException('Disabled is distinct from failure.');
 preparation_stage('impact',static fn()=>['failed'=>2,'checked'=>1]);if($store['preparation.status.impact']['state']!=='attention')throw new RuntimeException('Incomplete stage needs attention.');
 try{preparation_stage('audience',static function(){throw new RuntimeException('secret provider body');});throw new LogicException('Expected failure');}catch(RuntimeException $e){if($e->getMessage()!=='secret provider body'||$store['preparation.status.audience']['state']!=='attention'||str_contains(json_encode($store),'secret provider body'))throw new LogicException('Failure monitoring preserves behavior without logging bodies.');}
-if(count(preparation_status())!==5)throw new RuntimeException('Every monitored stage retained.');
+if(count(preparation_status())!==6)throw new RuntimeException('Every monitored stage retained.');
 echo "PASS: private preparation observability, disabled states and payload privacy.\n";
 
 background_stage('contact',static fn()=>['processed'=>2,'sent'=>1,'recipient'=>'private@example.invalid']);
@@ -16,6 +16,6 @@ $store['preparation.status.cleanup']=['state'=>'running','started'=>100];$rows=a
 $store['preparation.status.cleanup']=['state'=>'secret raw state','started'=>3000];$rows=array_column(background_status(2000),null,'key');if($rows['cleanup']['state']!=='not_recorded'||$rows['cleanup']['at']!==0)throw new RuntimeException('Invalid or future evidence trusted.');
 background_stage('planner',static function(){background_stage('planner',static fn()=>['checked'=>7]);return ['checked'=>1];});if($store['preparation.status.planner']['counts']['checked']!==7)throw new RuntimeException('Older overlapping completion overwrote new evidence.');
 try{background_stage('unknown',static fn()=>throw new LogicException('must not run'));throw new LogicException('Unknown stage accepted');}catch(InvalidArgumentException){}
-if(count(background_names())!==23||!isset(background_names()['opportunity_review']))throw new RuntimeException('All timer and delivery stages, including opportunity reviews, are covered.');
+if(count(background_names())!==24||!isset(background_names()['opportunity_review'],background_names()['ubunifu_events']))throw new RuntimeException('All timer and delivery stages, including opportunity reviews, are covered.');
 background_stage('opportunity_review',static fn()=>['enabled'=>true,'checked'=>2,'source_text'=>'private source evidence','proposal'=>'unreviewed private suggestion']);
 $review=$store['preparation.status.opportunity_review'];if(($review['counts']['checked']??null)!==2||str_contains(json_encode($review),'private source evidence')||str_contains(json_encode($review),'unreviewed private suggestion'))throw new RuntimeException('Review observability retains counts, never source or AI payloads.');

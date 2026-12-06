@@ -66,7 +66,7 @@ check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':eurocult
 $recoveredResearch=['nordic-africa-personal-opportunities-reviewed-20261206.json'=>2,'africa-research-conservation-personal-opportunities-reviewed-20261206.json'=>3,'europe-africa-specialist-personal-opportunities-reviewed-20261206.json'=>3,'iceland-personal-opportunities-reviewed-20261206.json'=>1];$recoveredIds=[];$recoveredKeys=[];
 foreach($recoveredResearch as$file=>$expected){check(($counts[$file]??0)===$expected,'Recovered Nordic, European or African research is selectable only after affirmative Africa eligibility: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($recoveredIds[$id])&&!isset($recoveredKeys[$key]),'Distinct recovered programme and research identity: '.$key);$recoveredIds[$id]=true;$recoveredKeys[$key]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Recovered evidence stays private and unsubmitted');}}
 check(count($recoveredIds)===9,'All newly recovered, affirmative-eligibility research records are discoverable.');
-$chatFile='chat-shared-personal-fellowships-reviewed-20261206.json';
+$chatFile='chat-shared-fellowships-personal-opportunities-reviewed-20261206.json';
 check(($counts[$chatFile]??0)===2,'Both chat-shared personal fellowship sources are discoverable.');
 $chatExpected=['US:ROBERTSON-GLOBAL-GOVERNANCE-LEADERSHIP-LAB-2027'=>'2027-01-08','AFRICA:ARUA-EARLY-CAREER-RESEARCH-FELLOWSHIP-COHORT-3-2027'=>'2027-02-15'];
 $chatMatches=[];
