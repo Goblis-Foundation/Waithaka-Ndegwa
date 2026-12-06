@@ -1,0 +1,67 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SG-RESEARCH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Singapore",
+  "source_country_iso": "SG",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:singapore:astar-ags-2027",
+      "canonical_programme_id": "SG:ASTAR-AGS-2027",
+      "source_country": "singapore",
+      "name": "A*STAR Graduate Scholarship — 2027 postgraduate science and technology",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "FUTURE_CYCLE_2027_02_15_APP_DEADLINE_RECHECK_CURRENT_ROUND",
+      "deadline": "2027-02-15",
+      "benefit": "Full Singapore postgraduate tuition/research support, allowance and benefits vary by programme; non-Singapore citizens/PRs face three-year Singapore service commitment.",
+      "eligibility": "A*STAR Graduate Scholarship permits some non-Singaporean candidates, but requires excellent academics, admissions and agreed Singapore science/technology service bond; not a generic no-strings scholarship.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://www.a-star.edu.sg/scholarships/home/scholarships/ags--scholarship",
+      "application_url": "https://www.a-star.edu.sg/scholarships/home/scholarships/ags--scholarship",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.a-star.edu.sg/scholarships/home/scholarships/ags--scholarship"
+      ]
+    },
+    {
+      "key": "waithaka:singapore:saplings-africa-training",
+      "canonical_programme_id": "SG:SAPLINGS-AFRICA-2027",
+      "source_country": "singapore",
+      "name": "Singapore–Africa SAPLINGS 2027 — public official postgraduate and executive training",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2027_INDIVIDUAL_COURSE_APPLICATION_DATES_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "Government-sponsored training, possible scholarships, study visits and professional exchanges; course-by-course financial terms.",
+      "eligibility": "Kenyan government/AU officials and separately nominated public-sector staff, depending on official course and state endorsement; private entrepreneur or general NGO worker not automatically eligible.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://www.mfa.gov.sg/newsroom/press-statements-transcripts-and-photos/minister--fa--dr-vivian-balakrishnan-s-remarks-at-meeting-with-african-group-permanent-representatives--monday--28-september-2026--3-00pm-/",
+      "application_url": "https://www.mfa.gov.sg/newsroom/press-statements-transcripts-and-photos/minister--fa--dr-vivian-balakrishnan-s-remarks-at-meeting-with-african-group-permanent-representatives--monday--28-september-2026--3-00pm-/",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.mfa.gov.sg/newsroom/press-statements-transcripts-and-photos/minister--fa--dr-vivian-balakrishnan-s-remarks-at-meeting-with-african-group-permanent-representatives--monday--28-september-2026--3-00pm-/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "YSE social enterprise grant",
+      "reason": "Organisation/team incubator paused, not an active personal scholarship."
+    },
+    {
+      "name": "SINGA 2027",
+      "reason": "Exact next scholarship intake/deadline not source-confirmed for Dec 2026; do not falsely mark OPEN."
+    }
+  ]
+}
