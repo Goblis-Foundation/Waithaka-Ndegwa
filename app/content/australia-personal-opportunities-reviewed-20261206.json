@@ -1,0 +1,172 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-AU-NATIONAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Australia",
+  "source_country_iso": "AU",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_personal_awards_jobs_eligibility_source_not_live",
+  "geographic_scope": "Only actual Kenyan/African citizenship, country, employer and candidate-specific eligibility, with closed and restricted calls clearly noted.",
+  "items": [
+    {
+      "key": "waithaka:australia:australia-awards-africa-masters-2028",
+      "canonical_programme_id": "AU:AUSTRALIA-AWARDS-AFRICA-MASTERS:2028",
+      "source_country": "Australia",
+      "name": "Australia Awards Africa 2028 — fully funded Masters Scholarships",
+      "type": "government_international_masters_development_scholarship",
+      "status": "2027_intake_closed_2028_applications_expected_February_2027_no_exact_date",
+      "benefit": "Full tuition for eligible master's degree plus return flights, establishment allowance, living support, OSHC, introductory academics, eligible fieldwork and disability supports per policy; not guaranteed before competitive selection.",
+      "eligibility": "Kenyan and citizens RESIDING in and applying from 24 other named African eligible countries with undergrad degree, aged at least 25 on programme specified reference date, five years relevant postgraduation experience, currently employed, not already holding master's; English test conditions apply, country-specific terms change for 2028 and must be rechecked. Not open for PhD or undergraduate; not employer institutional grant.",
+      "countries": "Kenya and official African participating nations including Uganda, Rwanda, Tanzania, Malawi, Ghana, Nigeria, Ethiopia etc (full list on official site).",
+      "official_url": "https://australiaawardsafrica.org/awards/apply/",
+      "application_url": "https://australiaawardsafrica.org/awards/apply/",
+      "next_action": "Monitor actual 2028 round opening February 2027, confirm official 2028 country eligibility handbook, age and experience reference dates, English scores, master field and return-home conditions; do not apply before actual portal opens.",
+      "sources": [
+        "https://australiaawardsafrica.org/awards/types-of-awards/",
+        "https://www.dfat.gov.au/people-to-people/australia-awards/australia-awards-scholarships-opening-and-closing-dates"
+      ],
+      "next_call_window": "February 2027 expected for 2028 awards, exact date unconfirmed",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:australia:aciAR-john-allwright-fellowship-2027",
+      "canonical_programme_id": "AU:ACIAR:JOHN-ALLWRIGHT:2027",
+      "source_country": "Australia",
+      "name": "ACIAR John Allwright Fellowship 2027 — partner research graduates",
+      "type": "partner_project_restricted_agri_research_degree_scholarship",
+      "status": "2027_applications_closed_future_round_unannounced",
+      "benefit": "Research-led degree support associated with an ACIAR project and Australia Awards arrangements; no independent project grant award.",
+      "eligibility": "Only eligible national citizens of ACIAR partner developing countries with ongoing/prior genuine ACIAR research project collaboration and suitable research academic credentials, supervisor and English ability; Kenyan general student not automatically qualified.",
+      "countries": "Eligible ACIAR partner African countries including Kenya, subject to published fellowship criteria and prior research engagement.",
+      "official_url": "https://www.aciar.gov.au/scholarships/john-allwright-fellowship",
+      "application_url": "https://www.aciar.gov.au/scholarships/john-allwright-fellowship",
+      "next_action": "Confirm current project affiliation and any new announced future applications; 2027 intake closed, no new deadline inferred.",
+      "sources": [
+        "https://www.aciar.gov.au/country-partnerships"
+      ],
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:australia:monash-grad-research-2027-r1",
+      "canonical_programme_id": "AU:MONASH:INTL-GRAD-RESEARCH-SCHOLARSHIP:2027-R1",
+      "source_country": "Australia",
+      "name": "Monash Graduate Research Scholarships — International 2027 Round 1",
+      "type": "international_MPhil_PhD_research_stipend_and_tuition_competitive",
+      "status": "rolling_2026_09_01_open_R1_2027_closing_date_OFFICIAL_CONFLICT_TBC",
+      "benefit": "MGS competitive stipend + relocation support if eligible. International tuition awards can be packaged separately; not automatic full-cost coverage and some depend on faculty.",
+      "eligibility": "International PhD or research master's admission candidates incl qualified Kenyan applicants, academic excellence and published research experience, English proficiency, viable supervisor, research proposal, university conditions; admission alone does NOT secure scholarship.",
+      "countries": "International applicants including qualified Kenyan and other African candidates subject to entry/visa and funding award.",
+      "official_url": "https://www.monash.edu/graduate-research/study/apply",
+      "application_url": "https://www.monash.edu/graduate-research/study/apply",
+      "next_action": "Official Monash 'Applying with us' currently shows 2027 R1 closing date TBC, while another indexed version states 28 February 2027 and scholarship award page still says March31. Treat as CONFLICT, do not publish as settled deadline; confirm exact university 2027 applicant portal before advising any closing date.",
+      "sources": [
+        "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/monash-graduate-scholarship-mgs"
+      ],
+      "verification_hold": "Date conflict: current live R1 schedule TBC; search index earlier 28 Feb; MGS brochure still March 31. Use earlier planning review, not guaranteed date.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:australia:australia-awards-short-courses-2027-watch",
+      "canonical_programme_id": "AU:AUSTRALIA-AWARDS-AFRICA:SHORT-COURSES:2027",
+      "source_country": "Australia",
+      "name": "Australia Awards Africa Short Courses — eligible African civil servants only",
+      "type": "government_employed_public_sector_professional_training",
+      "status": "specific_2027_ministry_endorsed_intake_not_public_direct_portal",
+      "benefit": "Funded professional short courses in climate financing, anti-extremism and regional trade facilitation for selected civil servants, NOT cash scholarships or institutional grants.",
+      "eligibility": "Must work mid/senior role at RELEVANT government ministry or associated agency in eligible African country incl Kenya, Ministry HR must endorse. Official programme EXPLICITLY says private sector and civil society applicants ineligible. No direct unsolicited NGO/UIMS social enterprise application.",
+      "countries": "Eligible African public-sector officials in listed Australia Awards Africa countries, subject to ministry allocations.",
+      "official_url": "https://australiaawardsafrica.org/awards/short-courses/",
+      "application_url": "https://australiaawardsafrica.org/awards/short-courses/",
+      "next_action": "List under restricted civil-service training only; no open general individual form. HR endorsement and course-specific cycle required.",
+      "sources": [
+        "https://australiaawardsafrica.org/awards/types-of-awards/"
+      ],
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:australia:ausconnect-africa-awards-officer-dec7",
+      "canonical_programme_id": "AU:AUSCONNECT:PALLADIUM:AFRICA-AWARDS-OFFICER:2026-12",
+      "source_country": "Australia",
+      "name": "Palladium Australia Awards Africa — Awards Officer, Pretoria South Africa",
+      "type": "employment_full_time_fixed_term_18_months",
+      "status": "advertised_2026_12_01_application_due_2026_12_07_00_CAT",
+      "benefit": "Paid fixed-term 18-month position in Pretoria, South Africa. Salary not specified in official AusConnect advertisement.",
+      "eligibility": "Experienced scholarship and education programme officer prepared to work full-time in Pretoria, with suitable eligibility to work in South Africa. Kenyan applicants cannot presume local work rights/visa sponsorship; job description must confirm citizenship and sponsorship requirements before applying.",
+      "countries": "South Africa-based role; candidates based elsewhere in Africa only if legally eligible for South African employment.",
+      "official_url": "https://ausconnect.dfat.gov.au/opportunities/awards-officer-australia-awards-africa",
+      "application_url": "https://ausconnect.dfat.gov.au/opportunities/awards-officer-australia-awards-africa",
+      "next_action": "Published application deadline 7 Dec 2026 00:00 CAT (7 Dec 01:00 EAT) is imminent. Confirm location and work authorisation and advertisement with provider; do not send a job application or email without candidate approval.",
+      "deadline": "2026-12-07",
+      "date_note": "Official long text: 00h00 Central African Time on 7 Dec 2026 = 01:00 EAT; platform page sometimes shows date without hour.",
+      "sources": [
+        "https://ausconnect.dfat.gov.au/opportunities?keyword=op+australia"
+      ],
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:australia:ausvolunteer-kenyan-exclusion",
+      "canonical_programme_id": "AU:AUSTRALIAN-VOLUNTEERS:KENYA-INELIGIBLE:2026",
+      "source_country": "Australia",
+      "name": "Australian Volunteers Program — outgoing individual positions in Africa",
+      "type": "outbound_volunteer_roles_Australian_resident_restriction",
+      "status": "not_eligible_for_ordinary_Kenya_resident_without_Australian_citizenship_PR",
+      "benefit": "Skilled volunteer placements with living/accommodation support and travel under programme, no Kenya-based open individual grant.",
+      "eligibility": "Direct volunteer applicants must be Australian citizens, Australian PR holders, or qualifying New Zealand citizens resident in Australia under SCV. Kenyan person living in Kenya without Australia status ineligible even if assignment located Africa; do not publish as Kenya-eligible personal opportunity.",
+      "countries": "Some Africa destination placements available, but foreign volunteer nationality/residency restricted, no direct Kenya applicant route.",
+      "official_url": "https://www.australianvolunteers.com/volunteering/in-country-volunteering/application-process/",
+      "application_url": "https://www.australianvolunteers.com/volunteering/in-country-volunteering/application-process/",
+      "next_action": "Exclude from Kenya open opportunities; retain eligibility research only, programme may support eligible organisations in current African countries.",
+      "sources": [
+        "https://www.dfat.gov.au/people-to-people/australian-volunteers-program"
+      ],
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Australian High Commission Nairobi Senior Visa Processing Officer 2026",
+      "reason": "Live official employment page presently says CURRENTLY NO VACANCIES despite earlier stale search excerpt, do not mark open or advertise salary/dates.",
+      "official_url": "https://kenya.highcommission.gov.au/nair/Employment.html"
+    },
+    {
+      "name": "DFAT Philippine SPRING Social Protection RFP",
+      "reason": "Philippines-only local municipality grant, not available to Kenya/Africa.",
+      "official_url": "https://ausconnect.dfat.gov.au/opportunities/request-proposals-rfp-spring-subnational-grants-mechanism-civil-society-organisations-csos"
+    }
+  ],
+  "controls": {
+    "no_funding_assumed": true,
+    "no_external_job_application_or_email": true,
+    "no_visa_or_passport_submission": true,
+    "closed_next_round_not_auto_open": true,
+    "Monash_2027_R1_disputed_deadline_hold": true,
+    "AusVolunteers_Australian_citizenship_check": true,
+    "short_courses_government_only": true,
+    "no_public_post": true,
+    "internal_source_dedup": true
+  }
+}
