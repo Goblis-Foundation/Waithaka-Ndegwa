@@ -77,7 +77,7 @@ $canadaIds=[];foreach($batches as$b)if($b['file']===$canadaFile)foreach($b['item
 check(count($canadaIds)===12,'Canadian research does not duplicate the US programme identifiers.');
 
 $krFile='south-korea-personal-opportunities-reviewed-20261206.json';
-check(($counts[$krFile]??0)===13,'South Korea private ledger preserves 13 student, specialist and non-grant founder records.');
+check(($counts[$krFile]??0)===14,'South Korea private ledger preserves 14 student, specialist and non-grant founder records.');
 $krIds=[];foreach($batches as$b)if($b['file']===$krFile)foreach($b['items']as$item){
     $id=opportunity_editorial_research_programme($item);
     $key=opportunity_editorial_research_identity($item);
@@ -90,7 +90,7 @@ $krIds=[];foreach($batches as$b)if($b['file']===$krFile)foreach($b['items']as$it
         &&($item['application_status']??'')==='not_submitted',
         'South Korea academic applications stay entirely private, unsubmitted and unreleased.');
 }
-check(count($krIds)===13,'All South Korea research identities retained.');
+check(count($krIds)===14,'All South Korea research identities retained.');
 $krBatch=array_values(array_filter($batches,static fn($b)=>$b['file']===$krFile))[0];
 $kaist=array_values(array_filter($krBatch['items'],
     static fn($item)=>str_contains($item['key'],'kaist-undergrad-2027')))[0];
