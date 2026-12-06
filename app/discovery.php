@@ -37,7 +37,7 @@ function discovery_public_documents(): Generator {
             'summary'=>(string)$row['standfirst'],'body'=>plain_text((string)$row['content_html']).' '.implode(' ',$extraText),
             'keywords'=>trim((string)$row['category_name'].' '.implode(' ',$tags[$row['id']]??[]).' '.implode(' ',array_map(static fn($key)=>article_groups()[$key]['label'],article_group_memberships($row,(int)$row['founder_story']===1,$enterprisePostIds)))),
             'url'=>url($path),'published_at'=>$row['published_at'],'updated_at'=>$row['updated_at'],
-            'image'=>(string)$row['featured_image'],'_public_hash'=>hash('sha256',json_encode([$row,$extras],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))];
+            'image'=>(string)$row['featured_image'],'image_alt'=>(string)($row['featured_image_alt']??''),'image_caption'=>(string)($row['featured_image_caption']??''),'_public_hash'=>hash('sha256',json_encode([$row,$extras],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))];
     }
     $st=db()->prepare("SELECT id,slug,title,venture_name,summary,baseline,learning_question,outcomes,published_at,updated_at,phase
         FROM journey_seasons WHERE publication_status='published' AND published_at IS NOT NULL AND published_at<=?");
