@@ -1,0 +1,23 @@
+{
+  "revision": "20261206-ev-v1",
+  "checked_on": "2026-12-06",
+  "photos": [
+    {
+      "id": "nairobi-basigo-electric-bus",
+      "file": "OMA Services BasiGo E9 Kubwa, Gedi Street, 2025 (01).jpg",
+      "width": 3403,
+      "height": 2433,
+      "sha1": "e87aeddead73a57336f7e92dd492886c491a03fb",
+      "source": "https://commons.wikimedia.org/wiki/File:OMA_Services_BasiGo_E9_Kubwa%2C_Gedi_Street%2C_2025_%2801%29.jpg",
+      "credit": "Bahnfrend",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "An electric transit bus on Gedi Street, Nairobi, photographed on 5 August 2025. Context for African transport electrification; not a photograph of the Dangote, Turkana or Crostar projects.",
+      "alt": "A battery-electric BasiGo E9 Kubwa transit bus on Gedi Street in Nairobi.",
+      "articles": [
+        "electric-vehicles-biofuels-africa"
+      ],
+      "opportunities": []
+    }
+  ]
+}

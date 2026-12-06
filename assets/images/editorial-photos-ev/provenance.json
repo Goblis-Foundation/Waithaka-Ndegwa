@@ -1,0 +1,26 @@
+{
+  "revision": "20261206-ev-v1",
+  "visual_review": "The Nairobi electric bus photograph from workflow run 47629648530 was visually inspected and both responsive derivative SHA-256 fingerprints were checked. It is transport context only, not a photograph of the article's named projects.",
+  "photos": [
+    {
+      "id": "nairobi-basigo-electric-bus",
+      "source": "https://commons.wikimedia.org/wiki/File:OMA_Services_BasiGo_E9_Kubwa%2C_Gedi_Street%2C_2025_%2801%29.jpg",
+      "credit": "Bahnfrend",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "e87aeddead73a57336f7e92dd492886c491a03fb",
+      "files": [
+        {
+          "name": "nairobi-basigo-electric-bus-20261206-ev-v1.jpg",
+          "bytes": 138879,
+          "sha256": "18b534d942d0ab26cba20d7ce28852f1d9b8708e64beb2b8316e3c195142f276"
+        },
+        {
+          "name": "nairobi-basigo-electric-bus-20261206-ev-v1-small.jpg",
+          "bytes": 49365,
+          "sha256": "e127aaecce2d8aa27d40cce6289f47fcceaecc3f6689eaa61b6b51bc595f7a14"
+        }
+      ]
+    }
+  ]
+}

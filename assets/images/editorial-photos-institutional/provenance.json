@@ -1,0 +1,66 @@
+{
+  "revision": "20261206-institutional-v1",
+  "visual_review": "The three exact 1200x630 preview derivatives from workflow run 47624121418 were visually inspected and the six derivative SHA-256 fingerprints were checked. Context photographs do not depict scholarship recipients.",
+  "photos": [
+    {
+      "id": "makerere-ivory-tower",
+      "source": "https://commons.wikimedia.org/wiki/File:New_face_of_Makerere_University_Main_Building.jpg",
+      "credit": "Cupcakes45",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "28d29391dcbd0b56e0590cbca082cbbf94d81a4b",
+      "files": [
+        {
+          "name": "makerere-ivory-tower-20261206-institutional-v1.jpg",
+          "bytes": 134458,
+          "sha256": "31c262b7d697a8d612be414d931636899a957f59ae7530f266ffaa589b7ff506"
+        },
+        {
+          "name": "makerere-ivory-tower-20261206-institutional-v1-small.jpg",
+          "bytes": 45255,
+          "sha256": "4cd2727bf50188597acc58269ad57f256c0f6b82f91148aa7fc30aa01e8231ad"
+        }
+      ]
+    },
+    {
+      "id": "cmu-africa-campus",
+      "source": "https://commons.wikimedia.org/wiki/File:Cmu-africa-aerial-2021.jpg",
+      "credit": "HannahDT",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "cfd41ee51d793984c481f778ce41ebc772f35f51",
+      "files": [
+        {
+          "name": "cmu-africa-campus-20261206-institutional-v1.jpg",
+          "bytes": 165364,
+          "sha256": "ef00044cb875f070778985913f7a8dc316a15853db5f4e957690ae00f99df1a4"
+        },
+        {
+          "name": "cmu-africa-campus-20261206-institutional-v1-small.jpg",
+          "bytes": 52692,
+          "sha256": "52d1673a6fc8436c4e70ae28797f9d7aa53f55d6d03d11ed4b0be9a9f1499cb8"
+        }
+      ]
+    },
+    {
+      "id": "alu-learning-lab",
+      "source": "https://commons.wikimedia.org/wiki/File:ALU_-_Learning_Lab.jpg",
+      "credit": "Eliane-23",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_sha1": "bd6d0b1f0f4ea4e8a7f65c2085c5f39446ac0b8d",
+      "files": [
+        {
+          "name": "alu-learning-lab-20261206-institutional-v1.jpg",
+          "bytes": 98832,
+          "sha256": "93cc95756b4eb9884c83501fbf37da560cff607f4341a773993c1af30bca5f07"
+        },
+        {
+          "name": "alu-learning-lab-20261206-institutional-v1-small.jpg",
+          "bytes": 35994,
+          "sha256": "88cdc306dba9747ea0cfc05a4905143ccfe0e78ee3c1ccbad1a17eb518bcb7c7"
+        }
+      ]
+    }
+  ]
+}

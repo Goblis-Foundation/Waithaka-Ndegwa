@@ -78,6 +78,15 @@ check(count($canadaIds)===12,'Canadian research does not duplicate the US progra
 $auCounts=['australia-personal-opportunities-reviewed-20261206.json'=>5,'australia-states-01-03-personal-opportunities-reviewed-20261206.json'=>10,'australia-states-04-08-personal-opportunities-reviewed-20261206.json'=>7];
 $auIds=[];foreach($auCounts as$file=>$n){check(($counts[$file]??0)===$n,'Australian research source preserved: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);check($id!==null&&!isset($auIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id]),'Distinct Australian programme');$auIds[$id]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Australian research remains private and unsubmitted');}}
 check(count($auIds)===22&&!isset($auIds['AU:AUSTRALIAN-VOLUNTEERS:KENYA-INELIGIBLE:2026']),'All 22 eligible or conditional Australian research rows retained, nationality-restricted volunteer route excluded.');
+$extraResearch=['canada-provinces-personal-opportunities-reviewed-20261206.json'=>2,'new-zealand-personal-opportunities-reviewed-20261206.json'=>18];
+$extraIds=[];$extraKeys=[];
+foreach($extraResearch as$file=>$n){check(($counts[$file]??0)===$n,'Latest Canadian and New Zealand research preserved: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+    check($id!==null&&!isset($extraIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraKeys[$key]),'Distinct additional research programme: '.$key);
+    $extraIds[$id]=true;$extraKeys[$key]=true;
+    check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');
+}}
+check(count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)===138,'All 138 named country-batch records remain present.');
 $progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
 $progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
 $progressBatches=[['file'=>'fixture.json','items'=>[$progressItem,$progressOther]]];
