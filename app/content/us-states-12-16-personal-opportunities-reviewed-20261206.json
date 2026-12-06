@@ -1,0 +1,121 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-US-STATES-12-16-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "United States — Idaho, Illinois, Indiana, Iowa, Kansas",
+  "source_country_iso": "US",
+  "checked_at": "2026-12-06",
+  "publication_state": "personal_African_benefit_research_only_not_published",
+  "geographic_scope": "Individual Kenyan and other African applicants where admitted and eligibility conditions are met. US-only local scholarships excluded.",
+  "items": [
+    {
+      "key": "waithaka:us:indiana:notre-dame-mga-2027",
+      "canonical_programme_id": "US:NOTRE-DAME:MGA-FALL-2027",
+      "name": "University of Notre Dame Keough Master of Global Affairs — Fall 2027 financial aid",
+      "type": "individual_graduate_admission_scholarship",
+      "status": "applications_open_conditional_admission",
+      "deadline": "2026-12-15",
+      "benefit": "All admitted MGA students are automatically considered for competitive merit awards, ranging from partial tuition to full tuition with living-expense support; no separate merit-aid application. Experiential field learning is funded. Individual award amounts and admission are not guaranteed.",
+      "eligibility": "Worldwide applicants including Kenyans with a bachelor's degree or equivalent. A strong academic record and about two years of relevant professional experience in a global setting make candidates competitive; submit the required statement, concentration essay, three recommendations, transcripts and English-language evidence or accepted waiver.",
+      "countries": "Worldwide including Kenya and other African nationalities.",
+      "official_url": "https://keough.nd.edu/academics/master-of-global-affairs/funding-opportunities/",
+      "application_url": "https://keough.nd.edu/academics/master-of-global-affairs/admissions/",
+      "next_action": "Official current Fall 2027 programme and funding pages confirm 15 December 2026; no closing hour independently verified. Prepare documents ahead of the deadline. Standard application fee USD 75, with fee-waiver routes subject to university rules. Confirm instructions in the official admissions application. No fee or application submitted. Current programme: https://keough.nd.edu/academics/master-of-global-affairs/ ; field experience: https://keough.nd.edu/academics/master-of-global-affairs/practicum-internship/ .",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:idaho:boise-state-graduate-gem",
+      "canonical_programme_id": "US:BOISESTATE:GRADUATE-GEM-WAIVER",
+      "name": "Boise State University Graduate Gem Scholarship",
+      "type": "individual_graduate_tuition_waiver",
+      "status": "standing_route_deadline_conflict_recheck",
+      "deadline": null,
+      "benefit": "Nonresident tuition component waiver for qualifying admitted international graduate students; not full tuition, living stipend or automatic admission.",
+      "eligibility": "International graduate applicant admitted to an eligible on-campus degree; current official Boise pages conflict on minimum GPA and scholarship deadlines; verify programme-specific requirements directly. Some graduate programmes are excluded.",
+      "countries": "International applicants including eligible African students.",
+      "official_url": "https://www.boisestate.edu/graduatecollege/funding/scholarships-and-fellowships/",
+      "application_url": "https://www.boisestate.edu/global-international/cost-and-scholarships/graduate-funding/",
+      "next_action": "Resolve conflicting Boise official deadline and GPA (Graduate College says minimum 3.00, International Admissions 3.30) before assigning a current-date label. Department assistantship may preclude this waiver.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:illinois:uiuc-gender-equity-2027",
+      "canonical_programme_id": "US:UIUC:CSGGE:2027-28-FELLOWSHIP-WATCH",
+      "name": "University of Illinois Global Gender Equity Graduate Fellowships 2027/28",
+      "type": "individual_current_student_research_fellowship",
+      "status": "admitted_enrolled_students_only_2027_deadline_conflict",
+      "deadline": null,
+      "benefit": "Competitive graduate fellowships and research awards, subject to specific fellowship and GRID-minor eligibility.",
+      "eligibility": "Must be enrolled University of Illinois Urbana-Champaign graduate student. Certain award routes require GRID minor; North Africa and Middle East area research requirement for a separate award. Not a general external graduate admission grant.",
+      "countries": "Qualifying international students including Africans once enrolled.",
+      "official_url": "https://csgge.illinois.edu/academics/graduate-fellowships-and-award",
+      "application_url": null,
+      "next_action": "Funder search index advertises Feb 15 2027 but live official page still presents Feb 16 2026. Mark timing unverified until official programme page is updated.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:iowa:borlaug-field-award",
+      "canonical_programme_id": "US:WFP:BORLAUG-FIELD-AWARD",
+      "name": "Norman Borlaug Award for Field Research and Application",
+      "type": "individual_nomination_based_agriculture_award",
+      "status": "standing_nominations_next_round_recheck",
+      "deadline": null,
+      "benefit": "US$10,000 achievement award, not project grant. Travel/accommodation for one selected awardee to World Food Prize events.",
+      "eligibility": "Agricultural field practitioner under 40 by World Food Day in award year with proven impact working directly with producers; third-party nomination and supporting letters required, no self-nomination.",
+      "countries": "Worldwide including qualified Kenyan and African food-security practitioners.",
+      "official_url": "https://www.worldfoodprize.org/awards-nominations/borlaug-field-award/",
+      "application_url": "https://www.worldfoodprize.org/awards-nominations/nominate/",
+      "next_action": "Official annual nomination deadline is June 1. Confirm which award year is accepting nominations before setting June 1 2027 as an active deadline; obtain legitimate nominator and documented achievements.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:indiana:iu-hamilton-lugar-gradfund",
+      "canonical_programme_id": "US:INDIANA:HL-GRAD-FUND-2027",
+      "name": "Indiana University Hamilton Lugar School — Graduate Funding 2027",
+      "type": "individual_admitted_graduate_funding",
+      "status": "fall_2027_admission_funding_conditional",
+      "deadline": "2027-01-01",
+      "benefit": "Limited merit funding for incoming master students; doctoral applicants automatically evaluated for possible assistantships; amounts and awards not guaranteed.",
+      "eligibility": "Admission to eligible Indiana University Hamilton Lugar degree; international candidates must satisfy programme and funding eligibility; school states Jan 1 for full funding consideration.",
+      "countries": "International applicant route, including qualified African applicants.",
+      "official_url": "https://hamiltonlugar.indiana.edu/admissions/scholarships-financial-aid/graduate-funding.html",
+      "application_url": "https://hamiltonlugar.indiana.edu/admissions/scholarships-financial-aid/graduate-funding.html",
+      "next_action": "Check programme-specific admissions materials and eligibility before individual application. Deadline 1 January for full merit consideration.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Together in Purpose — MacArthur / Lever for Change",
+      "official_url": "https://togetherinpurpose.leverforchange.org/faq",
+      "reason": "US-headquartered and US-working organisation required; Kenyan organisations not eligible and Africa implementation not described as qualifying."
+    },
+    {
+      "name": "University of Illinois Humanities Research Institute 2027/28 doctoral fellowship",
+      "official_url": "https://hriprod.web.illinois.edu/campus-fellowships/graduate-fellowship-awards-application-guidelines",
+      "reason": "4 Dec 2026 deadline passed; currently enrolled Illinois PhD or MFA students only."
+    }
+  ],
+  "controls": {
+    "no_inferred_deadlines": true,
+    "personal_not_institutional": true,
+    "private_research_only": true,
+    "no_outreach_or_applications": true,
+    "no_publication": true
+  }
+}
