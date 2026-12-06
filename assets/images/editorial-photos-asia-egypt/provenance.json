@@ -1,0 +1,46 @@
+{
+  "revision": "20261206-campus-v1",
+  "visual_review": "The selected AIT library and E-JUST entrance previews were visually reviewed. They show the institutions, not the 2027 scholarship cohort. Exact source credit, licence, and both responsive derivative identities were confirmed in workflow run 47644224496. The alternative AIT campus image remains a private preview and is not imported.",
+  "photos": [
+    {
+      "id": "ait-library-2018",
+      "source": "https://commons.wikimedia.org/wiki/File:Asian_Institute_of_Technology_-_Library_backyard_view.jpg",
+      "credit": "gorlapraveen",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "799927903dcfb3ba42e882a6a8ac575105f71297",
+      "files": [
+        {
+          "name": "ait-library-2018-20261206-campus-v1.jpg",
+          "bytes": 148993,
+          "sha256": "b2225e84638e0d3fecd47a3955e7d2f99f83de05bba8c1813f83cfc0dd62d718"
+        },
+        {
+          "name": "ait-library-2018-20261206-campus-v1-small.jpg",
+          "bytes": 46643,
+          "sha256": "0ccb244c004d06565c27731cbeae5de4b62fa9f3f4d51f500749f05012efd583"
+        }
+      ]
+    },
+    {
+      "id": "ejust-campus-entrance-2020",
+      "source": "https://commons.wikimedia.org/wiki/File:E-JUST_1.jpg",
+      "credit": "Abdelrhman 1990",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "237cd56f2c5d694c6d091394d3078fd699031e69",
+      "files": [
+        {
+          "name": "ejust-campus-entrance-2020-20261206-campus-v1.jpg",
+          "bytes": 145283,
+          "sha256": "05c45ed64aa3bff6a9f8fc4dd53cb04b49f799c5f91137a898b9cf655a802701"
+        },
+        {
+          "name": "ejust-campus-entrance-2020-20261206-campus-v1-small.jpg",
+          "bytes": 52753,
+          "sha256": "1046ea9635ee4f0936b4cf4664ba28ac5f47e19eb3e47d75ffadadf80949259c"
+        }
+      ]
+    }
+  ]
+}

@@ -57,6 +57,7 @@ jobs:
           python3 -B bin/verify-editorial-photo-institutional-ev.py
           python3 -B bin/verify-editorial-photo-north-america.py
           python3 -B bin/verify-editorial-photo-maritime.py
+          python3 -B bin/verify-editorial-photo-asia-egypt.py
           php tests/editorial_photos_test.php
       - uses: actions/upload-artifact@v4
         if: always()
@@ -71,5 +72,6 @@ jobs:
             assets/images/editorial-photos-ev/
             assets/images/editorial-photos-north-america/
             assets/images/editorial-photos-maritime/
+            assets/images/editorial-photos-asia-egypt/
           if-no-files-found: ignore
           retention-days: 30

@@ -152,6 +152,10 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(expected["/opportunities/sfu-international-undergraduate-scholars-entrance-2027"]["sha256"],"4923957314c5106a44281ba12f00738d99ba1e7bb731495bb934928bfc801749")
         self.assertEqual(expected["/opportunities/notre-dame-master-global-affairs-funding-2027"]["sha256"],"90480fcdc907b5a74624b8d0cb917ffa60bee5274048997905047497ffca66a6")
 
+    def test_asia_egypt_photo_assignments(self):
+        expected=audit.photo_assignments(ROOT)
+        self.assertEqual(expected["/opportunities/ait-scholarships-january-2027"]["sha256"],"b2225e84638e0d3fecd47a3955e7d2f99f83de05bba8c1813f83cfc0dd62d718")
+        self.assertEqual(expected["/opportunities/ejust-ticad9-african-scholarships-fall-2027"]["sha256"],"05c45ed64aa3bff6a9f8fc4dd53cb04b49f799c5f91137a898b9cf655a802701")
     def test_maritime_photo_assignments(self):
         expected=audit.photo_assignments(ROOT)
         self.assertEqual(expected["/opportunities/nimasa-blue-economy-accelerator-hackathon-2026"]["sha256"],"2068d692c7005694786ec99218650ded7a701f5f03197636043b92f61ebf3ff6")
