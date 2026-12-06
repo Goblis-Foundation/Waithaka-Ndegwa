@@ -53,6 +53,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Bind audit to exact live application revision
         env:
           EXPECTED_PUBLIC_RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}

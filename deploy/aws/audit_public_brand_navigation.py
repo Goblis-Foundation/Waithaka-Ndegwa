@@ -79,12 +79,13 @@ class Document(HTMLParser):
     VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
     def __init__(self,html):
         super().__init__(convert_charrefs=True)
-        self.stack=[];self.links=[];self.images=[];self.targets=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.hero=[];self.feed(html)
+        self.stack=[];self.links=[];self.images=[];self.targets=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.directory_blocks=0;self.hero=[];self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);parent=self.stack[-1] if self.stack else {}
         hidden=parent.get("hidden",False) or tag in {"script","style","template","textarea"} or "hidden" in a
         classes=set(a.get("class","").split());main=parent.get("main",False) or tag=="main"
         directory=parent.get("directory",False) or "data-directory-banner" in a or "desk-hero" in classes
+        if "data-directory-banner" in a or "editorial-directory-figure" in classes:self.directory_blocks+=1
         editorial=parent.get("editorial",False) or "data-article-banner" in a or "data-editorial-banner" in a or "article-featured" in classes or "editorial-banner" in classes
         in_anchor=parent.get("anchor",False) or tag=="a"
         if tag in {"a","base","area"} and "target" in a and a["target"] not in ("","_self",None):
@@ -100,7 +101,7 @@ class Document(HTMLParser):
         if tag=="img":
             record={"src":a.get("src",""),"srcset":a.get("srcset",""),"alt":a.get("alt"),"main":main,"photo":"data-editorial-photo" in a,"anchor":in_anchor,"class":a.get("class","")}
             self.images.append(record)
-            if directory and "editorial-directory-art" in classes:self.directory.append(record)
+            if directory or "editorial-directory-art" in classes:self.directory.append(record)
             if editorial:self.hero.append(record)
         if tag not in self.VOID:self.stack.append({"tag":tag,"hidden":hidden,"main":main,"directory":directory,"editorial":editorial,"anchor":in_anchor})
     def handle_endtag(self,tag):
@@ -130,13 +131,10 @@ def document_findings(path,p):
     plain_path=urllib.parse.urlsplit(path).path
     is_directory=plain_path=="/opportunities" or plain_path.startswith("/opportunities/country/")
     if is_directory:
-        if len(p.directory)!=1:findings.append("Missing or duplicate directory banner")
-        else:
-            banner=p.directory[0]
-            if not banner["photo"] or "climate-learning-" not in banner["src"] or "kenya-campus" in banner["src"] or "strathmore" in (banner["alt"] or "").lower():findings.append("Directory uses unrelated institutional or unverified artwork")
-            if banner["anchor"]:findings.append("Directory banner is unnecessarily linked")
-            if banner["src"]!=og or banner["src"]!=twitter:findings.append("Directory banner differs from share preview")
-            if "no programme, provider or award affiliation is implied" not in visible:findings.append("Directory photo lacks contextual non-affiliation explanation")
+        if p.directory or p.directory_blocks:findings.append("Unnecessary decorative directory artwork or empty photo block")
+        if "no programme, provider or award affiliation is implied" in visible or "Practical learning in Kenya, Kisumu, 2013" in visible:findings.append("Retired directory photo caption")
+        allowed_preview={"/assets/images/social-default.png","/assets/images/brand-lockup.webp"}
+        if not local_url(og) or urllib.parse.urlsplit(og).path not in allowed_preview:findings.append("Directory social preview is not approved site artwork")
     for h in p.hero:
         if HEADER_LOGO.search(urllib.parse.urlsplit(h["src"]).path):findings.append("Editorial header uses a logo-only image")
         if not h["alt"]:findings.append("Editorial header lacks descriptive alternative text")

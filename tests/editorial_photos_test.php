@@ -36,15 +36,15 @@ foreach($c['photos']as$p){
     }
 }
 }
-$directory=ep_photo('opportunities-directory','opportunities');
-ensure($directory!==null&&$directory['real_photo']&&str_contains($directory['url'],'climate-learning-')&&!str_contains($directory['url'],'kenya-campus'),'Independent real contextual directory photograph');
-ensure(str_contains($directory['caption'],'no programme, provider or award affiliation')&&!str_contains($directory['alt'],'Strathmore'),'Accurate non-affiliation context');
+ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
+$view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
+ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
 ensure($photoCount===25,'All three immutable photo catalogues must be verified');
 $each=ep_photo('each-erasmus-mundus-analytical-chemistry-2027','opportunities');
 $aurora=ep_photo('aurora-humanitarian-research-grants','opportunities');
 ensure($each!==null&&str_contains($each['url'],'tartu-chemicum-laboratory-')&&str_contains($each['caption'],'not a photograph of scholarship recipients'),'EACH photo matches the chemistry context only');
 ensure($aurora!==null&&str_contains($aurora['url'],'aurora-prize-ceremony-')&&str_contains($aurora['caption'],'24 April 2016')&&str_contains($aurora['caption'],'not a photograph of the online research assignment')&&str_contains($aurora['caption'],'not guaranteed'),'Aurora photo explicitly separates historical prize and research');
-ensure(!str_contains($directory['url'],'aurora-prize')&&!str_contains($directory['url'],'tartu-chemicum'),'General directory does not inherit a specific institution photo');
+ensure(ep_photo('opportunities-directory','opportunities')===null,'General directory cannot inherit either institution photograph');
 ensure(abp_post_image(['slug'=>'christmas-truce-humanity-leadership','featured_image'=>'/assets/images/owner-approved.jpg','featured_image_caption'=>'Approved photograph'])['policy']==='approved-custom-image','Existing approved custom photo retained');
 $paid=['kind'=>'opportunity','slug'=>'idea-wild-equipment','public'=>['fields'=>['sponsored'=>true],'creatives'=>['landscape'=>['url'=>'https://photo.example.com/client.jpg','alt'=>'Client approved']]]];
 ensure(eb_record_image($paid)===$paid['public']['creatives']['landscape'],'Commercial creative remains isolated');

@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("audit",ROOT/"deploy/aws/audit_public_brand_navigation.py")
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
 def fixture(body):
-    img="https://www.waithakandegwa.com/assets/images/editorial-photos/climate-learning-20261205-photo-v1.jpg"
+    img="https://www.waithakandegwa.com/assets/images/social-default.png?v=aaa361a6fc5719ed"
     return a.Document('<html><head><title>Opportunities</title><link rel="canonical" href="https://www.waithakandegwa.com/opportunities"><meta property="og:site_name" content="Waithaka Ndegwa"><meta property="og:image" content="'+img+'"><meta name="twitter:image" content="'+img+'"></head><body><main><h1>Opportunities</h1>'+body+'</main></body></html>')
 class AuditTests(unittest.TestCase):
     def test_safe_public_scope(self):
@@ -21,13 +21,16 @@ class AuditTests(unittest.TestCase):
         failures=a.document_findings("/opportunities",p)
         self.assertTrue(any("Forced new browser context" in x for x in failures))
         self.assertTrue(any("Retired slogan" in x for x in failures))
-        self.assertTrue(any("unrelated institutional" in x for x in failures))
-        self.assertTrue(any("unnecessarily linked" in x for x in failures))
-    def test_correct_contextual_banner(self):
-        img="https://www.waithakandegwa.com/assets/images/editorial-photos/climate-learning-20261205-photo-v1.jpg"
-        p=fixture('<figure data-directory-banner><img data-editorial-photo class="editorial-directory-art" src="'+img+'" alt="Practical learning in Kenya"><figcaption>Contextual photograph; no programme, provider or award affiliation is implied.</figcaption></figure><a href="/about" rel="noopener">Read</a><script>const s="People · Ideas · Impact";</script>')
-        self.assertEqual(a.document_findings("/opportunities",p),[])
+        self.assertTrue(any("Unnecessary decorative directory" in x for x in failures))
+    def test_compact_directory_and_retired_figure(self):
+        p=fixture('<header class="desk-hero opportunity-directory-hero"><h2>Find your next opportunity.</h2><p>Browse and search.</p></header><a href="/about" rel="noopener">Read</a><article><img src="/assets/images/relevant-listing.jpg" alt="Relevant individual opportunity"></article><script>const s="People · Ideas · Impact";</script>')
+        for route in ("/opportunities","/opportunities?browse=all","/opportunities/country/kenya","/opportunities/country/malawi"):
+            self.assertEqual(a.document_findings(route,p),[])
         self.assertEqual(p.links,["/about"])
+        for body in ('<figure data-directory-banner></figure>','<header class="desk-hero"><img alt="Decoration" src="/assets/images/approved.png"></header>','<p>Practical learning in Kenya, Kisumu, 2013. A contextual photograph; no programme, provider or award affiliation is implied.</p>'):
+            self.assertTrue(a.document_findings("/opportunities",fixture(body)),body)
+        p.meta["og:image"]=p.meta["twitter:image"]="https://www.waithakandegwa.com/assets/images/editorial-photos/climate-learning-20261205-photo-v1.jpg"
+        self.assertTrue(any("Directory social preview" in x for x in a.document_findings("/opportunities",p)))
     def test_public_download_contract(self):
         path="/resources/first-customer-checklist/download"
         self.assertEqual(a.public_route(path),path)

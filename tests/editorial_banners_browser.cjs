@@ -58,11 +58,13 @@ const fs=require('node:fs');const path=require('node:path');const assert=require
   }
   for(const width of [390,768,1024,1440]){
    await page.setViewportSize({width,height:1000});await page.goto(base+'/opportunities',{waitUntil:'networkidle'});
-   assert.equal(await page.locator('.editorial-directory-art').count(),1);assert.equal(await page.locator('main .desk-monogram').count(),0);
-   const hero=page.locator('[data-directory-banner] img');assert.equal(await hero.count(),1);await hero.evaluate(img=>img.decode());
-   assert.ok((await hero.getAttribute('src')).includes('climate-learning-'),'General directory uses neutral contextual photograph');
-   assert.equal(await hero.getAttribute('src'),await page.locator('meta[property="og:image"]').getAttribute('content'));
-   assert.equal(await hero.getAttribute('src'),await page.locator('meta[name="twitter:image"]').getAttribute('content'));
+   const hero=page.locator('main .opportunity-directory-hero');assert.equal(await hero.count(),1);
+   assert.equal(await hero.locator('img,figure,picture').count(),0,'No decorative artwork');
+   assert.equal(await hero.evaluate(el=>el.children.length),1,'No unused second column');
+   assert.equal(await page.locator('[data-directory-banner]').count(),0);
+   const og=await page.locator('meta[property="og:image"]').getAttribute('content');
+   assert.ok(og.includes('/assets/images/social-default.png')||og.includes('/assets/images/brand-lockup.webp'));
+   assert.equal(og,await page.locator('meta[name="twitter:image"]').getAttribute('content'));
    assert.ok(!(await page.locator('main .desk-hero').innerText()).includes('People · Ideas · Impact'));
    assert.equal(await page.locator('a[target],base[target]').count(),0,'Public links use the current tab');
    assert.equal(await page.locator('[data-opportunity-support]').count(),0,'Compact opportunities landing omits the contribution callout');

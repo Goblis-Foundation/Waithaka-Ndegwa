@@ -1,0 +1,145 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-LT-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Lithuania",
+  "source_country_iso": "LT",
+  "checked_at": "2026-12-06",
+  "publication_state": "personal_African_benefit_research_only_not_published",
+  "geographic_scope": "Kenya and other African applicants only where official eligibility supports the specific route; narrower nationality and enrolment conditions retained.",
+  "items": [
+    {
+      "key": "waithaka:lithuania:choreomundus-emjm-2027",
+      "canonical_programme_id": "EU:EMJM:CHOREOMUNDUS-2027",
+      "name": "Choreomundus Erasmus Mundus Master — Dance and Movement as Practical Knowledge and Heritage",
+      "type": "individual_joint_master_scholarship_or_waiver_conditional",
+      "status": "open_admission_scholarship_consideration_current_funding_terms_recheck",
+      "deadline": "2027-01-15",
+      "deadline_at_utc": "2027-01-15T21:59:59Z",
+      "benefit": "Current deadline page identifies scholarship and tuition-waiver consideration. The funding page still refers to 2026/27: do not carry forward its number of awards, EUR 1,400 monthly allowance or EUR 18,000 waiver as confirmed 2027/28 terms.",
+      "eligibility": "International applicants with a relevant 180 ECTS equivalent first degree, including humanities/social sciences or the specified related disciplines, or relevant equivalent experience under organiser assessment. English B2 evidence and specific Roehampton requirements may apply; selection is competitive and portfolio-based.",
+      "countries": "Qualified worldwide applicants including Kenya and other African countries; residence/nationality distribution and programme-specific entry rules apply.",
+      "official_url": "https://choreomundus.org/for-applicants/how-to-apply",
+      "application_url": "https://choreomundus.org/for-applicants/how-to-apply",
+      "sources": [
+        "https://choreomundus.org/for-applicants/deadlines",
+        "https://choreomundus.org/for-applicants/admission-requirements",
+        "https://choreomundus.org/for-applicants/funding",
+        "https://choreomundus.org/"
+      ],
+      "next_action": "Official current campaign opens 15 Oct 2026 and deadline table says 15 Jan 2027 23:59:59 EET (16 Jan 2027 00:59:59 EAT). Verify current scholarship amounts and availability directly before public funding claims. Prepare original academic records, English evidence, portfolio, motivation and references; one canonical multinational programme.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:lithuania:choreomundus-visiting-scholars",
+      "canonical_programme_id": "EU:EMJM:CHOREOMUNDUS-VISITING-SCHOLAR-WATCH",
+      "name": "Choreomundus visiting scholar scholarships",
+      "type": "individual_short_teaching_research_visit",
+      "status": "official_application_invitation_no_current_amount_or_cutoff",
+      "deadline": null,
+      "benefit": "Short visits of one to three weeks for teaching and research. Current amount, timing and selection availability not specified.",
+      "eligibility": "Experienced academic or professional scholars engaged in teaching or research at a higher-education or research institution; must contribute directly to the master programme.",
+      "countries": "Potentially qualified African-based academics and researchers with institutional affiliations; confirm current intake and travel eligibility.",
+      "official_url": "https://choreomundus.org/visiting-scholars/",
+      "application_url": "https://choreomundus.org/visiting-scholars/",
+      "next_action": "Read official registration invitation and confirm specific selection, funding, institutional requirements and schedule. Not a general independent project grant.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:lithuania:vilnius-tech-tuition-awards-2027",
+      "canonical_programme_id": "LT:VILNIUS-TECH:TUITION-SCHOLARSHIPS-2027-2028",
+      "name": "VILNIUS TECH 2027/28 bachelor's and master's tuition scholarships",
+      "type": "individual_full_or_partial_tuition_waiver",
+      "status": "announced_2027_deadline_portal_opening_unverified",
+      "deadline": "2027-04-20",
+      "benefit": "Competitive tuition-free, 50% or 25% tuition awards. Continuation subject to academic standing; no published living allowance. Application fee required.",
+      "eligibility": "International first-year bachelor or master applicants. Full waiver threshold 80% maximum prior grades; partial award threshold 70%; English B2, motivation, two academic references and other selection criteria. The university invites qualifying applicants to record an interview.",
+      "countries": "International applicants including qualified Kenya and African citizens; degree recognition and entry conditions apply.",
+      "official_url": "https://vilniustech.lt/en/international-students/full-time-students/scholarships/",
+      "application_url": "https://apply.vilniustech.lt/",
+      "next_action": "Confirm current portal opening and country-specific documents before public open-status publication. Apply to chosen degree and complete its scholarship application; no fee payment by this research.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:lithuania:vilnius-university-master-tuition-waiver-2027",
+      "canonical_programme_id": "LT:VU:MASTER-TUITION-WAIVER-2027",
+      "name": "Vilnius University full master's tuition fee waiver — 2027/28",
+      "type": "individual_tuition_waiver",
+      "status": "current_admissions_open_award_date_conflict_recheck",
+      "deadline": null,
+      "benefit": "Five full tuition waivers advertised by the national study portal for non-EU/EEA applicants. Not a living-cost or travel award. Exact current university conditions and possible upfront tuition payment must be confirmed.",
+      "eligibility": "Outstanding non-EU/EEA candidates applying for eligible full-time master's study. The current general admissions page is open for 2027/28; the separate university waiver page still gives April 2026 dates.",
+      "countries": "Qualified non-EU/EEA citizens including Kenya and other African applicants.",
+      "official_url": "https://www.vu.lt/en/students/scholarships-and-funding/tuition-fee-waiver-for-full-time-master-degree-studies",
+      "application_url": "https://apply.vu.lt",
+      "sources": [
+        "https://studyin.lt/scholarships/",
+        "https://www.vu.lt/en/admissions"
+      ],
+      "next_action": "National portal reports 1 Apr 2027; university page reports 1 Apr 2026. Verify exact 2027 scholarship deadline, interview, fee and payment conditions on university's current award notice before promoting it as open.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:lithuania:ktu-international-merit-waiver-2027",
+      "canonical_programme_id": "LT:KTU:INTERNATIONAL-MERIT-WAIVER-2027",
+      "name": "Kaunas University of Technology international merit tuition awards",
+      "type": "individual_merit_tuition_fee_waiver_watch",
+      "status": "2027_admissions_open_current_award_terms_not_verified",
+      "deadline": null,
+      "benefit": "University describes merit-based tuition waivers for international applicants; the amount and scholarship-specific deadline for 2027 require confirmation. Admission opening alone is not confirmation of funding.",
+      "eligibility": "International undergraduate/postgraduate candidates with strong grades and motivation, depending on programme and current award rules.",
+      "countries": "Worldwide including Kenya and other qualified African applicants.",
+      "official_url": "https://admissions.ktu.edu/news/ktu-opens-admissions-for-international-students-2027/",
+      "application_url": "https://apply.ktu.edu/",
+      "sources": [
+        "https://admissions.ktu.edu/bachelor/",
+        "https://admissions.ktu.edu/master/"
+      ],
+      "next_action": "2027 admission opened 15 October 2026 with 31 May deadline. Scholarship pages still contain prior-year dates and prices; confirm actual 2027 tuition waiver terms rather than using admission date as the scholarship cutoff.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Lithuanian state full-time master's scholarship",
+      "official_url": "https://studyin.lt/scholarships/full-time-master-degree-studies/",
+      "reason": "2026 citizenship list excludes general African eligibility; narrowly specified non-EU/EFTA foreign citizens of Lithuanian origin may qualify. Do not imply Kenyan or African citizenship alone qualifies. 2027 university notice also lists restricted citizenships."
+    },
+    {
+      "name": "VILNIUS TECH Skills4DECA EUR 1,000 scholarship",
+      "official_url": "https://vilniustech.lt/en/university/news/study-online-and-get-e1000-50-scholarships-for-vilnius-tech-faculty-of-civil-engineering-students/",
+      "reason": "Requires existing eligible university enrollment/registration, EU or Digital Europe associated-country citizenship or legal residence and eligible-country bank account. No general Africa-based applicant route; do not list as broad African funding."
+    },
+    {
+      "name": "VILNIUS Academy of Arts 2026/27 award",
+      "official_url": "https://studyin.lt/scholarships/",
+      "reason": "Five 50% fee reductions described for earlier intake; new intake not verified. No current public award."
+    }
+  ],
+  "controls": {
+    "no_inferred_opening_or_funding": true,
+    "personal_applicant_scope_only": true,
+    "no_external_application_or_payment_or_outreach": true,
+    "verify_current_intake_before_publication": true
+  }
+}

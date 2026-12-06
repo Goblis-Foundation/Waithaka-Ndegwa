@@ -16,9 +16,9 @@ const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/oppor
      if(!response||response.status()!==200)throw Error('HTTP '+(response?.status()??'none'));
      await page.waitForLoadState('load',{timeout:10000}).catch(()=>{});
      result={...result,...await page.evaluate(()=>{
-      const main=document.querySelector('main');const h=document.querySelector('[data-directory-banner] img');const meta=n=>document.querySelector(n)?.content||'';
+      const main=document.querySelector('main');const hero=document.querySelector('.desk-hero');const meta=n=>document.querySelector(n)?.content||'';
       const body=document.body.innerText;const forced=[...document.querySelectorAll('a[target],area[target],base[target]')].filter(x=>!['','_self'].includes(x.getAttribute('target')));
-      return {title:document.title,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),forcedTabs:forced.length,main:!!main,slogan:/people\s*[·•|.]\s*ideas\s*[·•|.]\s*impact/i.test(body),directory:h?{src:h.src,loaded:h.complete&&h.naturalWidth>0,linked:!!h.closest('a'),photo:h.hasAttribute('data-editorial-photo'),og:meta('meta[property="og:image"]'),twitter:meta('meta[name="twitter:image"]'),ratio:h.getBoundingClientRect().width/h.getBoundingClientRect().height}:null};
+      return {title:document.title,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),forcedTabs:forced.length,main:!!main,slogan:/people\s*[·•|.]\s*ideas\s*[·•|.]\s*impact/i.test(body),directory:hero?{images:hero.querySelectorAll('img,picture,figure,[data-directory-banner],.editorial-directory-art,.editorial-directory-figure').length,children:hero.children.length,caption:/no programme, provider or award affiliation is implied|Practical learning in Kenya, Kisumu, 2013/i.test(body),og:meta('meta[property="og:image"]'),twitter:meta('meta[name="twitter:image"]'),compact:hero.classList.contains('opportunity-directory-hero')}:null};
      })};
      if(!result.main||!result.title)result.findings.push('Missing main or page title');
      if(result.overflow>2)result.findings.push('Horizontal overflow');
@@ -26,7 +26,7 @@ const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/oppor
      if(result.slogan)result.findings.push('Retired slogan');
      if(route==='/opportunities'||route.startsWith('/opportunities?')||route.startsWith('/opportunities/country/')){
       const h=result.directory;
-      if(!h||!h.loaded||!h.photo||h.linked||!h.src.includes('climate-learning-')||h.src!==h.og||h.src!==h.twitter||Math.abs(h.ratio-1200/630)>.03)result.findings.push('Incorrect, cropped, unlinked-to-metadata, or unavailable directory banner');
+      if(!h||!h.compact||h.images!==0||h.children!==1||h.caption||h.og!==h.twitter||!['/assets/images/social-default.png','/assets/images/brand-lockup.webp'].includes(new URL(h.og,base).pathname)||new URL(h.og,base).origin!==base)result.findings.push('Directory retains decorative artwork, caption, extra column or unapproved share image');
      }
      if([390,1440].includes(width)&&(['/','/opportunities','/about','/my-thoughts','/opportunities/country/malawi'].includes(route)||result.findings.length)){
       const name=(route==='/'?'home':route.slice(1).replace(/[^a-z0-9-]/g,'-'))+'-'+width+'.png';
