@@ -1,0 +1,7 @@
+# Ubunifu public catalogue receiving implementation — 6 December 2026
+
+Owner instruction: fetch other authorised Ubunifu public data, in addition to events and independently approved impact aggregates. This candidate stacks on Waithaka #315 and uses Ubunifu #951's versioned public contracts for cohorts, partners and programmes. Source #950 precedes #951.
+
+The worker performs anonymous bounded HTTPS GET per collection at most every 15 minutes. Strict schema and identity/destination allowlists, no redirects or credentials, no private-data reads. Complete snapshots replace earlier data; failed refresh hides only that collection; last accepted evidence is private. The /ubunifu page is a compact attributed mirror linked from the existing Opportunities sidebar and events page; six most recent source-published cohorts and source catalogue link, all approved partners and programmes, confirmed empty distinct from unavailable. Published capacity is not attendance. Validated partner website URLs are not automatically fetched or linked. No claim of personal partnership. The page is noindex,follow and no-store. Existing personal opportunities, events and approved impact are independent.
+
+Requires full exact-head CI and actual source and receiving-side production acceptance. Retarget stacked PR to main after #315 and revalidate. No mail, application, payment, new scope, roster, private agreements, member or private enterprise data.
