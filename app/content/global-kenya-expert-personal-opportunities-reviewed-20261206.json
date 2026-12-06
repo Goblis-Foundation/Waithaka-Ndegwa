@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-GLOBAL-KENYA-EXPERT-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Kenya — professional opportunities",
+  "source_country_iso": "KE",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:kenya:kenia-innovation-academy-expert-roster-2026",
+      "canonical_programme_id": "GLOBAL:KENIA-INNOVATION-ACADEMY-EXPERT-EOI-2026",
+      "source_country": "Kenya",
+      "name": "Kenya National Innovation Agency Innovation Academy external experts roster EOI 2026",
+      "type": "conditional_individual_training_and_consultancy_prequalification_NOT_grant",
+      "status": "OPEN_TO_2026_12_16_1700_EAT",
+      "deadline": "2026-12-16",
+      "benefit": "Inclusion on an expert roster may create access to later paid innovation management, enterprise training and advisory assignments; no fee, employment, contract or grant is guaranteed by the roster",
+      "eligibility": "Individual applicant must hold appropriate academic qualification and verifiable professional experience in innovation, entrepreneurship, strategy, design thinking, technology or advisory. Institutional candidates separately need at least three relevant completed assignments in five years. No assumption that any specific person's qualifications are satisfied. One category per submitted EOI.",
+      "countries": "Qualified experts in Kenya and eligible international experts, subject current KeNIA announcement",
+      "official_url": "https://kenia.go.ke/eoi/innovation-academy",
+      "application_url": "https://kenia.go.ke/eoi/innovation-academy",
+      "next_action": "Research credentials, evidence, category, record of completed professional assignments and compliance only. No EOI, CV, personal data upload, correspondence, account creation or portal submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://kenia.go.ke/eoi/innovation-academy"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Guaranteed training consultancy contracts from roster",
+      "reason": "The KeNIA EOI only prequalifies consultants; it does not itself award a grant, contract, employment or payment.",
+      "official_url": "https://kenia.go.ke/eoi/innovation-academy"
+    }
+  ]
+}
