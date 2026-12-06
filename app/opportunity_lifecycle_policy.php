@@ -84,6 +84,15 @@ function ol_display_dates(array $r): array {
     $rolling=($f['deadline_mode']??'')==='rolling'&&$b['at']===null;
     $opening=!empty($f['opens_at'])?$format((int)$f['opens_at']):($rolling?'Rolling / ongoing intake':'Not specified');
     $label=trim((string)($f['deadline_label']??''));
+    // A reviewed date-only source must not fabricate an opening time. Keep
+    // legacy combined labels separate only when the exact reviewed wording
+    // still matches; newer editorial deadline revisions take precedence.
+    $reviewed=ol_seed($r)['display_dates']??[];
+    if(!$rolling&&is_array($reviewed)&&$label!==''&&$label===($reviewed['combined_label']??null)){
+        $date=(string)($reviewed['opening_date']??'');
+        if(empty($f['opens_at'])&&ol_date_valid($date))$opening=(new DateTimeImmutable($date.'T00:00:00+00:00'))->format('j M Y').' — time not specified';
+        if(is_string($reviewed['closing_label']??null)&&trim($reviewed['closing_label'])!=='')$label=$reviewed['closing_label'];
+    }
     if($rolling){
         $closing=$label===''?'Rolling applications — no fixed closing date':(preg_match('/\\brolling\\b/i',$label)?$label:'Rolling / ongoing — '.$label);
     }elseif($label!==''){$closing=$label;}
