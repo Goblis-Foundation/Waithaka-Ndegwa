@@ -1,0 +1,45 @@
+{
+  "revision": "20261205-photo-v3",
+  "photos": [
+    {
+      "id": "tartu-chemicum-laboratory",
+      "source": "https://commons.wikimedia.org/wiki/File:Chemicumi_labor.jpg",
+      "source_sha1": "4de82a5ccab7198cba95292cf0fa9c4820e631b5",
+      "credit": "PillePrix",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "name": "tartu-chemicum-laboratory-20261205-photo-v3.jpg",
+          "sha256": "bbc7f68b799f21e09433fd0b538aa4126dff885eab1c245d58bb2c3db2c668e7",
+          "bytes": 157407
+        },
+        {
+          "name": "tartu-chemicum-laboratory-20261205-photo-v3-small.jpg",
+          "sha256": "90e22132f1d2c5bf865df0d29bd1df65566f04e2cf5ce23f35bcfde790bf72c1",
+          "bytes": 58424
+        }
+      ]
+    },
+    {
+      "id": "aurora-prize-ceremony",
+      "source": "https://commons.wikimedia.org/wiki/File:Aurora_Prize_Ceremony.jpg",
+      "source_sha1": "8588e260854af1d316cc27e05248fc9b696a9bcd",
+      "credit": "Edbarseghyan",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "aurora-prize-ceremony-20261205-photo-v3.jpg",
+          "sha256": "c1b9cf1c8e74bc3134257768c1435ff609881844768dcca6f152ba48420cbd38",
+          "bytes": 138911
+        },
+        {
+          "name": "aurora-prize-ceremony-20261205-photo-v3-small.jpg",
+          "sha256": "439ffdc57a2107ab920c23fe98d80f8c5b6b6f4a1b6d57cdc9c17de4bd1ed27d",
+          "bytes": 49925
+        }
+      ]
+    }
+  ]
+}

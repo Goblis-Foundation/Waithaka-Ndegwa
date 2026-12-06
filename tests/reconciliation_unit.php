@@ -32,5 +32,13 @@ rc(!empty($mainNavigation)&&!str_contains($mainNavigation[1],'goals-2030'),'Goal
 rc(str_contains($mainView,'/about#goals-2030'),'Footer still offers in-page 2030 section link.');
 rc(str_contains($homeView,'href="#goals-2030"')&&str_contains($aboutView,'href="#goals-2030"'),'Homepage and About retain in-page Goal 2030 access.');
 rc(str_contains($impactView,'id="goals-2030"'),'Goal 2030 remains a section with unchanged anchor.');
-rc(count(reconciliation_items())>=20,'No-drop register retains implemented and blocked requirements.');
+$items=reconciliation_items();$ids=array_column($items,'id');$required=['writer-login','admin-redesign','admin-identities','module-integrity','worker-delivery','pwa-brand-20261028','ai-research-20261105','communications-cycle-20261028','brand','goal-navigation','footer','sitewide-flow','search-ui','speaking','location','email','monthly','opportunities','features','jobs','microsoft-actions','microsoft-domain','accounts','whatsapp','socials','planner','impact','google-expansion','google-actions','calendar-refresh','private-preparation','other-networks','giving','consent'];
+rc(count($ids)===count(array_unique($ids))&&!array_diff($required,$ids),'Every one of the 34 historical work-area IDs is preserved without duplicates.');
+$rows=array_column($items,null,'id');
+rc(isset($rows['mail-dns-20261205'])&&reconciliation_issue_links()['mail-dns-20261205']===209&&reconciliation_followup($rows['mail-dns-20261205']),'SPF has a separate tracked unresolved acceptance stream.');
+rc(count(array_unique(reconciliation_issue_links()))===8,'All eight historical acceptance streams remain tracked.');
+rc(!str_contains($rows['brand']['detail'],'People · Ideas · Impact')&&str_contains($rows['brand']['detail'],'Retired institutional slogan'),'Current website register does not reintroduce the retired slogan.');
+rc(str_contains($rows['socials']['gate'],'personal Facebook posting pause')&&str_contains($rows['socials']['gate'],'without a Metricool subscription'),'Owner social pause and native tooling preferences retained.');
+$registerView=file_get_contents(dirname(__DIR__).'/views/write/reconciliation.php');
+rc(str_contains($registerView,'count(array_unique($issueLinks))')||str_contains($registerView,'count(array_unique('),'Register stream count follows the actual tracked issue inventory.');
 echo 'PASS: '.$n." email branding, invitation removal, shared forms, footer and reconciliation assertions.\n";
