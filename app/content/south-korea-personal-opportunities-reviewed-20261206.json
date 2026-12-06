@@ -305,6 +305,30 @@
       "sources": [
         "https://www.startup-korea.com/programs/korea-startup-visa"
       ]
+    },
+    {
+      "key": "waithaka:south-korea:wbg-kggtf-pioneers",
+      "canonical_programme_id": "KR:WBG-PIONEERS-KGGTF-SEOUL:2026-2027",
+      "source_country": "South Korea",
+      "name": "World Bank Group Pioneers — Korea Green Growth Trust Fund Seoul postgraduate internship",
+      "type": "paid_World_Bank_internship_in_South_Korea_for_enrolled_postgraduates",
+      "status": "2026_SEOUL_postgraduate_internship_CLOSED_next_2027_specifc_vacancy_unannounced",
+      "deadline": null,
+      "benefit": "World Bank Group Pioneers is paid hourly internship programme under exact vacancy terms; Seoul KGGTF earlier 2026 role was a four-month Dec2026–Mar2027 placement. No cash scholarship or NGO grant.",
+      "eligibility": "Kenyan citizenship meets World Bank Group member nationality in principle but Seoul KGGTF advertised opportunity required CURRENT master's/PhD enrolment, academic green growth expertise, full professional fluency in BOTH English and KOREAN, and applicable Korean work authorisation/visa conditions. 2026 Seoul vacancy req37705 no longer accepting new applications (university sources closed Oct20; other aggregators showed Sep30). Exact prior deadline conflicting, do not publish as settled date or imply all Kenyan students fluent in Korean.",
+      "countries": "Qualified Kenyan and African citizens of World Bank Group member states meeting Korea job language, education and work eligibility.",
+      "official_url": "https://www.worldbank.org/ext/en/careers/talent-programs/wbg-pioneers",
+      "application_url": "https://www.worldbank.org/ext/en/careers/talent-programs/wbg-pioneers",
+      "next_action": "Monitor official WBG Pioneers Jan–Feb2027 general intake and confirm any genuinely NEW Seoul Korea Green Growth Trust Fund role, vacancy req, academic enrolment, Korean proficiency and work rights. Do not reuse req37705 or submit CV/email automatically.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.kdischool.ac.kr/board.es?act=view&bid=0037&list_no=20222&mid=a60502010000",
+        "https://www.worldbank.org/ext/en/careers/talent-programs/wbg-pioneers"
+      ]
     }
   ],
   "excluded_local_sources": [
@@ -337,6 +361,11 @@
       "name": "Korea Foundation USA and Europe/Japan residency-specific research scholarship",
       "reason": "Certain KF programmes restricted by researcher's country/host geography, not general Kenyan candidates.",
       "official_url": "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US"
+    },
+    {
+      "name": "WBG KGGTF Seoul internship req37705 as OPEN in December 2026",
+      "reason": "The Seoul 2026 placement was already advertised and closed by October 2026 (university source Oct20, job aggregator Sep30) and requires FULL Korean and English proficiency; WBG global page retaining role link does NOT prove it is still accepting submissions.",
+      "official_url": "https://www.kdischool.ac.kr/board.es?act=view&bid=0037&list_no=20222&mid=a60502010000"
     }
   ],
   "controls": {
