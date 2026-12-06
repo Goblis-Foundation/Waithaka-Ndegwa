@@ -128,16 +128,52 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(status["state"], "publication_not_available")
         self.assertNotIn(PRIVATE, json.dumps(status))
 
+    def test_release_context_is_exact_and_not_source_controlled(self):
+        rev, release = "a" * 40, "b" * 40
+        self.assertEqual(probe.observation_context({
+            "IMPACT_SOURCE_TRIGGER": "workflow_run",
+            "IMPACT_SOURCE_OBSERVER_REVISION": rev,
+            "IMPACT_SOURCE_TRIGGERING_RELEASE": release,
+        }), {"trigger": "workflow_run", "observer_revision": rev,
+             "triggering_production_release": release})
+        self.assertEqual(probe.observation_context({})["trigger"], "local")
+        self.assertIsNone(probe.observation_context({
+            "IMPACT_SOURCE_TRIGGER": "schedule",
+            "IMPACT_SOURCE_OBSERVER_REVISION": rev,
+        })["triggering_production_release"])
+        for env in (
+            {"IMPACT_SOURCE_TRIGGER": PRIVATE},
+            {"IMPACT_SOURCE_TRIGGER": "workflow_run"},
+            {"IMPACT_SOURCE_TRIGGER": "workflow_run",
+             "IMPACT_SOURCE_OBSERVER_REVISION": rev,
+             "IMPACT_SOURCE_TRIGGERING_RELEASE": PRIVATE},
+            {"IMPACT_SOURCE_TRIGGER": "pull_request",
+             "IMPACT_SOURCE_TRIGGERING_RELEASE": release},
+            {"IMPACT_SOURCE_OBSERVER_REVISION": PRIVATE},
+        ):
+            with self.assertRaises(ValueError):
+                probe.observation_context(env)
+
+    def test_invalid_context_stops_before_any_endpoint_request(self):
+        with patch.dict(os.environ, {"IMPACT_SOURCE_TRIGGER": "workflow_run",
+                                      "IMPACT_SOURCE_OBSERVER_REVISION": "",
+                                      "IMPACT_SOURCE_TRIGGERING_RELEASE": ""}), \
+                patch.object(probe, "observe") as observe:
+            with self.assertRaises(ValueError):
+                probe.main()
+            observe.assert_not_called()
+
     def test_report_artifact_omits_sensitive_source_details(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "status.json"
             def fake_observe(source, url):
                 self.assertEqual(url, probe.SOURCES[source])
                 return {"source": source, "http_status": 503, "state": "publication_not_available"}
-            with patch.dict(os.environ, {"IMPACT_SOURCE_PROBE_OUT": str(output)}), patch.object(probe, "observe", side_effect=fake_observe):
+            with patch.dict(os.environ, {"IMPACT_SOURCE_PROBE_OUT": str(output), "IMPACT_SOURCE_TRIGGER": "workflow_run", "IMPACT_SOURCE_OBSERVER_REVISION": "a"*40, "IMPACT_SOURCE_TRIGGERING_RELEASE": "b"*40}), patch.object(probe, "observe", side_effect=fake_observe):
                 self.assertEqual(probe.main(), 0)
             report = json.loads(output.read_text())
             self.assertEqual(len(report["checks"]), 4)
+            self.assertEqual(report["context"], {"trigger": "workflow_run", "observer_revision": "a"*40, "triggering_production_release": "b"*40})
             self.assertTrue(all(set(item)=={"source","http_status","state"} for item in report["checks"]), "The artifact may store only status fields, no metric values or source records.")
             self.assertNotIn("PRIVATE_MARKER", output.read_text())
             self.assertEqual({x["state"] for x in report["checks"]}, {"publication_not_available"})
