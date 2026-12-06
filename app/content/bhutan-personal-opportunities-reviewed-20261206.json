@@ -1,0 +1,46 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-BT-FILM-REVIEW-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Bhutan",
+  "source_country_iso": "BT",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:bhutan:druk-film-2026-dec",
+      "canonical_programme_id": "BT:DRUK-INTL-FILM-DEC2026",
+      "source_country": "Bhutan",
+      "name": "Druk International Film Festival — December 2026 paid global creative competition",
+      "type": "paid_arts_film_screenplay_photography_award_not_grant",
+      "status": "OPEN_WFCN_2026_DEC_EXTENDED_CLOSE_DEC15_PRIZE_UNCONFIRMED",
+      "deadline": "2026-12-15",
+      "benefit": "Entry fees from US$35-40 per ordinary film category, US$50 upgraded category to US$199 premium; promotional premium says possible prize up to US$2,000, NOT guaranteed grant; laurels and screenings on selection.",
+      "eligibility": "Filmmakers of any nationality, including Kenyan/other African original rights holders. Categories include documentary, photography, women's films, disability-themed work, sports, environment, travel, scripts. English subtitles when applicable. WFCN page has premium guaranteed nomination marketing, not guarantee of award or public screening; fees nonrefundable.",
+      "countries": "Worldwide including Kenya for individual original creators; no organisation's default eligibility or automatic cash.",
+      "official_url": "https://www.wfcn.co/festival/diff-bhutan",
+      "application_url": "https://www.wfcn.co/festival/diff-bhutan",
+      "next_action": "LOW PRIORITY due to paid-entry/marketing risk. Compare with free Alternativa 2027 Africa film prize; never pay, post as grant or submit copyrighted materials without approval.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.wfcn.co/festival/diff-bhutan"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Bhutan JDS 2027/28",
+      "reason": "Exclusive to Bhutanese citizens and permanent government officers",
+      "official_url": "https://jds-scholarship.org/country/bhutan/"
+    },
+    {
+      "name": "Bhutan International Film Festival old 2015 Submittable portal",
+      "reason": "No current open calls, archive 2015 event not current 2027",
+      "official_url": "https://bhiff.submittable.com/submit"
+    }
+  ]
+}
