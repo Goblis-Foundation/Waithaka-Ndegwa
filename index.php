@@ -11,6 +11,7 @@ if(srs_dispatch($path)||fitness_dispatch($path)||wa_dispatch($path)||gcs_webhook
 require_once __DIR__.'/app/opportunity_migration_redirect.php';
 $opportunityTarget = wk_opportunity_migration_target($path, $_GET);
 if ($opportunityTarget !== null) { header('Location: '.$opportunityTarget, true, 301); exit; }
+if(ubie_dispatch($path))exit;
 if(opportunity_dispatch($path))exit;
 if(enterprise_dispatch($path)||article_group_dispatch($path))exit;
 if(support_receipts_dispatch($path)||monthly_dispatch($path))exit;
@@ -412,6 +413,7 @@ if ($path === '/sitemap.xml') {
     foreach($posts as $p)$entries[]=['loc'=>url('/my-thoughts/'.$p['slug']),'lastmod'=>date('c',strtotime($p['updated_at']))];
     if(function_exists('app_sitemap_entries'))$entries=array_merge($entries,app_sitemap_entries());
     $entries=array_merge($entries,enterprise_sitemap(),opportunity_sitemap());
+    if(ubie_public_state()['events'])$entries[]=['loc'=>url('/events')];
     echo sitemap_xml($entries);exit;
 }
 

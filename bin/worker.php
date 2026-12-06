@@ -17,6 +17,7 @@ if($APP_INSTALLED&&app_config('app_env')==='production'){
 if($APP_INSTALLED && app_config('app_env')==='production'){try{background_stage('cleanup',static fn()=>wa_cleanup());}catch(Throwable){error_log('Expired sign-in challenge cleanup unavailable.');}}
 if ($APP_INSTALLED && app_config('app_env')==='production') {
     try { preparation_stage('impact',static fn()=>impact_sync()); } catch (Throwable $e) { error_log('Impact reporting refresh unavailable.'); }
+    try { preparation_stage('ubunifu_events',static fn()=>ubie_sync()); } catch (Throwable $e) { error_log('Public Ubunifu event refresh unavailable.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
     try { preparation_stage('editorial',static fn()=>communications_cycle_work()); } catch(Throwable $e) { error_log('Editorial calendar or safe newsletter draft requires review: '.get_class($e)); }

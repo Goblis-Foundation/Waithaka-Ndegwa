@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /** Fixed-stage operational evidence; no content, addresses, tokens or remote errors. */
-function preparation_names(): array {return ['editorial'=>'Editorial plan and private newsletter drafts','audience'=>'Aggregate audience refresh','impact'=>'Approved impact-source refresh','calendars'=>'Selected-calendar refresh','search'=>'Scheduled Search Console review'];}
+function preparation_names(): array {return ['editorial'=>'Editorial plan and private newsletter drafts','audience'=>'Aggregate audience refresh','impact'=>'Approved impact-source refresh','calendars'=>'Selected-calendar refresh','search'=>'Scheduled Search Console review','ubunifu_events'=>'Public Ubunifu event synchronization'];}
 
 function background_names(): array {return preparation_names()+[
  'roundup'=>'Monthly public roundup','cleanup'=>'Expired sign-in challenge cleanup','communication'=>'Booking communication and notification checks','planner'=>'Daily programme checks','contact'=>'Approved contact delivery','founder'=>'Founder story expiry and delivery','desk'=>'Commercial publishing desk','opportunity_review'=>'Opportunity source checks and lifecycle','weekly'=>'Weekly publishing scheduler','paypal'=>'PayPal notification reconciliation','monthly'=>'Monthly support status','opportunity'=>'Approved employment-opportunity automation','direct'=>'Independent approved social delivery','publishing'=>'Global social delivery','payments'=>'Payment reconciliation','newsletter'=>'Newsletter preparation and queueing','email'=>'Global email delivery','discovery'=>'Discovery preparation'];}
