@@ -37,7 +37,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('input[name="confirm_public_footer"][required]').count()===1,'Footer disclosure requires explicit review');
  ok(await page.locator('form[data-no-form-assist]').count()===1,'Sender setup uses one explicit form');
  await page.goto(host+'module-activation.html');
- ok(await page.locator('.activation-card').count()===7,'All seven acceptance streams remain');
+ ok(await page.locator('.activation-card').count()===12,'All twelve acceptance streams remain');
+ for(const issue of [209,280,286,287,288])ok(await page.locator('#activation-issue-'+issue).count()===1,'Recovered acceptance stream '+issue+' is visible');
+ ok(await page.locator('.activation-card a[href$="/write/desk/photo-coverage"]').count()===1,'Photography workspace reachable');
+ ok(await page.locator('.activation-card a[href$="/write/desk/research"]').count()===1,'Editorial research workspace reachable');
  ok(await page.locator('.activation-connection').count()===10,'Every requested community and activity service has a next setup step');
  ok(await page.locator('a[href$="/write/activity#imports"]').count()===4,'Device-source actions target the real import section');
  ok(!(await page.content()).includes('SECRET_MUST_NOT_RENDER'),'Launch state never exposes credentials or private target IDs');

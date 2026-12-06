@@ -51,7 +51,34 @@ def count_by(rows, keys):
     counter = collections.Counter(tuple(str(row.get(k, "unknown")) for k in keys) for row in rows)
     return [dict(zip(keys, values), count=count) for values, count in sorted(counter.items())]
 
-def inventory(call=aws):
+def recovery_metadata(row, checked):
+    """Describe backup configuration and the provider-reported recovery point, not restore success."""
+    retention = row.get("BackupRetentionPeriod")
+    valid_retention = type(retention) is int and 0 <= retention <= 35
+    out = {"backup_retention_days": retention if valid_retention else None,
+           "encrypted": row.get("StorageEncrypted") if type(row.get("StorageEncrypted")) is bool else None,
+           "deletion_protection": row.get("DeletionProtection") if type(row.get("DeletionProtection")) is bool else None,
+           "latest_restorable_utc": None, "reported_recovery_point_age_seconds": None,
+           "recovery_rehearsal": "not_performed"}
+    if not valid_retention:
+        return dict(out, status="unavailable", reason="backup_retention_unavailable")
+    if retention == 0:
+        return dict(out, status="disabled", reason="automated_backups_disabled")
+    raw = row.get("LatestRestorableTime")
+    if not isinstance(raw, str):
+        return dict(out, status="unavailable", reason="latest_restorable_time_unavailable")
+    try:
+        point = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if point.tzinfo is None or point.utcoffset() is None or point > checked:
+            raise ValueError("Invalid recovery point")
+        point = point.astimezone(datetime.timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return dict(out, status="unavailable", reason="invalid_recovery_point")
+    return dict(out, status="reported", latest_restorable_utc=point.isoformat(),
+                reported_recovery_point_age_seconds=int((checked-point).total_seconds()))
+
+def inventory(call=aws, checked=None):
+    checked = checked if checked is not None else datetime.datetime.now(datetime.timezone.utc)
     identity, error = call("sts", "get-caller-identity")
     if error or not isinstance(identity, dict) or identity.get("Account") != ACCOUNT:
         raise RuntimeError("Refusing inventory: verified caller must match the Waithaka workload account.")
@@ -117,12 +144,25 @@ def inventory(call=aws):
         except (TypeError, KeyError, ValueError):
             pass
     if db_id:
-        read("rds_data_stack","rds","describe-db-instances","--db-instance-identifier",db_id,
-             project=lambda d: [{k:r.get(k) for k in ("DBInstanceClass","DBInstanceStatus","Engine","EngineVersion",
+        def project_db(data):
+            rows = [row for row in data["DBInstances"] if row.get("DBInstanceIdentifier") == db_id]
+            if len(rows) != 1:
+                raise ValueError("Expected exactly one workload database")
+            row = rows[0]
+            return [{k:row.get(k) for k in ("DBInstanceClass","DBInstanceStatus","Engine","EngineVersion",
                  "MultiAZ","AllocatedStorage","StorageType","Iops","BackupRetentionPeriod","PubliclyAccessible")}
-                 for r in d["DBInstances"] if r.get("DBInstanceIdentifier")==db_id])
+                 | {"recovery": recovery_metadata(row, checked)}]
+        rows = read("rds_data_stack", "rds", "describe-db-instances", "--db-instance-identifier", db_id,
+                    project=project_db)
+        if rows is not None:
+            sections["database_recovery_point"] = rows[0]["recovery"]
+            # Only a real provider-reported point is an observed recovery-point inventory.
+            # Backup-disabled and unknown are different states, both need follow-up.
+        else:
+            sections["database_recovery_point"] = {"status":"unavailable","reason":"database_read_unavailable","recovery_rehearsal":"not_performed"}
     else:
         sections["rds_data_stack"]={"status":"unavailable","reason":derr or "database_scope_not_confirmed"}
+        sections["database_recovery_point"]={"status":"unavailable","reason":"database_scope_not_confirmed","recovery_rehearsal":"not_performed"}
 
     # Regional account-level aggregates deliberately include retained/detached
     # volumes and addresses; they cannot establish which workload incurs a charge.
@@ -140,14 +180,15 @@ def inventory(call=aws):
                                     for r in (d["DistributionList"].get("Items") or [])
                                     if set(r.get("Aliases",{}).get("Items") or []) & DOMAINS],
                                     ["enabled","price_class","status"]))
-    return {"schema_version":1,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    return {"schema_version":1,"checked_at":checked.isoformat(),
             "account":ACCOUNT,"region":REGION,"target_monthly_usd":40,
-            "sections":sections,"observations_complete":all(v["status"]=="observed" for v in sections.values()),
+            "sections":sections,"observations_complete":all(v["status"]=="observed" or (k=="database_recovery_point" and v["status"]=="reported") for k,v in sections.items()),
             "billing_actuals":"not_read","forecast":"not_read","cost_explorer_called":False,
             "mutations_performed":False,
             "limitations":["This is a point-in-time inventory, not actual billing.",
                            "Storage, usage, transfer, logs, backups, taxes, discounts, credits and payer charges are not reconciled.",
                            "An unavailable API is not a zero resource count.",
+                           "LatestRestorableTime is provider-reported backup availability, not a tested restore, RPO commitment or recovery-time guarantee.",
                            "No topology change or reduction in safety/availability is authorized."]}
 
 def self_test():
@@ -162,7 +203,7 @@ def self_test():
           ("ec2","describe-nat-gateways"):{"NatGateways":[{"State":"available","ConnectivityType":"public","NatGatewayId":"nat-private-fixture"},{"State":"deleted"}]},
           ("ec2","describe-volumes"):{"Volumes":[{"VolumeType":"gp3","Size":20,"State":"available","VolumeId":"vol-private-fixture"}]},
           ("ec2","describe-addresses"):{"Addresses":[{"AssociationId":"eipassoc-private-fixture"},{"PublicIp":"192.0.2.1"}]},
-          ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"Endpoint":{"Address":"private-fixture"}}]},
+          ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T07:55:00Z","StorageEncrypted":True,"DeletionProtection":True,"Endpoint":{"Address":"private-fixture"}}]},
           ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"Status":"Ready","Health":"Green"}]},
           ("elbv2","describe-load-balancers"):{"LoadBalancers":[{"VpcId":"vpc-abcdef","Type":"application","Scheme":"internet-facing","State":{"Code":"active"}},{"VpcId":"vpc-other","Type":"network"}]},
           ("elb","describe-load-balancers"):{"LoadBalancerDescriptions":[]},
@@ -171,7 +212,18 @@ def self_test():
         }
         if (service,op)==("cloudfront","list-distributions"): return None,"AccessDenied"
         return fixtures[(service,op)],None
-    result=inventory(mock)
+    clock=datetime.datetime(2026,12,6,8,0,tzinfo=datetime.timezone.utc)
+    result=inventory(mock,checked=clock)
+    recovery=result["sections"]["database_recovery_point"]
+    assert recovery["status"]=="reported" and recovery["backup_retention_days"]==14
+    assert recovery["reported_recovery_point_age_seconds"]==300 and recovery["recovery_rehearsal"]=="not_performed"
+    assert recovery["encrypted"] is True and recovery["deletion_protection"] is True
+    assert recovery_metadata({"BackupRetentionPeriod":0},clock)["status"]=="disabled"
+    assert recovery_metadata({"BackupRetentionPeriod":14},clock)["status"]=="unavailable"
+    for invalid in ("2026-12-06T09:00:00Z","2026-12-06T07:55:00","bad"):
+        assert recovery_metadata({"BackupRetentionPeriod":14,"LatestRestorableTime":invalid},clock)["reported_recovery_point_age_seconds"] is None
+    assert recovery_metadata({"BackupRetentionPeriod":True},clock)["status"]=="unavailable"
+    assert recovery_metadata({"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T10:55:00+03:00"},clock)["reported_recovery_point_age_seconds"]==300
     assert result["sections"]["nat_vpc"]["values"][0]["count"]==1
     assert result["sections"]["load_balancers_v2_vpc"]["values"][0]["count"]==1
     assert result["sections"]["cloudfront_domains"]=={"status":"unavailable","reason":"AccessDenied"}
@@ -184,7 +236,7 @@ def self_test():
         pass
     else:
         raise AssertionError("Wrong account must fail closed.")
-    print("PASS: exact account gate, scoped topology, bounded dimensions, denied reads remain unavailable, no mutation or billed API.")
+    print("PASS: exact account gate, scoped topology, bounded dimensions, actual recovery-point metadata, denied reads remain unavailable, no mutation or billed API.")
 
 if __name__=="__main__":
     import sys
