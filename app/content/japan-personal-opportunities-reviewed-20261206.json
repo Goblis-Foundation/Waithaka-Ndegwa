@@ -1,0 +1,422 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-JP-NATIONAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Japan",
+  "source_country_iso": "JP",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:japan:mext-research-2028",
+      "canonical_programme_id": "JP:MEXT-RESEARCH-2028",
+      "source_country": "Japan",
+      "name": "MEXT Japanese Government Research Scholarship Kenya — 2028 expected intake",
+      "type": "kenyan_citizen_postgraduate_research_scholarship",
+      "status": "FY2027_closed_2026_05_19_2028_expected_2027_04",
+      "benefit": "University tuition, MEXT stipend, eligible return flight and initial Japanese-language study according to category; individual award not charity finance",
+      "eligibility": "KENYAN citizen with a bachelors at least second-class upper or master's, appropriate related field/research proposal, must satisfy NEW 2028 age cutoff rather than recycle born>=2 Apr1992 old 2027 criteria. 2027 intake papers received by 19 May 2026 16:30 EAT, 2028 expected April 2027 via embassy. No original academic documents, use certified as instructed.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.ke.emb-japan.go.jp/itpr_en/Postgraduate.html",
+      "application_url": "https://www.ke.emb-japan.go.jp/itpr_en/Postgraduate.html",
+      "next_action": "Monitor official 2028 Kenya Embassy opening April 2027 and obtain new age/calendar guidelines, exam requirements and certified research plan; don't send early or use wrong year.",
+      "deadline": "2026-05-19",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ke.emb-japan.go.jp/itpr_en/Postgraduate.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:mext-undergraduate-2028",
+      "canonical_programme_id": "JP:MEXT-UNDERGRADUATE-2028",
+      "source_country": "Japan",
+      "name": "MEXT Japanese Government Undergraduate Scholarship Kenya — 2028 intake watch",
+      "type": "kenyan_school_leaver_undergraduate_fully_funded_degree",
+      "status": "FY2027_closed_2026_05_19_2028_expected_2027_04",
+      "benefit": "Tuition, stipend, travel and 1st-year Japanese language under category; 5–7 years conditional degree length",
+      "eligibility": "Kenyan citizen, 2027 previous example KCSE A Plain incl Math and four A-plain subjects and language requirements; strict 2028 birth year must be checked fresh. This old 2027 criteria does NOT guarantee next year's identical eligibility.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.ke.emb-japan.go.jp/itpr_en/Undergraduate.html",
+      "application_url": "https://www.ke.emb-japan.go.jp/itpr_en/Undergraduate.html",
+      "next_action": "Next round expected April 2027, validate 2028 KCSE/age marks and exact Embassy announcement; personal only.",
+      "deadline": "2026-05-19",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ke.emb-japan.go.jp/itpr_en/Undergraduate.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:mext-technology-2028",
+      "canonical_programme_id": "JP:MEXT-TECHNOLOGY-2028",
+      "source_country": "Japan",
+      "name": "MEXT College of Technology Training Kenya — 2028 intake watch",
+      "type": "Kenyan_school_leaver_Japan_technology_higher_diploma_training",
+      "status": "FY2027_closed_2026_05_19_next_2028_expected_Apr2027",
+      "benefit": "Four-year Japanese college of technology scholarship incl language training; non-degree higher diploma.",
+      "eligibility": "Kenyan citizens; prior academic grades at least KCSE A- with A- Math, Physics and Chemistry and B+ English, other age restrictions. 2027 closed May19 2026; new 2028 rules await embassy.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.ke.emb-japan.go.jp/itpr_en/College_of_Technology.html",
+      "application_url": "https://www.ke.emb-japan.go.jp/itpr_en/College_of_Technology.html",
+      "next_action": "Route only qualified Kenyan school leavers to future 2028 Embassy procedure.",
+      "deadline": "2026-05-19",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ke.emb-japan.go.jp/itpr_en/College_of_Technology.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:mext-specialized-2028",
+      "canonical_programme_id": "JP:MEXT-SPECIALIZED-2028",
+      "source_country": "Japan",
+      "name": "MEXT Specialized Training College Kenya — 2028 Diploma programme",
+      "type": "kenyan_secondary_school_specialized_Japan_diploma",
+      "status": "2027_closed_2026_05_19_2028_expected_2027_04",
+      "benefit": "Three-year specialized Japanese professional college diploma scholarship incl 1-year Japanese course.",
+      "eligibility": "Kenyan citizens with prior minimum KCSE mean B, Math B+ and English B, age and other documents depend on 2028 published guidelines. 2027 old May19 call closed.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.ke.emb-japan.go.jp/itpr_en/SpecialisedTraining.html",
+      "application_url": "https://www.ke.emb-japan.go.jp/itpr_en/SpecialisedTraining.html",
+      "next_action": "2028 Kenya Ministry/Embassy next April 2027 watch, verify age and documents.",
+      "deadline": "2026-05-19",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ke.emb-japan.go.jp/itpr_en/SpecialisedTraining.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:mext-teacher-2027-watch",
+      "canonical_programme_id": "JP:MEXT-TEACHER-2027-WATCH",
+      "source_country": "Japan",
+      "name": "MEXT Teacher Training Kenya — next official intake unverified",
+      "type": "restricted_Kenyan_employed_school_teacher_professional_fellowship",
+      "status": "next_2027_or_2028_teacher_window_not_confirmed_older_2025_webpage",
+      "benefit": "18 months to 2 years programme at Japanese universities with language training; school teacher professional growth only.",
+      "eligibility": "Kenyan employed primary/secondary/teacher-training college teacher with university/teacher college graduate credential and >=5 years teacher experience by programme cutoff; university teaching staff in active service excluded. 2025 Embassy page predicts a January 2026 next call but no fresh 2027 posting verified.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.ke.emb-japan.go.jp/itpr_en/TeacherTraining.html",
+      "application_url": "https://www.ke.emb-japan.go.jp/itpr_en/TeacherTraining.html",
+      "next_action": "Monitor official 2027 new teacher call and precise reference dates instead of pretending Jan 2027 open.",
+      "deadline": null,
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ke.emb-japan.go.jp/itpr_en/TeacherTraining.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:mext-university-recommendation",
+      "canonical_programme_id": "JP:MEXT-UNIVERSITY-RECOMMENDATION",
+      "source_country": "Japan",
+      "name": "MEXT Scholarship University Recommendation — Japanese university nominee",
+      "type": "university_specific_2027_international_undergraduate_postgraduate",
+      "status": "host_university_nominations_only_specific_2027_programme_dates",
+      "benefit": "University-recommended MEXT stipend/fees/travel under university programme and MEXT allocation, varies by route.",
+      "eligibility": "Qualified Kenya/African foreign applicant ONLY where a MEXT-approved Japanese university has a quota and selection agreement; must pass that school's own admission screening. No generic embassy email submission and not all Japanese universities eligible.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+      "application_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+      "next_action": "Research actual 2027 selected Japanese University quotas/supervisors and programme deadlines, not falsely label a nationwide open date.",
+      "deadline": null,
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/"
+      ]
+    },
+    {
+      "key": "waithaka:japan:jsps-nairobi-pa-2027",
+      "canonical_programme_id": "JP:JSPS-NAIROBI-PA-2027",
+      "source_country": "Japan",
+      "name": "JSPS Nairobi FY2027 Short-term (PA) pre/postdoctoral fellowship for Sub-Saharan Africa",
+      "type": "subSaharan_Africa_researcher_hosted_in_Japan",
+      "status": "FY2027_CLOSED_2026_10_15_next_cycle_unannounced",
+      "benefit": "Short-term funded research under Japanese host, benefit according to Nairobi FY2027 guidelines and exact candidate category.",
+      "eligibility": "Researchers based in sub-Saharan Africa including Kenyan PhD or doctoral candidates with agreement with eligible Japanese research institution; Nairobi JSPS research station received 2027 documents by October15 2026.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jspsnairobi.org/en/about-us/postdoctoral-fellowship-for-research-in-japan-short-term-pa-for-fy2027",
+      "application_url": "https://www.jspsnairobi.org/en/about-us/postdoctoral-fellowship-for-research-in-japan-short-term-pa-for-fy2027",
+      "next_action": "Monitor future FY2028 and Japan host, no 2027 late submission; separate from PE Europe/US eligibility.",
+      "deadline": "2026-10-15",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jspsnairobi.org/en/about-us/postdoctoral-fellowship-for-research-in-japan-short-term-pa-for-fy2027"
+      ]
+    },
+    {
+      "key": "waithaka:japan:jsps-postdoc-standard-2027-2",
+      "canonical_programme_id": "JP:JSPS-POSTDOC-STANDARD-2027-2",
+      "source_country": "Japan",
+      "name": "JSPS Postdoctoral Fellowships for Research in Japan Standard — FY2027 round 2",
+      "type": "international_recent_PhD_postdoctoral_Japan_host_stipend",
+      "status": "Japan_host_R2_deadline_2027_04_23_17_JST",
+      "benefit": "JPY362,000 monthly maintenance, JPY200,000 settling allowance under conditions, return travel and insurance; 12–24 months. Not a research grant to a Kenyan NGO.",
+      "eligibility": "Qualified foreign researcher including Kenyan PhD holder awarded within 6 years of April 1 2027 (usually after Apr2 2021) or eligible doctoral expected completion before fellowship begins; JAPANESE eligible host researcher submits through institution, institutional internal deadlines may be >1 month earlier; online system currently suspended Dec1 2026, check alternative when opening.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jsps.go.jp/english/e-fellow/e-ippan/appliguidelines.html",
+      "application_url": "https://www.jsps.go.jp/english/e-fellow/e-ippan/appliguidelines.html",
+      "next_action": "Find qualified Japanese PI with accepted project and agree formal hosted candidature before university internal deadline. Official JSPS host deadline Apr23 2027 17 JST; no external application sent.",
+      "deadline": "2027-04-23",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jsps.go.jp/english/e-fellow/e-ippan/appliguidelines.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:jsps-invitational-short-2027-2",
+      "canonical_programme_id": "JP:JSPS-INVITATIONAL-SHORT-2027-2",
+      "source_country": "Japan",
+      "name": "JSPS Invitational Fellowship for Research in Japan Short-term — FY2027 round 2",
+      "type": "established_international_researcher_host_invitation_14_to_60_days",
+      "status": "Japan_host_submission_deadline_2027_04_23_17_JST",
+      "benefit": "Return airfare, JPY18,000/day allowance, up to JPY150,000 research support and insurance under rules; 14–60 days, not an NGO project grant.",
+      "eligibility": "Established university researcher/lecturer with status like assistant/associate/full professor or degree >6 years, citizen/resident of country with diplomatic relationship including Kenya, true Japanese university host and research purpose. Host applies, not individual independent form; Japanese host internal deadline earlier.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jsps.go.jp/english/e-inv/application/index.html",
+      "application_url": "https://www.jsps.go.jp/english/e-inv/application/index.html",
+      "next_action": "Prepare scientific collaboration and Japanese host invitation only if actual research records; 23 Apr 2027 17 JST host deadline.",
+      "deadline": "2027-04-23",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jsps.go.jp/english/e-inv/application/index.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:jica-abe-kenya-future",
+      "canonical_programme_id": "JP:JICA-ABE-KENYA-FUTURE",
+      "source_country": "Japan",
+      "name": "JICA ABE Initiative Master's and Japan Internship — Kenya next round watch",
+      "type": "public_or_private_Kenyan_employed_early_midcareer_masters_internship",
+      "status": "Kenya_latest_13th_batch_2025_deadline_2025_10_09_no_verified_2027_Kenya_call",
+      "benefit": "Tuition, MEXT/JICA approved living allowance, return travel, Japanese-language and company internship under selected annual conditions; no cash charity grant.",
+      "eligibility": "Kenyan public/private-sector working individual with relevant bachelors and professional experience and employer endorsement, age under40 in previous 2026 start programme. Official Kenya Ministry of Education 13th batch closed Oct9 2025; Libya posted separate 2027 intake but NOT Kenya proof; don't invent current Kenya admission.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jica.go.jp/english/overseas/kenya/index.html",
+      "application_url": "https://www.jica.go.jp/english/overseas/kenya/index.html",
+      "next_action": "Monitor fresh Kenya Ministry of Education and JICA Kenya ABE next batch and exact nominee routes; do not reuse Libya deadline.",
+      "deadline": "2025-10-09",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jica.go.jp/english/overseas/kenya/index.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:jica-sdgs-globalleaders",
+      "canonical_programme_id": "JP:JICA-SDGS-GLOBALLEADERS",
+      "source_country": "Japan",
+      "name": "JICA SDGs Global Leadership Scholarship for government officials Kenya future",
+      "type": "Kenyan_government_employee_Masters_PhD_nominated",
+      "status": "last_2025_Kenya_JFY2025_batch_closed_2025_10_09_next_unannounced",
+      "benefit": "Study in Japan master's/PhD costs under JICA current selected cohort guidelines; not a general entrepreneur award.",
+      "eligibility": "Kenyan CIVIL SERVICE/GOVERNMENT official only with relevant appointment, nomination and policy career pathway; PRIVATE company founders and charity staff excluded. Previous Ministry JFY2025 13th batch closed 9 Oct 2025.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jica.go.jp/english/overseas/kenya/index.html",
+      "application_url": "https://www.jica.go.jp/english/overseas/kenya/index.html",
+      "next_action": "Retain only eligible public officials under new advertised official call, not personal founder shortlist.",
+      "deadline": "2025-10-09",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jica.go.jp/english/overseas/kenya/index.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:japan-foundation-studies-fellowship",
+      "canonical_programme_id": "JP:JAPAN-FOUNDATION-STUDIES-FELLOWSHIP",
+      "source_country": "Japan",
+      "name": "Japan Foundation FY2027 Japanese Studies Fellowship for foreign scholars",
+      "type": "specialist_Japan_studies_university_researcher_doctoral",
+      "status": "2027_round_closed_2026_12_01_13_JST",
+      "benefit": "Round trip travel, living stipend, other fees according to long/short/doctoral award; not general climate research.",
+      "eligibility": "Kenyan overseas humanities/social science Japanese studies scholar with related doctorate or ABD doctoral research and genuine need for Japanese research, named Japan academic collaborator. Does NOT fund all African social enterprise studies.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jpf.go.jp/e/program/intel.html",
+      "application_url": "https://www.jpf.go.jp/e/program/intel.html",
+      "next_action": "Next fiscal year only, if genuine existing Japan studies academic project, 2027 closed 1 Dec 2026.",
+      "deadline": "2026-12-01",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jpf.go.jp/e/program/intel.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:japan-foundation-ishibashi-2027",
+      "canonical_programme_id": "JP:JAPAN-FOUNDATION-ISHIBASHI-2027",
+      "source_country": "Japan",
+      "name": "Ishibashi Foundation / Japan Foundation Japanese Art Research Fellowship 2027",
+      "type": "overseas_curator_educator_Japanese_visual_art_research",
+      "status": "FY2027_closed_2026_12_01_13_JST",
+      "benefit": "Funded 21–59-day intensive Japanese art research in Japan, eligible travel/maintenance under Japanese Arts fellowship terms.",
+      "eligibility": "Curator, conservation professional, art educator or researcher outside Japan, Kenya passport with Japan diplomatic relations, Japanese/English language proficiency and serious contemporary Japanese visual-arts research. Not general artist residency or NGO grant.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jpf.go.jp/e/program/culture.html",
+      "application_url": "https://www.jpf.go.jp/e/program/culture.html",
+      "next_action": "Future only for genuine art curator expert, FY27 December1 JST closed.",
+      "deadline": "2026-12-01",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jpf.go.jp/e/program/culture.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:japan-foundation-japanese-language-specialists",
+      "canonical_programme_id": "JP:JAPAN-FOUNDATION-JAPANESE-LANGUAGE-SPECIALISTS",
+      "source_country": "Japan",
+      "name": "Japan Foundation Program for Specialists in Cultural/Academic Fields 2027 six months",
+      "type": "Japanese_language_training_specialist_curator_academic",
+      "status": "FY2027_closed_2026_12_01_13_JST",
+      "benefit": "Six-month funded Japanese-language improvement at Kansai Japanese-Language Institute, scholarship terms from programme.",
+      "eligibility": "Individual specialist abroad in Japanese culture/academia, museum/archives/librarian/postgrad with meaningful need for Japanese-language proficiency, not general Kenya student or a business course.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.jpf.go.jp/e/program/japanese.html",
+      "application_url": "https://www.jpf.go.jp/e/program/japanese.html",
+      "next_action": "Future if real Japanese specialist track, next rules not yet advertised.",
+      "deadline": "2026-12-01",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.jpf.go.jp/e/program/japanese.html"
+      ]
+    },
+    {
+      "key": "waithaka:japan:ashinga-anglophone-school-only",
+      "canonical_programme_id": "JP:ASHINGA-ANGLOPHONE-SCHOOL-ONLY",
+      "source_country": "Japan",
+      "name": "Ashinaga Africa Initiative — Kenyan orphan school-referral scholarship",
+      "type": "school_nominated_Kenya_orphan_full_undergraduate_abroad",
+      "status": "no_public_direct_Kenya_application_selected_schools_only",
+      "benefit": "Full financial support for university abroad plus preparatory leadership, for selected high-achieving orphaned students; university may be Japan or elsewhere.",
+      "eligibility": "Ashinaga official policy since Aug2024 ceased open application for anglophone countries such as Kenya; candidates via selected high-school identification, cannot treat visible 2027 candidate interest form as publicly open Kenya competition. Orphan documentation and privacy, 22yrs criteria of one 2027 form may change. Candidate must complete application PERSONAL STATEMENTS unaided by AI per form instructions.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.ashinaga.org/en/our-work/ashinaga-africa-initiative/apply-to-the-aai/",
+      "application_url": "https://www.ashinaga.org/en/our-work/ashinaga-africa-initiative/apply-to-the-aai/",
+      "next_action": "Keep restricted school-referral route only, do not submit any form or help produce AI-written application essays contrary to form rules.",
+      "deadline": null,
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ashinaga.org/en/our-work/ashinaga-africa-initiative/apply-to-the-aai/"
+      ]
+    },
+    {
+      "key": "waithaka:japan:jasso-enrolled-students",
+      "canonical_programme_id": "JP:JASSO-ENROLLED-STUDENTS",
+      "source_country": "Japan",
+      "name": "JASSO Honors Scholarship for Privately Financed International Students — domestic Japanese enrolment",
+      "type": "Japanese_educational_institution_student_scholarship",
+      "status": "only_already_admitted_in_Japan_institutional_route",
+      "benefit": "Monthly support set by current institution/academic year; no nationwide direct overseas grant.",
+      "eligibility": "A Kenyan or African international student actually ENROLLED at qualifying Japanese college/university and recommended by Japanese school; cannot independently apply from Kenya without admission/attendance.",
+      "countries": "Kenya and other eligible African applicants only where specific research, citizenship, host, employer, age and academic requirements permit",
+      "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/",
+      "application_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/",
+      "next_action": "Watch student enrolment route only, no automatic fully-funded Japan admission.",
+      "deadline": null,
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.studyinjapan.go.jp/en/planning/scholarships/"
+      ]
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "JSPS Short-term (PE) via Europe and North America for Kenya alone",
+      "reason": "Specific PE candidates from mainly Europe and North America, not broad sub-Saharan eligibility. Separate JSPS Nairobi PA Africa scheme used and closed Oct15 2026.",
+      "official_url": "https://www.jsps.go.jp/english/e-fellow/e-oubei-s/appliguidelines.html"
+    },
+    {
+      "name": "British Academy JSPS Postdoctoral 2027 UK route",
+      "reason": "Requires ordinary residence in UK, Isle of Man or Channel Islands; Kenya resident alone ineligible and 2 Dec 2026 closed.",
+      "official_url": "https://www.thebritishacademy.ac.uk/funding/schemes/jsps-postdoctoral-fellowship-for-overseas-researchers/"
+    },
+    {
+      "name": "Japan Sumitomo research grants for Kenyan nationals",
+      "reason": "Restricted ASIAN non-Japanese national researchers living outside Japan, not Kenyan citizens.",
+      "official_url": "https://www.sumitomo.or.jp/e/Jare/japanrela.html"
+    },
+    {
+      "name": "Japan Foundation Asia WA2.0 arts culture fellowship",
+      "reason": "Japan + ASEAN countries only, Kenyan passport/residence not eligible general.",
+      "official_url": "https://www.jpf.go.jp/e/program/culture.html"
+    },
+    {
+      "name": "Ashinaga 2027 generic Kenya public application",
+      "reason": "Official Ashinaga stopped open anglophone Kenya applications Aug2024, screens eligible students via selected high schools; candidate public information form not proof Kenya self-enrolment.",
+      "official_url": "https://www.ashinaga.org/en/our-work/ashinaga-africa-initiative/apply-to-the-aai/"
+    },
+    {
+      "name": "JICA ABE Libya 2027 application imported into Kenya",
+      "reason": "Embassy in Libya Oct19 2026 close applies only its Libyan process, no proof of Kenya 2027 call; monitor Kenya Education Ministry.",
+      "official_url": "https://www.ly.emb-japan.go.jp/itpr_ja/11_000001_00092.html"
+    }
+  ],
+  "controls": {
+    "no_admission_portal_or_email": true,
+    "no_visa": true,
+    "no_public_website_edits": true,
+    "no_school_refugee_or_orphan_sensitive_identity_collected": true,
+    "Japan_host_required_for_JSPS": true,
+    "MEXT_2027_closed_MEXT_2028_future": true,
+    "Ashinga_School_route_only": true,
+    "distinguish_Asia_fellowships": true,
+    "source_round_dedup": true
+  }
+}
