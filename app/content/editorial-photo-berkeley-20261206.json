@@ -1,0 +1,23 @@
+{
+  "revision": "20261206-berkeley-v1",
+  "checked_on": "2026-12-06",
+  "photos": [
+    {
+      "id": "berkeley-memorial-glade-2022",
+      "file": "Memorial glade at UC Berkeley in the morning (cropped).jpg",
+      "width": 4032,
+      "height": 2512,
+      "sha1": "b1106819ae6dca629bd6b68024d1f4901df363e3",
+      "source": "https://commons.wikimedia.org/wiki/File:Memorial_glade_at_UC_Berkeley_in_the_morning_%28cropped%29.jpg",
+      "credit": "Gabriel Classon ( Flickr )",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "alt": "Memorial Glade, Sather Tower and the library at UC Berkeley.",
+      "caption": "UC Berkeley campus, photographed on 4 February 2022. The selected source was cropped by its uploader in March 2023; the website preview is fitted without further cropping. Institutional context, not a photograph of CEGA fellows.",
+      "opportunities": [
+        "cega-african-research-fellowship-2027-2028"
+      ],
+      "articles": []
+    }
+  ]
+}
