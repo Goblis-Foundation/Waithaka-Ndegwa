@@ -1,0 +1,106 @@
+name: Exact reviewed public photo byte transfer
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/reviewed-photo-byte-transfer-20261206.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tree:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'improve/reviewed-photo-binary-import-20261206'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Identify exact candidate Git tree
+        run: printf 'PHOTO_TREE:%s:%s\n' "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')"
+  transfer:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'improve/reviewed-photo-binary-import-20261206'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    name: Transfer ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: makerere-ivory-tower.jpg
+            run: '47624121418'
+            artifact: institutional-photo-preview-review
+            bytes: 134458
+            sha256: 31c262b7d697a8d612be414d931636899a957f59ae7530f266ffaa589b7ff506
+          - name: makerere-ivory-tower-small.jpg
+            run: '47624121418'
+            artifact: institutional-photo-preview-review
+            bytes: 45255
+            sha256: 4cd2727bf50188597acc58269ad57f256c0f6b82f91148aa7fc30aa01e8231ad
+          - name: cmu-africa-campus.jpg
+            run: '47624121418'
+            artifact: institutional-photo-preview-review
+            bytes: 165364
+            sha256: ef00044cb875f070778985913f7a8dc316a15853db5f4e957690ae00f99df1a4
+          - name: cmu-africa-campus-small.jpg
+            run: '47624121418'
+            artifact: institutional-photo-preview-review
+            bytes: 52692
+            sha256: 52d1673a6fc8436c4e70ae28797f9d7aa53f55d6d03d11ed4b0be9a9f1499cb8
+          - name: alu-learning-lab.jpg
+            run: '47624121418'
+            artifact: institutional-photo-preview-review
+            bytes: 98832
+            sha256: 93cc95756b4eb9884c83501fbf37da560cff607f4341a773993c1af30bca5f07
+          - name: alu-learning-lab-small.jpg
+            run: '47624121418'
+            artifact: institutional-photo-preview-review
+            bytes: 35994
+            sha256: 88cdc306dba9747ea0cfc05a4905143ccfe0e78ee3c1ccbad1a17eb518bcb7c7
+          - name: nairobi-basigo-electric-bus.jpg
+            run: '47629648530'
+            artifact: ev-photographic-preview-review
+            bytes: 138879
+            sha256: 18b534d942d0ab26cba20d7ce28852f1d9b8708e64beb2b8316e3c195142f276
+          - name: nairobi-basigo-electric-bus-small.jpg
+            run: '47629648530'
+            artifact: ev-photographic-preview-review
+            bytes: 49365
+            sha256: e127aaecce2d8aa27d40cce6289f47fcceaecc3f6689eaa61b6b51bc595f7a14
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed-public-photo
+      - name: Transfer only the pinned licensed public photograph bytes
+        env:
+          PHOTO_NAME: ${{ matrix.name }}
+          PHOTO_BYTES: ${{ matrix.bytes }}
+          PHOTO_SHA256: ${{ matrix.sha256 }}
+          PHOTO_ROOT: ${{ runner.temp }}/reviewed-public-photo
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, os, re
+          from pathlib import Path
+          # Only these previously reviewed, intended-public JPEG assets are exported.
+          # No account data, environment variables, source originals or tokens are printed.
+          name = os.environ['PHOTO_NAME']
+          assert re.fullmatch(r'[a-z0-9-]+\.jpg', name)
+          root = Path(os.environ['PHOTO_ROOT'])
+          path = root / name
+          assert path.is_file() and not path.is_symlink()
+          raw = path.read_bytes()
+          assert len(raw) == int(os.environ['PHOTO_BYTES']) and len(raw) < 500000
+          assert raw[:2] == b'\xff\xd8' and raw[-2:] == b'\xff\xd9'
+          digest = hashlib.sha256(raw).hexdigest()
+          assert digest == os.environ['PHOTO_SHA256']
+          git_digest = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+          encoded = base64.b64encode(raw).decode('ascii')
+          chunks = [encoded[i:i+2048] for i in range(0,len(encoded),2048)]
+          print(f'PHOTO_MANIFEST:{name}:{len(raw)}:{digest}:{git_digest}:{len(chunks)}')
+          for i,chunk in enumerate(chunks):
+              print(f'PHOTO_BYTES:{i:04d}:{chunk}')
+          print('PHOTO_TRANSFER_COMPLETE:'+name)
+          PY
