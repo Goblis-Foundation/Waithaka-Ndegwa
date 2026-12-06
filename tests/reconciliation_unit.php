@@ -36,7 +36,16 @@ $items=reconciliation_items();$ids=array_column($items,'id');$required=['writer-
 rc(count($ids)===count(array_unique($ids))&&!array_diff($required,$ids),'Every one of the 34 historical work-area IDs is preserved without duplicates.');
 $rows=array_column($items,null,'id');
 rc(isset($rows['mail-dns-20261205'])&&reconciliation_issue_links()['mail-dns-20261205']===209&&reconciliation_followup($rows['mail-dns-20261205']),'SPF has a separate tracked unresolved acceptance stream.');
-rc(count(array_unique(reconciliation_issue_links()))===8,'All eight historical acceptance streams remain tracked.');
+$newRequirements=['editorial-photographs-20261206'=>280,'research-publication-20261206'=>286,'operational-recovery-20261206'=>287,'additional-capabilities-20261206'=>288];
+foreach($newRequirements as$id=>$issue)rc(isset($rows[$id])&&reconciliation_issue_links()[$id]===$issue&&reconciliation_followup($rows[$id]),'Every recovered gap remains independently tracked: '.$id);
+rc(count($ids)===39,'All 35 existing and four recovered work areas retained.');
+$tracked=array_values(array_unique(reconciliation_issue_links()));sort($tracked);
+rc($tracked===[70,71,72,73,74,75,76,209,280,286,287,288],'All twelve acceptance streams remain tracked.');
+require_once dirname(__DIR__).'/app/activation_centre.php';
+$activationKeys=array_keys(activation_definitions());sort($activationKeys);
+rc($activationKeys===$tracked,'Activation centre and implementation register cannot silently diverge.');
+rc(!str_contains($rows['opportunities']['detail'],'production #305')&&str_contains($rows['opportunities']['detail'],'61 opportunities'),'Latest dated public catalogue evidence replaces stale counts without claiming unverified publication.');
+
 rc(!str_contains($rows['brand']['detail'],'People · Ideas · Impact')&&str_contains($rows['brand']['detail'],'Retired institutional slogan'),'Current website register does not reintroduce the retired slogan.');
 rc(str_contains($rows['socials']['gate'],'personal Facebook posting pause')&&str_contains($rows['socials']['gate'],'without a Metricool subscription'),'Owner social pause and native tooling preferences retained.');
 rc(str_contains($rows['communications-cycle-20261028']['detail'],'two retained Goal 2030 sources, Ubunifu Institute and AfriTrace Link')&&!str_contains($rows['communications-cycle-20261028']['detail'],'four-source'),'Communication register reflects both retained sources only.');
