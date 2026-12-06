@@ -26,6 +26,9 @@ const path=require('node:path');
    assert.equal(await page.locator('main h1').count(),1,'Single article H1');
    assert.equal((await page.locator('main h1').textContent()).replace(/\s+/g,' ').trim(),'Impact-Driven Inspiration: My Journey, Purpose and an Invitation to Connect','Original title preserved');
    assert.equal(await page.locator('.story-chapter').count(),8,'All original chapters are present');
+   assert.equal(await page.locator('[data-article-support]').count(),1,'Exactly one support invitation.');
+   assert.ok(await page.locator('[data-article-support] a[href$="/contribute"]').count(),'Existing support route remains.');
+   assert.ok(await page.locator('.story-chapter').last().evaluate(el=>el.nextElementSibling?.matches('[data-article-support]')),'Support follows the last story chapter before end navigation.');
    assert.equal(await page.locator('[data-page-outline]').count(),1,'No duplicate page navigation is injected');
    assert.equal(await page.locator('.story-photo img').count(),5,'Five selected original photographs');
    const imageData=[];
@@ -68,7 +71,7 @@ const path=require('node:path');
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),base+articlePath,'Canonical is unchanged');
     assert.ok(await page.locator('.article-footer .share-panel').count(),'Existing sharing controls remain');
     assert.ok(await page.locator('.article-footer a[href$="/newsletter"]').count(),'Existing email subscription remains');
-    assert.ok(await page.locator('.article-footer a[href$="/contribute"]').count(),'Existing support route remains');
+    assert.ok(await page.locator('[data-article-support] a[href$="/contribute"]').count(),'Existing support route remains');
     const schema=await page.locator('script[type="application/ld+json"]').allTextContents();
     assert.ok(schema.some(text=>JSON.stringify(JSON.parse(text)).includes('BlogPosting')),'Existing article structured data remains');
    }
