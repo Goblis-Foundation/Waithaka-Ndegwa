@@ -65,6 +65,28 @@ $mk=array_values(array_filter($batches,static fn($b)=>$b['file']===$mkFile))[0];
 check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':euroculture-2027'),'No duplicated WINTOUR/GLOBE/i-MESC country marketing entries.');
 $index=opportunity_editorial_research_programme_index($batches);
 check(is_array($index),'Canonical eligible programme ID index still functions.');
+$usFiles=['12-16'=>5,'17-21'=>8,'22-26'=>7,'27-31'=>10,'32-36'=>8];$usIds=[];$usKeys=[];
+foreach($usFiles as$range=>$nExpected){$file='us-states-'.$range.'-personal-opportunities-reviewed-20261206.json';check(($counts[$file]??0)===$nExpected,'Exact preserved US research batch: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($usIds[$id])&&!isset($usKeys[$key]),'Unique US programme and research identity: '.$key);$usIds[$id]=true;$usKeys[$key]=true;check(($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','US source records remain private and unsubmitted.');}}
+check(count($usIds)===38,'All five reviewed US batches retained.');
+check(opportunity_editorial_research_review_date(['deadline'=>'2027-02-29'])===null,'Impossible dates rejected.');
+check(opportunity_editorial_research_review_date(['deadline'=>'2026-12-08','deadline_date'=>'2026-12-09'])===null,'Conflicting dates are not prioritised.');
+check(opportunity_editorial_research_review_date(['deadline'=>'2026-12-08','deadline_date'=>'2026-12-08'])==='2026-12-08','Identical explicit dates retained without inventing time.');
+check(opportunity_editorial_research_review_date(['deadline'=>'December 8, 2026'])===null,'No inferred calendar date from prose.');
+$reviewFixtures=[['file'=>'fixture.json','name'=>'Fixture','items'=>[
+['name'=>'Later','africa_benefit_verified'=>true,'deadline'=>'2027-01-05'],
+['name'=>'Today conditional','africa_benefit_verified'=>true,'deadline'=>'2026-12-06','status'=>'verification_hold'],
+['name'=>'Yesterday','africa_benefit_verified'=>true,'deadline'=>'2026-12-05'],
+['name'=>'Outside','africa_benefit_verified'=>true,'deadline'=>'2027-01-06'],
+['name'=>'Excluded','africa_benefit_verified'=>false,'deadline'=>'2026-12-06'],
+['name'=>'Undated','africa_benefit_verified'=>true]
+]]];
+$reviewQueue=opportunity_editorial_research_deadline_queue($reviewFixtures,new DateTimeImmutable('2026-12-05T22:00:00Z'));
+check(array_column($reviewQueue,'title')===['Today conditional','Later'],'Nairobi today and 30-day inclusive boundary; sorted with excluded and undated records omitted.');
+check($reviewQueue[0]['status']==='verification_hold','Research hold retained, not promoted to open.');
+check($reviewQueue[0]['ref']===opportunity_editorial_research_ref('fixture.json',$reviewFixtures[0]['items'][1]),'Review queue points at exact private source record.');
+$usQueue=opportunity_editorial_research_deadline_queue($batches,new DateTimeImmutable('2026-12-06T00:00:00+03:00'));
+check(in_array('2026-12-15',array_column($usQueue,'date'),true),'Near-term US priority dates surfaced for source verification.');
+
 
 $changed=$post;$changed['content_html'].='<p>Changed</p>';check(count(desk_publish_errors($r,$changed))>0,'Changing text invalidates approval.');
 $r2=$r;$r2['creatives']['square']=['asset'=>1,'sha256'=>'different'];check(desk_digest($r2,$post)!==$r['owner_approval'],'Changing creative invalidates approval.');
