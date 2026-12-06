@@ -37,3 +37,27 @@ try {
  cd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Configuring independent social delivery never enqueues or releases email.');
 }finally{foreach(['config'=>$oldConfig,'publishing.direct.policy'=>$oldPolicy]as$key=>$value){if($value)comm_put($key,$value);else db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$key]);}}
 echo "PASS: encrypted records, capability authorization, locks, stable notification identity and no unapproved delivery.\n";
+
+// Retirement is a deliberately scoped and idempotent database operation.
+require_once dirname(__DIR__).'/app/goal_retirement.php';
+require_once dirname(__DIR__).'/app/impact.php';
+require_once dirname(__DIR__).'/app/communications_cycle.php';
+cd(db()->query('SELECT DATABASE()')->fetchColumn()===$database,'Retirement uses only the isolated fixture database');
+$removedKeys=retired_goal_setting_keys();
+foreach($removedKeys as $key)set_setting($key,'obsolete fixture value',true);
+$kept=['impact.snapshot.ubunifu'=>'retained incubation fixture','impact.token.afritrace'=>'retained market-access fixture','goal.retirement.unrelated'=>'unrelated fixture'];
+foreach($kept as$key=>$value)set_setting($key,$value,true);
+$legacyPlan=['prepared_at'=>'fixture','digest'=>'old-scope','rows'=>[['kind'=>'daily','source'=>'goblis_group'],['kind'=>'daily','source'=>'ubunifu'],['kind'=>'daily','source'=>'goblis_foundation'],['kind'=>'daily','source'=>'afritrace'],['kind'=>'article','source'=>'personal']]];
+comm_put('editorial.cycle.latest',$legacyPlan);
+comm_put('retirement.fixture.archive',['kind'=>'article','title'=>'Original unrelated archive fixture']);
+$archive=comm_get('retirement.fixture.archive');
+$report=retired_goal_cleanup();
+cd($report===['retired_settings_removed'=>6,'retired_plan_rows_removed'=>2,'retained_sources'=>['ubunifu','afritrace']],'Cleanup removes only both retired consumers and their old cached daily briefs');
+$check=db()->prepare('SELECT COUNT(*) FROM settings WHERE setting_key=?');
+foreach($removedKeys as$key){$check->execute([$key]);cd((int)$check->fetchColumn()===0,'Retired key is absent');}
+foreach($kept as$key=>$value)cd(setting($key)===$value,'Retained or unrelated setting is unchanged');
+$plan=comm_get('editorial.cycle.latest');
+cd(array_column($plan['rows'],'source')===['ubunifu','afritrace','personal']&&!isset($plan['digest']),'Only current-source and unrelated plan rows survive');
+cd(comm_get('retirement.fixture.archive')===$archive,'Unrelated archive is preserved');
+cd(retired_goal_cleanup()===['retired_settings_removed'=>0,'retired_plan_rows_removed'=>0,'retained_sources'=>['ubunifu','afritrace']],'Repeated deployment is safe');
+echo "PASS: scoped Goal 2030 retirement and preserved archive/settings.\n";

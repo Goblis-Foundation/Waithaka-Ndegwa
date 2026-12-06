@@ -16,9 +16,9 @@ ag_check(article_group_memberships(['id'=>3],true)===['founder-stories'],'A revi
 ag_check(article_group_memberships(['id'=>3],false,[3])===['my-enterprise-journey'],'A reviewed public enterprise association groups the article.');
 ag_check(article_group_memberships(['id'=>3,'article_groups_json'=>'["personal-experiences"]'],true,[3])===['personal-experiences','my-enterprise-journey','founder-stories'],'One article can appear in multiple groups without duplicate addresses.');
 foreach([['q'=>[]],['topic'=>'../write'],['q'=>str_repeat('x',121)],['q'=>"text\nheader"]]as$bad)ag_reject(fn()=>article_group_filters($bad));
-$missing=impact_display([],'startups');ag_check($missing['value']===null,'Missing startup reports are unknown, not zero.');
-$zero=impact_display(['data'=>['approved_for_publication'=>true,'metrics'=>['startups'=>0],'as_of'=>gmdate('c')]],'startups');ag_check($zero['value']===0,'An approved actual zero remains distinguishable from missing data.');
-$withdrawn=impact_display(['data'=>['approved_for_publication'=>false,'metrics'=>['startups'=>9],'as_of'=>gmdate('c')]],'startups');ag_check($withdrawn['value']===null,'Withdrawn counts are not shown.');
+$missing=impact_display([],'social_enterprises');ag_check($missing['value']===null,'Missing incubation reports are unknown, not zero.');
+$zero=impact_display(['data'=>['source'=>'ubunifu','approved_for_publication'=>true,'metrics'=>['social_enterprises'=>0],'as_of'=>gmdate('c')]],'social_enterprises');ag_check($zero['value']===0,'An approved actual zero remains distinguishable from missing data.');
+$withdrawn=impact_display(['data'=>['source'=>'ubunifu','approved_for_publication'=>false,'metrics'=>['social_enterprises'=>9],'as_of'=>gmdate('c')]],'social_enterprises');ag_check($withdrawn['value']===null,'Withdrawn counts are not shown.');
 require __DIR__.'/../app/article_groups_migration.php';
 $stack=['StackName'=>'waithaka-ndegwa-production-466401734428-data','StackId'=>'arn:aws:cloudformation:af-south-1:466401734428:stack/waithaka-ndegwa-production-466401734428-data/fixture-123','Outputs'=>[['OutputKey'=>'DatabaseHost','OutputValue'=>'fixture.invalid'],['OutputKey'=>'AdminSecretArn','OutputValue'=>'arn:aws:secretsmanager:af-south-1:466401734428:secret:fixture-only']],'Parameters'=>[['ParameterKey'=>'DatabaseName','ParameterValue'=>'fixture_database']]];
 $response=['Stacks'=>[$stack]];

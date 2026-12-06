@@ -27,6 +27,7 @@ LEGACY_IMAGE=re.compile(r"(?:^|/)(?:logo\.png|old[-_]?logo|legacy[-_]?lockup|ico
 HEADER_LOGO=re.compile(r"logo|monogram|lockup|favicon|social-default",re.I)
 OLD_BLOBS={"social-default.png":"7c6dc18ea4b0ee262f83dede919b273d05cc3e1b","icon-source.png":"60c6a14b1cdc255007c6a3d7e52518d82e373221"}
 APPROVED_WORDMARK="f674df8d4a9f30df3ce663b7f001af8fd1b18984d251ff5924c9ff01bac77c0b"
+RETIRED_GOAL=re.compile(r"\b(?:goal|target|ambition|progress toward|establish or be directly involved in)\b[^.!?]{0,100}\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b|\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b[^.!?]{0,100}\b(?:by June 2030|Goal\s*2030|Goblis Group)\b|\bGoblis Group\b[^.!?]{0,120}\b(?:2,?030\s+permanent staff|30\s+successful startups)\b|\b2,?030\s+permanent staff\b[^.!?]{0,100}\b(?:Goblis Group|qualifying ventures|by June 2030)\b|\b(?:Goblis Group|Goblis Foundation)(?:[’\x27]s) source-approved report for\b",re.I)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
@@ -122,8 +123,7 @@ def document_findings(path,p):
     if p.targets:findings.append("Forced new browser context: "+str(len(p.targets))+" link(s)")
     visible=" ".join(" ".join(p.words+p.labels).split())
     if SLOGAN.search(visible):findings.append("Retired slogan in public presentation")
-    retirement=re.compile(r"\b(?:goal|target|ambition|progress toward|establish or be directly involved in)\b[^.!?]{0,100}\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b|\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b[^.!?]{0,100}\b(?:by June 2030|Goal\s*2030|Goblis Group)\b|\bGoblis Group\b[^.!?]{0,120}\b(?:2,?030\s+permanent staff|30\s+successful startups)\b|\b2,?030\s+permanent staff\b[^.!?]{0,100}\b(?:Goblis Group|qualifying ventures|by June 2030)\b",re.I)
-    if retirement.search(visible) or any(retirement.search(str(p.meta.get(k,""))) for k in ("description","og:description","og:title","twitter:description","twitter:title")):
+    if RETIRED_GOAL.search(visible) or any(RETIRED_GOAL.search(str(p.meta.get(k,""))) for k in ("description","og:description","og:title","twitter:description","twitter:title")):
         findings.append("Retired personal Goal 2030 venture commitment")
     if re.search(r"\b(?:opens?|opening|view)\b.{0,90}\b(?:in a new tab|in a new window)\b|\(new tab\)",visible,re.I):findings.append("Unnecessary new-tab instructions")
     for i in p.images:
@@ -197,6 +197,17 @@ def main():
                 if e.tag.rsplit("}",1)[-1]=="loc" and e.text:
                     if route:=public_route(e.text):sitemap_urls.add(route)
         except Exception as exc:sitemap_findings.append({"path":sitemap,"findings":["Sitemap read failed: "+str(exc)[:180]]})
+    # Feed history can outlive a shared page template. Inspect the published
+    # RSS independently without contacting any third-party URLs.
+    try:
+        code,raw,_,_=get("/feed.xml")
+        if code!=200:raise ValueError("HTTP "+str(code))
+        feed=ET.fromstring(raw)
+        for field in feed.iter():
+            if field.text and RETIRED_GOAL.search(" ".join(field.text.split())):
+                sitemap_findings.append({"path":"/feed.xml","findings":["Retired personal Goal 2030 venture commitment"]})
+                break
+    except Exception as exc:sitemap_findings.append({"path":"/feed.xml","findings":["Public feed history check failed: "+str(exc)[:180]]})
     pending.update(sitemap_urls)
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         while pending and len(seen)<MAX_PAGES:

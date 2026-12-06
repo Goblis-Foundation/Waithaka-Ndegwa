@@ -7,6 +7,9 @@ function retired_goal_mentions(mixed $value): bool {
     if(!is_string($value)||$value==='')return false;
     $s=html_entity_decode(strip_tags(str_replace(['</p>','</li>','<br>','<br/>']," ",$value)),ENT_QUOTES|ENT_HTML5,'UTF-8');
     $s=preg_replace('/\s+/u',' ',$s)??$s;
+    // These exact generated report introductions belong to the retired
+    // editorial/reporting sources, not independent articles about them.
+    if(preg_match('/\\b(?:Goblis Group|Goblis Foundation)(?:[’\x27]s) source-approved report for\\b/iu',$s)===1)return true;
     return preg_match('/\b(?:goal|target|ambition|progress toward|establish or be directly involved in)\b[^.!?]{0,100}\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b|\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b[^.!?]{0,100}\b(?:by June 2030|Goal\s*2030|Goblis Group)\b|\bGoblis Group\b[^.!?]{0,120}\b(?:2,?030\s+permanent staff|30\s+successful startups)\b|\b2,?030\s+permanent staff\b[^.!?]{0,100}\b(?:Goblis Group|qualifying ventures|by June 2030)\b/iu',$s)===1;
 }
 /** Exact keys only; no other settings, sources, accounts, articles or receipts. */
