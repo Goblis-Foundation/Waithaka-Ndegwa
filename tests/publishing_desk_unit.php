@@ -66,6 +66,21 @@ check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':eurocult
 $recoveredResearch=['nordic-africa-personal-opportunities-reviewed-20261206.json'=>2,'africa-research-conservation-personal-opportunities-reviewed-20261206.json'=>3,'europe-africa-specialist-personal-opportunities-reviewed-20261206.json'=>3,'iceland-personal-opportunities-reviewed-20261206.json'=>1];$recoveredIds=[];$recoveredKeys=[];
 foreach($recoveredResearch as$file=>$expected){check(($counts[$file]??0)===$expected,'Recovered Nordic, European or African research is selectable only after affirmative Africa eligibility: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($recoveredIds[$id])&&!isset($recoveredKeys[$key]),'Distinct recovered programme and research identity: '.$key);$recoveredIds[$id]=true;$recoveredKeys[$key]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Recovered evidence stays private and unsubmitted');}}
 check(count($recoveredIds)===9,'All newly recovered, affirmative-eligibility research records are discoverable.');
+$chatFile='chat-shared-personal-fellowships-reviewed-20261206.json';
+check(($counts[$chatFile]??0)===2,'Both chat-shared personal fellowship sources are discoverable.');
+$chatExpected=['US:ROBERTSON-GLOBAL-GOVERNANCE-LEADERSHIP-LAB-2027'=>'2027-01-08','AFRICA:ARUA-EARLY-CAREER-RESEARCH-FELLOWSHIP-COHORT-3-2027'=>'2027-02-15'];
+$chatMatches=[];
+foreach($batches as$b)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);
+    if($id===null||!isset($chatExpected[$id]))continue;
+    check($b['file']===$chatFile&&!isset($chatMatches[$id]),'Shared fellowship canonical programme has no duplicate reviewed intake.');
+    $chatMatches[$id]=true;
+    check(opportunity_editorial_research_review_date($item)===$chatExpected[$id]&&($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Preserved date-only fellowship review hint, eligibility and private/unsubmitted status.');
+    $selection=opportunity_editorial_research_selection(opportunity_editorial_research_ref($b['file'],$item));
+    $prefill=opportunity_editorial_research_prefill($selection);
+    check($prefill['deadline_mode']==='unknown'&&$prefill['deadline']===''&&$prefill['deadline_date']===''&&$prefill['verified_on']==='','Private fellowship review cannot pre-verify publication dates.');
+}
+check(count($chatMatches)===2,'Both exact fellowship programme identities retained.');
 $index=opportunity_editorial_research_programme_index($batches);
 check(is_array($index),'Canonical eligible programme ID index still functions.');
 $usFiles=['us-states-12-16'=>5,'us-states-17-21'=>8,'us-states-22-26'=>7,'us-states-27-31'=>10,'us-states-32-36'=>8,'us-states-37-41'=>9,'us-states-42-46'=>11,'us-states-47-50'=>10,'us-states-01-36'=>9,'us-new-york-arts'=>7];$usIds=[];$usKeys=[];

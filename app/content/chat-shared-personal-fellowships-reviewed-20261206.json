@@ -1,0 +1,60 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-06",
+  "batch_id": "WN-CHAT-SHARED-20261206",
+  "source_country": "Multiple",
+  "publication_state": "private_person_only_editorial_review_not_live",
+  "controls": {
+    "person_only": true,
+    "no_organisation_only_funding": true,
+    "no_mail_or_outreach": true,
+    "no_application": true,
+    "no_publication": true,
+    "do_not_claim_cash_for_in_kind_support": true,
+    "unique_canonical_programme_identity": true
+  },
+  "items": [
+    {
+      "key": "waithaka:us:robertson-global-governance-leadership-lab-2027",
+      "canonical_programme_id": "US:ROBERTSON-GLOBAL-GOVERNANCE-LEADERSHIP-LAB-2027",
+      "source_country": "United States",
+      "name": "Robertson Foundation Global Governance Leadership Lab 2027",
+      "type": "individual_fellowship",
+      "status": "OPEN",
+      "deadline": "2027-01-08",
+      "benefit": "Full US$965 participation scholarship, not cash. Free 16-week virtual programme, 20 international seats, 17 February–4 June 2027, approximately 5–7 hours weekly.",
+      "eligibility": "Emerging professionals already serving the public interest, based outside the US and/or not US citizens, with English proficiency and availability for live sessions and team work. Robertson Fellows and recent alumni apply separately.",
+      "countries": "Includes eligible individual applicants from Kenya; see official criteria",
+      "official_url": "https://culturalvistas.org/our-programs/internships-fellowships/robertson-foundation-global-governance-leadership-lab/",
+      "application_url": "https://culturalvistas.jotform.com/262730593166865",
+      "next_action": "No published cutoff hour; suggest applying by 7 January EAT. Use cohort dates in official application form.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "publication_status": "private_research_not_live"
+    },
+    {
+      "key": "waithaka:africa:arua-early-career-research-fellowship-cohort-3-2027",
+      "canonical_programme_id": "AFRICA:ARUA-EARLY-CAREER-RESEARCH-FELLOWSHIP-COHORT-3-2027",
+      "source_country": "Pan-African",
+      "name": "ARUA Early-Career Research Fellowship 2027, Cohort 3",
+      "type": "individual_fellowship",
+      "status": "OPEN",
+      "deadline": "2027-02-15",
+      "benefit": "40 six-month placements abroad; US$2,000 monthly stipend, accommodation allowance and return airfare.",
+      "eligibility": "African early-career researchers with relevant PhD and ongoing research with data available. Age usually 35 or under, with exceptions in official call. Host outside home country.",
+      "countries": "Includes eligible individual applicants from Kenya; see official criteria",
+      "official_url": "https://arua.org/wp-content/uploads/ARUA-ECR-Call-for-Appliations-Cohort-3.pdf",
+      "application_url": "https://arua.org/early-career-research-fellowships/",
+      "next_action": "Match a host and obtain the required home institution support. Reconcile existing editorial intake before any import.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "publication_status": "private_research_not_live"
+    }
+  ],
+  "not_open_or_duplicate": []
+}
