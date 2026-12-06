@@ -174,6 +174,30 @@
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ny:global-citizen-cisco-youth-2027",
+      "canonical_programme_id": "US:GLOBAL-CITIZEN:CISCO-YOUTH-LEADERSHIP-2027",
+      "source_state": "New York",
+      "name": "Global Citizen Prize — Cisco Youth Leadership Award 2027",
+      "type": "individual_technology_for_poverty_leadership_cash_and_in_kind_prize",
+      "status": "open_deadline_2026-12-18_17_00_EST",
+      "deadline": "2026-12-18",
+      "benefit": "Three winners each receive USD250,000 in combined award value, structured USD225,000 cash plus USD25,000 technology support under official terms; USD750,000 total three-prize pool is not a single individual's award.",
+      "eligibility": "Individuals aged 18–35 by 31 December 2026 from anywhere including Kenya, working in an EXISTING registered organisation using technology/online communications to alleviate extreme poverty; demonstrate 3–5 years measurable impact, a credible plan, documented organisation registration, and original 1–2 minute video pitch. Prior direct Cisco grantees/funding recipients and restricted/sanctioned applicants excluded by official terms. No corporate or individual eligibility presumed without checking actual candidate.",
+      "countries": "Worldwide (including qualified Kenyan and other African applicants), sanctions/legal restrictions apply.",
+      "official_url": "https://www.globalcitizen.org/en/prize/youth-leadership/",
+      "application_url": "https://www.globalcitizen.org/en/prize/youth-leadership/",
+      "next_action": "Review candidate age and legal/impact record, Cisco funding exclusions and registration proof; prepare 1–2-minute video and recommendation contacts for possible finalist request. Submission requires owner's separate approval; no form entered by this research.",
+      "sources": [
+        "https://www.globalcitizen.org/en/terms/cyla-27/",
+        "https://www.globalcitizen.org/en/content/three-prizes-totaling-750k-how-to-apply-for-the-20/"
+      ],
+      "date_note": "Official closing 18 December 2026, 17:00 EST = 19 December 2026, 01:00 Africa/Nairobi; follow earlier internal target rather than final-hour submission.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
     }
   ],
   "excluded_local_sources": [
