@@ -1,0 +1,17 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-SY-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Syria",
+  "source_country_iso": "SY",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [],
+  "excluded": [
+    {
+      "name": "DAFI Syrian refugees by country",
+      "reason": "UNHCR country-based aid requires genuine displaced status and local eligibility, Syrian page is not Kenyan national grant. Kenya's DAFI is separate.",
+      "official_url": "https://www.unhcr.org/asia/what-we-do/build-better-futures/education/tertiary-education/dafi-tertiary-scholarship-programme"
+    }
+  ]
+}

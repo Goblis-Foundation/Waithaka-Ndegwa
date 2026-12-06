@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-CENTRAL-ASIA-KG-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Kyrgyzstan and Tajikistan (University of Central Asia)",
+  "source_country_iso": "KG",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "type": "individual_degree_or_international_research_scholarship",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:kyrgyzstan:uca-all-countries-2027",
+      "canonical_programme_id": "CENTRAL:UCA-UNDERGRADUATE-2027",
+      "name": "University of Central Asia undergraduate 2027 — Kyrgyzstan and Tajikistan campuses",
+      "status": "OPEN_2026_10_15_to_2027_02_15_1800_GMT6",
+      "deadline": "2027-02-15",
+      "benefit": "Annual tuition, housing and meals approximately USD8,000. Individual need-based aid can reach USD6,500 through grants and/or payment plans, NOT all cash. Full competitive merit scholarships specifically identify Tajik, Kyrgyz, Kazakh students, NOT automatically Kenyan.",
+      "eligibility": "All citizenships accepted including Kenya, graduating or completed secondary school; English/math competence and exam, uploaded transcripts, USD15 assessment and extra USD38 for online proctoring where applicable; post-admission government EduGate requirement applies to Kenyans entering Naryn campus.",
+      "countries": "All nationalities including Kenya, with separate financial-aid nationality qualification",
+      "official_url": "https://ucentralasia.org/undergraduate-admissions",
+      "application_url": "https://ucentralasia.org/undergraduate-admissions",
+      "next_action": "Verify educational stage, language, exams and possible personally affordable net costs; no university application, payments or personal data submitted.",
+      "sources": [
+        "https://ucentralasia.org/undergraduate-admissions",
+        "https://ucentralasia.org/schools/school-of-arts-and-sciences/fees-and-financial-assistance"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "UCA–Cambridge Trust Scholarship",
+      "reason": "Scholarship restricts applicants to nationals of Afghanistan, Kazakhstan, Kyrgyzstan, Pakistan, Tajikistan, Turkmenistan and Uzbekistan; Kenya not eligible.",
+      "official_url": "https://www.cambridgetrust.org/scholarship/university-of-central-asia-cambridge-scholarship/"
+    }
+  ]
+}

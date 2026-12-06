@@ -1,0 +1,64 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MIDDLEEAST-OM-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Oman",
+  "source_country_iso": "OM",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:oman:kenya-undergraduate-2026-27",
+      "canonical_programme_id": "OM:KENYA-OMAN-BILATERAL-2026-27",
+      "source_country": "oman",
+      "name": "Oman Kenya bilateral 2026/27 funded or fee-waiver undergraduate scholarships",
+      "type": "individual_study_research_fellowship_or_prize",
+      "status": "2026_27_CLOSED_AUG25_2026_NEXT_2027_28_UNANNOUNCED",
+      "deadline": "2026-08-25",
+      "benefit": "Bilateral Kenya undergraduate funded university places or tuition waivers depending original university award; not every recipient fully supported for travel or living",
+      "eligibility": "Kenyan applicants under age23 with qualifying school certificate obtained within last three years and legal Omani equivalence, health/subject admission; Kenya Ministry official listing Aug25 2026. Separate 2025 Oman domestic HEAC programme requires 1yr Omani residence and is not the same programme.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://www.education.go.ke/scholarships?page=2",
+      "application_url": "https://www.education.go.ke/scholarships?page=2",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.education.go.ke/scholarships?page=2"
+      ]
+    },
+    {
+      "key": "waithaka:oman:unesco-sultan-qaboos-conservation-2026",
+      "canonical_programme_id": "OM:UNESCO-SULTAN-QABOOS-ENV-2026",
+      "source_country": "oman",
+      "name": "UNESCO Sultan Qaboos Environmental Conservation Prize 2026",
+      "type": "global_environmental_research_conservation_nomination_prize",
+      "status": "2026_CLOSED_JUNE15_2026_2027_28_FUTURE_CYCLE_NOT_VERIFIED",
+      "deadline": "2026-06-15",
+      "benefit": "USD100,000 worldwide conservation award and diploma, not project application for future start",
+      "eligibility": "International Kenyan scientific conservation researchers and qualified institutions with demonstrated environmental stewardship, nominated only via government National UNESCO Commission or officially partnered UNESCO NGO. No self-nomination, past 2026 deadline closed.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://www.unesco.org/en/prizes/sultan-qaboos/nominations",
+      "application_url": "https://www.unesco.org/en/prizes/sultan-qaboos/nominations",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.unesco.org/en/prizes/sultan-qaboos/nominations"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Sharakah Entrepreneurship Award 2026",
+      "reason": "Omani-owned business/entrepreneur registration required and deadline 5 Dec2026 closed, so Kenyan founders not direct eligible.",
+      "official_url": "https://sharakah.om/award/"
+    }
+  ]
+}

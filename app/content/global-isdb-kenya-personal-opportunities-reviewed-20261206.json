@@ -1,0 +1,48 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ISDB-NONMEMBER-KENYA-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Saudi Arabia (multilateral nonmember community scholarship)",
+  "source_country_iso": "SA",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:saudi-arabia:isdb-spmc-2027-28",
+      "canonical_programme_id": "SA:ISDB-SPMC-KENYA-2027-28",
+      "source_country": "Saudi Arabia (Islamic Development Bank, Jeddah)",
+      "name": "Islamic Development Bank Scholarship for Muslim Communities in Non-Member Countries — Kenya",
+      "type": "individual_restricted_community_undergraduate_interest_free_repayable_scholarship",
+      "status": "2027_28_PROGRAMME_PAGES_EXIST_APPLICATION_OPEN_CLOSE_DATE_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "Selected individual undergraduate study with programme-level tuition/living and approved support. SPMC is structured as interest-free Qard Hasan financing that graduates repay to local community education trust, NOT unconditional nonrepayable grant.",
+      "eligibility": "Kenya appears expressly in the prior SPMC eligible-country list, and Kenya is NOT among IsDB's 57 Member States. Scheme is for academically strong, financially needy Muslim students from listed nonmember communities. No inference about any particular person's faith. Other IsDB MSc and PhD member-country-only funding cannot be claimed by Kenyan nationality. 2027–28 scheme webpage exists but current admissions exact opening and deadline not independently found.",
+      "countries": "Kenyan community eligible in scheme, only applicants who personally satisfy faith/community, financial, academic and current call conditions",
+      "official_url": "https://www.isdb.org/scholarships/scholarship-programs",
+      "application_url": "https://www.isdb.org/scholarships",
+      "next_action": "Check actual 2027–28 SPMC nonmember list, opening date and repayable financing/guarantor obligations before any individual's consideration; no application or personal eligibility assumption.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.isdb.org/scholarships/scholarship-programs",
+        "https://www.isdb.org/isdb-member-countries",
+        "https://www.isdb.org/scholarships/frequently-asked-questions-faqs-0"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "IsDB MSc scholarship for least developed Member Countries",
+      "reason": "Kenya is IsDB nonmember; do not present eligibility from SPMC as access to member-only MSc programme.",
+      "official_url": "https://www.isdb.org/isdb-member-countries"
+    },
+    {
+      "name": "IsDB Merit Scholarship Program for High Technology",
+      "reason": "Member-country PhD/postdoctoral route and Kenyan nationality alone ineligible; separate from SPMC.",
+      "official_url": "https://www.isdb.org/scholarships/scholarship-programs"
+    }
+  ]
+}

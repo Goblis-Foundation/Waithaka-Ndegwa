@@ -1,0 +1,109 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "International (cross-regional, globally Kenya-eligible)",
+  "source_country_iso": "INT",
+  "batch_id": "WN-GLOBAL-BRIDGES-20261206",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "type": "international_individual_scholarship_science_or_creative_prize",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:global:akf-isp-2027",
+      "canonical_programme_id": "GLOBAL:AKF-ISP-2027-28",
+      "source_country": "Switzerland / multinational",
+      "name": "Aga Khan Foundation International Scholarship Programme — Kenya 2027/28",
+      "status": "2026_27_CLOSED_2027_28_EXPECTED_EARLY_2027_NO_PUBLISHED_DATE",
+      "deadline": null,
+      "benefit": "Need-tested tuition and living funding. 50% nonrepayable grant, 50% repayable LOAN; service charge and guarantor terms may apply. Does not normally cover international flights or dependants.",
+      "eligibility": "Kenya expressly eligible. Excellent academics, Bachelor's degree and full-time first year postgraduate admission, genuine need and multiyear funding plan, leadership; preference under 30. Master's priority; PhD first two years only; already-enrolled, UK/Russia study, part-time or short courses excluded.",
+      "countries": "Kenya and named Africa/Asia countries; individual only, regional country teams handle applications.",
+      "official_url": "https://akf.org/international-scholarship-programme/",
+      "next_action": "Research country team's new 2027/28 date, loan guarantor/charge and personal fit; no scholarship application or financial commitment.",
+      "application_url": "https://akf.org/international-scholarship-programme/",
+      "sources": [
+        "https://akf.org/international-scholarship-programme/"
+      ]
+    },
+    {
+      "type": "international_individual_scholarship_science_or_creative_prize",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:global:alternativa-film-2027",
+      "canonical_programme_id": "GLOBAL:ALTERNATIVA-FILM-2027",
+      "source_country": "International / 2027 Africa-hosted",
+      "name": "Alternativa Film Festival 2027 — Africa-eligible cash prizes for social-impact cinema",
+      "status": "OPEN_2026_10_29_to_2027_03_01_2359_AOE",
+      "deadline": "2027-03-01",
+      "benefit": "US$120,000 TOTAL seven awards: five US$20,000 and two US$10,000 shorts. Free entry; selected competition films receive one representative's approved festival travel/accommodation and possible distribution consideration.",
+      "eligibility": "Kenyan and other African directors eligible; completed fiction, documentary, animation or hybrid films AFTER Jan1 2026. Feature 40min+ open to Africa/Asia/Latin America; shorts UNDER40min only Africa. Rights clearance, impact statement and burnt-in English subtitles where required. NO unfinished project or generic production-cost grant.",
+      "countries": "Eligible African countries including Kenya, Asia and Latin America; Africa-focused short film awards.",
+      "official_url": "https://alternativa.film/festival/open-call-2027",
+      "next_action": "Verify real completed film and director rights/age and free FilmFreeway submission requirements; no film upload.",
+      "application_url": "https://alternativa.film/festival/open-call-2027",
+      "sources": [
+        "https://alternativa.film/festival/open-call-2027"
+      ]
+    },
+    {
+      "type": "international_individual_scholarship_science_or_creative_prize",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:global:unesco-eg-women-scientists-2027",
+      "canonical_programme_id": "GLOBAL:UNESCO-EG-WOMEN-LIFE-SCI-2027",
+      "source_country": "UNESCO / Equatorial Guinea, Africa",
+      "name": "UNESCO–Equatorial Guinea 2027 Fellowship for Young Women Scientists in Africa",
+      "status": "OPEN_NOMINATIONS_to_2027_03_15",
+      "deadline": "2027-03-15",
+      "benefit": "Two awards of US$25,000 EACH for research, 1-year project; UNESCO says US$23,000 upfront and US$2,000 on accepted final report.",
+      "eligibility": "AFRICAN female scientist under 45 with life sciences PhD, currently doing research at a recognized Africa-based laboratory. One-year feasible research design, budget and recommendations; ONLY an African government in consultation with National UNESCO Commission may nominate, NO self-nominations.",
+      "countries": "African women researchers, including qualified Kenyan scientists. No individual owner eligibility presumed.",
+      "official_url": "https://www.unesco.org/en/articles/2027-call-applications-unesco-equatorial-guinea-fellowship-programme-young-women-scientists-africa",
+      "next_action": "Retain personal discovery without implying user qualifies; route to a potential Kenyan female scientist and government nominator only with approval.",
+      "application_url": "https://www.unesco.org/en/articles/2027-call-applications-unesco-equatorial-guinea-fellowship-programme-young-women-scientists-africa",
+      "sources": [
+        "https://www.unesco.org/en/articles/2027-call-applications-unesco-equatorial-guinea-fellowship-programme-young-women-scientists-africa"
+      ]
+    },
+    {
+      "type": "international_individual_scholarship_science_or_creative_prize",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:global:unesco-eg-life-prize-2027",
+      "canonical_programme_id": "GLOBAL:UNESCO-EG-LIFE-PRIZE-2027",
+      "source_country": "UNESCO / Equatorial Guinea, worldwide",
+      "name": "UNESCO–Equatorial Guinea 2027 International Prize in Life Sciences",
+      "status": "OPEN_NOMINATIONS_to_2027_03_15",
+      "deadline": "2027-03-15",
+      "benefit": "US$300,000 TOTAL, shared equally among up to three awardees, not automatically US$300,000 per applicant.",
+      "eligibility": "Outstanding proven life-sciences contributions by scientists/research groups/institutions/NGOs globally incl Kenya. Nomination by government via National Commission for UNESCO or NGOs with OFFICIAL UNESCO PARTNERSHIP; self-nomination forbidden. Published scientific impact required.",
+      "countries": "Worldwide including Kenya, but not a startup ideation grant.",
+      "official_url": "https://www.unesco.org/en/articles/2027-call-applications-unesco-equatorial-guinea-international-prize-research-life-sciences",
+      "next_action": "Source-check researcher publications and qualifying independent government/official UNESCO partner endorsement; no nomination.",
+      "application_url": "https://www.unesco.org/en/articles/2027-call-applications-unesco-equatorial-guinea-international-prize-research-life-sciences",
+      "sources": [
+        "https://www.unesco.org/en/articles/2027-call-applications-unesco-equatorial-guinea-international-prize-research-life-sciences"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "SAARC and Maldives national scholarships",
+      "reason": "Kenya applicants excluded unless applicant holds the required national citizenship; don't copy these local awards."
+    }
+  ]
+}

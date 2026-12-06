@@ -1,0 +1,22 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-PS-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Palestine",
+  "source_country_iso": "PS",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [],
+  "excluded": [
+    {
+      "name": "RUWAT Palestinian Narrators 2026/27",
+      "reason": "Open to 31 Dec2026 for Palestinian artists and diaspora, but Kenyan nationality or Kenya-only projects not eligible unless applicant is personally a qualifying Palestinian community member; no user eligibility assumed.",
+      "official_url": "https://taawon.org/en/node/33094"
+    },
+    {
+      "name": "UNOPS West Bank risk education project call",
+      "reason": "Closed Dec4 2026 with West Bank project geography only; not Kenyan student opportunity.",
+      "official_url": "https://grantplus.unops.org/funding-opportunity"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-ASIA-PK-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Pakistan",
+  "source_country_iso": "PK",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:pakistan:cui-spring-2027",
+      "canonical_programme_id": "PK:COMSATS-CUI-SPRING-2027",
+      "source_country": "pakistan",
+      "name": "COMSATS University Islamabad Spring 2027 Kenyan international postgraduate admissions",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "ACADEMIC_SPRING_2027_ADMISSION_ADVERTISED_scholarship_2027_KENYA_DEADLINE_NOT_CONFIRMED",
+      "deadline": null,
+      "benefit": "Historical 2026 Kenyan scholarship waiver for MS/PhD tuition, living, travel, visa and other fees applicant-funded; 2027 funding NOT verified",
+      "eligibility": "Kenyan qualifying MS/PhD individual applicant; 2026 Kenya High Commission bilateral offer, Kenya not COMSATS member. COMSATS HQ member-only 100 awards cannot be claimed directly by Kenya.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://ww2.comsats.edu.pk/internationalstudents/",
+      "application_url": "https://ww2.comsats.edu.pk/internationalstudents/",
+      "next_action": "Verify fresh 2027 Kenya-specific university scholarship confirmation and admission rules before any portal input.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ww2.comsats.edu.pk/internationalstudents/"
+      ]
+    },
+    {
+      "key": "waithaka:pakistan:comsats-kenya-training",
+      "canonical_programme_id": "PK:COMSATS-KENYA-SKILLS-2026-WATCH",
+      "source_country": "pakistan",
+      "name": "COMSATS Kenya skills and technology capacity courses — 2026 bilateral offer",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "KENYA_BILATERAL_CONVERSATION_2026_NO_2027_NOMINATION_CALL",
+      "deadline": null,
+      "benefit": "Tailored professional skills courses discussed by Kenya High Commission and COMSATS; benefits and cost terms not published",
+      "eligibility": "Kenyan professionals/technical learners only once formal actual government-official selection call; no COMSATS member-state nomination rights by default.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://comsats.org/news/comsats-engagement-with-kenyan-high-commission",
+      "application_url": "https://comsats.org/news/comsats-engagement-with-kenyan-high-commission",
+      "next_action": "Watch official Kenyan programme and actual training schedule.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://comsats.org/news/comsats-engagement-with-kenyan-high-commission"
+      ]
+    }
+  ],
+  "excluded": []
+}

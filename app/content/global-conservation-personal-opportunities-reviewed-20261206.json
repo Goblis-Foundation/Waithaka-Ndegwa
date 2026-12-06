@@ -1,0 +1,64 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-GLOBAL-CONSERVATION-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "International conservation — Kenyan individual benefits",
+  "source_country_iso": "INT",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:global:rufford-rolling-conservation",
+      "canonical_programme_id": "GLOBAL:RUFFORD-FIRST-GRANT-ROLLING",
+      "source_country": "International / Kenya field conservation",
+      "name": "Rufford Small Grants for Nature Conservation — Kenya eligible rolling individual field grants",
+      "type": "individual_or_team_biodiversity_conservation_grant",
+      "status": "ROLLING_CURRENT_NO_APPLICATION_DEADLINES",
+      "deadline": null,
+      "benefit": "1st award GBP7000 max. Later stages GBP8000, GBP12000, GBP18000 for proven grantees, NOT available as an initial GBP18000 general award.",
+      "eligibility": "Kenya eligible. Primarily MSc/PhD or recent graduate and early-career field conservation practitioners with endangered/poorly known threatened wildlife/plants, significant local field conservation and references; no undergraduate generic farming or business development.",
+      "countries": "Kenya and other eligible biodiversity countries; specific conservation scientific credentials required",
+      "official_url": "https://apply.ruffordsmallgrants.org/",
+      "application_url": "https://apply.ruffordsmallgrants.org/",
+      "next_action": "Private professional conservation opportunity, not automatic personal entitlement. Verify named researcher, protected species and actual project; no funding portal registration, payment or submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://apply.ruffordsmallgrants.org/"
+      ]
+    },
+    {
+      "key": "waithaka:global:clp-team-2027",
+      "canonical_programme_id": "GLOBAL:CLP-FUTURE-CONSERVATIONIST-2027",
+      "source_country": "International / Kenya field conservation",
+      "name": "CLP Future Conservationist Award 2027 — team biodiversity field grant",
+      "type": "individual_or_team_biodiversity_conservation_grant",
+      "status": "CLOSED_STAGE1_2026_10_30_STAGE2_INVITED_ONLY",
+      "deadline": "2026-10-30",
+      "benefit": "Up to US$15000 selected team grant plus training and mentorship; 2027 NOT currently open to new applicants.",
+      "eligibility": "Teams of at least three early-career conservationists in Kenya or other eligible developing biodiverse countries, genuine field project. Stage1 concept-note call closed 30 Oct2026; January 2027 full proposals invited only for those shortlisted.",
+      "countries": "Kenya and other eligible biodiversity countries; specific conservation scientific credentials required",
+      "official_url": "https://www.conservationleadershipprogramme.org/awards-opportunities/team-awards/future-conservationist-award/",
+      "application_url": "https://www.conservationleadershipprogramme.org/awards-opportunities/team-awards/future-conservationist-award/",
+      "next_action": "Private professional conservation opportunity, not automatic personal entitlement. Verify named researcher, protected species and actual project; no funding portal registration, payment or submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.conservationleadershipprogramme.org/awards-opportunities/team-awards/future-conservationist-award/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Awesome Foundation Nairobi",
+      "reason": "Chapter is explicitly marked inactive despite historical monthly KES100000 awards; not an active 2026 Nairobi grant.",
+      "official_url": "https://www.awesomefoundation.org/en/chapters/nairobi"
+    }
+  ]
+}
