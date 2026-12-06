@@ -143,3 +143,36 @@ function opportunity_editorial_research_duplicate(array $selection,array $record
     }
     return null;
 }
+
+/** Dates copied from private research are review hints, never confirmed closing times or publication status.
+ * Conflicting or invalid date-only fields are omitted from this queue, but their records remain in the full ledger.
+ */
+function opportunity_editorial_research_review_date(array $item): ?string {
+    $dates=[];
+    foreach(['deadline','deadline_date']as$key){
+        $value=$item[$key]??null;
+        if($value===null||$value==='')continue;
+        if(!is_string($value)||preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$value)!==1)continue;
+        [$year,$month,$day]=array_map('intval',explode('-',$value));
+        if(!checkdate($month,$day,$year))return null;
+        $dates[$value]=true;
+    }
+    return count($dates)===1?(string)array_key_first($dates):null;
+}
+/** A read-only calendar of dates requiring editorial checks, including conditional and held calls.
+ * Does not change existing source data, deduplicate potentially distinct award routes, or infer an open status.
+ */
+function opportunity_editorial_research_deadline_queue(array $batches,?DateTimeImmutable $today=null): array {
+    $zone=new DateTimeZone('Africa/Nairobi');
+    $today=($today??new DateTimeImmutable('now',$zone))->setTimezone($zone)->setTime(0,0);
+    $first=$today->format('Y-m-d');$last=$today->modify('+30 days')->format('Y-m-d');
+    $rows=[];
+    foreach($batches as$b)foreach($b['items']as$item){
+        if(($item['africa_benefit_verified']??false)!==true)continue;
+        $date=opportunity_editorial_research_review_date($item);
+        if($date===null||$date<$first||$date>$last)continue;
+        $rows[]=['date'=>$date,'title'=>opportunity_editorial_research_title($item),'batch'=>$b['name'],'status'=>opportunity_editorial_research_text($item['status']??''),'ref'=>opportunity_editorial_research_ref($b['file'],$item)];
+    }
+    usort($rows,static fn($a,$b)=>[$a['date'],$a['title'],$a['ref']]<=>[$b['date'],$b['title'],$b['ref']]);
+    return $rows;
+}
