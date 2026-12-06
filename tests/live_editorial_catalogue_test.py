@@ -139,7 +139,10 @@ class AcceptanceTests(unittest.TestCase):
             image=expected[prefix+row["slug"]]
             self.assertIn(row["photo_id"]+"-",image["url"])
             self.assertRegex(image["sha256"],r"^[a-f0-9]{64}$")
-        self.assertEqual(len(manifest["assignments"]),18)
+        self.assertEqual(len(manifest["assignments"]),21)
+        self.assertEqual(expected["/opportunities/beit-trust-postgraduate-scholarships-2027-2028"],expected["/opportunities/mastercard-cambridge-scholars-2027-2028"])
+        self.assertEqual(expected["/opportunities/jj-wbgsp-2027-developing-country-scholarships"],expected["/opportunities/cega-african-research-fellowship-2027-2028"])
+        self.assertEqual(expected["/opportunities/ecowyert-zimbabwe-regional-trade-training"],expected["/opportunities/ecowyert-south-africa-regional-trade-training"])
         self.assertEqual(expected["/opportunities/commonwealth-shared-scholarships-2027-2028"],expected["/opportunities/mastercard-cambridge-scholars-2027-2028"])
         self.assertEqual(expected["/opportunities/erasmus-mundus-joint-masters-2027"],expected["/opportunities/emildai-erasmus-mundus-masters-2027-2029"])
         self.assertTrue(audit.Page('<article data-photo-review-required><h1>Title</h1></article>').photo_review_required)
