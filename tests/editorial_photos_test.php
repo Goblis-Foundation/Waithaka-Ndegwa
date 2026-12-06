@@ -39,7 +39,9 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===36,'All nine immutable photo catalogues must be verified');
+ensure($photoCount===37,'All ten immutable photo catalogues must be verified');
+$berkeley=ep_photo('cega-african-research-fellowship-2027-2028','opportunities');
+ensure($berkeley!==null&&$berkeley['photo_id']==='berkeley-memorial-glade-2022'&&$berkeley['real_photo']&&!$berkeley['illustration']&&str_contains($berkeley['caption'],'not a photograph of CEGA fellows'),'Reviewed Berkeley campus context is exact');
 foreach(['nimasa-blue-economy-accelerator-hackathon-2026'=>'mombasa-container-ship','ecowyert-south-africa-regional-trade-training'=>'durban-container-terminal']as$slug=>$id){
     $image=ep_photo($slug,'opportunities');
     ensure($image!==null&&$image['photo_id']===$id&&$image['real_photo']&&!$image['illustration']&&str_contains($image['caption'],'not a photograph'),'Reviewed maritime context is exact: '.$slug);

@@ -1,0 +1,30 @@
+{
+  "revision": "20261206-berkeley-photo-preview-v1",
+  "status": "source_review_pending_not_published",
+  "candidates": [
+    {
+      "id": "berkeley-memorial-glade-2022",
+      "file": "Memorial glade at UC Berkeley in the morning (cropped).jpg",
+      "width": 4032,
+      "height": 2512,
+      "sha1": "b1106819ae6dca629bd6b68024d1f4901df363e3",
+      "upload_minute": "2023-03-21T01:35",
+      "credit_prefix": "Gabriel Classon",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Memorial_glade_at_UC_Berkeley_in_the_morning_%28cropped%29.jpg",
+      "alt": "Memorial Glade, Sather Tower and the library at UC Berkeley.",
+      "caption": "UC Berkeley campus, photographed on 4 February 2022. The selected source was cropped by its uploader in March 2023; the website preview is fitted without further cropping. Institutional context, not a photograph of CEGA fellows.",
+      "target_opportunity": "cega-african-research-fellowship-2027-2028",
+      "opportunities": [],
+      "articles": []
+    }
+  ],
+  "existing_listing_review": {
+    "slug": "cega-african-research-fellowship-2027-2028",
+    "checked_on": "2026-12-06",
+    "official_source": "https://cega.berkeley.edu/article/cega-fellowship-program-2027-2028-request-for-applications/",
+    "deadline_iso": "2027-01-17T17:00:00+00:00",
+    "deadline_review": "Current official 2027–2028 RFA confirms 17 January 2027 at 17:00 GMT; 16-week resident or non-resident programme, academic and practitioner tracks, current country and affiliation conditions. No change to the existing listing or application route proposed by this photo-only review."
+  }
+}
