@@ -1,0 +1,9 @@
+# Baltic individual opportunities — 6 December 2026
+
+Research-only continuation after Estonia. Two Latvian and five Lithuanian routes retain exact eligibility, official sources, funding distinctions and current/next-round status. Neither closed awards nor fee-only admissions are represented as open funded opportunities. The source records are discovered by the existing private research ledger; no new public directory entries, duplicate programmes, external applications, messages or payments are created.
+
+Latvia: the 2026/27 official state eligibility list included Egypt, not Kenya; the published results announce the next call 1 February–1 April 2027. Recheck citizenship list before opening any new listing. The Baltic Universities Scholarship is only for qualifying enrolled students. SDSI expressly has no Erasmus Mundus scholarships for 2027–29 and is excluded from the funding catalogue.
+
+Lithuania: Choreomundus 2027/28 is accepting applications until 15 January 2027 at 23:59:59 EET, but the detailed funding page still names the previous intake. Keep the current round and explicit scholarship/waiver consideration separate from unconfirmed amounts; visiting-scholar funding terms also need confirmation. VILNIUS TECH advertises 2027/28 tuition scholarships closing 20 April 2027; current portal opening is unverified. Vilnius University's national portal and university award page disagree on the year of the April deadline. KTU's 2027 admission campaign is open, but individual scholarship terms require recheck. Lithuanian government nationality-restricted awards and EU-associated-country routes must not be presented as general African scholarships.
+
+Every source is linked in the JSON records. Current release #307 remains separate; this research PR must pass existing ledger and scope validation before merge. Keep the user's latest screenshot-related correction separate until its exact component is identifiable.

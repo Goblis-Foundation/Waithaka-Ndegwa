@@ -1,0 +1,82 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-LV-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Latvia",
+  "source_country_iso": "LV",
+  "checked_at": "2026-12-06",
+  "publication_state": "personal_African_benefit_research_only_not_published",
+  "geographic_scope": "Kenya and other African applicants only where official eligibility supports the specific route; narrower nationality and enrolment conditions retained.",
+  "items": [
+    {
+      "key": "waithaka:latvia:state-study-scholarships-egypt-2027",
+      "canonical_programme_id": "LV:STATE:STUDY-SCHOLARSHIP-2027-2028",
+      "name": "Latvian State Study Scholarships — Egyptian citizenship, next-call watch",
+      "type": "individual_state_scholarship_restricted_nationality_watch",
+      "status": "forthcoming_2027_02_01_2027_04_01_nationality_recheck_required",
+      "deadline": "2027-04-01",
+      "benefit": "State study support under the bilateral/reciprocity scheme. The 2027/28 award amounts, eligible citizenship list, and final terms must be confirmed when the call opens.",
+      "eligibility": "Egypt was the only African citizenship listed for 2026/27. Kenya was not listed. Next call announced for 1 February–1 April 2027, but the 2027/28 citizenship and degree-level conditions are not yet verified.",
+      "countries": "Egypt only as a prior-cycle verified African route; future list subject to confirmation. Do not advertise for Kenyan applicants.",
+      "official_url": "https://www.viaa.gov.lv/en/latvian-state-scholarships",
+      "application_url": null,
+      "sources": [
+        "https://www.viaa.gov.lv/en/article/results-latvian-state-scholarships-studies-20262027",
+        "https://www.viaa.gov.lv/en/studies"
+      ],
+      "next_action": "Recheck the 2027/28 official country list, scholarship rules and application system when the announced call opens. Confirm the selected Latvian institution's acceptance evidence before applying.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:latvia:baltic-universities-scholarship-enrolled-watch",
+      "canonical_programme_id": "BALTIC:THREE-UNIVERSITIES:LANGUAGE-SCHOLARSHIP-2027-WATCH",
+      "name": "Baltic Universities Scholarship — enrolled international students",
+      "type": "individual_enrolled_student_merit_award_watch",
+      "status": "annual_award_next_round_not_verified",
+      "deadline": null,
+      "benefit": "Annual EUR 2,000 award for proficiency in Lithuanian, Latvian and Estonian. Current 2027 competition dates not established.",
+      "eligibility": "Full-time students at University of Latvia, University of Tartu or Vilnius University, including enrolled international students, who can demonstrate all three Baltic languages.",
+      "countries": "Qualified African nationals already enrolled full-time at one of the three named universities; not an incoming general scholarship.",
+      "official_url": "https://www.lu.lv/en/admission/scholarships-and-student-loans/fees-grants-and-scholarships",
+      "application_url": null,
+      "next_action": "Check the next rotating competition host and actual application announcement. Maintain one Baltic programme identity, not three national duplicates.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "SDSI Erasmus Mundus 2027–2029 scholarship",
+      "official_url": "https://www.sdsi.ma/news/save-the-date-applications-for-the-2027-2029-sdsi-cohort-open-on-14-december-2026",
+      "reason": "The programme expressly states its Erasmus Mundus scholarship allocation is exhausted. 14 Dec 2026–21 Feb 2027 admission is fee-paying; other-country students pay EUR 10,000 annually. Do not publish as funded."
+    },
+    {
+      "name": "University of Latvia generic September 2027 admission",
+      "official_url": "https://www.lu.lv/en/admissions/degree-studies/",
+      "reason": "Admission is not a scholarship. State-funded study places have separate EU/residence/temporary-protection eligibility; nationality-specific admission dates do not establish funding."
+    },
+    {
+      "name": "University of Latvia patron scholarship general information",
+      "official_url": "https://www.lu.lv/en/admission/scholarships-and-student-loans/fees-grants-and-scholarships",
+      "reason": "Third-country eligibility depends on the particular fund and is available on request. No exact current African-eligible call identified."
+    },
+    {
+      "name": "2027 Erasmus Mundus programme-design and joint-master institutional calls",
+      "official_url": "https://www.viaa.gov.lv/lv/jaunums/notiks-tiessaistes-jautajumu-un-atbilzu-sesija-par-erasmus-mundus-iespejam-2027-gada-konkursa",
+      "reason": "Legal higher-education applicant or consortium call, not an individual student scholarship. Retain for relevant institutional research only."
+    }
+  ],
+  "controls": {
+    "no_inferred_opening_or_funding": true,
+    "personal_applicant_scope_only": true,
+    "no_external_application_or_payment_or_outreach": true,
+    "verify_current_intake_before_publication": true
+  }
+}
