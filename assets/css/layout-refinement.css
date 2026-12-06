@@ -503,3 +503,8 @@ body #main .journey-story-image img{
 .page-opportunities .site-header .main-nav a[href$="/opportunities"]{font-weight:800}
 @media(max-width:920px){.home-opportunity-paths{grid-template-columns:repeat(2,minmax(0,1fr))}.home-opportunity-grid{grid-template-columns:1fr}.home-opportunities-head{grid-template-columns:1fr;align-items:start}.home-opportunities-head .button{justify-self:start}}
 @media(max-width:560px){.home-opportunity-paths{grid-template-columns:1fr}.home-opportunity-paths a{min-height:0}.home-opportunity-current-head{align-items:flex-start;flex-direction:column}}
+
+/* Text-only state reserves no empty image area; the normal thought grid owns all cards. */
+body #main .story-header.story-header-text-only{grid-template-columns:minmax(0,1fr)}
+body #main .post-card-media{min-width:0;max-width:100%;isolation:isolate}
+body #main .post-card-media img{max-width:100%;object-fit:contain}
