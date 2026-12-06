@@ -31,7 +31,8 @@
       "africa_benefit_verified": true,
       "source_verified_at": "2026-12-06",
       "research_only_not_public": true,
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "publication_status": "private_research_not_live"
     },
     {
       "key": "waithaka:sweden:nai-claude-ake-2027",
@@ -50,7 +51,8 @@
       "africa_benefit_verified": true,
       "source_verified_at": "2026-12-06",
       "research_only_not_public": true,
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "publication_status": "private_research_not_live"
     }
   ],
   "not_open_or_duplicate": [
@@ -75,5 +77,6 @@
       "reason": "Official Ireland Fellows programme says 2027/28 applications closed; retain for next cycle watch only.",
       "official_url": "https://api.ireland.ie/en/ireland-fellows-programme/ireland-fellows-programme-overview/"
     }
-  ]
+  ],
+  "source_country": "Sweden"
 }
