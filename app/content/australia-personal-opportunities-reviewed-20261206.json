@@ -122,28 +122,6 @@
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:australia:ausvolunteer-kenyan-exclusion",
-      "canonical_programme_id": "AU:AUSTRALIAN-VOLUNTEERS:KENYA-INELIGIBLE:2026",
-      "source_country": "Australia",
-      "name": "Australian Volunteers Program — outgoing individual positions in Africa",
-      "type": "outbound_volunteer_roles_Australian_resident_restriction",
-      "status": "not_eligible_for_ordinary_Kenya_resident_without_Australian_citizenship_PR",
-      "benefit": "Skilled volunteer placements with living/accommodation support and travel under programme, no Kenya-based open individual grant.",
-      "eligibility": "Direct volunteer applicants must be Australian citizens, Australian PR holders, or qualifying New Zealand citizens resident in Australia under SCV. Kenyan person living in Kenya without Australia status ineligible even if assignment located Africa; do not publish as Kenya-eligible personal opportunity.",
-      "countries": "Some Africa destination placements available, but foreign volunteer nationality/residency restricted, no direct Kenya applicant route.",
-      "official_url": "https://www.australianvolunteers.com/volunteering/in-country-volunteering/application-process/",
-      "application_url": "https://www.australianvolunteers.com/volunteering/in-country-volunteering/application-process/",
-      "next_action": "Exclude from Kenya open opportunities; retain eligibility research only, programme may support eligible organisations in current African countries.",
-      "sources": [
-        "https://www.dfat.gov.au/people-to-people/australian-volunteers-program"
-      ],
-      "source_verified_at": "2026-12-06",
-      "africa_benefit_verified": false,
-      "publication_status": "private_research_not_live",
-      "research_only_not_public": true,
-      "application_status": "not_submitted"
     }
   ],
   "excluded_local_sources": [
@@ -156,6 +134,11 @@
       "name": "DFAT Philippine SPRING Social Protection RFP",
       "reason": "Philippines-only local municipality grant, not available to Kenya/Africa.",
       "official_url": "https://ausconnect.dfat.gov.au/opportunities/request-proposals-rfp-spring-subnational-grants-mechanism-civil-society-organisations-csos"
+    },
+    {
+      "name": "Australian Volunteers Program outbound individual placements for ordinary Kenya-based residents",
+      "reason": "The outgoing volunteer applicant needs Australian citizenship, permanent residence or qualifying NZ SCV status; Kenya resident without Australian status ineligible even if volunteering takes place in Africa. Remove from positive personal opportunities.",
+      "official_url": "https://www.australianvolunteers.com/volunteering/in-country-volunteering/application-process/"
     }
   ],
   "controls": {
@@ -167,6 +150,7 @@
     "AusVolunteers_Australian_citizenship_check": true,
     "short_courses_government_only": true,
     "no_public_post": true,
-    "internal_source_dedup": true
+    "internal_source_dedup": true,
+    "Australian_volunteers_Kenyan_ineligible_moved_to_exclusions": true
   }
 }
