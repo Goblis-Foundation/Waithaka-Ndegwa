@@ -1,0 +1,23 @@
+{
+  "revision": "20261206-photo-v1",
+  "checked_on": "2026-12-06",
+  "photos": [
+    {
+      "id": "vmu-central-building",
+      "file": "VDU centras.JPG",
+      "width": 4514,
+      "height": 2917,
+      "sha1": "c4e1b3fbb9641575efa93eefe0e9436a30add3e1",
+      "source": "https://commons.wikimedia.org/wiki/File:VDU_centras.JPG",
+      "credit": "Vilensija",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "caption": "Vytautas Magnus University's central building in Kaunas, 2 April 2017. Campus context for the coordinating institution, not a photograph of the Choreomundus cohort.",
+      "alt": "Central building of Vytautas Magnus University in Kaunas, Lithuania.",
+      "articles": [],
+      "opportunities": [
+        "choreomundus-erasmus-mundus-scholarships-2027"
+      ]
+    }
+  ]
+}
