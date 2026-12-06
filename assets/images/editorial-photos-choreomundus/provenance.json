@@ -1,0 +1,25 @@
+{
+  "revision": "20261206-photo-v1",
+  "photos": [
+    {
+      "id": "vmu-central-building",
+      "source": "https://commons.wikimedia.org/wiki/File:VDU_centras.JPG",
+      "source_sha1": "c4e1b3fbb9641575efa93eefe0e9436a30add3e1",
+      "credit": "Vilensija",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "files": [
+        {
+          "name": "vmu-central-building-20261206-photo-v1.jpg",
+          "bytes": 105769,
+          "sha256": "6e778bddeafdf133838f2301486ad6cef4ed97c88b65c8435d4f71371fa2dcb8"
+        },
+        {
+          "name": "vmu-central-building-20261206-photo-v1-small.jpg",
+          "bytes": 35597,
+          "sha256": "197d58f632b7685ed1038115ec2c93bd1e6ec53d2022c93a50257664b518c668"
+        }
+      ]
+    }
+  ]
+}
