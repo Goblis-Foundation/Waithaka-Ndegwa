@@ -1,0 +1,155 @@
+{
+  "release": "north-america-individual-scholarships-20261206",
+  "checked_on": "2026-12-06",
+  "review_through": "2026-12-13",
+  "guidance_note": "Independent editorial guidance is not an additional requirement; confirm the current admission, award and deadline information with the university.",
+  "entries": [
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "routing": "personal_only",
+      "slug": "sfu-international-undergraduate-scholars-entrance-2027",
+      "aliases": [
+        "sfu-international-undergraduate-scholars-entrance-2027",
+        "sfu-uses-2027",
+        "simon-fraser-university-undergraduate-scholars-entrance-2027"
+      ],
+      "source_key": "waithaka:canada:SFU-USES-2027",
+      "source_file": "canada-personal-opportunities-reviewed-20261206.json",
+      "programme_id": "CA:SFU-USES-2027",
+      "title": "Simon Fraser University International Undergraduate Scholars Entrance Scholarship — Fall 2027",
+      "organisation": "Simon Fraser University",
+      "sectors": "Undergraduate education and academic excellence",
+      "summary": "Competitive entrance scholarship for qualified international secondary-school applicants seeking undergraduate study at Simon Fraser University in Fall 2027. The university lists an international award of CAD 140,000 over eight academic terms, subject to admission, selection and continued eligibility.",
+      "support": "CAD 140,000 in eight instalments of CAD 17,500. An additional CAD 8,000 per term may be offered in limited cases for exceptional candidates with demonstrated financial need; it is not guaranteed.",
+      "deadline_mode": "fixed",
+      "deadline_iso": "2026-12-15T23:59:00-08:00",
+      "deadline_date": "",
+      "deadline_label": "15 December 2026, 11:59 pm Pacific Standard Time (16 December, 10:59 am EAT). Supporting documents: 31 January 2027, 11:59 pm PT.",
+      "countries": "Worldwide, including Kenya and other African countries, subject to international student and entry requirements.",
+      "apply_url": "https://www.sfu.ca/students/financial-aid/entrance/highschool/uses.html",
+      "benefits": [
+        "The international entrance award is paid across eight academic terms, subject to university award conditions.",
+        "A limited additional living allowance may be awarded. Residence and course-enrolment priority are subject to the institution's conditions."
+      ],
+      "eligibility": [
+        "Be in the final year of secondary school in the year of intended entry, or have graduated in the previous year without undertaking post-secondary courses.",
+        "Apply for Fall 2027 admission and meet the relevant academic entry requirements. The published scholarship threshold is at least 90% or 31 IB points, excluding bonus points, in required admission subjects; confirm treatment of your national qualifications.",
+        "Demonstrate academic achievement and substantive community or extracurricular involvement; provide two references."
+      ],
+      "conditions": [
+        "The award is competitive and does not guarantee admission, selection, a living allowance or coverage of every expense.",
+        "Payment and renewal depend on the university's regulations, including final grades and eligible enrolment.",
+        "Submit the scholarship application before the December deadline. Supporting documents and references have a separate January deadline.",
+        "The general timeline page still displays 20 December; the Fall 2027 award page and admissions calendar both specify 15 December 2026. Use the earlier current-cycle date."
+      ],
+      "steps": [
+        "Apply to Simon Fraser University for Fall 2027 and obtain your student number.",
+        "Follow the USES scholarship application from the official financial aid page, using your own experiences and achievements.",
+        "Arrange two eligible referees and complete the application and admission supporting documents by their separate deadlines."
+      ],
+      "notice": "The Fall 2027 award page specifies applications open 1 October 2026 and close 15 December 2026 at 11:59 pm PT. The general timeline has a conflicting 20 December date; this listing follows the specific 2027 dates. The published supporting-document deadline is 31 January 2027 at 11:59 pm PT. No opening hour is inferred. Confirm the official portal and award regulations before applying.",
+      "sources": [
+        [
+          "Official Fall 2027 scholarship terms and application",
+          "https://www.sfu.ca/students/financial-aid/entrance/highschool/uses.html"
+        ],
+        [
+          "Fall 2027 undergraduate admission dates",
+          "https://www.sfu.ca/students/admission/apply/dates-deadlines/high-school/fall-term.html"
+        ],
+        [
+          "Regulations for scholarship recipients",
+          "https://www.sfu.ca/students/financial-aid/entrance/regulations/uses.html"
+        ],
+        [
+          "General timeline — conflicting date; comparison only",
+          "https://www.sfu.ca/students/financial-aid/entrance/highschool/uses/uses-timeline.html"
+        ]
+      ],
+      "guide": {
+        "context": "This is a personal undergraduate study opportunity, not an enterprise grant or funding programme for a school. The international scholarship recognizes strong academic work and contributions outside class. Applicants from Kenya and other African countries must still satisfy the university's admission and scholarship criteria.",
+        "fit": "Compare your secondary-school qualifications with the entry requirements of the programme you intend to study. Do not convert national grades to Canadian percentages using an invented equivalence. The university assesses admissibility and the applicable required subjects. If you have already taken post-secondary courses, check the stated exclusion before proceeding.",
+        "prepare": [
+          "Choose your undergraduate programme and confirm its specific entry requirements.",
+          "Gather transcripts, records of your actual achievements and the contact details of two appropriate referees.",
+          "Prepare a realistic budget for tuition, accommodation, travel, immigration and living costs that may remain uncovered."
+        ],
+        "strategy": "Use a concrete account of your academic interests, community contributions and what you learned from experience. Relate those experiences to your proposed study in your own words. Complete the application early enough to obtain the student number, resolve admission-document issues and give referees time to respond.",
+        "commitment": "Compare the actual admission and scholarship offer against the renewal rules and anticipated international-student costs before accepting it. The additional living allowance is exceptional, not a standard entitlement; do not commit to travel or non-refundable costs on an assumed award."
+      },
+      "asset_permissions": "Reviewed photograph: Simon Fraser University - Communications & Marketing; CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/); https://commons.wikimedia.org/wiki/File:SFU_Burnaby_Campus_%2849803652411%29.jpg. Resized and fitted without cropping; contextual institution image only."
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "routing": "personal_only",
+      "slug": "notre-dame-master-global-affairs-funding-2027",
+      "aliases": [
+        "notre-dame-master-global-affairs-funding-2027",
+        "notre-dame-mga-2027",
+        "keough-master-global-affairs-scholarships-2027"
+      ],
+      "source_key": "waithaka:us:indiana:notre-dame-mga-2027",
+      "source_file": "us-states-12-16-personal-opportunities-reviewed-20261206.json",
+      "programme_id": "US:NOTRE-DAME:MGA-FALL-2027",
+      "title": "University of Notre Dame Keough Master of Global Affairs — Fall 2027 financial aid",
+      "organisation": "University of Notre Dame, Keough School of Global Affairs",
+      "sectors": "Public policy, sustainable development, international affairs and peace studies",
+      "summary": "The two-year Master of Global Affairs accepts qualified international applicants for Fall 2027. Admitted students are considered for merit-based financial support ranging from partial tuition to full tuition plus living support. Funding is competitive and admission does not guarantee a particular award.",
+      "support": "Competitive merit-based financial aid from partial tuition to full tuition with living-expense stipends. All admitted students are considered; no separate merit scholarship application is required.",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "deadline_date": "2026-12-15",
+      "deadline_label": "15 December 2026 — exact cutoff hour not independently confirmed; check the official portal and submit in advance.",
+      "countries": "Worldwide, including Kenya and other African countries, subject to graduate admission and migration requirements.",
+      "apply_url": "https://keough.nd.edu/academics/master-of-global-affairs/admissions/",
+      "benefits": [
+        "All admitted MGA students receive consideration for merit funding without a separate merit scholarship application.",
+        "The programme offers graduate study in global affairs, with practical field learning described on the official programme pages."
+      ],
+      "eligibility": [
+        "A bachelor's degree or accepted equivalent; applicants from around the world are welcome.",
+        "A strong academic background and approximately two years of relevant professional experience in a global setting are competitive attributes.",
+        "Submit the required graduate application, CV, statement, concentration essay, transcripts, three recommendations and English-language evidence or an accepted waiver."
+      ],
+      "conditions": [
+        "Merit support varies by offer; neither full tuition nor living expenses are guaranteed.",
+        "The standard graduate application fee is USD 75, subject to the university's stated waiver procedures.",
+        "The official 2027 programme and funding pages confirm 15 December 2026; the cutoff hour was not independently confirmed. Do not treat the editorial date guard as an official deadline time."
+      ],
+      "steps": [
+        "Review the Master of Global Affairs study pathways and admissions checklist on the official site.",
+        "Prepare your original statement, CV, supporting academic evidence, recommendations and any required language test or waiver evidence.",
+        "Submit through the university's official graduate application before the stated date. Check any fee-waiver eligibility before paying."
+      ],
+      "notice": "The current Fall 2027 funding and programme pages confirm 15 December 2026 as the application deadline. No official closing hour was verified; the public date-only lifecycle is an editorial boundary, not a claim about the university portal. Earlier cached admissions material described a forthcoming opening and should not override the current funding and programme pages.",
+      "sources": [
+        [
+          "Official admissions checklist and application",
+          "https://keough.nd.edu/academics/master-of-global-affairs/admissions/"
+        ],
+        [
+          "Current programme merit funding and Fall 2027 deadline",
+          "https://keough.nd.edu/academics/master-of-global-affairs/funding-opportunities/"
+        ],
+        [
+          "Current programme information and deadline",
+          "https://keough.nd.edu/academics/master-of-global-affairs/"
+        ]
+      ],
+      "guide": {
+        "context": "The Master of Global Affairs is a postgraduate degree for individuals who want to work on international development, peace, governance and policy challenges. It is not an institutional grant or a direct fellowship for an organisation. The merit scholarship consideration is integrated into the admissions decision.",
+        "fit": "Assess whether your degree and experience provide a credible basis for graduate study in global affairs. The school describes competitive applicants as having a strong academic record and experience in a global setting; explain your own context instead of assuming that employment in a particular sector is mandatory or sufficient.",
+        "prepare": [
+          "Select the study pathway that fits your professional objectives and read its requirements.",
+          "Arrange three recommendations and gather official academic records, translations and English evidence if needed.",
+          "Read the application fee and waiver rules and prepare a budget covering costs not confirmed in an actual merit offer."
+        ],
+        "strategy": "Use specific professional, academic or community experiences to explain a global challenge you want to address, how your understanding has developed and what you hope to learn. Connect your choice of study pathway to a coherent next step. Use your own experience and writing rather than unsupported impact claims.",
+        "commitment": "Before accepting an offer, obtain the exact award conditions in writing and distinguish partial tuition, full tuition and any separate living support. Account for visa requirements, travel, housing and other charges. Submit well ahead of 15 December because the closing hour is unconfirmed."
+      },
+      "asset_permissions": "Reviewed photograph: Michael Fernandes; CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame_Golden_Dome.JPG. Resized and fitted without cropping; contextual institution image only."
+    }
+  ]
+}

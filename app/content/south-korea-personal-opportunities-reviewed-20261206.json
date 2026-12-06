@@ -1,0 +1,381 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-KR-NATIONAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "South Korea",
+  "source_country_iso": "KR",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:south-korea:kaist-undergrad-2027",
+      "canonical_programme_id": "KR:KAIST-UNDERGRAD-2027",
+      "source_country": "South Korea",
+      "name": "KAIST International Undergraduate 2027 regular entry and KAIST scholarship",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "OPEN_2026_11_10_TO_2027_01_14_18KST",
+      "deadline": "2027-01-14",
+      "benefit": "Full tuition for 8 semesters, KRW350000/month living subsidy and NHI for successfully admitted international undergraduates selecting scholarship; gap in living expenses remains",
+      "eligibility": "Kenyan school leaver eligible as non-Korean international freshman with high school completed by Aug31 2027 and non-Korean parents under official rules. Full KAIST regular deadline Jan14 2027 18:00 KST, recommendation deadline Jan21, admissions competitive, no separate scholarship form.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://admission.kaist.ac.kr/intl-undergraduate/application/ApplicationGuide/ApplicationTimeline",
+      "application_url": "https://admission.kaist.ac.kr/intl-undergraduate/application/ApplicationGuide/ApplicationTimeline",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://admission.kaist.ac.kr/intl-undergraduate/application/ApplicationGuide/ApplicationTimeline"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:gks-u-2027",
+      "canonical_programme_id": "KR:GKS-U-2027",
+      "source_country": "South Korea",
+      "name": "Global Korea Scholarship Undergraduate 2027 Kenya and university tracks",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "2027_GUIDELINES_RELEASED_2026_09_Kenya_specific_DEADLINE_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "Qualifying tuition, stipend, language course and flights per central 2027 GKS-U regulations; no guarantee",
+      "eligibility": "Central NIIED GKS-U 2027 published Sep9 2026. Korean Embassy Kenya 2027 local application procedure and exact date NOT confirmed on accessible dated notice. Separate 2027 university track dates set by each participating university. Previous October2025 2026 GKS is not 2027 deadline.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://www.studyinkorea.go.kr/en/plan/gksNoticeRead.do?bbsId=BBSMSTR_000000000461&nttId=4522",
+      "application_url": "https://www.studyinkorea.go.kr/en/plan/gksNoticeRead.do?bbsId=BBSMSTR_000000000461&nttId=4522",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.studyinkorea.go.kr/en/plan/gksNoticeRead.do?bbsId=BBSMSTR_000000000461&nttId=4522"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:gks-g-2027",
+      "canonical_programme_id": "KR:GKS-G-2027",
+      "source_country": "South Korea",
+      "name": "Global Korea Scholarship Graduate 2027 Kenya embassy/university tracks",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "FUTURE_expected_February2027_Kenya_call_NOT_PUBLISHED",
+      "deadline": null,
+      "benefit": "Full graduate scholarship under future 2027 rules, tuition/stipend/airfare/language conditional",
+      "eligibility": "2026 embassy graduate application 12-25 Feb2026 online and info sheet email with seven Kenya places; 2027 quotas, age limit and deadline NOT confirmed, KAIST lists generic GKS university track Feb. Kenyan academics must await official 2027 Kenya Embassy and NIIED call.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://overseas.mofa.go.kr/ke-en/brd/m_10538/view.do?seq=761528",
+      "application_url": "https://overseas.mofa.go.kr/ke-en/brd/m_10538/view.do?seq=761528",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://overseas.mofa.go.kr/ke-en/brd/m_10538/view.do?seq=761528"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:kaist-grad-fall-2027",
+      "canonical_programme_id": "KR:KAIST-GRAD-FALL-2027",
+      "source_country": "South Korea",
+      "name": "KAIST International Graduate Scholarship fall 2027",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "FALL2027_DATES_TBA_SPRING2027_CLOSED_SEP2026",
+      "deadline": null,
+      "benefit": "KAIST official graduate aid offers full tuition, NHI and a research-dependent stipend to qualified admitted international graduates; not guaranteed on application",
+      "eligibility": "Kenyan STEM bachelor's/master's holder with research fit, qualified admissions and faculty. The public 2027 spring admission closed Sep1 2026; 2027 FALL exact early/regular dates TBA despite generic December/March historical calendar.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://admission.kaist.ac.kr/intl-graduate/Admission/YearlyTimelines",
+      "application_url": "https://admission.kaist.ac.kr/intl-graduate/Admission/YearlyTimelines",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://admission.kaist.ac.kr/intl-graduate/Admission/YearlyTimelines"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:kaist-government-digital",
+      "canonical_programme_id": "KR:KAIST-GOVERNMENT-DIGITAL",
+      "source_country": "South Korea",
+      "name": "KAIST Global Digital Innovation ICT public-sector scholarship",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "RESTRICTED_government_or_national_research_employee_dates_unverified",
+      "deadline": null,
+      "benefit": "Published KRW1500000/month, tuition, one-way flight, health cover and relocation assistance under GDI eligibility",
+      "eligibility": "Applicable Kenyan public official, public institution employee, or senior NATIONAL research centre researcher working ICT; private startup founder not automatically eligible. Public official research / engineering degree prerequisite and selection.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KGPS",
+      "application_url": "https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KGPS",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KGPS"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:gist-grad-spring-2027",
+      "canonical_programme_id": "KR:GIST-GRAD-SPRING-2027",
+      "source_country": "South Korea",
+      "name": "GIST International Graduate 2027 Spring tuition and stipend",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "CLOSED_2026_10_07_17KST",
+      "deadline": "2026-10-07",
+      "benefit": "All admitted international graduate students GIST scholarship, tuition waived, monthly allowance, assistantship, insurance, eligible one-way flight; one-time KRW680000 matriculation and application fees remain",
+      "eligibility": "Foreign national incl Kenyan STEM postgraduate applicant, no Korean dual nationality, required prior degree, online admission only. Spring2027 applications Sep7-Oct7 2026 17:00 KST CLOSED, Fall application not verified.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://ewww.gist.ac.kr/iadm/html/sub05/0502.html?GotoPage=1&mode=V&no=222702",
+      "application_url": "https://ewww.gist.ac.kr/iadm/html/sub05/0502.html?GotoPage=1&mode=V&no=222702",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ewww.gist.ac.kr/iadm/html/sub05/0502.html?GotoPage=1&mode=V&no=222702"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:kdi-school-2027-spring",
+      "canonical_programme_id": "KR:KDI-SCHOOL-2027-SPRING",
+      "source_country": "South Korea",
+      "name": "KDI School international policy/development master's and PhD Spring 2027",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "CLOSED_spring2027_final_results_Oct19_2026",
+      "deadline": "2026-10-19",
+      "benefit": "Tuition and stipend vary by scholarship and KOICA nomination; degree admission not automatic funding",
+      "eligibility": "Kenyan and other ODA-eligible graduate applicants may qualify by published track; 2027 spring admission published June 2026, final results October19 2026. Future Fall round not yet posted.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://www.kdischool.ac.kr/board.es?bid=0014&mid=a40401000000",
+      "application_url": "https://www.kdischool.ac.kr/board.es?bid=0014&mid=a40401000000",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.kdischool.ac.kr/board.es?bid=0014&mid=a40401000000"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:aks-korean-studies-2027",
+      "canonical_programme_id": "KR:AKS-KOREAN-STUDIES-2027",
+      "source_country": "South Korea",
+      "name": "Academy of Korean Studies Graduate School international Spring 2027",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "CLOSED_2026_09_18_17KST",
+      "deadline": "2026-09-18",
+      "benefit": "Tuition waived for admitted international master's two years and doctorate three years; 15 newly selected students per term competitive KRW800000/month government stipend",
+      "eligibility": "Only qualifying Korean Studies applicants, generally TOPIK4 for Korean-track or relevant English criteria for Korea Cultural Studies master's; Spring2027 admission closed Sep18 2026.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://grad.aks.ac.kr/cop/bbs/selectBoardArticle.do?adiInfo7=B&bbsId=BBSMSTR_000000000290&lang=eng&menuNo=2010124000&nttId=323254",
+      "application_url": "https://grad.aks.ac.kr/cop/bbs/selectBoardArticle.do?adiInfo7=B&bbsId=BBSMSTR_000000000290&lang=eng&menuNo=2010124000&nttId=323254",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://grad.aks.ac.kr/cop/bbs/selectBoardArticle.do?adiInfo7=B&bbsId=BBSMSTR_000000000290&lang=eng&menuNo=2010124000&nttId=323254"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:kf-field-research-2027",
+      "canonical_programme_id": "KR:KF-FIELD-RESEARCH-2027",
+      "source_country": "South Korea",
+      "name": "Korea Foundation Fellowship for Field Research 2027",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "CLOSED_2026_10_14_18KST",
+      "deadline": "2026-10-14",
+      "benefit": "2027 field research type A stipend KRW2300000/month, type B KRW3000000/month; insurance and eligible travel allowances, not general scholarship",
+      "eligibility": "International Korea-focused humanities/social sciences/culture researcher, doctoral dissertation stage or qualified PhD/lecturer, Korea-based research. 2027 call Aug19-Oct14 2026 closed.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US",
+      "application_url": "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:kf-grad-scholarship-2026-27",
+      "canonical_programme_id": "KR:KF-GRAD-SCHOLARSHIP-2026-27",
+      "source_country": "South Korea",
+      "name": "Korea Foundation Graduate Studies Korean Studies scholarships 2026–27",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "CLOSED_2026_09_11_18KST",
+      "deadline": "2026-09-11",
+      "benefit": "One-year Korea-related overseas academic research scholarship; award depends on published scheme and country",
+      "eligibility": "Only MA/PhD registered student in real Korea Studies or Korea-related humanities, social sciences, cultural research, with academic supervisors; no general NGO entrepreneurship scholarships.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US",
+      "application_url": "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:kf-postdoc-2026-27",
+      "canonical_programme_id": "KR:KF-POSTDOC-2026-27",
+      "source_country": "South Korea",
+      "name": "Korea Foundation Postdoctoral Korean Studies 2026–27",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "CLOSED_2026_09_11_18KST",
+      "deadline": "2026-09-11",
+      "benefit": "One-year specialist postgraduate Korea-related research support, not a general doctoral entry scholarship",
+      "eligibility": "Recent PhD in Korea-related humanities and social research with eligible overseas university host, actual funded country rules; parallel Japan/Europe special tracks excluded for Kenyan external applicants.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://kf.or.kr/kfEng/cm/cntnts/cntntsView.do?cntntsId=2182&mi=15556",
+      "application_url": "https://kf.or.kr/kfEng/cm/cntnts/cntntsView.do?cntntsId=2182&mi=15556",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://kf.or.kr/kfEng/cm/cntnts/cntntsView.do?cntntsId=2182&mi=15556"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:koica-ciat-kenya",
+      "canonical_programme_id": "KR:KOICA-CIAT-KENYA",
+      "source_country": "South Korea",
+      "name": "KOICA CIAT official and public policy professional training",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "KOREA_GOVERNMENT_NOMINATED_course_dates_unverified",
+      "deadline": null,
+      "benefit": "In-country Korea professional capacity-building training and approved programme expenses, not unrestricted individual cash",
+      "eligibility": "Eligible Kenyan ministry/public institution official, public policy technical researcher or named engineer selected through KOICA country/government programme; private institute founder ineligible merely by being in tech sector.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://www.koica.go.kr/koica_en/3441/subview.do",
+      "application_url": "https://www.koica.go.kr/koica_en/3441/subview.do",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.koica.go.kr/koica_en/3441/subview.do"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:startup-korea-visa",
+      "canonical_programme_id": "KR:STARTUP-KOREA-VISA",
+      "source_country": "South Korea",
+      "name": "Startup Korea Special Visa for non-Korean founders — immigration not grant",
+      "type": "international_individual_study_research_training_or_visa_programme",
+      "status": "ROLLING_2024_12_03_TO_2034_12_31_17KST",
+      "deadline": "2034-12-31",
+      "benefit": "Immigration startup-visa path and potential Korean incorporation, NO cash grant, scholarship or guaranteed approval",
+      "eligibility": "Non-Korean founder including qualifying Kenyan applicant planning actual innovative Korea-based startup and meeting Korean business eligibility, formal immigration and paperwork requirements. Do not submit identity/passport details for user.",
+      "countries": "Kenyan and other eligible foreign applicants, subject to academic, age, employment or immigration qualification explicitly stated.",
+      "official_url": "https://www.startup-korea.com/programs/korea-startup-visa",
+      "application_url": "https://www.startup-korea.com/programs/korea-startup-visa",
+      "next_action": "Confirm latest course-specific opening, accurate eligibility and application procedure; no application, payment, email or identity submission authorised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.startup-korea.com/programs/korea-startup-visa"
+      ]
+    },
+    {
+      "key": "waithaka:south-korea:wbg-kggtf-pioneers",
+      "canonical_programme_id": "KR:WBG-PIONEERS-KGGTF-SEOUL:2026-2027",
+      "source_country": "South Korea",
+      "name": "World Bank Group Pioneers — Korea Green Growth Trust Fund Seoul postgraduate internship",
+      "type": "paid_World_Bank_internship_in_South_Korea_for_enrolled_postgraduates",
+      "status": "2026_SEOUL_postgraduate_internship_CLOSED_next_2027_specifc_vacancy_unannounced",
+      "deadline": null,
+      "benefit": "World Bank Group Pioneers is paid hourly internship programme under exact vacancy terms; Seoul KGGTF earlier 2026 role was a four-month Dec2026–Mar2027 placement. No cash scholarship or NGO grant.",
+      "eligibility": "Kenyan citizenship meets World Bank Group member nationality in principle but Seoul KGGTF advertised opportunity required CURRENT master's/PhD enrolment, academic green growth expertise, full professional fluency in BOTH English and KOREAN, and applicable Korean work authorisation/visa conditions. 2026 Seoul vacancy req37705 no longer accepting new applications (university sources closed Oct20; other aggregators showed Sep30). Exact prior deadline conflicting, do not publish as settled date or imply all Kenyan students fluent in Korean.",
+      "countries": "Qualified Kenyan and African citizens of World Bank Group member states meeting Korea job language, education and work eligibility.",
+      "official_url": "https://www.worldbank.org/ext/en/careers/talent-programs/wbg-pioneers",
+      "application_url": "https://www.worldbank.org/ext/en/careers/talent-programs/wbg-pioneers",
+      "next_action": "Monitor official WBG Pioneers Jan–Feb2027 general intake and confirm any genuinely NEW Seoul Korea Green Growth Trust Fund role, vacancy req, academic enrolment, Korean proficiency and work rights. Do not reuse req37705 or submit CV/email automatically.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.kdischool.ac.kr/board.es?act=view&bid=0037&list_no=20222&mid=a60502010000",
+        "https://www.worldbank.org/ext/en/careers/talent-programs/wbg-pioneers"
+      ]
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "2027 Korea-Japan Special Global Korea Scholarship as Kenyan eligibility",
+      "reason": "This GKS bilateral track is exclusively for 30 Japanese students, distinct from standard 2027 GKS-G/U globally.",
+      "official_url": "https://www.studyinkorea.go.kr/ko/plan/gksNoticeRead.do?bbsId=BBSMSTR_000000000461&nttId=4523"
+    },
+    {
+      "name": "KAIST Samsung Global EPSS programme for Kenyan applicant",
+      "reason": "KAIST Global EPSS eligibility limited to candidates from selected Malaysia/Thailand/Vietnam universities, not broad Kenya STEM candidates.",
+      "official_url": "https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KGPS"
+    },
+    {
+      "name": "GKS 2026 Kenyan Embassy intake as 2027 live round",
+      "reason": "Feb2026 graduate call ended 25 Feb2026, exact 2027 GKS Kenya application quota and date not announced on this official source.",
+      "official_url": "https://overseas.mofa.go.kr/ke-en/brd/m_10538/view.do?seq=761528"
+    },
+    {
+      "name": "KAIST Fall2027 graduate specific early track deadline guessed December2026",
+      "reason": "2027 Fall live schedule TBA, generic recurring timeline cannot be substituted for year-specific deadline.",
+      "official_url": "https://admission.kaist.ac.kr/intl-graduate/Admission/YearlyTimelines"
+    },
+    {
+      "name": "KDI School Spring2027 as open postgraduate award in December2026",
+      "reason": "Admissions final decisions officially posted 19 Oct2026, not an open December application.",
+      "official_url": "https://www.kdischool.ac.kr/board.es?bid=0014&mid=a40401000000"
+    },
+    {
+      "name": "Korea Foundation USA and Europe/Japan residency-specific research scholarship",
+      "reason": "Certain KF programmes restricted by researcher's country/host geography, not general Kenyan candidates.",
+      "official_url": "https://apply.kf.or.kr/selectNoticeAndApplicationList.nkf?lang=en_US"
+    },
+    {
+      "name": "WBG KGGTF Seoul internship req37705 as OPEN in December 2026",
+      "reason": "The Seoul 2026 placement was already advertised and closed by October 2026 (university source Oct20, job aggregator Sep30) and requires FULL Korean and English proficiency; WBG global page retaining role link does NOT prove it is still accepting submissions.",
+      "official_url": "https://www.kdischool.ac.kr/board.es?act=view&bid=0037&list_no=20222&mid=a60502010000"
+    }
+  ],
+  "controls": {
+    "no_mail_or_application": true,
+    "no_visa_or_passport_upload": true,
+    "no_public_site_write": true,
+    "GKS_Kenya_2027_dates_not_inferred": true,
+    "KAIST_undergraduate_real_open_cycle": true,
+    "visa_not_grant": true,
+    "personal_scholarships_not_Ubunifu_institution": true,
+    "stay_in_private_research": true
+  }
+}

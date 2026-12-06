@@ -1,0 +1,104 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-TH-RESEARCH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Thailand",
+  "source_country_iso": "TH",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:thailand:ait-jan-2027",
+      "canonical_programme_id": "TH:AIT-SCHOLARSHIP-JAN-2027",
+      "source_country": "thailand",
+      "name": "Asian Institute of Technology Scholarship — January 2027 intake",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "OPEN_until_2026_12_10",
+      "deadline": "2026-12-10",
+      "benefit": "Tuition scholarship from partial to full. Living expenses, accommodation and student fees are generally NOT covered.",
+      "eligibility": "Open to all nationalities including qualified Kenyan Master's and doctoral applicants, programme admissions and scholarship competitive. RTG Scholarships are separate Asian-nationality restricted schemes; do not cross-promote.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://ait.ac.th/financial/ait-scholarships/",
+      "application_url": "https://ait.ac.th/financial/ait-scholarships/",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ait.ac.th/financial/ait-scholarships/"
+      ]
+    },
+    {
+      "key": "waithaka:thailand:ait-aug-2027",
+      "canonical_programme_id": "TH:AIT-SCHOLARSHIP-AUG-2027",
+      "source_country": "thailand",
+      "name": "Asian Institute of Technology Scholarship — August 2027 intake",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2027_FUTURE_AUG_INTAKE_APPLICATION_DEADLINE_POSTED",
+      "deadline": "2027-07-15",
+      "benefit": "Partial to full competitive tuition waiver; other costs require personal funds, separate grant or sponsor.",
+      "eligibility": "All nationalities, including Kenya, subject to AIT programme admission; Aug 2027 deadline is for AIT scholarship, not Royal Thai Government Asian-restricted scholarship.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://ait.ac.th/financial/ait-scholarships/",
+      "application_url": "https://ait.ac.th/financial/ait-scholarships/",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ait.ac.th/financial/ait-scholarships/"
+      ]
+    },
+    {
+      "key": "waithaka:thailand:tica-tipp-2027",
+      "canonical_programme_id": "TH:TIPP-2027",
+      "source_country": "thailand",
+      "name": "Thailand International Postgraduate Programme 2027 — approved Kenyan government nominees",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2027_COURSE_THEMES_PUBLISHED_CLOSING_DATES_TBC",
+      "deadline": null,
+      "benefit": "Potential funded postgraduate places under TICA rules, selected travel/tuition/living benefit; no unconditional 2027 grant.",
+      "eligibility": "TICA 2026 full-support country list explicitly includes Kenya, 2027 catalog has programmes, but verify 2027 Kenya nomination support and final dates before applications.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://tica-thaigov.mfa.go.th/en/content/tipp2027",
+      "application_url": "https://tica-thaigov.mfa.go.th/en/content/tipp2027",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://tica-thaigov.mfa.go.th/en/content/tipp2027"
+      ]
+    },
+    {
+      "key": "waithaka:thailand:siit-efs-jan-2027",
+      "canonical_programme_id": "TH:SIIT-EFS-JAN-2027",
+      "source_country": "thailand",
+      "name": "Sirindhorn International Institute of Technology EFS Graduate Scholarship — January 2027",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "JAN_2027_CLOSED_2026_09_30_NEXT_CYCLE_UNANNOUNCED",
+      "deadline": "2026-09-30",
+      "benefit": "Full tuition/educational and living scholarship per SIIT published EFS selection model; funding conditions vary.",
+      "eligibility": "Applicants from non-Thai countries including Kenya subject to admissions/research and programme rules. Current Jan2027 application closed Sep2026.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://graduateadmission.siit.tu.ac.th/m_newview/53",
+      "application_url": "https://graduateadmission.siit.tu.ac.th/m_newview/53",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://graduateadmission.siit.tu.ac.th/m_newview/53"
+      ]
+    }
+  ],
+  "excluded": []
+}

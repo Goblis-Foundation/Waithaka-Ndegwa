@@ -1,0 +1,81 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ASIAGULF-AE-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "United Arab Emirates",
+  "source_country_iso": "AE",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:united-arab-emirates:mbzuai-2027-grad",
+      "canonical_programme_id": "AE:MBZUAI-MSC-PHD-2027",
+      "source_country": "united-arab-emirates",
+      "name": "MBZUAI Fall 2027 fully funded international MSc and PhD programmes",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "OPEN_MOST_PROGRAMMES_UNTIL_2026_12_15_1700_GST",
+      "deadline": "2026-12-15",
+      "benefit": "Eligible MSc/PhD tuition, stipend and approved health/travel; cited international monthly stipend AED15,500 MSc/AED17,500 PhD subject funding, degree and academic conditions",
+      "eligibility": "Kenyan international STEM and research candidates. Most standard graduate deadline Dec15, 2026; Computational Biology is separate Jan22, 2027. Master in Applied AI (MAAI) is FEE-PAYING and NOT included.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://mbzuai.ac.ae/admissions/graduate-masters-admissions/",
+      "application_url": "https://mbzuai.ac.ae/admissions/graduate-masters-admissions/",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://mbzuai.ac.ae/admissions/graduate-masters-admissions/"
+      ]
+    },
+    {
+      "key": "waithaka:united-arab-emirates:mbzuai-compbio-2027",
+      "canonical_programme_id": "AE:MBZUAI-COMP-BIO-2027",
+      "source_country": "united-arab-emirates",
+      "name": "MBZUAI Computational Biology 2027 — 100 fully funded graduate places",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "OPEN_TO_2027_01_22_1700_GST",
+      "deadline": "2027-01-22",
+      "benefit": "100 graduate awards covering tuition, stipend, healthcare, housing/travel and internship conditions",
+      "eligibility": "Qualifying global candidates including Kenya with biological, mathematical or computational research background, 2027 admission deadline Jan22. Award not for fee-paying Master in Applied AI.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://mbzuai.ac.ae/study-ai/compbio",
+      "application_url": "https://mbzuai.ac.ae/study-ai/compbio",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://mbzuai.ac.ae/study-ai/compbio"
+      ]
+    },
+    {
+      "key": "waithaka:united-arab-emirates:hipa-water-2026-closed",
+      "canonical_programme_id": "AE:HIPA-WATER-2026",
+      "source_country": "united-arab-emirates",
+      "name": "HIPA 2026 Water: Our Shared Story global photography prize",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "2026_CLOSED_OCTOBER15_NEXT_INTAKE_TBA",
+      "deadline": "2026-10-15",
+      "benefit": "2026 historical US$23,000 total pool: 10,000/8,000/5,000 prizes, not one award and not current",
+      "eligibility": "Worldwide Kenyan photographers over 18 with original 5-10 photo narrative; October 15 2026 deadline closed, 2027 contest unannounced.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://help.hipa.ae/competitions/941bc364-a165-49b9-8988-d731a62ed6a7",
+      "application_url": "https://help.hipa.ae/competitions/941bc364-a165-49b9-8988-d731a62ed6a7",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://help.hipa.ae/competitions/941bc364-a165-49b9-8988-d731a62ed6a7"
+      ]
+    }
+  ],
+  "excluded": []
+}

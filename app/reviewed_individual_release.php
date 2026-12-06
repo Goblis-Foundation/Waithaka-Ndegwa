@@ -6,6 +6,7 @@ function reviewed_individual_expired(array $e,?int $now=null): bool {
 }
 function reviewed_individual_input(array $e,string $checked): array {
     $in=curated_release_input($e,$checked);$in['deadline_mode']=$e['deadline_mode'];$in['deadline_date']=$e['deadline_date'];$in['instrument']='';$in['source_excerpt']='';
+    if(isset($e['asset_permissions']))$in['asset_permissions']=$e['asset_permissions'];
     if(!empty($e['opens_iso']))$in['opens_at']=(new DateTimeImmutable($e['opens_iso']))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('Y-m-d\TH:i');
     return $in;
 }
@@ -14,11 +15,11 @@ function reviewed_individual_result(array $r): array {
     return ubunifu_personal_result($r);
 }
 function reviewed_individual_existing(array $entry,array $records): ?array {
-    $title=mb_strtolower(trim($entry['title']));
+    $title=mb_strtolower(trim($entry['title']));$keys=array_map(static fn($k)=>mb_strtolower(trim($k)),array_filter([$entry['source_key'],$entry['related_source_key']??null],'is_string'));
     foreach($records as$r){
         if(($r['kind']??'')!=='opportunity')continue;
         $f=$r['public']['fields']??$r['fields']??[];
-        if(in_array($r['slug']??null,$entry['aliases'],true)||in_array($r['research_origin']['identity']??'',array_filter([$entry['source_key'],$entry['related_source_key']??null]),true)||mb_strtolower(trim((string)($f['title']??'')))===$title||in_array($f['source_url']??null,array_column($entry['sources'],1),true)||($f['apply_url']??null)===$entry['apply_url'])return $r;
+        if(in_array($r['slug']??null,$entry['aliases'],true)||in_array(mb_strtolower(trim((string)($r['research_origin']['identity']??''))),$keys,true)||mb_strtolower(trim((string)($f['title']??'')))===$title||in_array($f['source_url']??null,array_column($entry['sources'],1),true)||($f['apply_url']??null)===$entry['apply_url'])return $r;
     }
     return null;
 }

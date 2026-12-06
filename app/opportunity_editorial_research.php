@@ -136,9 +136,10 @@ function opportunity_editorial_research_duplicate(array $selection,array $record
     foreach($records as$r){
         if(($r['kind']??'')!=='opportunity')continue;
         $origin=$r['research_origin']??[];
-        $sameProgramme=$programme!==null&&is_string($origin['file']??null)&&is_string($origin['identity']??null)
-            &&($programmeIndex[$origin['file']][$origin['identity']]??null)===$programme;
-        if($sameProgramme||($origin['identity']??null)===$selection['identity']||in_array($r['slug']??null,$slugs,true)
+        $identity=is_string($origin['identity']??null)?mb_strtolower(trim($origin['identity'])):'';
+        $sameProgramme=$programme!==null&&is_string($origin['file']??null)&&$identity!==''
+            &&($programmeIndex[$origin['file']][$identity]??null)===$programme;
+        if($sameProgramme||($identity!==''&&$identity===mb_strtolower(trim($selection['identity'])))||in_array($r['slug']??null,$slugs,true)
             ||mb_strtolower(trim((string)($r['fields']['title']??'')))===$title)return (string)$r['id'];
     }
     return null;

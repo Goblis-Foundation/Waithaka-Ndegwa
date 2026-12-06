@@ -143,6 +143,7 @@ REVIEWED_MANIFESTS=(
     ("aurora-individual-publication-20261205.json","aurora-individual-research-20261205"),
     ("each-individual-publication-20261205.json","each-estonia-individual-scholarship-20261205"),
     ("choreomundus-individual-publication-20261206.json","choreomundus-lithuania-individual-scholarship-20261206"),
+    ("north-america-individual-publication-20261206.json","north-america-individual-scholarships-20261206"),
 )
 
 def reviewed_inventory(root,discovered,manifests=REVIEWED_MANIFESTS):
@@ -242,7 +243,7 @@ def inspect_scope_hold(path,discovered):
 
 def photo_assignments(root):
     expected={};by_id={}
-    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each"),("editorial-photo-choreomundus-20261206.json","editorial-photos-choreomundus"),("editorial-photo-institutional-20261206.json","editorial-photos-institutional"),("editorial-photo-ev-20261206.json","editorial-photos-ev")):
+    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each"),("editorial-photo-choreomundus-20261206.json","editorial-photos-choreomundus"),("editorial-photo-institutional-20261206.json","editorial-photos-institutional"),("editorial-photo-ev-20261206.json","editorial-photos-ev"),("editorial-photo-north-america-20261206.json","editorial-photos-north-america")):
         path=root/"app/content"/filename
         if not path.is_file():
             if directory=="editorial-photos":raise ValueError("Base photo catalogue missing")
