@@ -1,0 +1,87 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-CAUCASUS-AM-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Armenia",
+  "source_country_iso": "AM",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:armenia:aurora-humanitarian-prize-2027",
+      "canonical_programme_id": "AM:AURORA-PRIZE-2027",
+      "source_country": "armenia",
+      "name": "Aurora Prize for Awakening Humanity 2027 — worldwide at-risk life-saving humanitarian",
+      "type": "global_humanitarian_prize_individual_or_informal_group",
+      "status": "OPEN_NOMINATIONS_TO_2026_12_31",
+      "deadline": "2026-12-31",
+      "benefit": "US$1 million combined prize: US$300k direct laureate, US$600k laureate-nominated other vetted humanitarians, US$50k to each of two finalists, not US$1m direct to one person.",
+      "eligibility": "Any nationality incl Kenyan individual or informal group not registered legal organisation, who personally risked own life to save others from violent conflict/atrocity crimes. Independently verifiable life-saving impact and external evidence. Formally established Goblis Foundation not nominee.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://aurorahumanitarian.org/en/prize-faq",
+      "application_url": "https://aurorahumanitarian.org/en/prize-faq",
+      "next_action": "Hold until independently proven humanitarian life risk, no nomination or candidate personal data shared.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://aurorahumanitarian.org/en/prize-faq"
+      ]
+    },
+    {
+      "key": "waithaka:armenia:aurora-research-grants-2026",
+      "canonical_programme_id": "AM:AURORA-RESEARCH-2026-ROLLING",
+      "source_country": "armenia",
+      "name": "Aurora Research Grants — internationally available stipend for humanitarian nominee research",
+      "type": "individual_paid_research_assignment",
+      "status": "RESEARCH_APPLICATION_FORM_POSTED_NO_CLOSING_DATE",
+      "deadline": null,
+      "benefit": "Stipend after approximately 35 working days identifying and documenting five suitable humanitarian profiles; stipend AMOUNT NOT PUBLISHED; no public 'grant amount' guaranteed.",
+      "eligibility": "Global remote researchers able to investigate violent-conflict life-saving cases ethically, write five verified English profiles and respect sensitive case security, not any applicant without time/skills. Institutional partner route separately possible and previously used by Kenyan/ African universities.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://www.aurorahumanitarian.org/en/researchgrants",
+      "application_url": "https://www.aurorahumanitarian.org/en/researchgrants",
+      "next_action": "Personal research option only, no application, private nominee data gathering or email.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.aurorahumanitarian.org/en/researchgrants"
+      ]
+    },
+    {
+      "key": "waithaka:armenia:uwc-kenya-2027-dilijan",
+      "canonical_programme_id": "AM:UWC-KENYA-ENTRY-2027",
+      "source_country": "armenia",
+      "name": "UWC Kenya national selection 2027 — possible placement at UWC Dilijan Armenia",
+      "type": "individual_study_research_creative_or_prize",
+      "status": "OPEN_KENYA_NATIONAL_COMMITTEE_UNTIL_2026_12_31",
+      "deadline": "2026-12-31",
+      "benefit": "Needs-based partial/full scholarship only after UWC allocation and financial assessment. UWC Dilijan school placement is NOT guaranteed; shortlisted Kenyan interview-day fee KES3000, waivers may be considered.",
+      "eligibility": "Kenyan citizens or Kenya residents eligible age 16–19 in 2027, high-school background and selection criteria. One UWC school national committee application only; specific campus cannot be preselected through scholarship route.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://ke.uwc.org/how-to-apply/",
+      "application_url": "https://ke.uwc.org/how-to-apply/",
+      "next_action": "School-leaver route for individual listings, not a grant to Waithaka user or Institute; no minor's application/account.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ke.uwc.org/how-to-apply/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "UWC Global Selection Programme 2027",
+      "reason": "Students selecting a specific UWC Dilijan campus via GSP do not receive need-based scholarship and must pay full two-year fees; Kenya need-based committee route is separate.",
+      "official_url": "https://uwc.org/how-to-apply/"
+    }
+  ]
+}
