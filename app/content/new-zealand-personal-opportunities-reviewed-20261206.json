@@ -1,0 +1,435 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-NZ-NATIONAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "New Zealand",
+  "source_country_iso": "NZ",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_only_Kenya_and_Africa_eligible_research_no_public_website",
+  "geographic_scope": "Scholarships/individual research relevant to qualified Kenyan and other African residents, with limited subject, admission, employment and scholarship nomination constraints",
+  "items": [
+    {
+      "key": "waithaka:new-zealand:manaaki-thematic-training-nominations",
+      "canonical_programme_id": "NZ:MANAAKI-THEMATIC-TRAINING-NOMINATIONS",
+      "source_country": "New Zealand",
+      "name": "Manaaki New Zealand Thematic Short Term Training — Kenyan professionals",
+      "type": "employer_and_embassy_nominated_professional_training_2_to_4_weeks",
+      "status": "Kenya_eligible_but_closed_embassy_nomination_process_dates_2027_unannounced",
+      "benefit": "Funded professional training via scholarship in governance, trade, public health, agribusiness supply chains and renewable/geothermal project management; in NZ or online. Not a cash grant or open postgraduate degree.",
+      "eligibility": "Kenya and 16 other named African citizenship countries eligible; at least age18, >=2 years residence in citizenship country with diplomatic exceptions, employer ENDORSEMENT, not NZ/Australian/UK/EU/US/etc citizen or PR, not active military, qualified for course. NZ Embassy invites govt/organisations and leads CLOSED nominations; no independent direct application portal.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.nzscholarships.govt.nz/thematic-short-term-training-scholarships/",
+      "application_url": "https://www.nzscholarships.govt.nz/thematic-short-term-training-scholarships/",
+      "next_action": "Monitor Addis Ababa embassy announcement and actual Kenya thematic training nomination. Do not prepare/submit a self-directed online degree application; confirm employer support and real short course.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.nzscholarships.govt.nz/thematic-short-term-training-scholarships/"
+      ],
+      "next_call_window": "No 2027 course-specific nomination dates announced",
+      "priority": "high_candidate_suitability"
+    },
+    {
+      "key": "waithaka:new-zealand:otago-rei-taor-2027",
+      "canonical_programme_id": "NZ:OTAGO-REI-TAOR-2027",
+      "source_country": "New Zealand",
+      "name": "University of Otago — Rei Foundation / TAOR Peace and Conflict PhD 2027–2029",
+      "type": "international_fully_funded_research_PhD_scholarship",
+      "status": "open_deadline_2027-01-15",
+      "benefit": "Annual tuition fees plus approximately NZD34,000/year stipend for up to 36 months, not automatically travel/dependants/insurance.",
+      "eligibility": "International candidates incl Kenyan citizens, qualifying research Master's/honours and >=2 years peace/justice, advocacy, Indigenous/social justice, climate-conflict, disability justice or development activism/voluntary work. Distinct decolonial/Indigenous emphasis; requires 5–10-page research proposal, CV, transcripts, 2 referee letters, evidence of practice/activism, doctoral admission and visa. Email-based application only.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.otago.ac.nz/ncpacs/rei-taor-doctoral-scholarship",
+      "application_url": "https://www.otago.ac.nz/ncpacs/rei-taor-doctoral-scholarship",
+      "next_action": "Verify candidate's actual academic qualifications and peace/conflict research focus, prepare research proposal/academic references; any submission to university email requires separate owner approval.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.otago.ac.nz/ncpacs/rei-taor-doctoral-scholarship"
+      ],
+      "deadline": "2027-01-15",
+      "date_note": "Official page states Friday 15 January 2027; no exact closing time published."
+    },
+    {
+      "key": "waithaka:new-zealand:otago-doctoral-general",
+      "canonical_programme_id": "NZ:OTAGO-DOCTORAL-GENERAL",
+      "source_country": "New Zealand",
+      "name": "University of Otago Doctoral Scholarships — 2026–27 international admissions",
+      "type": "competitive_full_time_doctoral_scholarship",
+      "status": "rolling_apply_year_round_review_quarterly_program_under_review",
+      "benefit": "NZD34,128/year per published current page, domestic tuition fee waiver up to 36 months. Student Services Fee and health insurance excluded; NZD award amount under programme review may change.",
+      "eligibility": "Domestic or international doctoral candidates including qualified Kenyan citizens in Otago PhD/professional doctorate admitted or applying via eVision; scholarship application invitation appears only after doctoral admission application. PhD selection primarily research excellence and grades (successful internationals generally A-range), supervisory capacity. Quarterly March/June/September/November assessment.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.otago.ac.nz/courses/scholarships/university-of-otago-doctoral-scholarship",
+      "application_url": "https://www.otago.ac.nz/courses/scholarships/university-of-otago-doctoral-scholarship",
+      "next_action": "Submit an actual admission application and await eVision scholarship invitation, if individual elects to apply; verify scholarship review and domestic tuition eligibility, no fee coverage assumptions.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.otago.ac.nz/courses/scholarships/university-of-otago-doctoral-scholarship"
+      ],
+      "next_call_window": "Year-round eVision; evaluation in March, June, September, November."
+    },
+    {
+      "key": "waithaka:new-zealand:waikato-doctoral",
+      "canonical_programme_id": "NZ:WAIKATO-DOCTORAL",
+      "source_country": "New Zealand",
+      "name": "University of Waikato Doctoral Scholarship — international PhD 2027",
+      "type": "competitive_PhD_research_stipend_and_domestic_tuition",
+      "status": "currently_accepting_applications_4_selection_rounds_annually",
+      "benefit": "Up to NZD33,000/year up to 36 months plus domestic tuition and Student Services Fee under conditions.",
+      "eligibility": "International applicants including Kenya with completed doctoral admission/Offer of Place, full-time program and excellent prior research grades. Apply via MyWaikato only after admission; already-started and previously adjudicated applicants may face eligibility limits in 2027 regulations. Different from Waikato Academic Pathway Doctoral Scholarship which is NZ citizen/PR and Māori or Pacific-only.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.waikato.ac.nz/study/scholarships/find-a-scholarship/university-of-waikato-doctoral-scholarship",
+      "application_url": "https://www.waikato.ac.nz/study/scholarships/find-a-scholarship/university-of-waikato-doctoral-scholarship",
+      "next_action": "Review supervisor research alignment and enrolment/offer before applying; precise 2027 four-round closing dates not published on current public page, don't invent them.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.waikato.ac.nz/study/scholarships/find-a-scholarship/university-of-waikato-doctoral-scholarship"
+      ],
+      "next_call_window": "Accepting applications; four unspecified round closings per year."
+    },
+    {
+      "key": "waithaka:new-zealand:auckland-doctoral-2027",
+      "canonical_programme_id": "NZ:AUCKLAND-DOCTORAL-2027",
+      "source_country": "New Zealand",
+      "name": "University of Auckland Doctoral Scholarship 2027 — international candidates",
+      "type": "competitive_international_PhD_stipend_and_tuition",
+      "status": "next_published_admission_scholarship_review_2027-02-01",
+      "benefit": "2026 baseline NZD35,468/year stipend, CPI adjusted annually for 2027; tuition up to 42 months and single-student health insurance compulsory charge when applicable. 2027 exact stipend subject to official CPI update.",
+      "eligibility": "Competitive doctoral applicants including Kenyan citizens with suitable qualifying research degree, supervision and research excellence; integrated with UoA PhD admissions, no separate scholarship application, do not enroll before scholarship decision; four rounds annually and only selected applicants awarded.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.auckland.ac.nz/en/study/scholarships-and-awards/scholarship-types/postgraduate-scholarships/doctoral-scholarships.html",
+      "application_url": "https://www.auckland.ac.nz/en/study/scholarships-and-awards/scholarship-types/postgraduate-scholarships/doctoral-scholarships.html",
+      "next_action": "Review academic supervisor and faculty focus, apply for doctoral admission by 1 Feb 2027 for next review if candidate qualifies. Later published 2027 rounds 1 May, 1 Aug, 1 Nov; stipend amount remains 2026 baseline until revised.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.auckland.ac.nz/en/study/scholarships-and-awards/scholarship-types/postgraduate-scholarships/doctoral-scholarships.html"
+      ],
+      "deadline": "2027-02-01",
+      "next_call_window": "1 Feb, 1 May, 1 Aug, 1 Nov 2027",
+      "date_note": "Application by 1 February 2027 for next awarding round; 2026 amount not automatically 2027 stipend."
+    },
+    {
+      "key": "waithaka:new-zealand:wellington-doctoral-2027",
+      "canonical_programme_id": "NZ:WELLINGTON-DOCTORAL-2027",
+      "source_country": "New Zealand",
+      "name": "Te Herenga Waka Wellington Doctoral Scholarship 2027",
+      "type": "full_time_international_PhD_stipend_and_tuition",
+      "status": "open_next_round_2027-03-01",
+      "benefit": "NZD32,000/year for up to 3 years plus tuition fees. Other study levies and health insurance not covered by scholarship.",
+      "eligibility": "Open to NZ and overseas university graduates including Kenyan scholars applying to full-time doctoral study with first-class honours or equivalent, high-quality publication/research record and research fit. PhD admission automatically covers scholarship consideration; refs and supporting documents must be received 4:30pm on round closing date New Zealand time.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.wgtn.ac.nz/scholarships/current/wellington-doctoral-scholarships",
+      "application_url": "https://www.wgtn.ac.nz/scholarships/current/wellington-doctoral-scholarships",
+      "next_action": "Prepare research statement, certified degree transcripts, academic refs and supervisor match; next 1 Mar 2027, 1 July, 1 Nov under university timetable. This is NOT the domestic-Pasifika-only scholarship.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.wgtn.ac.nz/scholarships/current/wellington-doctoral-scholarships"
+      ],
+      "deadline": "2027-03-01",
+      "deadline_time": "4:30 p.m. New Zealand local time (NZDT in March) per regulations",
+      "next_call_window": "1 March, 1 July and 1 November each year"
+    },
+    {
+      "key": "waithaka:new-zealand:uc-doctoral-2027-next",
+      "canonical_programme_id": "NZ:UC-DOCTORAL-2027-NEXT",
+      "source_country": "New Zealand",
+      "name": "University of Canterbury Core UC Doctoral Scholarships — next 2027 intake",
+      "type": "competitive_international_PhD_admission_and_research_award",
+      "status": "next_application_expected_opens_2027-03-20_closes_2027-05-15",
+      "benefit": "UCDS stipend and tuition based on 2027 terms; specific level not confirmed in 20 Aug 2026 notice.",
+      "eligibility": "University of Canterbury prospective doctoral candidates who meet school and degree requirements including qualified overseas graduates. The 2026 Aug–Oct round was for doctoral study before 1 July 2027 and is CLOSED; next applications expected March20–May15 2027 for later commencement. UCDS for disabilities separate admission criteria; not blanket disabilities grant outside research.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.canterbury.ac.nz/news-and-events/news/2026/core-uc-doctoral-scholarships-application-round-is-now-open",
+      "application_url": "https://www.canterbury.ac.nz/news-and-events/news/2026/core-uc-doctoral-scholarships-application-round-is-now-open",
+      "next_action": "Monitor 20 March 2027 actual opening, confirm applicant international status, department supervisor and exact award terms; don't list old Oct15 2026 round as open.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.canterbury.ac.nz/news-and-events/news/2026/core-uc-doctoral-scholarships-application-round-is-now-open"
+      ],
+      "open_date": "2027-03-20",
+      "deadline": "2027-05-15",
+      "date_note": "University announced next round March20 to May15; verify 2027 launch page near opening."
+    },
+    {
+      "key": "waithaka:new-zealand:massey-research-masters-2027",
+      "canonical_programme_id": "NZ:MASSEY-RESEARCH-MASTERS-2027",
+      "source_country": "New Zealand",
+      "name": "Massey University Master’s Research Scholarship — Semester 1, 2027",
+      "type": "international_research_masters_research_component_grant",
+      "status": "open_deadline_2027-02-15",
+      "benefit": "NZD15,000 one-year merit scholarship towards research master’s; no automatic full tuition or living coverage.",
+      "eligibility": "Domestic or international including eligible Kenyan master's students entering at least 90 credit research component of a university master's, full/part-time eligible under exact semester1 timing, academic distinction, research alignment and supervisor support. Not for students only planning coursework master's.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-masters-research-scholarship/",
+      "application_url": "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-masters-research-scholarship/",
+      "next_action": "Confirm real admission into >=90-credit thesis/research component and supervisor support; applications opened Nov22 2026 close Feb15 2027.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-masters-research-scholarship/"
+      ],
+      "open_date": "2026-11-22",
+      "deadline": "2027-02-15"
+    },
+    {
+      "key": "waithaka:new-zealand:massey-international-masters-study-2027",
+      "canonical_programme_id": "NZ:MASSEY-INTERNATIONAL-MASTERS-STUDY-2027",
+      "source_country": "New Zealand",
+      "name": "Massey University Postgraduate International Study Grant 2027",
+      "type": "partial_international_postgraduate_tuition_award",
+      "status": "open_2027_automatic_with_Massey_admission",
+      "benefit": "NZD10,000 tuition credit for 1 year, not full master's living and tuition grant.",
+      "eligibility": "New international students from ANY region including Kenya entering eligible full-time ON-CAMPUS Massey master's in 2027, e.g., Master of Agribusiness, Environmental Management, International Development, Food Technology, SDGs or Health Service Management. Not for fully funded government scholarship holders or other excluded courses. Automatic assessment on admission; no separate grant portal.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.massey.ac.nz/study/scholarships-and-awards/postgraduate-international-study-grants/",
+      "application_url": "https://www.massey.ac.nz/study/scholarships-and-awards/postgraduate-international-study-grants/",
+      "next_action": "Review eligible master intake and realistic 2027 full international tuition balance; admission offer discloses assessed scholarship if awarded. No separate scholarship submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.massey.ac.nz/study/scholarships-and-awards/postgraduate-international-study-grants/"
+      ],
+      "next_call_window": "2027 qualifying master's admission intake"
+    },
+    {
+      "key": "waithaka:new-zealand:lincoln-taught-masters-2027",
+      "canonical_programme_id": "NZ:LINCOLN-TAUGHT-MASTERS-2027",
+      "source_country": "New Zealand",
+      "name": "Lincoln University International Taught Master's Merit Scholarship 2027",
+      "type": "international_partial_taught_masters_tuition_award",
+      "status": "automatic_qualifying_admission_2027",
+      "benefit": "NZD7,000–15,000 tuition credit according to selected master's programme and candidate grades; university pages show variant course/threshold amounts, verify final individual award.",
+      "eligibility": "New international student incl Kenyan candidate admitted to eligible full taught master's at Lincoln in agribusiness, management, agricultural technology, sustainability, conservation, finance, food innovation, AI land use, etc. No separate application; university applies scholarship automatically, postgraduate academic grading and English admission criteria required. NOT research PhD living stipend.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/lincoln-university-180-credit-taught-master-merit-scholarship/",
+      "application_url": "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/lincoln-university-180-credit-taught-master-merit-scholarship/",
+      "next_action": "Compare current programme-to-award tier and full international tuition; Lincoln new offshore Semester1 2027 admission deadline was Dec1 2026, Semester2 2027 admission by June1 2027, deadlines subject to programme.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.lincoln.ac.nz/study/scholarships/international-scholarships/",
+        "https://www.lincoln.ac.nz/study/apply-and-enrol/apply/"
+      ],
+      "next_call_window": "Automatic per qualifying intake; next general offshore Semester 2 2027 admission deadline 1 Jun 2027."
+    },
+    {
+      "key": "waithaka:new-zealand:lincoln-school-leavers-2027",
+      "canonical_programme_id": "NZ:LINCOLN-SCHOOL-LEAVERS-2027",
+      "source_country": "New Zealand",
+      "name": "Lincoln University International School Leavers Scholarship — Semesters 1–2 2027",
+      "type": "international_undergraduate_tuition_credit",
+      "status": "open_next_semester1_deadline_2027-01-31",
+      "benefit": "NZD10,000 university tuition fee credit for eligible first-year Lincoln undergraduate international school leaver; no living allowance.",
+      "eligibility": "New international school-leaver from an overseas or NZ high school, including Kenyan qualified graduates, admitted to first bachelor at Lincoln, academic/English and visa requirements, NOT in receipt of another scholarship. This programme is separate from NZD3,000 IUGS and NZD5,000 Vice-Chancellor's scholarships.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/lincoln-university-international-school-leavers-scholarship/",
+      "application_url": "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/lincoln-university-international-school-leavers-scholarship/",
+      "next_action": "Only route to actual prospective international first-year undergraduates; scholarship deadline 31 January for S1, 30 June for S2, 31 October summer. Check university offshore admission timing and scholarship/degree preconditions before advising.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/lincoln-university-international-school-leavers-scholarship/"
+      ],
+      "deadline": "2027-01-31",
+      "next_call_window": "30 Jun 2027 for Semester2; 31 Oct 2027 for summer school; independent of degree admission."
+    },
+    {
+      "key": "waithaka:new-zealand:otago-coursework-masters",
+      "canonical_programme_id": "NZ:OTAGO-COURSEWORK-MASTERS",
+      "source_country": "New Zealand",
+      "name": "Otago Coursework Master's Scholarship — departmental nomination",
+      "type": "international_taught_masters_tuition_waiver",
+      "status": "departmental_nomination_invitation_only_2027_round_unconfirmed",
+      "benefit": "NZD10,000 initial tuition fee contribution, not automatic and does not include living costs.",
+      "eligibility": "International or domestic enrolled Otago non-MBA coursework master’s candidate with a program without thesis of >=90 credits, academic merit typically A-range. Requires approved programme admission and relevant head-of-department NOMINATION followed by eVision scholarship invitation. Public page confirms funding for 2026 but no confirmed 2027 allocation.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.otago.ac.nz/study/scholarships/university-of-otago-coursework-masters-scholarship",
+      "application_url": "https://www.otago.ac.nz/study/scholarships/university-of-otago-coursework-masters-scholarship",
+      "next_action": "Monitor 2027 confirmation/department budget and secure valid academic nomination after admission. Avoid listing as open general 2027 portal.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.otago.ac.nz/study/scholarships/master"
+      ],
+      "next_call_window": "2027 programme funding not independently confirmed; department nominates candidates."
+    },
+    {
+      "key": "waithaka:new-zealand:massey-doctoral-2027-closed",
+      "canonical_programme_id": "NZ:MASSEY-DOCTORAL-2027-CLOSED",
+      "source_country": "New Zealand",
+      "name": "Massey University Doctoral Scholarship — international research track",
+      "type": "competitive_PhD_stipend_plus_fees",
+      "status": "2026_10_01_round_closed_2027_next_window_unannounced",
+      "benefit": "NZD90,000 over three years plus fees (as institution publishes) for competitive doctoral research candidates; award available only following admission.",
+      "eligibility": "International and domestic doctoral candidates with offer or <=12 months enrolled in PhD/DClinPsych/DSW, normally 7.0+ GPA, strategic research fit and supervisor confirmation. 2026 Aug1–Oct1 window closed; future 2027 advertised dates not established.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-doctoral-scholarship/",
+      "application_url": "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-doctoral-scholarship/",
+      "next_action": "Monitor next announced round; do not label Oct 2026 a current opportunity. Admission/acceptance at Massey required for next round.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-doctoral-scholarship/"
+      ],
+      "deadline": "2026-10-01"
+    },
+    {
+      "key": "waithaka:new-zealand:cliff-grads-2027-watch",
+      "canonical_programme_id": "NZ:CLIFF-GRADS-2027-WATCH",
+      "source_country": "New Zealand",
+      "name": "CLIFF-GRADS agriculture emissions and climate scientific placements — New Zealand-hosted GRA",
+      "type": "global_developing_country_PhD_research_travel_award",
+      "status": "Round7_closed_2026_01_13_Round8_not_announced",
+      "benefit": "Round 7 support historically USD14,000 for individual 4–6 month scientific research placements; amount for any future Round8 not announced.",
+      "eligibility": "Kenyan and other eligible developing-country nationals enrolled in a PhD at a university IN A DEVELOPING COUNTRY (including Kenyan universities), conducting climate-smart agricultural GHG measurement, methane, soil carbon, food system emissions. NZ Ministry for Primary Industries hosts GRA secretariat; global partnership with GMH/CGIAR. Round7 closed Jan13 2026 and 40 2026–27 recipients announced July8 2026.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://globalresearchalliance.org/n/cliff-grads-fellowships-open-for-applications-2/",
+      "application_url": "https://globalresearchalliance.org/n/cliff-grads-fellowships-open-for-applications-2/",
+      "next_action": "Watch official new round 8 announcement; no new deadline or promised award, no application to now-closed Round7.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://globalresearchalliance.org/n/the-announcement-of-the-round-7-cliff-grads-awardees-2026-2027-was-made-at-the-gra-council-meeting-held-at-costa-rica-on-7-july-2026/",
+        "https://www.mpi.govt.nz/funding-rural-support/environment-and-natural-resources/international-response-to-climate-change/global-research-alliance-on-agricultural-greenhouse-gases-gra"
+      ],
+      "deadline": "2026-01-13",
+      "next_call_window": "Next international CLIFF-GRADS round not yet announced."
+    },
+    {
+      "key": "waithaka:new-zealand:mfat-field-research-nzbased",
+      "canonical_programme_id": "NZ:MFAT-FIELD-RESEARCH-NZBASED",
+      "source_country": "New Zealand",
+      "name": "MFAT Postgraduate Development Field Research Awards — NZ-based students",
+      "type": "NZ_university_postgrad_overseas_field_research_award",
+      "status": "normally_advertised_end_of_year_2026_current_round_not_confirmed",
+      "benefit": "Award amount not currently published in MFAT current main funding summary; supports appropriate development field research, not an overseas NGO grant.",
+      "eligibility": "A POSTGRADUATE STUDENT ALREADY BASED IN NEW ZEALAND at an eligible local university and proposing development cooperation field research; Kenyan citizen currently studying exclusively in Kenya cannot directly apply. New Zealand citizenship requirements depend on specific future official call; do not infer.",
+      "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
+      "official_url": "https://www.mfat.govt.nz/en/aid-and-development/working-with-the-new-zealand-idc-programme/funding-opportunities",
+      "application_url": "https://www.mfat.govt.nz/en/aid-and-development/working-with-the-new-zealand-idc-programme/funding-opportunities",
+      "next_action": "Watch actual current award prospectus and national student residency/university eligibility. Do not advertise as an open Kenyan PhD placement funding.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.mfat.govt.nz/en/aid-and-development/working-with-the-new-zealand-idc-programme/funding-opportunities"
+      ],
+      "next_call_window": "Normally advertised near calendar year end; new round date not verified."
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Manaaki Government Tertiary New Zealand Scholarships 2027 for Kenyan citizens",
+      "reason": "Current official tertiary eligible-country list includes Pacific and Asia only; Kenya/African countries omitted, despite broader historical NZ MFAT Africa references. Upcoming Mar1–Mar31 2027 portal does NOT establish Kenya eligibility.",
+      "official_url": "https://www.nzscholarships.govt.nz/check-eligible-countries/"
+    },
+    {
+      "name": "Manaaki NZ English Language Training for Officials (ELTO Africa) as Kenya open",
+      "reason": "Specific NZELTO Africa eligible list includes 24 named mostly francophone African countries and does NOT list Kenya; government ministry officials only, no individual general application.",
+      "official_url": "https://www.nzscholarships.govt.nz/english-language-training-for-officials-scholarships/"
+    },
+    {
+      "name": "University of Otago Global Master's NZD15,000 tuition scholarship",
+      "reason": "2027–28 official passport list includes Bangladesh, China, India and specific Asian countries but NOT Kenyan or other African passports. The separate Otago coursework master's is potentially Africa-eligible by nomination.",
+      "official_url": "https://www.otago.ac.nz/international/future-students/fees-scholarships/international-scholarships"
+    },
+    {
+      "name": "Waikato Academic Pathway Doctoral Scholarship due 31 January 2027",
+      "reason": "Requires New Zealand citizen or permanent resident and Māori or Pacific descent. General Waikato Doctoral Scholarship is different and open to international candidates.",
+      "official_url": "https://www.waikato.ac.nz/study/scholarships/find-a-scholarship/the-university-of-waikato-academic-pathway-doctoral-scholarship/"
+    },
+    {
+      "name": "Lincoln Tait Foundation doctoral EOI due 13 December 2026 for generic Kenyan applicant",
+      "reason": "Current web listing requires NZ/Australian citizen or PR; linked EOI document allows only exceptionally individually invited international candidates. Generic Kenyan applicants cannot independently assume eligibility even though research includes technology and agriculture.",
+      "official_url": "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/tait-foundation-scholarships/"
+    },
+    {
+      "name": "Lincoln University William Machin Doctoral Scholarship",
+      "reason": "Official 1 October deadline award limited to NZ citizens and permanent residents; not general overseas Kenyan researcher funding.",
+      "official_url": "https://www.lincoln.ac.nz/study/scholarships/search-scholarships/william-machin-doctoral-scholarship-for-excellence/"
+    },
+    {
+      "name": "Wellington Guaranteed Doctoral Scholarship to Kenyan external graduates",
+      "reason": "Requires qualifying degree completed at a New Zealand university with high GPA, unlike the general Wellington Doctoral Scholarship open to overseas graduate applicants.",
+      "official_url": "https://www.wgtn.ac.nz/scholarships/current/guaranteed-wellington-doctoral-scholarships"
+    },
+    {
+      "name": "Otago International Master's Research Scholarship",
+      "reason": "Official Graduate Research School shows all four divisions (Business, Health, Humanities, Sciences) as CURRENTLY SUSPENDED; do not list as available to Kenyan masters thesis applicants.",
+      "official_url": "https://www.otago.ac.nz/study/scholarships/master"
+    },
+    {
+      "name": "Massey C Alma Baker Trust postgraduate scholarship 2027",
+      "reason": "Despite 1 Feb 2027 closing and agriculture focus, specifically requires New Zealand CITIZENSHIP and graduation from a NZ university; Kenyan applicants without NZ citizenship ineligible.",
+      "official_url": "https://www.massey.ac.nz/study/scholarships-and-awards/c-alma-baker-trust-postgraduate-scholarship/"
+    },
+    {
+      "name": "Massey Overseas Research Grant closing 15 March 2027",
+      "reason": "Requires NZ citizenship or permanent residence and existing Massey postgraduate enrolment (non-doctoral); not available to Kenya-based foreign applicant.",
+      "official_url": "https://www.massey.ac.nz/study/scholarships-and-awards/massey-university-postgraduate-overseas-research-grant/"
+    }
+  ],
+  "controls": {
+    "not_all_research_leads_are_open": true,
+    "no_email_or_application_or_portal_submission": true,
+    "no_publication_or_old_branding": true,
+    "Manaaki_tertiary_Africa_geo_conflict_hold": true,
+    "Manaaki_short_term_embassy_nomination_only": true,
+    "Otago_Rei_email_requires_owner_approval": true,
+    "Otago_Global_masters_Asia_passports_excluded": true,
+    "Lincoln_Tait_NZ_citizenship_gate": true,
+    "no_stale_grant_amount_2026_as_2027_guarantee": true,
+    "no_promised_admissions_or_awards": true,
+    "round_deduplication": true
+  }
+}
