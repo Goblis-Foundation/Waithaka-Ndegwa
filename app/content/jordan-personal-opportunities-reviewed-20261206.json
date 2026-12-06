@@ -1,0 +1,27 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MIDDLEEAST-JO-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Jordan",
+  "source_country_iso": "JO",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [],
+  "excluded": [
+    {
+      "name": "Abdul Hameed Shoman Award for Arab Researchers",
+      "reason": "Requires Arab nationality or origin and substantive research in/with Arab countries, so Kenyan nationality alone does not qualify; 2026 cycle awards announced.",
+      "official_url": "https://shoman.org/en/ResearchersAward"
+    },
+    {
+      "name": "Abdul Hameed Shoman cultural arts support",
+      "reason": "Applicants reside Jordan/Palestine and implement within Jordan/Palestine, not Kenyan film/arts grant, project deadline conflict but geography clear.",
+      "official_url": "https://shoman.org/Grants"
+    },
+    {
+      "name": "Queen Rania Jordan Teacher Award",
+      "reason": "Limited to educators within Jordanian education system, not Kenyan teachers.",
+      "official_url": "https://www.queenrania.jo/en/initiatives/queen-rania-award-excellence-education"
+    }
+  ]
+}

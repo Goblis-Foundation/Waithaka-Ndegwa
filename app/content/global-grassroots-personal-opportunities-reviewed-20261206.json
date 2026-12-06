@@ -1,0 +1,40 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-GLOBAL-GRASSROOT-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "International / Kenyan grassroots",
+  "source_country_iso": "INT",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:global:pollination-2027",
+      "canonical_programme_id": "GLOBAL:TPP-DAILY-2027",
+      "source_country": "International",
+      "name": "The Pollination Project Daily Seed Grant — January 2027 reopen",
+      "type": "individual_or_volunteer_grassroots_charitable_seed_grant",
+      "status": "2026_CLOSED_NOV30_2026_NEXT_REOPENS_2027_01_01",
+      "deadline": "2027-01-01",
+      "benefit": "One-time up to US$500 charitable early-stage project seed grant, no guaranteed award",
+      "eligibility": "Worldwide, Kenyan individuals and volunteer-led grassroots informal groups may apply; registered small nonprofits also eligible. Annual group budget must be under US$50,000, full project under US$10,000, no paid staff, not previously funded by TPP and not a profit-seeking group. Personal project eligibility not presumed; no front groups to circumvent rules.",
+      "countries": "All countries including Kenya, under charity/volunteer and budget conditions",
+      "official_url": "https://thepollinationproject.org/apply/",
+      "application_url": "https://thepollinationproject.org/apply/",
+      "next_action": "Watch re-opening 1 January 2027; only small genuine eligible volunteer group/person, no grant application or bank details submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://thepollinationproject.org/apply/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Established paid-staff enterprises",
+      "reason": "The Pollination Project requires zero paid staff and limited annual budget; for-profit operating companies do not qualify for the volunteer seed-grant route."
+    }
+  ]
+}

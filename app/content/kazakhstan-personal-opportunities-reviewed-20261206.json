@@ -1,0 +1,40 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-CENTRAL-ASIA-KZ-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Kazakhstan",
+  "source_country_iso": "KZ",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "type": "individual_degree_or_international_research_scholarship",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:kazakhstan:nazarbayev-abay-2027",
+      "canonical_programme_id": "KZ:NAZARBAYEV-ABAY-2027",
+      "name": "Nazarbayev University Abay Kunanbayev Scholarship — 2027 international applicants",
+      "status": "2027_FOUNDATION_AND_BACHELORS_ADMISSIONS_OPEN_INTERNATIONAL; financial_support_NUET_2026_12_11_other_routes_2027_02_02; graduate_dates_TBA",
+      "deadline": "2026-12-11",
+      "benefit": "Merit top-international applicants automatically considered. Selected Abay award tuition (about US$12k-30k/year depending degree), basic health insurance, monthly stipend; partial nationality-based 50%-90% tuition options separately. NOT a grant to nonprofit.",
+      "eligibility": "Kenyan international applicants eligible by citizenship; need competitive NU academic admission, admission committee recommendation, IELTS/TOEFL in-person or waiver, applicable tests and document/visa rules. Financial support 11 Dec2026 NUET category, 2 Feb2027 specified SAT/ACT category; later graduate dates not announced. No guarantee of full scholarship or visa.",
+      "countries": "All nationality international including Kenya; subject to route and published admissions rules",
+      "official_url": "https://apply.nu.edu.kz/international-students",
+      "application_url": "https://nu.edu.kz/admissions/how-to-apply/foundation-undergraduate/financial-aid-end-scholarships/",
+      "next_action": "Review exact academic level and NUET vs SAT/ACT deadline before paying or submitting. No admissions account made.",
+      "sources": [
+        "https://apply.nu.edu.kz/international-students",
+        "https://nu.edu.kz/admissions/how-to-apply/foundation-undergraduate/financial-aid-end-scholarships/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "KIMEP and Kazakhstan state scholarship 2026",
+      "reason": "2026 applications closed, 2027 Kenya-eligible cycle unverified; do not mark as presently open."
+    }
+  ]
+}

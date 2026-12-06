@@ -1,0 +1,87 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MIDDLEEAST-BH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Bahrain",
+  "source_country_iso": "BH",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:bahrain:king-hamad-youth-action",
+      "canonical_programme_id": "BH:KING-HAMAD-YOUTH-2025-WATCH",
+      "source_country": "bahrain",
+      "name": "King Hamad Youth SDGs Global Youth Action Award — future cycle watch",
+      "type": "global_youth_impact_award",
+      "status": "OFFICIAL_2025_CLOSED_NO_VERIFIED_NEW_2027_CALL",
+      "deadline": null,
+      "benefit": "USD20,000 each selected Youth Action award (historical announced terms), no current available cash",
+      "eligibility": "Individual changemakers worldwide incl Kenya normally ages18–35 with proven innovation, scalable, community and SDG results; application free English; no assurance user meets age or project outcomes.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://kinghamadaward.com/",
+      "application_url": "https://kinghamadaward.com/",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://kinghamadaward.com/"
+      ]
+    },
+    {
+      "key": "waithaka:bahrain:isa-humanity-2027-watch",
+      "canonical_programme_id": "BH:ISA-SERVICE-TO-HUMANITY-FUTURE",
+      "source_country": "bahrain",
+      "name": "Isa Award for Service to Humanity — international humanitarian achievements",
+      "type": "extraordinary_humanitarian_impact_award_high_barrier",
+      "status": "SIXTH_2024_25_UNDER_EVALUATION_LAST_RECORD_2027_NOMINATION_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "USD1,000,000 global laureate award and medal with stringent independent project verification and field visit",
+      "eligibility": "Kenyan individual or qualifying established humanitarian institution may be nominated only with substantial geographically multi-country purely humanitarian impact, non-government financed activity, governance and audited evidence; no verified new open 2027 call.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://www.isaaward.org/award-criteria/",
+      "application_url": "https://www.isaaward.org/award-criteria/",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.isaaward.org/award-criteria/"
+      ]
+    },
+    {
+      "key": "waithaka:bahrain:unesco-ict-2026",
+      "canonical_programme_id": "BH:UNESCO-KING-HAMAD-ICT-EDU-2026",
+      "source_country": "bahrain",
+      "name": "UNESCO King Hamad 2026 ICT in Education Prize — AI creative reasoning",
+      "type": "global_nominated_technology_education_prize",
+      "status": "2026_NOMINATIONS_CLOSED_MAY29_NEXT_UNANNOUNCED",
+      "deadline": "2026-05-29",
+      "benefit": "Two USD25,000 global ICT-education prizes in 2026, not current project capital",
+      "eligibility": "Kenyan individual or institution with implemented one-year AI education and critical-thinking evidence, government National UNESCO Commission or official UNESCO partner NGO nomination mandatory; self-nomination not permitted; 2026 closed May29.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://www.unesco.org/en/articles/unesco-ict-education-prize-call-nominations-open-projects-supporting-learners-expand-creativity",
+      "application_url": "https://www.unesco.org/en/articles/unesco-ict-education-prize-call-nominations-open-projects-supporting-learners-expand-creativity",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.unesco.org/en/articles/unesco-ict-education-prize-call-nominations-open-projects-supporting-learners-expand-creativity"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Princess Sabeeka women's award Bahrain",
+      "reason": "Only Bahraini institution/workplace with Bahraini women employee outcomes, not Kenyan organisation/individual award.",
+      "official_url": "https://sdgs.gov.bh/awards"
+    }
+  ]
+}

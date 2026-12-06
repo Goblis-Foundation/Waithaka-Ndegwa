@@ -1,0 +1,87 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MIDDLEEAST-TR-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Türkiye",
+  "source_country_iso": "TR",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:turkiye:turkiye-fulltime-2027",
+      "canonical_programme_id": "TR:TURKIYE-SCHOLARSHIPS-2027",
+      "source_country": "turkiye",
+      "name": "Türkiye Scholarships 2027 international full-time university scholarships",
+      "type": "individual_study_research_fellowship_or_prize",
+      "status": "2027_STANDARD_CALENDAR_JAN10_FEB20_BUT_EXACT_2027_CALL_NOT_CONFIRMED",
+      "deadline": null,
+      "benefit": "Competitive full degree tuition, university placement, 1yr Turkish language, published stipend TRY6500 undergraduate / TRY9500 master's / TRY13000 PhD, accommodation, health and approved travel",
+      "eligibility": "Kenyan foreign citizens eligible, academic >70% UG/75% graduate, under21 UG, under30 masters, under35 doctorate. University programme eligibility and documents must be verified; 2026 November Success Scholarship already closed and was only for students already studying in Türkiye.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://www.turkiyeburslari.gov.tr/calendar",
+      "application_url": "https://www.turkiyeburslari.gov.tr/calendar",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.turkiyeburslari.gov.tr/calendar"
+      ]
+    },
+    {
+      "key": "waithaka:turkiye:tubitak-2221-2027-watch",
+      "canonical_programme_id": "TR:TUBITAK-2221-VISITING-RESEARCH-2027",
+      "source_country": "turkiye",
+      "name": "TÜBİTAK 2221 Visiting Scientists and Sabbatical Leave — 2027 rounds",
+      "type": "individual_host_nominated_scientific_fellowship",
+      "status": "2026_FOURTH_TERM_CLOSED_2026_11_30_FUTURE_2027_DATES_UNANNOUNCED",
+      "deadline": "2026-11-30",
+      "benefit": "Host-invited researcher stipend up to TRY81000/month or sabbatical TRY105000/month, one economy return trip and health support; length 7days–12months depending scientist status",
+      "eligibility": "Any country including qualifying Kenyan scientist with doctorate or advanced research qualifications, formal invitation from Türkiye eligible institute and application filed by host Turkish scientist (PhD full time); 2026 round4 Nov2–Nov30 closed.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://tubitak.gov.tr/en/scholarships/international/research-scholarship-programs/2221-fellowships-visiting-scientists-and-scientists-sabbatical-leave",
+      "application_url": "https://tubitak.gov.tr/en/scholarships/international/research-scholarship-programs/2221-fellowships-visiting-scientists-and-scientists-sabbatical-leave",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://tubitak.gov.tr/en/scholarships/international/research-scholarship-programs/2221-fellowships-visiting-scientists-and-scientists-sabbatical-leave"
+      ]
+    },
+    {
+      "key": "waithaka:turkiye:tubitak-2216-2027-watch",
+      "canonical_programme_id": "TR:TUBITAK-2216-INTL-RESEARCH-WATCH",
+      "source_country": "turkiye",
+      "name": "TÜBİTAK 2216 International Doctoral and Postdoctoral Research Fellowship",
+      "type": "international_doctoral_postdoctoral_science_research",
+      "status": "OFFICIAL_PAGE_CLOSED_NEXT_2027_DATES_NOT_ANNOUNCED",
+      "deadline": null,
+      "benefit": "Research stipend TRY32500 doctoral or TRY43500 postdoctoral, approved travel/health and possible durations per research stage; no cash awarded to ordinary university applicants",
+      "eligibility": "Foreign national including Kenyan researchers age35 or younger, registered doctoral research or PhD, Turkey university research-host invitation and required science language, ethics; official page explicitly application closed.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://tubitak.gov.tr/en/scholarships/international/research-scholarship-programs/2216-research-fellowship-programme-international-researchers",
+      "application_url": "https://tubitak.gov.tr/en/scholarships/international/research-scholarship-programs/2216-research-fellowship-programme-international-researchers",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://tubitak.gov.tr/en/scholarships/international/research-scholarship-programs/2216-research-fellowship-programme-international-researchers"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Türkiye Success Scholarship 2026–27",
+      "reason": "Closed 27 Nov2026 and applies to international students ALREADY self-financing degree study in Türkiye; not general incoming 2027 Kenya full-time scholarship.",
+      "official_url": "https://www.turkiyeburslari.gov.tr/calendar"
+    }
+  ]
+}

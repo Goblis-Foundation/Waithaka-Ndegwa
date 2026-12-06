@@ -1,0 +1,22 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-IQ-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Iraq",
+  "source_country_iso": "IQ",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [],
+  "excluded": [
+    {
+      "name": "UNHCR Iraq DAFI",
+      "reason": "Local refugee students only and no new 2025–26 enrolments; Kenyan refugee students should consider separate UNHCR Kenya country programme, not Iraq route.",
+      "official_url": "https://help.unhcr.org/iraq/en/help/education/higher-education/"
+    },
+    {
+      "name": "UNDP Iraq youth leadership",
+      "reason": "Iraqi applicants aged18–29 for Iraq programmes, not Kenyan youth eligibility.",
+      "official_url": "https://www.undp.org/iraq/youth-leadership-programme"
+    }
+  ]
+}

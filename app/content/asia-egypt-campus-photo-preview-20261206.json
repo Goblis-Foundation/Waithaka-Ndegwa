@@ -9,7 +9,7 @@
       "height": 2448,
       "sha1": "799927903dcfb3ba42e882a6a8ac575105f71297",
       "upload_minute": "2018-09-29T21:03",
-      "credit_prefix": "Gorlapraveen123",
+      "credit_prefix": "gorlapraveen",
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "source": "https://commons.wikimedia.org/wiki/File:Asian_Institute_of_Technology_-_Library_backyard_view.jpg",
@@ -87,5 +87,6 @@
       "eligibility": "Non-Egyptian African nationals resident in Africa seeking research or teaching careers; academic admission and oral examination, not currently serving in military. Home institution endorsement required in the stated returning-researcher preference case.",
       "state": "private_editorial_review_not_published"
     }
-  ]
+  ],
+  "credit_review_note": "The library source names the photographer gorlapraveen; Gorlapraveen123 is the uploading account. Keep the author credit, not the uploader name. Original file geometry, source hash, upload date and licence are unchanged."
 }

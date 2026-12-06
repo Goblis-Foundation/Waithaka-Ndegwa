@@ -1,0 +1,81 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-NORTHAFRICA-MA-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Morocco",
+  "source_country_iso": "MA",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:morocco:um6p-sase-mastercard-african-women-2027-watch",
+      "canonical_programme_id": "MA:UM6P-MASTERCARD-SASE-WOMEN-FUTURE",
+      "source_country": "morocco",
+      "name": "UM6P School of Applied Sciences & Engineering Mastercard Foundation Scholars — young African women",
+      "type": "individual_academic_scholarship_or_research_fellowship",
+      "status": "OFFICIAL_MASTERCARD_FOUNDATION_SAYS_ADMISSIONS_CLOSED_2027_INTAKE_UNVERIFIED",
+      "deadline": null,
+      "benefit": "Scholarship full tuition, campus accommodation, meals/living, health insurance, annual flight to home country when selected under school award; not universal student financial assistance.",
+      "eligibility": "Exclusively qualifying young African women, academic excellence, financial barriers, leadership/service; Kenya within African-country scope. UM6P SASE 2026/27 scholarship policy describes support, BUT Mastercard Foundation partner index currently ADMISSIONS CLOSED. Not general Waithaka personal entitlement; avoid inferring identity.",
+      "countries": "Kenyan individual or qualified citizen from another African country where specifically eligible; personal age, sex, qualifications and financial circumstances NOT presumed",
+      "official_url": "https://sase.um6p.ma/scholarships",
+      "application_url": "https://sase.um6p.ma/scholarships",
+      "next_action": "Research-only; confirm individual eligibility, current cycle, costs, admission and conditions. No applications, academic account, fees, uploads or outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://sase.um6p.ma/scholarships"
+      ]
+    },
+    {
+      "key": "waithaka:morocco:um6p-fgses-2027-hold",
+      "canonical_programme_id": "MA:UM6P-FGSES-INTL-2027-28-HOLD",
+      "source_country": "morocco",
+      "name": "UM6P FGSES international merit and social-need tuition aid and doctoral stipend",
+      "type": "individual_academic_scholarship_or_research_fellowship",
+      "status": "2026_27_POLICY_VALID_2027_28_ADMISSION_DATES_CONFLICT_CACHED_FAQ_HOLD",
+      "deadline": null,
+      "benefit": "2026/27 bachelor/master tuition waivers up to 85%; qualifying PhD tuition free and 10,000 MAD monthly research stipend. Housing/meal aid 0–100% for eligible Bachelor/Masters, not guaranteed.",
+      "eligibility": "Moroccan/foreign nationals accepted. Financial need and academic merit, competitive oral/entrance, annual review. Official FGSES FAQ indexed 2027 dates but current HTML body retains 2025 deadlines: do NOT claim live 2027 applications. Language French and English by programme.",
+      "countries": "Kenyan individual or qualified citizen from another African country where specifically eligible; personal age, sex, qualifications and financial circumstances NOT presumed",
+      "official_url": "https://www.fgses-um6p.ma/scholarships-financial-aid",
+      "application_url": "https://www.fgses-um6p.ma/scholarships-financial-aid",
+      "next_action": "Research-only; confirm individual eligibility, current cycle, costs, admission and conditions. No applications, academic account, fees, uploads or outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.fgses-um6p.ma/scholarships-financial-aid"
+      ]
+    },
+    {
+      "key": "waithaka:morocco:kenya-bilateral-scholarship-2026",
+      "canonical_programme_id": "MA:KENYA-MOROCCO-BILATERAL-2026-27",
+      "source_country": "morocco",
+      "name": "Kenya Ministry of Education Morocco 2026/27 undergraduate/postgraduate scholarship",
+      "type": "individual_academic_scholarship_or_research_fellowship",
+      "status": "2026_27_KENYA_READVERTISEMENT_CLOSED_2026_06_30_NEXT_2027_28_UNKNOWN",
+      "deadline": "2026-06-30",
+      "benefit": "Bilateral admission/scholarship support subject actual 2026 offer; exact per-recipient tuition/stipend/travel not established by ministry index.",
+      "eligibility": "Kenyan individual academic applicants only under ministry 2026/27 announcement, earlier June15 undergraduate and June30 re-advertised UG/PG deadline passed. New academic cycle unannounced.",
+      "countries": "Kenyan individual or qualified citizen from another African country where specifically eligible; personal age, sex, qualifications and financial circumstances NOT presumed",
+      "official_url": "https://education.go.ke/scholarships/",
+      "application_url": "https://education.go.ke/scholarships/",
+      "next_action": "Research-only; confirm individual eligibility, current cycle, costs, admission and conditions. No applications, academic account, fees, uploads or outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://education.go.ke/scholarships/"
+      ]
+    }
+  ],
+  "excluded": []
+}

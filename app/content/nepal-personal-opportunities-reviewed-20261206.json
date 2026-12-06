@@ -1,0 +1,86 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-ASIA-NP-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Nepal",
+  "source_country_iso": "NP",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:nepal:janakpur-2027",
+      "canonical_programme_id": "NP:JANAKPUR-FILM-2027",
+      "source_country": "nepal",
+      "name": "Janakpur International Film Festival 2027 — global new film awards",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "OPEN_UNTIL_2026_12_11",
+      "deadline": "2026-12-11",
+      "benefit": "Film competition screening, category awards and industry networking; no verified standardized cash award",
+      "eligibility": "Worldwide filmmakers including Kenyan directors with qualifying new works from the last two years, rights clearance and category terms; 2027 festival Feb28-Mar3.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://www.janakpurinternationalfilmfestival.com/call-for-entries/",
+      "application_url": "https://www.janakpurinternationalfilmfestival.com/call-for-entries/",
+      "next_action": "Review finished film and true copyright/entry fee; no submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.janakpurinternationalfilmfestival.com/call-for-entries/"
+      ]
+    },
+    {
+      "key": "waithaka:nepal:niff-2027",
+      "canonical_programme_id": "NP:NIFF-FILM-2027",
+      "source_country": "nepal",
+      "name": "Nepal International Film Festival 2027 — global feature documentary and AI film competitions",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "OPEN_UNTIL_2026_12_31",
+      "deadline": "2026-12-31",
+      "benefit": "International category awards may include cash but amount not established; FilmFreeway entry fee by film category",
+      "eligibility": "World including Kenyan filmmakers; completed after Jan1 2025, English burned subtitles, premiere priority, film rights, 31 Dec extended deadline. No production funding.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://filmfreeway.com/niff2027",
+      "application_url": "https://filmfreeway.com/niff2027",
+      "next_action": "Check qualifying existing film and fee before payment or upload.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://filmfreeway.com/niff2027"
+      ]
+    },
+    {
+      "key": "waithaka:nepal:ngff-2027",
+      "canonical_programme_id": "NP:NGFF-GLOBAL-FILM-2027",
+      "source_country": "nepal",
+      "name": "Nepal Global Film Festival 2027 — international film submissions",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "INTERNATIONAL_CALL_POSTED_2027_EXACT_FINAL_DATE_UNVERIFIED",
+      "deadline": null,
+      "benefit": "International student, documentary, feature and experimental entry; recognition, no verified cash award; foreign entry fees payable",
+      "eligibility": "Global filmmakers including Kenya; Feb19–22 2027 event, English subtitles, full work clearance and paid non-refundable foreign submissions, current last submission date not established.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://ngff.org.np/submit/",
+      "application_url": "https://ngff.org.np/submit/",
+      "next_action": "Hold open status and check actual FilmFreeway deadline; no fee, upload or account.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ngff.org.np/submit/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "ICIMOD Himalayan climate scholarships",
+      "reason": "Research region only eight Himalayan member countries; no general Kenya eligibility."
+    }
+  ]
+}

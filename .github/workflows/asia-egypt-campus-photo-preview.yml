@@ -22,6 +22,38 @@ jobs:
           coverage: none
       - name: Verify exact sources and render non-public photographic previews
         run: python3 -B bin/review-asia-egypt-campus-photos.py --output "$RUNNER_TEMP/asia-egypt-campus-photo-review"
+      - name: Verify exact visually reviewed public scholarship photographs for immutable import
+        env:
+          PREVIEW_DIR: ${{ runner.temp }}/asia-egypt-campus-photo-review
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os
+          from pathlib import Path
+          root=Path(os.environ["PREVIEW_DIR"])
+          report=json.loads((root/"source-review.json").read_text())
+          assert not report["failures"]
+          records={x["id"]:x for x in report["records"]}
+          assert records["ait-library-2018"]["credit"].casefold()=="gorlapraveen"
+          assert records["ejust-campus-entrance-2020"]["credit"]=="Abdelrhman 1990"
+          approved={
+              "ait-library-2018.jpg":(148993,"b2225e84638e0d3fecd47a3955e7d2f99f83de05bba8c1813f83cfc0dd62d718","52f078c64d0c3f9cfee6f3975ad5ca8d0d0e6f14"),
+              "ait-library-2018-small.jpg":(46643,"0ccb244c004d06565c27731cbeae5de4b62fa9f3f4d51f500749f05012efd583","64b0f870eb2fbf8d2e45bd59f1e2d430630f2e93"),
+              "ejust-campus-entrance-2020.jpg":(145283,"05c45ed64aa3bff6a9f8fc4dd53cb04b49f799c5f91137a898b9cf655a802701","05af8ddbee9a0798205da89d69189e322633115d"),
+              "ejust-campus-entrance-2020-small.jpg":(52753,"1046ea9635ee4f0936b4cf4664ba28ac5f47e19eb3e47d75ffadadf80949259c","fc83daa2a924b7fb0deb6f6184238267c067b154")
+          }
+          # Only explicitly approved public, reusable photograph derivatives are emitted.
+          # No private data, credentials, repository writes or new external requests.
+          for name,(size,sha256,gitsha) in approved.items():
+              path=root/name
+              assert path.is_file() and not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha256
+              assert hashlib.sha1(("blob %d\0"%size).encode()+raw).hexdigest()==gitsha
+              encoded=base64.b64encode(raw).decode("ascii")
+              for i in range(0,len(encoded),2048):
+                  print(f"PUBLIC_REVIEWED_PHOTO {name} {i//2048} {encoded[i:i+2048]}")
+              print(f"PUBLIC_REVIEWED_PHOTO_COMPLETE {name} {len(encoded)} {gitsha}")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

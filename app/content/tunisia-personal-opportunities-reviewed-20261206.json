@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-NORTHAFRICA-TN-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Tunisia",
+  "source_country_iso": "TN",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:tunisia:kenya-tunisian-2026",
+      "canonical_programme_id": "TN:KENYA-TUNISIA-BILATERAL-2026-27",
+      "source_country": "tunisia",
+      "name": "Kenya Ministry of Education Tunisia 2026/27 undergraduate scholarships",
+      "type": "individual_academic_scholarship_or_research_fellowship",
+      "status": "KENYA_2026_27_CLOSED_2026_07_31_NEW_CYCLE_NOT_ANNOUNCED",
+      "deadline": "2026-07-31",
+      "benefit": "Kenya-offered Tunisian undergraduate education scholarships, specific tuition/living/travel coverage not verified from directory; not guaranteed fully funded.",
+      "eligibility": "Official Kenyan ministry scholarships index lists Tunisia university undergraduate 2026/27 deadline July31 2026, passed; no fresh 2027/28 announcement. Personal students only.",
+      "countries": "Kenyan individual or qualified citizen from another African country where specifically eligible; personal age, sex, qualifications and financial circumstances NOT presumed",
+      "official_url": "https://education.go.ke/scholarships/",
+      "application_url": "https://education.go.ke/scholarships/",
+      "next_action": "Research-only; confirm individual eligibility, current cycle, costs, admission and conditions. No applications, academic account, fees, uploads or outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://education.go.ke/scholarships/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "AU-EU Youth Action Lab 2026 Entrepreneurship Grant",
+      "reason": "Cross-region fund with Kenya/Tunisia among 12 eligible, EUR31,500 youth-led NGO/cooperative grants closed 23 Sep2026, future cycle unannounced; not award to Tunisian university student.",
+      "official_url": "https://aueuyouth.com/faq/"
+    }
+  ]
+}
