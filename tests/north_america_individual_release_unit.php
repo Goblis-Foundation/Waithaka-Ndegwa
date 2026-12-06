@@ -8,6 +8,7 @@ $ok=static function(bool $p,string $why):void{if(!$p)throw new RuntimeException(
 $s=desk_fields(reviewed_individual_input($sfu,$c['checked_on']),'opportunity',true);
 $n=desk_fields(reviewed_individual_input($nd,$c['checked_on']),'opportunity',true);
 $instant=(new DateTimeImmutable('2026-12-16T10:59:00+03:00'))->getTimestamp();
+$ok(str_contains($s['asset_permissions'],'CC BY 2.0')&&str_contains($n['asset_permissions'],'CC BY-SA 3.0'),'Exact reviewed photographic permissions retained in private editorial record.');
 $ok($s['deadline']===$instant&&$s['deadline_date']===''&&!reviewed_individual_expired($sfu,$instant-1)&&reviewed_individual_expired($sfu,$instant),'SFU exact Pacific deadline retained.');
 $ok(str_contains($sfu['support'],'CAD 140,000')&&str_contains($sfu['notice'],'conflicting 20 December'),'SFU amount and conflicting older deadline explicitly retained.');
 $ok($n['deadline']===null&&$n['deadline_date']==='2026-12-15'&&$n['deadline_mode']==='unknown'&&str_contains($nd['notice'],'No official closing hour'),'Notre Dame date-only deadline never invents a cutoff.');

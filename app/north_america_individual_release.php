@@ -30,6 +30,8 @@ function north_america_individual_release_catalog(?array $data=null,?array $ledg
         foreach(['benefits','eligibility','conditions','steps']as$key)if(!is_array($e[$key]??null)||count($e[$key])<2)throw new RuntimeException('Incomplete scholarship guide.');
         foreach(['context','fit','strategy','commitment']as$key)if(mb_strlen($e['guide'][$key]??'')<100)throw new RuntimeException('Incomplete independent guide.');
         if(count($e['guide']['prepare']??[])<3)throw new RuntimeException('Incomplete preparation checklist.');
+        $rights=[$expected['sfu-international-undergraduate-scholars-entrance-2027']['programme']=>"Reviewed photograph: Simon Fraser University - Communications & Marketing; CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/); https://commons.wikimedia.org/wiki/File:SFU_Burnaby_Campus_%2849803652411%29.jpg. Resized and fitted without cropping; contextual institution image only.",$expected['notre-dame-master-global-affairs-funding-2027']['programme']=>"Reviewed photograph: Michael Fernandes; CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame_Golden_Dome.JPG. Resized and fitted without cropping; contextual institution image only."];
+        if(($e['asset_permissions']??'')!==$rights[$p['programme']])throw new RuntimeException('Reviewed photo rights changed.');
         desk_fields(reviewed_individual_input($e,$data['checked_on']),'opportunity',true);
     }
     return $data;

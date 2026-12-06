@@ -1,0 +1,97 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "controls": {
+    "research_only": true,
+    "no_application": true,
+    "no_mail_or_outreach": true,
+    "no_publication": true,
+    "eligibility_and_cycle_verified_by_primary_sources": true
+  },
+  "batch_id": "WN-CN-PERSONAL-20261206",
+  "source_country": "China",
+  "source_country_iso": "CN",
+  "items": [
+    {
+      "key": "waithaka:china:cas-anso-2027",
+      "canonical_programme_id": "CN:CAS-ANSO-2027",
+      "source_country": "China",
+      "name": "CAS-ANSO Scholarship 2027 — University of Chinese Academy of Sciences/USTC",
+      "type": "individual_scholarship_or_research_fellowship",
+      "status": "OPEN_2026-11-17_to_2027-02-28_BEIJING",
+      "deadline": "2027-02-28",
+      "benefit": "Full tuition waiver, fees, medical insurance, eligible airfare; CNY3000/month Master's and CNY6000-7000/month PhD; visa/residence allowance subject to rules.",
+      "eligibility": "Non-Chinese applicants incl Kenya; Master's born on/after 1997-01-01, PhD on/after 1992-01-01; English or Chinese proficient and USTC/UCAS admission. Cannot apply at USTC and UCAS simultaneously; must study full-time without other assignments. Separate ANSO-CAS-TWAS/UNESCO PhD track prioritizes developing countries and climate research.",
+      "countries": "Kenyan applicants included subject to programme-specific constraints",
+      "official_url": "https://www.anso.org.cn/programmes/talent/scholarship/202611/t20261117_865081.html",
+      "application_url": "https://www.anso.org.cn/programmes/talent/scholarship/202611/t20261117_865081.html",
+      "next_action": "Review individual academic and eligibility requirements; no application, identity upload, payment or email authorized.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.anso.org.cn/programmes/talent/scholarship/202611/t20261117_865081.html"
+      ]
+    },
+    {
+      "key": "waithaka:china:csc-kenya-2027-2028",
+      "canonical_programme_id": "CN:CSC-KENYA-2027-28",
+      "source_country": "China",
+      "name": "Chinese Government Scholarships 2027/28 — Kenyan bilateral allocation",
+      "type": "individual_scholarship_or_research_fellowship",
+      "status": "CLOSED_KENYA_DEADLINE_2026-11-18",
+      "deadline": "2026-11-18",
+      "benefit": "15 scholarship places for Kenyan undergraduate, master's and PhD applicants; terms per ministry and scholarship council.",
+      "eligibility": "Only official Kenya Ministry of Education is dispatching agent. Kenya deadline was 18 Nov 2026. Later global China deadlines do NOT reopen Kenya's closed government nomination route.",
+      "countries": "Kenyan applicants included subject to programme-specific constraints",
+      "official_url": "https://ke.china-embassy.gov.cn/eng/zxyw/202611/t20261109_12055839.htm",
+      "application_url": "https://ke.china-embassy.gov.cn/eng/zxyw/202611/t20261109_12055839.htm",
+      "next_action": "Track 2028/29 Kenya Ministry of Education announcement; no 2027/28 application is currently open.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ke.china-embassy.gov.cn/eng/zxyw/202611/t20261109_12055839.htm"
+      ]
+    },
+    {
+      "key": "waithaka:china:cas-pifi-2027",
+      "canonical_programme_id": "CN:CAS-PIFI-2027",
+      "source_country": "China",
+      "name": "Chinese Academy of Sciences PIFI — 2027 Visiting and Distinguished Scientists",
+      "type": "individual_scholarship_or_research_fellowship",
+      "status": "HOST_LED_PROGRAM_2027_INTAKE_PORTAL_TEMPORARY_SUSPENSION_CHECK",
+      "deadline": null,
+      "benefit": "Host-supported research visits for qualified foreign scientists; travel, insurance and allowance vary by category and visiting term.",
+      "eligibility": "Only employed/retired overseas scholars and scientific researchers with genuine CAS institute host; no standalone self-submitted independent scholarship. 2027 notice says annual/rolling host-led rounds, but official PIFI landing currently warns application portal temporarily suspended; confirm with host before listing live.",
+      "countries": "Kenyan applicants included subject to programme-specific constraints",
+      "official_url": "https://pifi.cas.cn/front/mobi/newInfo.html?id=bcf36fb86d5bbc90177711fa02ce68a6",
+      "application_url": "https://pifi.cas.cn/front/mobi/newInfo.html?id=bcf36fb86d5bbc90177711fa02ce68a6",
+      "next_action": "Host-led watch only; verify site suspension and CAS partner submission; no CV/passport upload.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://pifi.cas.cn/front/mobi/newInfo.html?id=bcf36fb86d5bbc90177711fa02ce68a6"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "key": "CN-AI-CASE-2026",
+      "reason": "China-Africa AI Case Innovation Competition 2026 was a completed event; no verified 2027 open call."
+    },
+    {
+      "key": "CN-UNIVERSITY-DEADLINES",
+      "reason": "Do not transfer Chinese embassy deadlines from other nations to Kenya's closed Ministry dispatch channel."
+    }
+  ]
+}

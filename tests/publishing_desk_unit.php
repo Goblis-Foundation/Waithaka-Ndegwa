@@ -103,6 +103,10 @@ $koreaIds=[];foreach($batches as$b)if($b['file']===$koreaFile)foreach($b['items'
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Korean research remains private and unsubmitted.');
 }
 check(count($koreaIds)===14&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($koreaIds)===168,'All 168 named country-batch records retained.');
+$eastAsiaExtra=['china-personal-opportunities-reviewed-20261206.json'=>3,'taiwan-personal-opportunities-reviewed-20261206.json'=>1];$eastAsiaIds=[];
+foreach($eastAsiaExtra as$file=>$n){check(($counts[$file]??0)===$n,'Latest additional research file retained: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);check($id!==null&&!isset($eastAsiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($koreaIds[$id]),'Distinct additional East Asian programme');$eastAsiaIds[$id]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');}}
+check(count($eastAsiaIds)===4&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($koreaIds)+count($eastAsiaIds)===172,'All 172 named individual research rows retained.');
+
 
 $progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
 $progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
@@ -111,6 +115,8 @@ $progressRef=opportunity_editorial_research_ref('fixture.json',$progressItem);
 $progressRecord=['id'=>'fixture-record','kind'=>'opportunity','state'=>'draft','research_origin'=>['file'=>'fixture.json','identity'=>'fixture:opportunity'],'fields'=>['title'=>'Edited title','private'=>'secret-must-not-appear']];
 $pr=opportunity_editorial_research_progress($progressBatches,[$progressRecord]);
 check($pr['counts']===['matched'=>1,'unmatched'=>1,'snapshot_visible'=>0]&&$pr['distinct_records']===1&&$pr['matches'][$progressRef]['id']==='fixture-record','Progress matches existing draft without exposing unrelated data.');
+$legacyOrigin=$progressRecord;$legacyOrigin['research_origin']['identity']='FIXTURE:OPPORTUNITY';$legacyOrigin['fields']['title']='Renamed title';
+check(opportunity_editorial_research_progress($progressBatches,[$legacyOrigin])['counts']['matched']===1,'Historical mixed-case source keys reconcile to the same programme.');
 $progressRecord['state']='published';$progressRecord['public_visible']=true;$progressRecord['public']=['fields'=>['private'=>'secret-must-not-appear']];
 $pr=opportunity_editorial_research_progress($progressBatches,[$progressRecord]);check($pr['counts']['snapshot_visible']===1&&!str_contains(json_encode($pr),'secret-must-not-appear'),'Snapshot state is local and only safe identifiers/states are returned.');
 $progressRecord['state']='withdrawn';check(opportunity_editorial_research_progress($progressBatches,[$progressRecord])['counts']['snapshot_visible']===0,'Withdrawn record is not counted as a visible snapshot.');
