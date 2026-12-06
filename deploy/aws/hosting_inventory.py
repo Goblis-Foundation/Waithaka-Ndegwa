@@ -25,6 +25,7 @@ ALLOWED = {
     ("ec2", "describe-nat-gateways"), ("ec2", "describe-volumes"),
     ("ec2", "describe-addresses"), ("rds", "describe-db-instances"),
     ("elbv2", "describe-load-balancers"), ("elb", "describe-load-balancers"),
+    ("rds", "describe-db-instance-automated-backups"), ("rds", "describe-db-snapshots"),
     ("route53", "list-hosted-zones"), ("cloudfront", "list-distributions"),
 }
 
@@ -76,6 +77,50 @@ def recovery_metadata(row, checked):
         return dict(out, status="unavailable", reason="invalid_recovery_point")
     return dict(out, status="reported", latest_restorable_utc=point.isoformat(),
                 reported_recovery_point_age_seconds=int((checked-point).total_seconds()))
+
+def restore_window(data, db_id, checked):
+    """Project only the exact database's provider-reported automated backup window."""
+    rows = data["DBInstanceAutomatedBackups"]
+    if data.get("Marker") or not isinstance(rows, list) or len(rows) > 100:
+        raise ValueError("Unexpected automated-backup inventory")
+    matches = [r for r in rows if r.get("DBInstanceIdentifier") == db_id]
+    # A retained backup for an earlier database with the same name is ambiguous.
+    if len(matches) != 1:
+        return {"status":"unavailable","reason":"unique_backup_window_not_confirmed"}
+    window = matches[0].get("RestoreWindow") or {}
+    def stamp(key):
+        v=window.get(key)
+        if not isinstance(v,str): raise ValueError("Missing recovery window")
+        d=datetime.datetime.fromisoformat(v.replace("Z","+00:00"))
+        if d.tzinfo is None or d.utcoffset() is None or d>checked: raise ValueError("Invalid recovery window")
+        return d.astimezone(datetime.timezone.utc)
+    try:
+        earliest, latest=stamp("EarliestTime"),stamp("LatestTime")
+        if earliest>latest: raise ValueError("Invalid recovery window order")
+    except (ValueError,TypeError,OverflowError):
+        return {"status":"unavailable","reason":"invalid_or_incomplete_restore_window"}
+    return {"status":"reported","earliest_restorable_utc":earliest.isoformat(),
+            "latest_restorable_utc":latest.isoformat(),"latest_age_seconds":int((checked-latest).total_seconds()),
+            "window_seconds":int((latest-earliest).total_seconds()),"restore_tested":False}
+
+def snapshot_metadata(data, db_id, checked):
+    """Count only current available snapshots for the exact scoped identifier."""
+    rows=data["DBSnapshots"]
+    if data.get("Marker") or not isinstance(rows,list) or len(rows)>100:
+        return {"status":"unavailable","reason":"complete_snapshot_inventory_not_confirmed"}
+    matches=[r for r in rows if r.get("DBInstanceIdentifier")==db_id]
+    available=[]
+    for r in matches:
+        if r.get("Status")!="available": continue
+        raw=r.get("SnapshotCreateTime")
+        if not isinstance(raw,str): return {"status":"unavailable","reason":"snapshot_time_unavailable"}
+        d=datetime.datetime.fromisoformat(raw.replace("Z","+00:00"))
+        if d.tzinfo is None or d.utcoffset() is None or d>checked: raise ValueError("Invalid snapshot timestamp")
+        available.append(d.astimezone(datetime.timezone.utc))
+    return {"status":"observed","snapshot_count":len(matches),"available_count":len(available),
+            "latest_available_utc":max(available).isoformat() if available else None,
+            "latest_available_age_seconds":int((checked-max(available)).total_seconds()) if available else None,
+            "restore_tested":False}
 
 def inventory(call=aws, checked=None):
     checked = checked if checked is not None else datetime.datetime.now(datetime.timezone.utc)
@@ -156,6 +201,18 @@ def inventory(call=aws, checked=None):
                     project=project_db)
         if rows is not None:
             sections["database_recovery_point"] = rows[0]["recovery"]
+            def bounded_read(label, operation, project, *extra):
+                data, error = call("rds", operation, "--db-instance-identifier", db_id, *extra)
+                if error:
+                    sections[label] = {"status":"unavailable","reason":error}
+                    return
+                try:
+                    sections[label] = project(data, db_id, checked)
+                except (TypeError, KeyError, ValueError, AttributeError, OverflowError):
+                    sections[label] = {"status":"unavailable","reason":"unexpected_response"}
+            bounded_read("database_restore_window","describe-db-instance-automated-backups",restore_window,"--no-paginate","--max-records","100")
+            bounded_read("database_automated_snapshots","describe-db-snapshots",snapshot_metadata,"--snapshot-type","automated","--no-paginate","--max-records","100")
+            bounded_read("database_manual_snapshots","describe-db-snapshots",snapshot_metadata,"--snapshot-type","manual","--no-paginate","--max-records","100")
             # Only a real provider-reported point is an observed recovery-point inventory.
             # Backup-disabled and unknown are different states, both need follow-up.
         else:
@@ -163,6 +220,9 @@ def inventory(call=aws, checked=None):
     else:
         sections["rds_data_stack"]={"status":"unavailable","reason":derr or "database_scope_not_confirmed"}
         sections["database_recovery_point"]={"status":"unavailable","reason":"database_scope_not_confirmed","recovery_rehearsal":"not_performed"}
+
+    for key in ("database_restore_window","database_automated_snapshots","database_manual_snapshots"):
+        sections.setdefault(key, {"status":"unavailable","reason":"database_scope_or_read_unavailable"})
 
     # Regional account-level aggregates deliberately include retained/detached
     # volumes and addresses; they cannot establish which workload incurs a charge.
@@ -182,7 +242,7 @@ def inventory(call=aws, checked=None):
                                     ["enabled","price_class","status"]))
     return {"schema_version":1,"checked_at":checked.isoformat(),
             "account":ACCOUNT,"region":REGION,"target_monthly_usd":40,
-            "sections":sections,"observations_complete":all(v["status"]=="observed" or (k=="database_recovery_point" and v["status"]=="reported") for k,v in sections.items()),
+            "sections":sections,"observations_complete":all(v["status"]=="observed" or (k in ("database_recovery_point","database_restore_window") and v["status"]=="reported") for k,v in sections.items()),
             "billing_actuals":"not_read","forecast":"not_read","cost_explorer_called":False,
             "mutations_performed":False,
             "limitations":["This is a point-in-time inventory, not actual billing.",
@@ -204,6 +264,8 @@ def self_test():
           ("ec2","describe-volumes"):{"Volumes":[{"VolumeType":"gp3","Size":20,"State":"available","VolumeId":"vol-private-fixture"}]},
           ("ec2","describe-addresses"):{"Addresses":[{"AssociationId":"eipassoc-private-fixture"},{"PublicIp":"192.0.2.1"}]},
           ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T07:55:00Z","StorageEncrypted":True,"DeletionProtection":True,"Endpoint":{"Address":"private-fixture"}}]},
+          ("rds","describe-db-instance-automated-backups"):{"DBInstanceAutomatedBackups":[{"DBInstanceIdentifier":"test-db","RestoreWindow":{"EarliestTime":"2026-11-30T08:00:00Z","LatestTime":"2026-12-06T07:55:00Z"},"DbiResourceId":"private-fixture"}]},
+          ("rds","describe-db-snapshots"):{"DBSnapshots":[{"DBInstanceIdentifier":"test-db","Status":"available","SnapshotCreateTime":"2026-12-05T08:00:00Z","DBSnapshotIdentifier":"private-fixture"},{"DBInstanceIdentifier":"other-db","Status":"available","SnapshotCreateTime":"2026-12-06T07:00:00Z"}]},
           ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"Status":"Ready","Health":"Green"}]},
           ("elbv2","describe-load-balancers"):{"LoadBalancers":[{"VpcId":"vpc-abcdef","Type":"application","Scheme":"internet-facing","State":{"Code":"active"}},{"VpcId":"vpc-other","Type":"network"}]},
           ("elb","describe-load-balancers"):{"LoadBalancerDescriptions":[]},
@@ -218,6 +280,13 @@ def self_test():
     assert recovery["status"]=="reported" and recovery["backup_retention_days"]==14
     assert recovery["reported_recovery_point_age_seconds"]==300 and recovery["recovery_rehearsal"]=="not_performed"
     assert recovery["encrypted"] is True and recovery["deletion_protection"] is True
+    assert result["sections"]["database_restore_window"]["latest_age_seconds"]==300
+    assert result["sections"]["database_restore_window"]["restore_tested"] is False
+    assert result["sections"]["database_automated_snapshots"]["available_count"]==1
+    assert result["sections"]["database_manual_snapshots"]["latest_available_age_seconds"]==86400
+    assert snapshot_metadata({"DBSnapshots":[],"Marker":"private-fixture"},"test-db",clock)["status"]=="unavailable"
+    assert snapshot_metadata({"DBSnapshots":[]},"test-db",clock)["available_count"]==0
+    assert restore_window({"DBInstanceAutomatedBackups":[]},"test-db",clock)["status"]=="unavailable"
     assert recovery_metadata({"BackupRetentionPeriod":0},clock)["status"]=="disabled"
     assert recovery_metadata({"BackupRetentionPeriod":14},clock)["status"]=="unavailable"
     for invalid in ("2026-12-06T09:00:00Z","2026-12-06T07:55:00","bad"):
