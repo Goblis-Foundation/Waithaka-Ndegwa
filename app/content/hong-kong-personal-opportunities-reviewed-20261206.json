@@ -75,6 +75,30 @@
       "sources": [
         "https://www.hkaiiff.org/en/festival/2027/entry-guide"
       ]
+    },
+    {
+      "key": "waithaka:hong-kong:yidan-2027",
+      "canonical_programme_id": "HK:YIDAN-2027",
+      "source_country": "Hong Kong",
+      "name": "Yidan Prize 2027 for Education Development and Education Research",
+      "type": "international_individual_or_team_education_prize_plus_nonprofit_project_funding",
+      "status": "2027_NOMINATIONS_OPEN_TO_2027_03_02_1200_HKT",
+      "deadline": "2027-03-02",
+      "benefit": "Two award categories, EACH HKD15m cash and HKD15m over 3yrs flexible project funding restricted to nonprofit work. Team of 1–3 splits awards subject to rules.",
+      "eligibility": "Individuals or teams up to 3 worldwide including Kenyan education development leaders or research academics. SELF-NOMINATION allowed with 3 supporter letters; external nominator needs 2. Evidence of lasting, innovative education outcomes and nonprofit project use. New Ubunifu pilot alone does not establish award-standard impact.",
+      "countries": "Global including Kenya, education research and education development only",
+      "official_url": "https://nomination.yidanprize.org/site/index",
+      "application_url": "https://nomination.yidanprize.org/site/index",
+      "next_action": "Evidence and external letters gap assessment only; no nomination, account creation, personal disclosure or correspondence.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://yidanprize.org/the-prize-and-nominations/nominations",
+        "https://nomination.yidanprize.org/site/index"
+      ]
     }
   ],
   "excluded": []
