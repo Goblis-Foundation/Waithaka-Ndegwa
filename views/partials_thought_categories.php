@@ -1,11 +1,11 @@
 <?php
 // Topic selection inside a group preserves its server-side search. Other groups
 // remain independent discovery destinations rather than silently combined filters.
-$sidebarGroup=$group??null;
+$sidebarGroup=$group??null;$sidebarFilters=$filters??[];
 $sidebarTopic=$sidebarGroup!==null?($filters['topic']??''):($activeCategory['slug']??'');
-$sidebarTopicLink=static function(string $slug)use($sidebarGroup,$filters):string{
+$sidebarTopicLink=static function(string $slug)use($sidebarGroup,$sidebarFilters):string{
     if($sidebarGroup===null)return url($slug===''?'/my-thoughts':'/topic/'.$slug);
-    $query=[];if(($filters['q']??'')!=='')$query['q']=$filters['q'];if($slug!=='')$query['topic']=$slug;
+    $query=[];if(($sidebarFilters['q']??'')!=='')$query['q']=$sidebarFilters['q'];if($slug!=='')$query['topic']=$slug;
     return url(article_groups()[$sidebarGroup]['path'].($query?'?'.http_build_query($query):''));
 };
 ?>
