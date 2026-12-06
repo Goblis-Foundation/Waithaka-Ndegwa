@@ -12,25 +12,28 @@
       "key": "waithaka:new-zealand:manaaki-thematic-training-nominations",
       "canonical_programme_id": "NZ:MANAAKI-THEMATIC-TRAINING-NOMINATIONS",
       "source_country": "New Zealand",
-      "name": "Manaaki New Zealand Thematic Short Term Training — Kenyan professionals",
+      "name": "Manaaki New Zealand Thematic Short Term Training — Kenya eligible employer-endorsed course applications",
       "type": "employer_and_embassy_nominated_professional_training_2_to_4_weeks",
-      "status": "Kenya_eligible_but_closed_embassy_nomination_process_dates_2027_unannounced",
-      "benefit": "Funded professional training via scholarship in governance, trade, public health, agribusiness supply chains and renewable/geothermal project management; in NZ or online. Not a cash grant or open postgraduate degree.",
-      "eligibility": "Kenya and 16 other named African citizenship countries eligible; at least age18, >=2 years residence in citizenship country with diplomatic exceptions, employer ENDORSEMENT, not NZ/Australian/UK/EU/US/etc citizen or PR, not active military, qualified for course. NZ Embassy invites govt/organisations and leads CLOSED nominations; no independent direct application portal.",
+      "status": "course_specific_online_form_and_employer_endorsement_embassy_can_seek_nominations",
+      "benefit": "Fully funded selected thematic professional courses, including for in-person courses economy airfare, visa, accommodation, insurance and programme fees; not a postgraduate degree scholarship or cash operating grant.",
+      "eligibility": "Kenya and course-specific listed African citizenship, age >=18, two years recent residence in citizenship country, employer endorsement, qualifying English and role/experience. NZ Embassy may promote and seek nominees but official Manaaki thematic instructions also require online course form, CV, job description, passport/photo ID, employer endorsement. Courses and opening/closing differ; no universal portal exemption for Kenyan eligible professionals.",
       "countries": "Kenya and eligible other African applicants subject to the exact programme-level citizenship, university admission, qualification, sponsorship and residency requirements.",
-      "official_url": "https://www.nzscholarships.govt.nz/thematic-short-term-training-scholarships/",
-      "application_url": "https://www.nzscholarships.govt.nz/thematic-short-term-training-scholarships/",
-      "next_action": "Monitor Addis Ababa embassy announcement and actual Kenya thematic training nomination. Do not prepare/submit a self-directed online degree application; confirm employer support and real short course.",
+      "official_url": "https://manaaki-tstts.nz/how-to-apply/",
+      "application_url": "https://manaaki-tstts.nz/programmes/africa/",
+      "next_action": "Check the specific Africa course application window and current online form. GEPM separate 2027 deadline 6 Dec 2026; do not confuse with closed Trade Policy or tertiary scholarship nationality list. Prepare employer endorsement before any self-initiated submission; no application has been sent.",
       "africa_benefit_verified": true,
       "source_verified_at": "2026-12-06",
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted",
       "sources": [
-        "https://www.nzscholarships.govt.nz/thematic-short-term-training-scholarships/"
+        "https://manaaki-tstts.nz/how-to-apply/",
+        "https://manaaki-tstts.nz/faqs/",
+        "https://manaaki-tstts.nz/programmes/africa/"
       ],
       "next_call_window": "No 2027 course-specific nomination dates announced",
-      "priority": "high_candidate_suitability"
+      "priority": "high_candidate_suitability",
+      "canonical_handling": "Programme umbrella for research context; do not publish alongside a specific named course as a duplicate grant."
     },
     {
       "key": "waithaka:new-zealand:otago-rei-taor-2027",
@@ -365,6 +368,82 @@
         "https://www.mfat.govt.nz/en/aid-and-development/working-with-the-new-zealand-idc-programme/funding-opportunities"
       ],
       "next_call_window": "Normally advertised near calendar year end; new round date not verified."
+    },
+    {
+      "key": "waithaka:new-zealand:manaaki-geothermal-energy-2027",
+      "canonical_programme_id": "NZ:MANAAKI-GEOTHERMAL-ENERGY-PROJECT-MANAGEMENT:2027",
+      "source_country": "New Zealand",
+      "name": "Manaaki NZ Thematic — Geothermal Energy Project Management course 2027 (Kenya eligible)",
+      "type": "fully_funded_themed_professional_geothermal_short_training",
+      "status": "application_closes_2026-12-06_official_hour_not_published",
+      "benefit": "Full thematic short course scholarship for 26 Apr–24 May 2027 IN New Zealand; covers economy return travel, programme, accommodation, medical/travel insurance and visa fees for selected awardees under terms; no cash operating grant.",
+      "eligibility": "Kenya and 21 other listed African countries, mid-level geothermal/project/renewable energy professional including public/private/NGO or university academic subject to advertised course relevance; at least FIVE years' experience, intermediate English, basic numeracy and computer skills, employment endorsement. Government NZ Embassy can seek nominees but online applications are expressly described by Manaaki.",
+      "countries": "Kenya/qualifying other African individual applicants only under exact admission, employer or New Zealand academic host rules.",
+      "official_url": "https://manaaki-tstts.nz/programmes/africa/",
+      "application_url": "https://manaaki-tstts.nz/programmes/africa/",
+      "next_action": "DEADLINE 6 Dec 2026, online application through this programme's current form with passport/ID, employer endorsement, CV, job description and optional English scores. Source does not state exact closing hour; recheck in-form current availability, no application sent.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://manaaki-tstts.nz/programmes/africa/",
+        "https://manaaki-tstts.nz/how-to-apply/",
+        "https://manaaki-tstts.nz/faqs/"
+      ],
+      "deadline": "2026-12-06",
+      "deadline_time": "Official programme page says 6 Dec 2026, exact time not published",
+      "date_note": "Day 6 Dec 2026 is current date. University of Auckland Geothermal Institute independently confirmed course intake through this date."
+    },
+    {
+      "key": "waithaka:new-zealand:manaaki-trade-policy-2027",
+      "canonical_programme_id": "NZ:MANAAKI-TRADE-POLICY:2027",
+      "source_country": "New Zealand",
+      "name": "Manaaki NZ Thematic — Trade Policy online course January–February 2027",
+      "type": "online_trade_policy_professional_training",
+      "status": "previous_2026_trade_policy_application_closed_2026_10_reported_secondary_official_deadline_unverified",
+      "benefit": "Funded online professional course scheduled 25 Jan–26 Feb 2027. No travel/visa needed; programme fee included subject to award.",
+      "eligibility": "Kenyan and other listed African citizens engaged in TRADE POLICY at mid-professional level with >=5 years experience and intermediate English, employer endorsement and online course application. Online course eligibility uses government-issued photo ID alternative to passport.",
+      "countries": "Kenya/qualifying other African individual applicants only under exact admission, employer or New Zealand academic host rules.",
+      "official_url": "https://manaaki-tstts.nz/programmes/africa/",
+      "application_url": "https://manaaki-tstts.nz/programmes/africa/",
+      "next_action": "The January 2027 online Trade Policy intake was reported closed 25 Oct 2026 on secondary opportunity sites, but official current page no longer displays a closing date; do not publish a precise deadline as officially verified or treat as open now. Monitor next specific course.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://manaaki-tstts.nz/programmes/africa/",
+        "https://manaaki-tstts.nz/how-to-apply/"
+      ],
+      "verification_hold": "Exact past Oct2026 deadline not visible on current official page. No current application form confirmed for course; do not mark open."
+    },
+    {
+      "key": "waithaka:new-zealand:royal-society-catalyst-leaders-international-2027",
+      "canonical_programme_id": "NZ:ROYAL-SOCIETY-CATALYST-LEADERS-INTERNATIONAL-2027",
+      "source_country": "New Zealand",
+      "name": "Royal Society Te Apārangi Catalyst: Leaders — International Leader Fellowships 2027",
+      "type": "host_nominated_international_research_leader_fellowship",
+      "status": "future_Jan_2027_call_scheduled_2027-01-28_not_open_yet",
+      "benefit": "NZD 20,000/year fellow salary/time support PLUS NZD20,000/year research and travel PLUS NZD10,000/year NZ host administration, for 1–3 years; all routed/managed via NZ host. Maximum combined NZD50,000 annually is NOT a personal cash stipend.",
+      "eligibility": "Exceptional internationally recognised researcher from ANY foreign country including Kenya, not employed in NZ, whose expertise materially develops New Zealand's research strength, hosted and NOMINATED by legal New Zealand-based research organisation, with NZ presence >=4 weeks/year. Priority fields AI, health and biomedicine, biotechnologies, space/Earth observation, quantum, Antarctic; up to 3 fellowships per annual call, not ordinary student scholarship.",
+      "countries": "Kenya/qualifying other African individual applicants only under exact admission, employer or New Zealand academic host rules.",
+      "official_url": "https://www.royalsociety.org.nz/what-we-do/funds-and-opportunities/catalyst-fund/catalyst-leaders/current-open-call",
+      "application_url": "https://www.royalsociety.org.nz/what-we-do/funds-and-opportunities/catalyst-fund/catalyst-leaders/current-open-call",
+      "next_action": "Official programme expects January 2027 call opening 28 January, but 2027 exact award terms/deadline unconfirmed. Identify credible NZ research host with genuine research outputs and host-led nomination; no portal/email to NZ Society without authorization.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.royalsociety.org.nz/what-we-do/funds-and-opportunities/catalyst-fund/catalyst-leaders/current-open-call",
+        "https://www.royalsociety.org.nz/what-we-do/funds-and-opportunities/catalyst-fund/catalyst-leaders/funding-overview"
+      ],
+      "open_date": "2027-01-28",
+      "next_call_window": "Scheduled 28 January 2027; specific 2027 programme rules and close date to reconfirm"
     }
   ],
   "excluded_local_sources": [
