@@ -1,0 +1,105 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-06",
+  "batch_id": "WN-ICELAND-INDIVIDUAL-20261206",
+  "publication_state": "private_person_only_editorial_review_not_live",
+  "controls": {
+    "no_mail_or_outreach": true,
+    "no_application": true,
+    "no_publication": true,
+    "no_personal_eligibility_assumed": true,
+    "canonical_dedup": true,
+    "no_phantom_living_stipend": true
+  },
+  "items": [
+    {
+      "key": "waithaka:iceland:university-masters-waiver-2027-28",
+      "canonical_programme_id": "IS:UNIVERSITY-ICELAND-MASTERS-TUITION-WAIVER-2027-28",
+      "source_country": "Iceland",
+      "name": "University of Iceland 2027–2028 Masters Scholarships for non-EEA/EFTA applicants",
+      "type": "individual_postgraduate_tuition_fee_waiver",
+      "status": "ANNOUNCED_OPENS_2026-12-15",
+      "open_date": "2026-12-15",
+      "deadline": "2027-02-01",
+      "benefit": "39 tuition-fee waivers university-wide for qualifying two-year Master's programmes. Tuition only; NO living allowance, travel or automatic admission.",
+      "eligibility": "High-performing applicants from outside EEA/EFTA, including Kenya, seeking eligible Master's programmes: Applied Biotechnology, Earth Sciences, Environment and Natural Resources, Food Science, Geology, Geophysics, Historical Archaeology, Medieval Icelandic Studies, Practical Archaeology, Translation Studies, Viking and Medieval Norse Studies. Scholarship consideration through degree application; no separate scholarship form. Processing and registration fees payable; own living costs.",
+      "countries": "Kenyan nationality potentially eligible; actual individual academic suitability and programme admission unverified",
+      "official_url": "https://english.hi.is/study/apply/scholarship-programme-non-eeaefta-students",
+      "application_url": "https://www.english.hi.is/study/apply/application-deadline",
+      "next_action": "Verify degree entry requirements and ability to finance living costs; eligible programmes and tuition waiver terms prior to individual application.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://english.hi.is/news/university-iceland-offers-scholarships-non-eeaefta-students",
+        "https://english.hi.is/study/apply/scholarship-programme-non-eeaefta-students",
+        "https://www.english.hi.is/study/apply/application-deadline"
+      ]
+    },
+    {
+      "key": "waithaka:iceland:gro-land-restoration-nominations",
+      "canonical_programme_id": "IS:GRO-LRT-PARTNER-NOMINATION-WATCH",
+      "source_country": "Iceland",
+      "name": "GRÓ Land Restoration Training Programme — institutional nominations",
+      "type": "institution_nominated_professional_training",
+      "status": "ANNUAL_NOMINATIONS_PARTNER_ONLY_NO_DIRECT_OPEN_CALL_VERIFIED",
+      "deadline": null,
+      "benefit": "Six-month postgraduate land restoration training at Agricultural University of Iceland; cost/support details require programme verification. Not an unconditional scholarship or cash grant.",
+      "eligibility": "Working land restoration professionals nominated by existing eligible GRÓ partner institutions in low- and middle-income countries. GRÓ LRT explicitly does not accept individual applications; user does not automatically qualify as a private entrepreneur.",
+      "countries": "LMIC partner institution countries; Kenyan nomination route to be separately verified",
+      "official_url": "https://www.grocentre.is/lrt/capacity-development-lrt/selection_criteria",
+      "application_url": "https://www.grocentre.is/lrt/capacity-development-lrt/six-month-training-programme",
+      "next_action": "Keep as partner-nomination watch only; do not label public open grant.",
+      "africa_benefit_verified": "country_specific_nomination_unverified",
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "existing_items_not_duplicated": [
+    {
+      "key": "waithaka:estonia:each-erasmus-mundus-masters-2027",
+      "existing_file": "app/content/estonia-personal-opportunities-reviewed-20261205.json",
+      "source_confirmed": "https://each.ut.ee/EACH/admission-requirements/",
+      "status": "OPEN",
+      "deadline": "2027-01-05",
+      "next_action": "Retain existing exact canonical entry; scholarship deadline is first admission period, not the second February period."
+    },
+    {
+      "key": "waithaka:estonia:tallinn-university-spring-2027-phd",
+      "existing_file": "app/content/estonia-personal-opportunities-reviewed-20261205.json",
+      "source_confirmed": "https://www.tlu.ee/en/application-deadlines",
+      "status": "OPENS_2026-12-07",
+      "deadline": "2026-12-17",
+      "next_action": "Verify specific funded junior researcher vacancy versus ordinary doctoral admission before describing as fully funded; preserve existing canonical record."
+    },
+    {
+      "key": "waithaka:slovakia:nsp-master-2027",
+      "existing_file": "app/content/slovakia-personal-opportunities-reviewed-20261205.json",
+      "status": "RECURRING_EXPECTED_2027-04-30_NOT_CURRENTLY_OPEN_VERIFIED",
+      "next_action": "No duplicate; official 2027 scholarship announcement still needed."
+    },
+    {
+      "key": "waithaka:czechia:charles-cs-masters-tuition-2027",
+      "existing_file": "app/content/czechia-personal-opportunities-reviewed-20261205.json",
+      "status": "EXISTING_REVIEW",
+      "next_action": "No duplicate scholarship listing."
+    },
+    {
+      "key": "waithaka:latvia:state-study-scholarships-egypt-2027",
+      "existing_file": "app/content/latvia-personal-opportunities-reviewed-20261206.json",
+      "status": "NOT_GENERAL_KENYAN_APPLICANT",
+      "next_action": "Nationality restricted; do not publish for Kenyan users without verified country eligibility."
+    }
+  ],
+  "exclusions": [
+    {
+      "name": "GRÓ Gender Equality Studies and Training (GEST) 2027 spring",
+      "reason": "Organisation nominations closed 17 March 2026; next call planned early 2027. Do not call open now.",
+      "official_url": "https://www.grocentre.is/gest/capacity-development-gest/postgraduate-diploma-programme-1/admission/gro"
+    }
+  ],
+  "source_country": "Iceland"
+}
