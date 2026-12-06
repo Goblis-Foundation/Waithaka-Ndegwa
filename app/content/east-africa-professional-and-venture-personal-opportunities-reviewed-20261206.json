@@ -1,0 +1,102 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EAST-AFRICA-PROFESSIONAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Kenya/East Africa — personal professional and entrepreneurship",
+  "source_country_iso": "INT",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:east-africa:acumen-green-rise-2027",
+      "canonical_programme_id": "GLOBAL:ACUMEN-GREEN-RISE-EAST-AFRICA-2027",
+      "source_country": "International funders / Kenya–East Africa eligible individuals",
+      "name": "Acumen Academy Green RISE East Africa Fellowship 2027",
+      "type": "fully_funded_individual_green_enterprise_leadership_fellowship_NOT_CASH_GRANT",
+      "status": "OPEN_TO_2026_12_22",
+      "deadline": "2026-12-22",
+      "benefit": "Six-month leadership/business systems fellowship, covered programme and regional travel/lodging, no capital awarded; later separate project grants/investments require fresh approval.",
+      "eligibility": "Green-enterprise leader, age >18, >=5 years work, existing enterprise >=5 fulltime employees and >=12mo demonstrated traction; work must generate green livelihoods especially women and under-35 rural youth. Kenya, Uganda, Tanzania, Rwanda, Burundi, Ethiopia, South Sudan and Somalia allowed; English and full session attendance mandatory. One fellow from an organisation every 3yr and prior Acumen fellows excluded.",
+      "countries": "Eligible Kenya/East Africa individual leaders or scientists only as source criteria require; no assumption user personally satisfies",
+      "official_url": "https://fellowship.acumenacademy.org/green-rise-east-africa-fellowship",
+      "application_url": "https://fellowship.acumenacademy.org/green-rise-east-africa-fellowship",
+      "next_action": "Review actual enterprise team/jobs, programme availability and prior fellowship history; no account, form or identity uploads.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://fellowship.acumenacademy.org/green-rise-east-africa-fellowship"
+      ],
+      "canonical_key": "waithaka:us:ny:acumen-greenrise-east-2027",
+      "canonical_handling": "Regional research update for the already retained US/New York Acumen Green RISE East Africa 2027 record; no additional award or duplicate public draft."
+    },
+    {
+      "key": "waithaka:east-africa:dprize-2026-extension",
+      "canonical_programme_id": "GLOBAL:DPRIZE-2026-EXTENSION",
+      "source_country": "International funders / Kenya–East Africa eligible individuals",
+      "name": "D-Prize global 2026 Challenge — last-mile evidence-based intervention distribution",
+      "type": "competitive_individual_early_venture_prize_seeding_not_existing_institute_cash",
+      "status": "REGULAR_CLOSED_NOV15_EXTENSION_ONLY_DEC6_PACIFIC",
+      "deadline": "2026-12-06",
+      "benefit": "Up to US$20,000 seed award for ~1% finalists to launch a new distribution-focused anti-poverty enterprise; not unrestricted for existing charities.",
+      "eligibility": "Entrepreneurs with truly new initiatives (under18mo full-time operation or below US$30k outside funding typically), distribution of EXISTING proven treatment/intervention: water filters, proven agricultural inputs, glasses, childcare, immunization linkages. The extension deadline was Dec6 midnight Pacific, which may cross into Kenya Dec7; an extension registration may be required; not assumed available.",
+      "countries": "Eligible Kenya/East Africa individual leaders or scientists only as source criteria require; no assumption user personally satisfies",
+      "official_url": "https://d-prize.org/",
+      "application_url": "https://d-prize.org/",
+      "next_action": "Only consider if genuine existing extension entitlement and new venture concept with strong impact evidence; no application.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://d-prize.org/"
+      ],
+      "existing_canonical_slug": "d-prize-2026-27",
+      "canonical_handling": "Existing 2026/27 D-Prize identity. Extension eligibility must be confirmed; not a new unconditional call."
+    },
+    {
+      "key": "waithaka:east-africa:cambridge-africa-climate-2027",
+      "canonical_programme_id": "GLOBAL:CAMBRIDGE-AFRICA-CLIMATE-2026-27",
+      "source_country": "International funders / Kenya–East Africa eligible individuals",
+      "name": "Cambridge–Africa Climate Collaborative Research Fund 2026/27",
+      "type": "university_postdoctoral_research_pair_Grant_NOT_STUDENT_SCHOLARSHIP",
+      "status": "OPEN_TO_2027_01_15",
+      "deadline": "2027-01-15",
+      "benefit": "GBP25,000 Research Catalyst, GBP80,000 Research Project or GBP50,000 Workshop award for qualified cross-university team; competitive research funding, not personal living stipend.",
+      "eligibility": "Applicant must be at least postdoctoral researcher at an African UNIVERSITY, paired with eligible Cambridge University academic applicant who initiates the portal registration. Candidate must actually hold university faculty/PhD research status; no assumption owner is eligible or a current university staff researcher.",
+      "countries": "Eligible Kenya/East Africa individual leaders or scientists only as source criteria require; no assumption user personally satisfies",
+      "official_url": "https://www.cambridge-africa.cam.ac.uk/initiatives/2026-call-for-applications/",
+      "application_url": "https://www.cambridge-africa.cam.ac.uk/initiatives/2026-call-for-applications/",
+      "next_action": "Research awareness for eligible scientists, not Waithaka automatic qualification; no campus partner claim or contact.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.cambridge-africa.cam.ac.uk/initiatives/2026-call-for-applications/"
+      ],
+      "canonical_handling": "Private routing review: a paired university research grant, not a personal scholarship; do not publish as direct individual funding without confirming eligible lead and institutional route."
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Sanofi Foundation child climate-health concept grant",
+      "reason": "Grant to locally based eligible NGO/CBO youth climate-health organisation, not personally to a founder, individual scholar or Waithaka owner.",
+      "official_url": "https://www.foundation-sanofi.com/en"
+    },
+    {
+      "name": "Erasmus+ Youth, HE and VET international partnerships",
+      "reason": "Legal consortium/institution grants with coordinators, not fellowships to individual professionals or simple personal scholarships.",
+      "official_url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-2/capacity-building-youth"
+    },
+    {
+      "name": "Team4Tech AI teacher tools QA 2027",
+      "reason": "Third-party reported NGO-only award with unverified organiser form; not a personal award, no qualifying nonprofit AI-teaching product established.",
+      "official_url": "https://www.tfaforms.com/5241504"
+    }
+  ]
+}
