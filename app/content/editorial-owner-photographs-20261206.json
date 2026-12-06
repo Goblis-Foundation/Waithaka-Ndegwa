@@ -1,0 +1,19 @@
+{
+  "schema": "waithaka-retained-owner-photographs/v1",
+  "photos": [
+    {
+      "slug": "impact-driven-inspiration",
+      "asset": "assets/images/journey/speaking.webp",
+      "git_blob": "1fd955e89477d427fd3b00e584f149cfdfc315f6",
+      "provenance": "docs/INAUGURAL-ARTICLE-2026-11-04.md",
+      "selection": "bin/publish-inaugural-article.php"
+    },
+    {
+      "slug": "from-impact-evidence-to-economic-demand",
+      "asset": "assets/images/journey/conversation.webp",
+      "git_blob": "4e4c32092e0b787de559b2a87f6bbe7f657c3c27",
+      "provenance": "docs/INAUGURAL-STORY-DESIGN-2026-11-04.md",
+      "selection": "bin/publish-social-enterprise-weekly-20261106.php"
+    }
+  ]
+}

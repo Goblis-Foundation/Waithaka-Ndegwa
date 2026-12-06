@@ -8,7 +8,7 @@ const root = path.resolve(__dirname,'..');
 const engine = process.env.SENTINEL_BROWSER || 'chromium';
 const engines = {chromium,firefox,webkit};
 assert.ok(Object.hasOwn(engines,engine),'Valid isolated browser engine');
-const styles = ['site','experience','impact','journeys','editorial','reader','discovery','article-groups','inaugural-essay','personal-refresh','brand-refresh','unified-experience','layout-refinement','contact-experience','publishing-desk','opportunity-quality'];
+const styles = ['site','experience','impact','journeys','editorial','reader','discovery','article-groups','inaugural-essay','personal-refresh','brand-refresh','unified-experience','layout-refinement','contact-experience','publishing-desk','opportunity-quality','communication','support-receipts'];
 function luminance(rgb){
   const channels = rgb.match(/[\d.]+/g).slice(0,3).map(Number);
   assert.equal(channels.length,3,'RGB color available');
@@ -80,6 +80,23 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     const audit=await page.evaluate(async()=>window.axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}}));
     assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],'No color-contrast rule violation in the isolated editorial fixture');
     console.log('PASS '+engine+' '+width+'px: six editorial labels, contact booking heading, unchanged light-surface color, keyboard focus and axe contrast');
+    // Separate realistic public booking and giving form structure, no network or submission.
+    const forms='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking and contribution fit</title></head><body><main id="main"><div class="booking-shell"><nav class="booking-week" aria-label="Choose an upcoming date"><a id="current-date" href="#date" aria-current="date">Mon<strong>7 Dec</strong></a><a id="other-date" href="#date">Tue<strong>8 Dec</strong></a></nav></div><section class="section surface support-main"><div class="container support-layout"><div class="support-context"><h2>Simple, secure and deliberately low-pressure.</h2><div class="support-method-summary"><div><span class="bank-rail-logos">ACH · SEPA · Faster Payments</span><span><strong>Wise bank transfer</strong><small>EUR · SEPA / USD · ACH / GBP · UK</small></span></div></div></div><div class="support-form-card"><form data-contribution-form><section class="support-identity"><fieldset class="support-type-options"><legend>Supporter type</legend><label><input type="radio" name="supporter_type" value="anonymous" checked><span>Anonymous</span></label><label><input type="radio" name="supporter_type" value="organisation"><span>Company / Institution</span></label></fieldset><fieldset class="support-public-choice"><legend>Optional public thank-you</legend><label class="support-field">Display as<select><option>My first name (individual support only)</option></select></label></fieldset></section><div class="field"><label>Payment method</label><div class="payment-tabs"><label><input type="radio" name="method" value="card" checked><span><strong>Card</strong><small>Pesapal</small></span></label><label><input type="radio" name="method" value="wise"><span><strong>Bank transfer</strong><small>Wise · USD / EUR / GBP</small></span></label></div></div><div class="field"><label>Amount</label><div class="amount-grid"><label><input type="radio" name="amount" value="10" checked><span>10</span></label><label><input type="radio" name="amount" value="other"><span>Other</span></label></div></div><div class="currency-picker"><div><label>Currency<select><option>USD · US Dollar</option></select></label></div><p>Choose the currency to request.</p></div><div class="payment-detail"><div class="payment-detail-head card-detail"><div><strong>Card payment</strong><small>Securely processed by Pesapal</small></div><span class="card-logos">Visa Mastercard American Express</span></div><div class="payment-contact-row"><select aria-label="Contact type"><option>Email</option></select><input aria-label="Transaction contact" placeholder="you@example.com"></div></div><button type="button">Continue securely</button></form></div></div></section></main></body></html>';
+    await page.setContent(forms.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
+    for(const id of ['current-date','other-date']){
+      const tab=await page.locator('#'+id).evaluate(el=>({color:getComputedStyle(el.querySelector('strong')).color,background:getComputedStyle(el).backgroundColor}));
+      const bg=id==='other-date'?'rgb(255,255,255)':tab.background;
+      assert.ok(contrast(tab.color,bg)>=4.5,'Booking date label contrast '+id+' '+JSON.stringify(tab));
+    }
+    const supportFit=await page.locator('.support-main').evaluate(el=>{
+      const bounds=el.querySelector('.support-layout').getBoundingClientRect();
+      const controls=[...el.querySelectorAll('form,fieldset,select,input,button,.payment-tabs,.amount-grid,.payment-detail,.support-form-card')].filter(x=>x.getClientRects().length);
+      return {width:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),
+        outside:controls.filter(x=>{const r=x.getBoundingClientRect();return r.left<bounds.left-2||r.right>bounds.right+2;}).map(x=>x.tagName+'.'+x.className),
+        radios:[...el.querySelectorAll('.payment-tabs input,.amount-grid input')].every(x=>{const r=x.getBoundingClientRect(),label=x.closest('label').getBoundingClientRect();return r.width<=2&&r.height<=2&&r.left>=label.left-1&&r.right<=label.right+1;})};
+    });
+    assert.ok(supportFit.width<=width+2&&supportFit.outside.length===0&&supportFit.radios,'Contribution controls fit without masking overflow: '+JSON.stringify(supportFit));
+    console.log('PASS '+engine+' '+width+'px: selected booking date contrast and contained contribution radio/fieldset controls');
    }finally{await context.close();}
   }
  }finally{await browser.close();}

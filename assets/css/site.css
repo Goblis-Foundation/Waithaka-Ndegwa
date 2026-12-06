@@ -98,3 +98,22 @@
 
 .footer-visitor-statistics dl{gap:0;align-items:center}.footer-visitor-statistics dl>.footer-visitor-period{flex-direction:column;min-width:120px;padding:0 26px;border-left:1px solid rgba(255,255,255,.16);gap:8px}.footer-visitor-statistics dt{font-size:.8rem;opacity:.8}.footer-visitor-statistics dd{display:flex;align-items:baseline;gap:7px;font-size:1rem}.footer-visitor-statistics dd strong{font-size:1.65rem;font-weight:500}.footer-visitor-statistics dd span{margin:0;font-size:.75rem;opacity:.8}.footer-visitor-statistics dd .footer-visitors-pending{font-size:1.65rem}
 @media(max-width:680px){.footer-visitor-statistics{align-items:flex-start;flex-direction:column;gap:22px}.footer-visitor-statistics dl{width:100%;justify-content:space-between}.footer-visitor-statistics dl>.footer-visitor-period{min-width:0;flex:1;padding:0 16px}.footer-visitor-statistics dl>.footer-visitor-period:first-child{padding-left:0;border-left:0}.footer-visitor-statistics dd{flex-wrap:wrap;gap:4px}.footer-visitor-statistics dd strong{font-size:1.4rem}}
+
+/* Keep native contribution radios inside their own cards. A generic .field
+   input rule must not make the invisible, keyboard-reachable control 100%
+   wide relative to the page instead of the choice label. */
+body #main .support-main :is(.payment-tabs,.amount-grid) label{position:relative;min-width:0;max-width:100%}
+body #main .support-main :is(.payment-tabs,.amount-grid) input[type=radio]{position:absolute;inset:0 auto auto 0;width:1px;height:1px;min-width:0;min-height:0;padding:0;margin:0;border:0;opacity:0;pointer-events:none}
+body #main .support-main :is(.payment-tabs,.amount-grid) input[type=radio]:focus-visible+span{outline:3px solid var(--green);outline-offset:3px}
+@media(max-width:680px){
+ body #main .support-main .support-layout,body #main .support-hero .support-hero-grid{grid-template-columns:minmax(0,1fr);min-width:0}
+ body #main .support-main :is(.support-context,.support-form-card,.support-form-card form,.field,.payment-detail,.payment-contact,.currency-picker,.support-method-summary>div){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ body #main .support-main :is(.payment-tabs,.amount-grid){min-width:0;max-width:100%}
+ body #main .support-main .payment-tabs{grid-template-columns:minmax(0,1fr)}
+ body #main .support-main .amount-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body #main .support-main :is(.payment-tabs label>span,.payment-detail-head,.card-logos,.bank-rail-logos,.support-method-summary>div,.monthly-frequency){min-width:0;max-width:100%;flex-wrap:wrap}
+ body #main .support-main :is(.currency-picker,.payment-contact-row){grid-template-columns:minmax(0,1fr)}
+ body #main .support-main :is(input:not([type=radio]):not([type=checkbox]):not([type=hidden]),select,textarea,button){min-width:0;max-width:100%;box-sizing:border-box}
+ body #main .support-main :is(.card-logos,.bank-rail-logos) img{max-width:100%;object-fit:contain}
+ body #main .support-main :is(.check,.support-details-ack)>span{min-width:0;overflow-wrap:anywhere}
+}

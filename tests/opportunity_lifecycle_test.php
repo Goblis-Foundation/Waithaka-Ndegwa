@@ -60,4 +60,25 @@ $d=ol_display_dates($r);olt($d['opening']==='10 Nov 2026 — time not specified'
 $r['fields']['opens_at']=strtotime('2026-11-10T10:00:00Z');olt(ol_display_dates($r)['opening']==='10 Nov 2026, 10:00 GMT','Explicit reviewed timestamp takes precedence over date-only metadata.');
 unset($r['fields']['opens_at']);$r['fields']['deadline_label']='Extended — check official source';$d=ol_display_dates($r);olt($d['opening']==='Not specified'&&$d['closing']==='Extended — check official source','Legacy seed cannot override revised deadline wording.');
 $r['fields']['deadline_label']='Opens 10 Nov 2026; closes 8 Dec 2026 at 16:00 GMT';$r['slug']='unrelated-programme';olt(ol_display_dates($r)['opening']==='Not specified','Reviewed date metadata applies only to its own canonical programme.');
+// Two date-only World Bank windows. Keep the old reviewed first deadline
+// as an identity guard; final expiry and monitoring use the correct window.
+$r=['kind'=>'opportunity','slug'=>'jj-wbgsp-2027-developing-country-scholarships','state'=>'published','public_visible'=>true,'fields'=>['deadline_mode'=>'unknown','deadline'=>null,'deadline_date'=>'2027-02-26','deadline_label'=>'Upcoming — Window 1: 18 January–26 February 2027; Window 2: 29 March–21 May 2027','apply_url'=>'https://www.worldbank.org/en/programs/scholarships/jj-wbgsp']];
+$before=strtotime('2026-12-06T12:00:00Z');$first=strtotime('2027-01-20T12:00:00Z');$firstSoon=strtotime('2027-02-25T12:00:00Z');$gap=strtotime('2027-03-10T12:00:00Z');$second=strtotime('2027-04-01T12:00:00Z');$final=strtotime('2027-05-22T12:00:00Z');
+olt(count(ol_reviewed_windows($r))===2&&ol_status($r,$before)==='Upcoming','Reviewed two-window call is not prematurely open.');
+olt(ol_status($r,$first)==='Confirm details'&&ol_directory_match($r,'',$first),'Current date-only intake retains an official-cutoff caveat.');
+olt(ol_directory_match($r,'soon',$firstSoon)&&ol_status($r,$firstSoon)==='Closing soon - confirm cutoff'&&ol_interval($r,$firstSoon)===6*3600,'First window closing-soon and review cadence use the actual relevant date.');
+olt(ol_status($r,$gap)==='Upcoming'&&!ol_closed($r,$gap)&&!ol_directory_match($r,'',$gap)&&ol_directory_match($r,'upcoming',$gap),'Gap between windows is upcoming, never irreversible closure.');
+olt(ol_next_window_opening($r,$gap)==='Window 2: 29 Mar 2027 — time not specified','Next window is identified without an invented time.');
+olt(!ol_upcoming($r,$second)&&!ol_closed($r,$second)&&ol_directory_match($r,'',$second),'Second window stays available.');
+olt(ol_boundary($r)['at']===$final&&!ol_closed($r,$final-1)&&ol_closed($r,$final)&&ol_archived($r,$final+90*86400),'Final closing date alone controls final expiry and retention.');
+$d=ol_display_dates($r);olt($d['opening']==='Window 1: 18 Jan 2027; Window 2: 29 Mar 2027 — check official opening times'&&$d['closing']==='Window 1: 26 Feb 2027; Window 2: 21 May 2027 — check official cutoffs','Both date-only windows displayed separately.');
+$body='<p><a href="https://www.worldbank.org/en/programs/scholarships/jj-wbgsp">Apply now</a> <a href="https://www.worldbank.org/en/programs/scholarships/jj-wbgsp">Official source</a></p>';
+olt(!str_contains(ol_public_body($body,$r,$gap),'Apply now')&&str_contains(ol_public_body($body,$r,$gap),'Official source')&&ol_public_body($body,$r,$second)===$body,'No application invitation between windows; retain official source.');
+$changed=$r;$changed['fields']['deadline_label']='Revised official date';$changed['fields']['deadline_date']='2027-03-01';olt(ol_reviewed_windows($changed)===[]&&ol_boundary($changed)['date']==='2027-03-01','Later editorial revision overrides historical windows.');
+$changed=$r;$changed['fields']['deadline']=strtotime('2027-03-01T12:00:00Z');olt(ol_reviewed_windows($changed)===[]&&ol_boundary($changed)['precision']==='exact','Explicit exact deadline overrides windows.');
+$changed=$r;$changed['fields']['opens_at']=$first;olt(ol_reviewed_windows($changed)===[],'Explicit opening timestamp overrides window inference.');
+$changed=$r;$changed['state']='closed';$changed['lifecycle']=['close_reason'=>'manual','closed_at'=>$before];olt(ol_closed($changed,$before)&&!ol_upcoming($changed,$before)&&ol_interval($changed,$before)===null,'Manual closure and no unattended reopening preserved.');
+$changed=$r;$changed['slug']='unrelated-programme';olt(ol_reviewed_windows($changed)===[],'Do not apply dates to another award.');
+$r=['kind'=>'opportunity','slug'=>'beit-trust-postgraduate-scholarships-2027-2028','state'=>'published','fields'=>['deadline_mode'=>'unknown','deadline_date'=>'2027-02-12','deadline_label'=>'12 February 2027; Edinburgh specifies 17:00 CAT for its route — submit before that time']];
+$d=ol_display_dates($r);olt($d['opening']==='1 Dec 2026 — time not specified'&&$d['closing']===$r['fields']['deadline_label'],'Beit Trust opening date shown separately; route-specific cutoff is not generalized.');
 echo 'PASS: '.$n." deterministic closure, precision, archive and cadence checks.\n";

@@ -311,10 +311,47 @@ def photo_assignments(root):
             expected[route]=by_id[row["photo_id"]]
     return expected
 
+def retained_owner_photos(root):
+    """Only documented, exact repository-owned journey photos, not arbitrary uploads."""
+    manifest=root/"app/content/editorial-owner-photographs-20261206.json"
+    if not manifest.is_file():return {}
+    data=json.loads(manifest.read_text())
+    if data.get("schema")!="waithaka-retained-owner-photographs/v1" or not isinstance(data.get("photos"),list):
+        raise ValueError("Invalid owner photo provenance")
+    expected={}
+    for record in data["photos"]:
+        slug=record["slug"];asset=record["asset"];blob=record["git_blob"]
+        if not POST.fullmatch("/my-thoughts/"+slug) or not re.fullmatch(r"assets/images/journey/[a-z0-9-]+\.webp",asset) or not re.fullmatch(r"[a-f0-9]{40}",blob):
+            raise ValueError("Invalid retained owner photo identity")
+        route="/my-thoughts/"+slug
+        if route in expected:raise ValueError("Duplicate retained owner photo")
+        for field,prefix in (("provenance","docs/"),("selection","bin/")):
+            path=record[field]
+            if not path.startswith(prefix) or not re.fullmatch(r"[a-zA-Z0-9_./-]+",path) or ".." in Path(path).parts or not (root/path).is_file():
+                raise ValueError("Missing owner photo source documentation")
+            if Path(asset).name not in (root/path).read_text():
+                raise ValueError("Source documentation does not identify owner photo")
+        file=root/asset
+        if file.is_symlink() or not file.is_file() or file.stat().st_size>2_000_000:
+            raise ValueError("Missing or oversized owner photo")
+        raw=file.read_bytes()
+        if not raw or hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()!=blob:
+            raise ValueError("Owner photo differs from reviewed repository blob")
+        expected[route]={"asset":"/"+asset,"sha256":hashlib.sha256(raw).hexdigest()}
+    return expected
+
+def classify_owner_photo(row,expected):
+    if row.get("photo_kind")!="custom_unclassified" or local(row.get("header",{}).get("src",""))!=expected["asset"]:
+        return
+    if row.get("image_http")!=200 or row.get("image_mime","").split(";")[0].strip().lower()!="image/webp" or row.get("image_sha256")!=expected["sha256"]:
+        row["failures"].append("Retained owner photo bytes or media type differ from documented original")
+        return
+    row["photo_kind"]="verified_owner_photo"
+
 def photo_assignment_failures(row,expected):
     if row.get("header",{}).get("src")!=expected["url"]:
         # Keep an explicitly retained custom article image pending independent provenance review.
-        return [] if row["path"].startswith("/my-thoughts/") and row.get("photo_kind")=="custom_unclassified" else ["Reviewed photo assignment missing after deployment"]
+        return [] if row["path"].startswith("/my-thoughts/") and row.get("photo_kind") in ("custom_unclassified","verified_owner_photo") else ["Reviewed photo assignment missing after deployment"]
     failures=[]
     if row.get("photo_kind")!="verified_photo":failures.append("Reviewed photo marker missing")
     if row.get("image_sha256")!=expected["sha256"]:failures.append("Served photo bytes differ from the accepted immutable asset")
@@ -322,12 +359,12 @@ def photo_assignment_failures(row,expected):
 
 def photographic_coverage(rows):
     """Unclassified custom imagery must not be treated as verified photography."""
-    kinds=("verified_photo","generated_illustration","custom_unclassified","photo_review_required")
+    kinds=("verified_photo","verified_owner_photo","generated_illustration","custom_unclassified","photo_review_required")
     counts={kind:sum(r.get("photo_kind")==kind for r in rows) for kind in kinds}
     return {"photo_coverage":counts,
             "photographs_still_required":[r["path"] for r in rows if r.get("photo_kind")=="photo_review_required"],
             "custom_images_requiring_classification":[r["path"] for r in rows if r.get("photo_kind")=="custom_unclassified"],
-            "photographic_coverage_complete":bool(rows) and all(r.get("photo_kind")=="verified_photo" and not r.get("failures") for r in rows)}
+            "photographic_coverage_complete":bool(rows) and all(r.get("photo_kind") in ("verified_photo","verified_owner_photo") and not r.get("failures") for r in rows)}
 
 def main():
     strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1"
@@ -372,8 +409,10 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         rows=list(pool.map(lambda path:inspect(path,reviewed.get(path),credit_anchors),sorted(article|opp)))
     expected=photo_assignments(ROOT)
+    retained=retained_owner_photos(ROOT) if strict else {}
     for r in rows:
         path=r["path"];r["transfer"]=path in transfer
+        if path in retained:classify_owner_photo(r,retained[path])
         if path in cards and r.get("header",{}).get("src")!=cards[path]:r["failures"].append("Archive card/header image differs")
         if strict and path in expected:r["failures"].extend(photo_assignment_failures(r,expected[path]))
         if strict and (ROOT/"app/content/editorial-photo-context-assignments-20261206.json").is_file() and r.get("photo_kind")=="generated_illustration":
