@@ -1,0 +1,246 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-US-STATES-1-36-EARLIER-MISSED-INDIVIDUAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "United States — targeted older-state research correction for California, New York and Utah",
+  "source_country_iso": "US",
+  "checked_at": "2026-12-06",
+  "publication_state": "individual_kenya_and_africa_eligible_targeted_backfill_research_private_not_published",
+  "geographic_scope": "Important globally eligible individual innovation, green business, creative arts, and field-research awards previously absent from the earlier state research, not an exhaustive 36-state audit.",
+  "items": [
+    {
+      "key": "waithaka:us:ca:mozilla-2027-28-fellows",
+      "canonical_programme_id": "US:MOZILLA:2027-28-FELLOWS",
+      "source_state": "California",
+      "name": "Mozilla Foundation 2027–28 global technology fellowship — Embedded and Independent",
+      "type": "individual_community_technology_development_fellowship_personal_stipend_and_project_grant",
+      "status": "open_LOI_due_2026-12-17",
+      "deadline": "2026-12-17",
+      "benefit": "10 fellowships total. INDEPENDENT track USD 125,000 total = USD 100,000 stipend + USD25,000 project budget; EMBEDDED partner-host track USD100,000 total = USD75,000 stipend + USD25,000 project budget, 12 months from June 1 2027. Funds to individuals, not employer institutions or new general enterprise grant.",
+      "eligibility": "Technologist, founder or civic technology builder proposing an original credible technical intervention in equitable digital technologies/open AI/community governance; resident globally including qualified Kenyans where local laws allow individual US-paid grant/stipend. Embedded only with five specified partner civil-society organisations, host timezone commitments; independent track requires fully fleshed-out project. LOI by Dec17 2026 11:59PM PST = Dec18 2026 10:59 Nairobi. Shortlist full proposal invited Feb16 due Mar12; no automatic selection.",
+      "countries": "International residents including Kenyan and other eligible African individuals, subject to eligibility/transfer/tax and host track constraints.",
+      "official_url": "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
+      "application_url": "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
+      "next_action": "Consider only for a real independent technical innovation; identify independent vs specific host track, construct original LOI under official guidelines by Dec17 23:59 PST. Do not apply as Ubunifu Institute LTD entity or claim 125k all stipend. Personal consent and legal funds/taxes checked before any submission.",
+      "sources": [
+        "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/faqs/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ny:acumen-greenrise-east-2027",
+      "canonical_programme_id": "US:ACUMEN:GREEN-RISE-EAST-AFRICA-FELLOWSHIP-2027",
+      "source_state": "New York",
+      "name": "Acumen Green RISE East Africa Fellowship 2027",
+      "type": "individual_green_entrepreneur_leadership_fellowship_no_cash_grant",
+      "status": "open_deadline_2026-12-22",
+      "deadline": "2026-12-22",
+      "benefit": "Fully supported 6-month 2027 hybrid leadership fellowship for qualified green entrepreneurs: programme tuition, region-supported immersive travel, accommodation, meals, founder peer community and Acumen Foundry alumni network; NO individual cash grant, salary or automatic project investment.",
+      "eligibility": "At least 18, lead green-focused enterprise creating dignity-of-work opportunities for rural women/youth under 35, at least FIVE full-time employees and demonstrable 12-month traction, at least FIVE years professional experience, reliable English and online availability; based and operating Kenya, Ethiopia, Uganda, Rwanda, Tanzania, Burundi, South Sudan or Somalia. Current or previous Acumen Fellows generally cannot re-enrol. Follow-on Green RISE Accelerator and Angels funding are SEPARATE applications.",
+      "countries": "Kenya, Ethiopia, Uganda, Rwanda, Tanzania, Burundi, South Sudan and Somalia.",
+      "official_url": "https://fellowship.acumenacademy.org/green-rise-east-africa-fellowship",
+      "application_url": "https://fellowship.acumenacademy.org/green-rise-east-africa-fellowship",
+      "next_action": "Individual project leader may evaluate fit and evidence of >=5 staff, >=5 years career, 12mo revenue/impact, climate job pathways, and participation. Submit only with applicant's approval by Dec22 2026; no organisation grant application or automatic stipend.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ny:acumen-greenrise-west-2027",
+      "canonical_programme_id": "US:ACUMEN:GREEN-RISE-WEST-AFRICA-FELLOWSHIP-2027",
+      "source_state": "New York",
+      "name": "Acumen Green RISE West Africa Fellowship 2027",
+      "type": "individual_regional_green_enterprise_leadership_fellowship_no_cash_grant",
+      "status": "open_deadline_2026-12-22",
+      "deadline": "2026-12-22",
+      "benefit": "Six-month 2027 hybrid green social enterprise leadership and cohort, fully covered programme-related immersion costs, Foundry access, possible separate future competitive impact funding. No individual living stipend or unconditional grant.",
+      "eligibility": "Qualified individual aged >18 based and operating in NIGERIA, GHANA, LIBERIA, SIERRA LEONE OR THE GAMBIA leading an established green enterprise with at least FIVE full-time employees, 12 months traction, 5 years professional experience and direct rural young women/youth livelihoods improvement. Kenyan-only enterprise applicant geographically INELIGIBLE for this West route. Prior Acumen Fellows generally excluded.",
+      "countries": "Nigeria, Ghana, Liberia, Sierra Leone and The Gambia; **not Kenya** for West Africa cohort.",
+      "official_url": "https://fellowship.acumenacademy.org/green-rise-west-africa-fellowship",
+      "application_url": "https://fellowship.acumenacademy.org/green-rise-west-africa-fellowship",
+      "next_action": "Publish only in region-filtered PERSONAL African professional listings, never Kenya-eligible. Application deadline Dec22 2026; future Angels project grants require distinct application.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ca:sundance-ignite-adobe-2027",
+      "canonical_programme_id": "US:SUNDANCE:IGNITE-ADOBE-2027",
+      "source_state": "California / Utah",
+      "name": "Sundance Ignite x Adobe Fellowship 2027 for global emerging filmmakers age 18–25",
+      "type": "individual_young_global_creative_filmmaking_grant_fellowship",
+      "status": "open_deadline_2027-02-11",
+      "deadline": "2027-02-11",
+      "benefit": "10 selected emerging global filmmakers each receive USD5,000 artist grant, yearlong mentorship, Massachusetts residential lab, Adobe Creative Cloud benefit and attendance at 2028 Sundance Film Festival. Institute covers qualifying in-person travel except VISA expenses.",
+      "eligibility": "Worldwide, Kenyan and African citizens eligible if 18–25 as of February 11 2027 and personally directed original independently owned 1–15min short film made within previous 12 months; English subtitles required for non-English films. Submit one film, active future film project, original IP and releases for participants/music, through Sundance Collab. Short must be <=15 minutes including credits.",
+      "countries": "Worldwide including Kenya and other African countries, valid short-term US visa required if selected.",
+      "official_url": "https://collab.sundance.org/catalog/2027-Sundance-Institute-Ignite-Adobe-Fellowship",
+      "application_url": "https://collab.sundance.org/catalog/2027-Sundance-Institute-Ignite-Adobe-Fellowship",
+      "date_note": "2027 deadline February 11 at 11:00 AM PST = 10:00 PM EAT same day.",
+      "next_action": "For eligible individual filmmaker aged 18–25, assess ownership of completed qualifying short, permits, subtitles, new project and possible travel visa costs. Apply only with personal authorisation; no school/charity grant or unrestricted USD5k award.",
+      "sources": [
+        "https://collab.sundance.org/catalog/2027-Sundance-Institute-Ignite-Adobe-Fellowship/rules"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ny:explorers-impact-2027-fall",
+      "canonical_programme_id": "US:EXPLORERS-CLUB:IMPACT-GRANT-AUTUMN-2027",
+      "source_state": "New York",
+      "name": "Explorers Club Impact Grants — international field ecology/science research fall 2027 review",
+      "type": "individual_or_research_team_expedition_fieldwork_grant",
+      "status": "rolling_current_submissions_review_autumn_2027_spring_full",
+      "deadline": null,
+      "benefit": "Competitive field expedition grants typically USD10,000–25,000. Current submissions Nov1 2026–Aug30 2027 go to AUTUMN 2027 review, decisions expected Dec2027; 2027 spring review already FULL.",
+      "eligibility": "Expedition leader minimum 21 years old, worldwide including Kenyan African field researchers in ecology, biology, anthropology, archaeology, palaeontology, earth sciences, astronomy, cultural change and conservation; meaningful FIELDWORK not ordinary desk research or adrenaline travel. Scientific rationale, local collaborator, project permits, project budget, CV, 3min on-camera applicant video and 2 recommendations mandatory. Need field expedition planned AFTER Dec2027 to align decision.",
+      "countries": "Worldwide field scientists including Kenya and other African countries; past grants in Cameroon, Tanzania, Madagascar, Namibia and Nigeria establish geographic precedent.",
+      "official_url": "https://www.explorers.org/grants/explorers-club-impact-grants/",
+      "application_url": "https://www.explorers.org/grants/explorers-club-impact-grants/",
+      "next_action": "Develop actual conservation science field hypothesis, Kenyan site permissions, local research institute partner and itemised expedition budget; avoid claiming spring2027 funds available. Submit only with applicant's authorisation.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ca:sundance-docfund-2027-watch",
+      "canonical_programme_id": "US:SUNDANCE:DOCUMENTARY-FUND-2027-NEXT",
+      "source_state": "California / Utah",
+      "name": "Sundance Institute Documentary Fund — 2027 future global feature documentary film grant",
+      "type": "individual_creative_team_nonrecoupable_feature_documentary_funding",
+      "status": "2026_application_closed_next_early_2027_call_unannounced_date",
+      "deadline": null,
+      "benefit": "Non-recoupable film-development, production and postproduction grants for global cinematic documentary feature projects at least 52 minutes, preferably overall film budget below USD1.2m. Actual 2027 award size and precise opening date not yet verified.",
+      "eligibility": "Worldwide including independent Kenyan or African filmmakers with key creative editorial control, strong genuine documentary concept, committed characters/film evidence and project in development/production/postproduction BEFORE picture lock. Submissions must be in English, with visual materials subtitled where necessary. NGO advocacy film, branded promotional/educational film and pure historical biography without contemporary relevance generally INELIGIBLE. No fiscal sponsor or prior grants required to apply.",
+      "countries": "Worldwide documentary filmmakers including Kenya, subject to film stage and content criteria.",
+      "official_url": "https://www.sundance.org/documentary-fund/",
+      "application_url": "https://www.sundance.org/documentary-fund/",
+      "next_action": "Track specific early 2027 open call before application; a Kenya NGO promotional video or fundraising documentary would be ineligible, independent film auteurs only. No stale June 2026 round application.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ct:yale-young-african-scholars-2027",
+      "canonical_programme_id": "US:YALE:YYAS-2027",
+      "source_state": "Connecticut",
+      "name": "Yale Young African Scholars 2027 — free secondary school leadership programme",
+      "type": "individual_african_secondary_student_tuition_free_enrichment_and_need_based_travel",
+      "status": "open_regular_decision_2027-01-20",
+      "deadline": "2027-01-20",
+      "benefit": "Six-day online college preparation workshop 15–20 July 2027 (free) OR nine-day residential leadership summit in Rwanda 7–15 August 2027 with free programme tuition, housing, meals and learning materials. Limited need-based air-travel grants for admitted students residing outside Rwanda; travel documentation and any remaining transport are student-funded. This is NOT university tuition scholarship or cash grant.",
+      "eligibility": "African citizen/permanent resident or refugee living in an African country; studying IN an African country, secondary grade 10 or 11 equivalent, age 14–18 on 15 July 2027, English proficiency and future university interest; final-year school leavers and university students excluded. Admission prioritises high-achieving students from underserved schools. Parents/guardians and teacher/school contact details required.",
+      "countries": "African secondary students in every African country including Kenya meeting age and grade eligibility; Rwanda resident students cannot obtain international air-travel grants.",
+      "official_url": "https://africanscholars.yale.edu/admissions/eligibility",
+      "application_url": "https://africanscholars.yale.edu/admissions/how-apply",
+      "sources": [
+        "https://africanscholars.yale.edu/admissions/application-timeline-deadlines",
+        "https://africanscholars.yale.edu/overview"
+      ],
+      "next_action": "Disseminate for qualified 14–18 year-old students in African grades 10–11. Apply individually before 20 Jan 2027 11:59PM US Eastern Time; confirm school ref and travel affordability. Do not describe tuition-free enrichment as a fully funded university scholarship.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ia:world-food-prize-2028-nomination-watch",
+      "canonical_programme_id": "US:WFP:LAUREATE-2028-NOMINATION-WATCH",
+      "source_state": "Iowa",
+      "name": "World Food Prize — 2028 Laureate nomination pathway for exceptional global food system contributions",
+      "type": "individual_global_agriculture_food_system_lifetime_achievement_prize_nomination",
+      "status": "2027_laureate_closed_2026-05-01_next_2028_nomination_expected_2027-05-01_verify_call",
+      "deadline": null,
+      "benefit": "World Food Prize global individual award USD 500,000 recognizing transformative contributions to food production, distribution, nutrition and availability. International scientists, farmer innovators, policy researchers, engineers and humanitarians with documented exceptional achievements may be nominated. Not a competitive project grant to institution, academic student scholarship or self-application.",
+      "eligibility": "Nominations worldwide including Kenyan and other African candidates, but require an academic, public/private organization or government sponsor and endorsement by a senior official; self-nominations prohibited. The official 2027 laureate nomination deadline was 1 May 2026 and has passed; standing deadline for laureate nominations is 1 May the PRIOR year, implying 2028 laureate nominations by May 1 2027 if that next round accepts nominations.",
+      "countries": "Worldwide nominated food system scientists/innovators including eligible Kenyan and other African people; candidate must have truly exceptional field-level impacts.",
+      "official_url": "https://www.worldfoodprize.org/awards-nominations/world-food-prize/",
+      "application_url": "https://www.worldfoodprize.org/awards-nominations/nominate/",
+      "sources": [
+        "https://www.worldfoodprize.org/awards-nominations/world-food-prize/",
+        "https://www.worldfoodprize.org/awards-nominations/nominate/"
+      ],
+      "next_action": "Monitor 2028 laureate nomination window and official year-specific call; reference an actual candidate's outstanding evidence and nominated institution; no self-nomination or current 2027 laureate application. Do not misrepresent US$500k as Goblis Foundation grant award.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ny:global-citizen-cisco-youth-2027",
+      "canonical_programme_id": "US:GLOBAL-CITIZEN:CISCO-YOUTH-LEADERSHIP-2027",
+      "source_state": "New York",
+      "name": "Global Citizen Prize — Cisco Youth Leadership Award 2027",
+      "type": "individual_technology_for_poverty_leadership_cash_and_in_kind_prize",
+      "status": "open_deadline_2026-12-18_17_00_EST",
+      "deadline": "2026-12-18",
+      "benefit": "Three winners each receive USD250,000 in combined award value, structured USD225,000 cash plus USD25,000 technology support under official terms; USD750,000 total three-prize pool is not a single individual's award.",
+      "eligibility": "Individuals aged 18–35 by 31 December 2026 from anywhere including Kenya, working in an EXISTING registered organisation using technology/online communications to alleviate extreme poverty; demonstrate 3–5 years measurable impact, a credible plan, documented organisation registration, and original 1–2 minute video pitch. Prior direct Cisco grantees/funding recipients and restricted/sanctioned applicants excluded by official terms. No corporate or individual eligibility presumed without checking actual candidate.",
+      "countries": "Worldwide (including qualified Kenyan and other African applicants), sanctions/legal restrictions apply.",
+      "official_url": "https://www.globalcitizen.org/en/prize/youth-leadership/",
+      "application_url": "https://www.globalcitizen.org/en/prize/youth-leadership/",
+      "next_action": "Review candidate age and legal/impact record, Cisco funding exclusions and registration proof; prepare 1–2-minute video and recommendation contacts for possible finalist request. Submission requires owner's separate approval; no form entered by this research.",
+      "sources": [
+        "https://www.globalcitizen.org/en/terms/cyla-27/",
+        "https://www.globalcitizen.org/en/content/three-prizes-totaling-750k-how-to-apply-for-the-20/"
+      ],
+      "date_note": "Official closing 18 December 2026, 17:00 EST = 19 December 2026, 01:00 Africa/Nairobi; follow earlier internal target rather than final-hour submission.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Sundance Documentary Producers Track 2027 Kenya residency",
+      "official_url": "https://apply.sundance.org/prog/2027_documentary_producers_track/",
+      "reason": "Only applicants residing and working in US, Europe or Latin America can apply; Kenya-resident filmmaker not eligible. Separate Sundance Ignite is global."
+    },
+    {
+      "name": "Sundance 2027 Fiction Producers Track Kenya residency",
+      "official_url": "https://apply.sundance.org/prog/2027_feature_film_producers_track/",
+      "reason": "Applicants must live in USA despite script production allowed overseas; Kenya-resident filmmaker excluded."
+    },
+    {
+      "name": "Explorers Club 2027 Teacher Fellowship Kenyan K12 teacher",
+      "official_url": "https://www.explorers.org/tectf-2026/",
+      "reason": "Formal 2027 announcement says applicants must be based US, Canada or Mexico, despite generic application page broad language."
+    },
+    {
+      "name": "Roddenberry Foundation Catalyst Fund old rolling application",
+      "official_url": "https://apply.roddenberryfoundation.org/app/main/faqs",
+      "reason": "Current official application FAQ says all new grants closed with no reopening date; do not advertise rolling."
+    },
+    {
+      "name": "Explorers Club Pathfinder 2027 field season new applications",
+      "official_url": "https://www.explorers.org/grants/the-exploration-fund-grant/",
+      "reason": "Pathfinder 2027 field season applications closed Aug31 2026, do not list as open."
+    },
+    {
+      "name": "Yale Young African Scholars 2027 instructor employment as Kenya-based remote hire",
+      "official_url": "https://africanscholars.yale.edu/employment/instructional-staff-role",
+      "reason": "2027 advertised 15 Jan deadline but all instructors must already be U.S.-work-authorized, with no Yale visa sponsorship. Not available for a Kenyan residing abroad without that authorization."
+    }
+  ],
+  "controls": {
+    "no_personal_eligibility_assumption": true,
+    "closed_not_open": true,
+    "regional_East_and_West_green_fellowships_separate": true,
+    "West_Africa_not_Kenya": true,
+    "technical_individual_funds_not_institutional_grants": true,
+    "no_mail_drafts_or_external_submissions": true,
+    "no_publication": true,
+    "source_date_review": true,
+    "dedup_by_programme_round": true
+  }
+}
