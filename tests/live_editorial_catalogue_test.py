@@ -120,7 +120,7 @@ class AcceptanceTests(unittest.TestCase):
             image=expected[prefix+row["slug"]]
             self.assertIn(row["photo_id"]+"-",image["url"])
             self.assertRegex(image["sha256"],r"^[a-f0-9]{64}$")
-        self.assertEqual(len(manifest["assignments"]),10)
+        self.assertEqual(len(manifest["assignments"]),16)
         self.assertTrue(audit.Page('<article data-photo-review-required><h1>Title</h1></article>').photo_review_required)
         self.assertFalse(audit.Page('<article><h1>Title</h1></article>').photo_review_required)
     def test_institutional_ev_photo_assignments(self):
