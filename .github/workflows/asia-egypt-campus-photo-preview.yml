@@ -1,0 +1,31 @@
+name: AIT and E-JUST campus photograph source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/asia-egypt-campus-photo-preview-20261206.json'
+      - 'bin/review-asia-egypt-campus-photos.py'
+      - '.github/workflows/asia-egypt-campus-photo-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify exact sources and render non-public photographic previews
+        run: python3 -B bin/review-asia-egypt-campus-photos.py --output "$RUNNER_TEMP/asia-egypt-campus-photo-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asia-egypt-campus-photo-preview-review
+          path: ${{ runner.temp }}/asia-egypt-campus-photo-review/
+          if-no-files-found: error
+          retention-days: 30

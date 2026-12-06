@@ -1,0 +1,92 @@
+{
+  "revision": "20261206-asia-egypt-campus-preview-v1",
+  "status": "source_review_pending_not_published",
+  "candidates": [
+    {
+      "id": "ait-library-2018",
+      "file": "Asian Institute of Technology - Library backyard view.jpg",
+      "width": 3264,
+      "height": 2448,
+      "sha1": "799927903dcfb3ba42e882a6a8ac575105f71297",
+      "upload_minute": "2018-09-29T21:03",
+      "credit_prefix": "gorlapraveen",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Asian_Institute_of_Technology_-_Library_backyard_view.jpg",
+      "alt": "Library building at the Asian Institute of Technology.",
+      "caption": "Asian Institute of Technology library, photographed on 29 July 2018. Campus context only, not an image of scholarship recipients.",
+      "research_programme": "TH:AIT-SCHOLARSHIP-JAN-2027",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "ait-campus-building-2011",
+      "file": "Asian Institute of Technology 34.jpg",
+      "width": 2592,
+      "height": 1944,
+      "sha1": "5b0ca91dc52006a409b967f33d73bc3838f0a4fa",
+      "upload_minute": "2016-11-24T00:54",
+      "credit_prefix": "Seksan Phonsuwan",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Asian_Institute_of_Technology_34.jpg",
+      "alt": "A building on the Asian Institute of Technology campus in Pathum Thani.",
+      "caption": "Historical photograph of an AIT campus building, 21 May 2011. Institution context only; not a photograph of the January 2027 cohort.",
+      "research_programme": "TH:AIT-SCHOLARSHIP-JAN-2027",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "ejust-campus-entrance-2020",
+      "file": "E-JUST 1.jpg",
+      "width": 1280,
+      "height": 721,
+      "sha1": "237cd56f2c5d694c6d091394d3078fd699031e69",
+      "upload_minute": "2022-08-28T10:54",
+      "credit_prefix": "Abdelrhman 1990",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:E-JUST_1.jpg",
+      "alt": "Entrance of Egypt–Japan University of Science and Technology in New Borg El Arab.",
+      "caption": "E-JUST campus entrance, January 2020. The current source file was adjusted in August 2022. Campus context, not a photograph of TICAD9 scholarship recipients.",
+      "research_programme": "EG:EJUST-TICAD9-2027",
+      "opportunities": [],
+      "articles": []
+    }
+  ],
+  "publication_review": [
+    {
+      "programme": "TH:AIT-SCHOLARSHIP-JAN-2027",
+      "source_file": "thailand-personal-opportunities-reviewed-20261206.json",
+      "official_sources": [
+        "https://ait.ac.th/financial/ait-scholarships/",
+        "https://ait.ac.th/financial-aid/"
+      ],
+      "checked_on": "2026-12-06",
+      "deadline_date": "2026-12-10",
+      "deadline_hour_verified": false,
+      "opening_date_verified": false,
+      "award": "Competitive partial or full tuition-only award. Registration fees THB 20,000 per semester and living costs estimated THB 11,500–15,000 per month remain applicant responsibilities; other tuition may remain payable.",
+      "eligibility": "All nationalities, degree and English-language requirements apply. AITSPIN self-funded professional programmes are a separate offering and are not included.",
+      "state": "private_editorial_review_not_published"
+    },
+    {
+      "programme": "EG:EJUST-TICAD9-2027",
+      "source_file": "egypt-personal-opportunities-reviewed-20261206.json",
+      "official_sources": [
+        "https://ejust.edu.eg/international-scholarships",
+        "https://ejust.edu.eg/international-deadlines",
+        "https://www.ejust.edu.eg/int-post",
+        "https://webinar.ejust.edu.eg/international-admission-webinar"
+      ],
+      "checked_on": "2026-12-06",
+      "opens_on": "2026-11-08",
+      "deadline_date": "2027-01-10",
+      "deadline_hour_verified": false,
+      "award": "20 MSc and 22 PhD degree slots; tuition, housing, stipend, medical care and round-trip flights. Conditional research visit in Japan for qualifying PhD recipients. Separate 10-slot postdoctoral fellowship with separate eligibility and terms.",
+      "eligibility": "Non-Egyptian African nationals resident in Africa seeking research or teaching careers; academic admission and oral examination, not currently serving in military. Home institution endorsement required in the stated returning-researcher preference case.",
+      "state": "private_editorial_review_not_published"
+    }
+  ],
+  "credit_review_note": "The library source names the photographer gorlapraveen; Gorlapraveen123 is the uploading account. Keep the author credit, not the uploader name. Original file geometry, source hash, upload date and licence are unchanged."
+}

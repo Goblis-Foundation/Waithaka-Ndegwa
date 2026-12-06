@@ -1,0 +1,40 @@
+{
+  "revision": "20261206-campus-v1",
+  "checked_on": "2026-12-06",
+  "photos": [
+    {
+      "id": "ait-library-2018",
+      "file": "Asian Institute of Technology - Library backyard view.jpg",
+      "width": 3264,
+      "height": 2448,
+      "sha1": "799927903dcfb3ba42e882a6a8ac575105f71297",
+      "source": "https://commons.wikimedia.org/wiki/File:Asian_Institute_of_Technology_-_Library_backyard_view.jpg",
+      "credit": "gorlapraveen",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "alt": "Library building at the Asian Institute of Technology.",
+      "caption": "Asian Institute of Technology library, photographed on 29 July 2018. Campus context only, not an image of scholarship recipients.",
+      "opportunities": [
+        "ait-scholarships-january-2027"
+      ],
+      "articles": []
+    },
+    {
+      "id": "ejust-campus-entrance-2020",
+      "file": "E-JUST 1.jpg",
+      "width": 1280,
+      "height": 721,
+      "sha1": "237cd56f2c5d694c6d091394d3078fd699031e69",
+      "source": "https://commons.wikimedia.org/wiki/File:E-JUST_1.jpg",
+      "credit": "Abdelrhman 1990",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "alt": "Entrance of Egypt–Japan University of Science and Technology in New Borg El Arab.",
+      "caption": "E-JUST campus entrance, January 2020. The current source file was adjusted in August 2022. Campus context, not a photograph of TICAD9 scholarship recipients.",
+      "opportunities": [
+        "ejust-ticad9-african-scholarships-fall-2027"
+      ],
+      "articles": []
+    }
+  ]
+}
