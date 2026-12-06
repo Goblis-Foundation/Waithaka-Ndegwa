@@ -75,7 +75,8 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
     $contextCount++;
 }
-ensure($contextCount===18,'All eighteen reviewed contextual assignments are retained.');
+ensure($contextCount===21,'All twenty-one reviewed contextual assignments are retained.');
+foreach(['beit-trust-postgraduate-scholarships-2027-2028'=>'cambridge-kings','jj-wbgsp-2027-developing-country-scholarships'=>'berkeley-memorial-glade-2022','ecowyert-zimbabwe-regional-trade-training'=>'durban-container-terminal']as$slug=>$photoId){$image=ep_photo($slug,'opportunities');ensure($image!==null&&$image['photo_id']===$photoId,'Official programme-context photo retained: '.$slug);}
 foreach(['commonwealth-shared-scholarships-2027-2028'=>'cambridge-kings','erasmus-mundus-joint-masters-2027'=>'dcu-oreilly-library']as$slug=>$photoId){$image=ep_photo($slug,'opportunities');ensure($image!==null&&$image['photo_id']===$photoId&&str_contains($image['caption'],'not a photograph of scholarship recipients')||$image!==null&&$image['photo_id']===$photoId&&str_contains($image['caption'],'Not a photograph of scholarship recipients'),'Verified participating institution and non-recipient context: '.$slug);}
 foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbuktoo-greentech-launchpad'=>'wastewater-recovery','twas-research-continuity-grants-africa-2026'=>'tartu-chemicum-laboratory','irex-community-solutions-program-2027'=>'conservation-fieldwork','growthafrica-sama-innovation-cafe-kenya-cohort-1'=>'nairobi-merchant','africa-business-accelerator-2027-cohort-1'=>'nairobi-merchant']as$slug=>$photoId){
     ensure(($contexts['opportunities'][$slug]['photo_id']??null)===$photoId,'Reviewed context is retained for '.$slug);

@@ -3,3 +3,8 @@
 @media print{body:has(.support-receipt) #main>:not(.support-receipt){display:none!important}}
 
 .support-public-choice{margin:1.5rem 0;padding:1rem;border:1px solid #ccc;border-radius:12px}.support-public-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem;padding:0;list-style:none}.support-public-list li{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.25rem;border:1px solid #ccc;border-radius:12px;overflow-wrap:anywhere}
+
+/* Native fieldsets and their long select/legend text must respect the support card. */
+.support-identity :is(fieldset,.support-field,.support-type-options label,.support-receipt-preview){min-inline-size:0;max-inline-size:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.support-identity :is(legend,.support-type-options label>span,.support-details-ack>span){min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.support-identity .support-field :is(input,select,textarea){max-inline-size:100%}
