@@ -1,0 +1,41 @@
+{
+  "revision": "20261206-north-america-photo-preview-v1",
+  "status": "source_review_pending_not_published",
+  "candidates": [
+    {
+      "id": "sfu-burnaby-campus",
+      "file": "SFU Campus @ Burnaby (7815959424).jpg",
+      "width": 3648,
+      "height": 2736,
+      "sha1": "c109dde539ffacafaa5e219c327e86fad6fc5c9d",
+      "upload_minute": "2024-05-19T16:41",
+      "credit_prefix": "Guilhem Vellut",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:SFU_Campus_%40_Burnaby_%287815959424%29.jpg",
+      "alt": "Simon Fraser University Burnaby campus.",
+      "caption": "Simon Fraser University's Burnaby campus, photographed on 12 August 2012. Institutional context, not a photograph of the Fall 2027 scholarship cohort.",
+      "opportunities": [
+        "sfu-international-undergraduate-scholars-entrance-2027"
+      ],
+      "articles": []
+    },
+    {
+      "id": "notre-dame-golden-dome",
+      "file": "University of Notre Dame Golden Dome.JPG",
+      "width": 3888,
+      "height": 2592,
+      "upload_minute": "2012-05-01T21:49",
+      "credit_prefix": "Michael Fernandes",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame_Golden_Dome.JPG",
+      "alt": "The Basilica of the Sacred Heart and Golden Dome at the University of Notre Dame.",
+      "caption": "The Basilica of the Sacred Heart and Golden Dome on Notre Dame's campus, photographed on 1 May 2012. University context, not the Keough School building or Master of Global Affairs recipients.",
+      "opportunities": [
+        "notre-dame-master-global-affairs-funding-2027"
+      ],
+      "articles": []
+    }
+  ]
+}
