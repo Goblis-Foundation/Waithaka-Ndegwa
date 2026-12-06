@@ -137,6 +137,7 @@ async function inspect(browser, target, screen) {
         mainTextLength: main[0] ? (main[0].innerText || '').trim().length : 0,
         visibleLinks: main[0] ? [...main[0].querySelectorAll('a[href]')].filter(a => a.getClientRects().length > 0).map(a => { try { return new URL(a.href).pathname; } catch (_) { return ''; } }) : [],
         scrollWidth: width,
+        overflowElements: width > innerWidth + 2 ? [...document.querySelectorAll('main *')].map(el=>({tag:el.tagName,id:el.id||'',className:typeof el.className==='string'?el.className.slice(0,140):'',rect:el.getBoundingClientRect()})).filter(r=>r.rect.width>0&&r.rect.right>innerWidth+2&&r.rect.left>=0).sort((a,b)=>b.rect.right-a.rect.right).slice(0,12).map(r=>({tag:r.tag,id:r.id,className:r.className,right:Math.round(r.rect.right),width:Math.round(r.rect.width)})) : [],
         canonical: canonical ? canonical.href : '',
         robots: robots ? robots.content : '',
         ttfbMs: nav ? Math.round(nav.responseStart) : null,
@@ -180,7 +181,7 @@ async function inspect(browser, target, screen) {
       }
     }
     if (observed.scrollWidth > screen.width + 2) {
-      result.failures.push('Horizontal overflow: ' + observed.scrollWidth + 'px in ' + screen.width + 'px viewport.');
+      result.failures.push('Horizontal overflow: ' + observed.scrollWidth + 'px in ' + screen.width + 'px viewport. Elements: ' + JSON.stringify(observed.overflowElements));
     }
     if (target.public && observed.canonical) {
       try {
