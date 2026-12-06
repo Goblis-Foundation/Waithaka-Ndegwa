@@ -152,6 +152,33 @@ foreach($middleEastCounts as$file=>$n){
     }
 }
 check(count($middleEastIds)===10&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)===238,'All 238 named country-batch research records retained.');
+$easternMediterraneanCounts=['cyprus-personal-opportunities-reviewed-20261206.json'=>4,'global-refugee-education-personal-opportunities-reviewed-20261206.json'=>2,'iran-personal-opportunities-reviewed-20261206.json'=>1,'israel-personal-opportunities-reviewed-20261206.json'=>2,'lebanon-personal-opportunities-reviewed-20261206.json'=>2];
+$easternMediterraneanIds=[];$easternMediterraneanKeys=[];
+foreach($easternMediterraneanCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact preserved Eastern Mediterranean and education research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($easternMediterraneanIds[$id])&&!isset($middleEastIds[$id])&&!isset($caucasusIds[$id])&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($easternMediterraneanKeys[$key]),'Distinct named research programme identifier: '.$key);
+        $easternMediterraneanIds[$id]=true;$easternMediterraneanKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');
+    }
+}
+check(count($easternMediterraneanIds)===11&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)+count($easternMediterraneanIds)===249,'All 249 named country-batch research rows retained; prior European aliases are not new awards.');
+foreach(['iraq'=>2,'palestine'=>2,'syria'=>1,'yemen'=>1]as$market=>$n){
+    $file=$market.'-personal-opportunities-reviewed-20261206.json';
+    $batch=array_values(array_filter($batches,static fn($b)=>$b['file']===$file));
+    check(count($batch)===1&&$batch[0]['items']===[]&&count($batch[0]['excluded'])===$n,'Exclusion-only screening remains visible and non-selectable: '.$market);
+    check(!isset(opportunity_editorial_research_programme_index($batch)[$file])&&opportunity_editorial_research_deadline_queue($batch)===[],'Excluded calls cannot become drafts or deadline candidates.');
+}
+$cyprusNewFile='cyprus-personal-opportunities-reviewed-20261206.json';
+$cyprusNew=array_values(array_filter($batches,static fn($b)=>$b['file']===$cyprusNewFile))[0];
+foreach(['CY:CYPRUSAID-UOL-SPRING-2027'=>['waithaka:cyprus:uol-cyprusaid-2026-27','cyprusaid-university-limassol-scholarships-2026-2027'],'CY:CYI-PHD-FINANCIAL-SUPPORT-2027'=>['waithaka:cyprus:cyi-graduate-merit-scholarships','cyprus-institute-graduate-merit-scholarships']]as$programme=>$identity){
+    $matches=array_values(array_filter($cyprusNew['items'],static fn($item)=>opportunity_editorial_research_programme($item)===$programme));
+    check(count($matches)===1,'Updated Cyprus research round is retained.');
+    $selection=['file'=>$cyprusNewFile,'item'=>$matches[0],'identity'=>opportunity_editorial_research_identity($matches[0])];
+    check($selection['identity']===$identity[0]&&opportunity_editorial_research_duplicate($selection,[['id'=>'older-draft','kind'=>'opportunity','research_origin'=>['identity'=>$identity[0]],'fields'=>['title'=>'Older research title']]],$index)==='older-draft','Updated Cyprus research reconciles the earlier draft identity.');
+    check(opportunity_editorial_research_duplicate($selection,[['id'=>'canonical','kind'=>'opportunity','slug'=>$identity[1],'fields'=>['title'=>'Existing listing']]],$index)==='canonical','Updated Cyprus research cannot duplicate the earlier canonical slug.');
+}
 $jordanFile='jordan-personal-opportunities-reviewed-20261206.json';
 $jordan=array_values(array_filter($batches,static fn($b)=>$b['file']===$jordanFile));
 check(count($jordan)===1&&$jordan[0]['items']===[]&&count($jordan[0]['excluded'])===3,'Jordan exclusion-only screening retained with no draft candidates.');

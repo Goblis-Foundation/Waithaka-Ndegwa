@@ -28,7 +28,10 @@
       "application_status": "not_submitted",
       "sources": [
         "https://www.uol.ac.cy/en/uol-scholarships-2026-2027/"
-      ]
+      ],
+      "canonical_key": "waithaka:cyprus:uol-cyprusaid-2026-27",
+      "existing_canonical_slug": "cyprusaid-university-limassol-scholarships-2026-2027",
+      "canonical_handling": "Same Spring 2027 intake as the existing University of Limassol record. Reconcile current source evidence against that canonical listing; do not create a second public listing."
     },
     {
       "key": "waithaka:cyprus:cyi-doctoral-scholarships",
@@ -51,7 +54,10 @@
       "application_status": "not_submitted",
       "sources": [
         "https://www.cyi.ac.cy/index.php/education/prospective-students/financial-support.html"
-      ]
+      ],
+      "canonical_key": "waithaka:cyprus:cyi-graduate-merit-scholarships",
+      "existing_canonical_slug": "cyprus-institute-graduate-merit-scholarships",
+      "canonical_handling": "Updated review of the earlier standing Cyprus Institute doctoral merit and research support record. Reconcile the existing research/editorial identity; no separate award or live listing is inferred."
     },
     {
       "key": "waithaka:cyprus:ucy-financial-analysis-2027",
