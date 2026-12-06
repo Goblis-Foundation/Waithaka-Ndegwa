@@ -404,7 +404,7 @@ if ($path === '/feed.xml') {
 }
 
 if ($path === '/sitemap.xml') {
-    header('Content-Type: application/xml; charset=utf-8');$posts=latest_posts(5000);$cats=categories();$static=['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence'];
+    header('Content-Type: application/xml; charset=utf-8');$posts=latest_posts(5000);$cats=categories();$static=['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence','/photo-credits'];
     $entries=[];
     foreach($static as $s)$entries[]=['loc'=>url($s)];
     foreach($cats as $c)$entries[]=['loc'=>url('/topic/'.$c['slug'])];
@@ -428,6 +428,7 @@ $policies=[
 '/contribution-terms'=>['title'=>'Contribution terms','intro'=>'Contributions are a simple way to support the independent work behind this website.','html'=>'<h2>Voluntary contribution</h2><p>A contribution is voluntary. It is not a charitable donation, membership fee, investment, purchase of goods, or payment for a promised service or editorial outcome.</p><h2>No influence over views</h2><p>A contribution does not buy access, favourable coverage, endorsement, editorial control or influence over what I publish.</p><h2>Payment processing</h2><p>M-Pesa payments are processed through Safaricom, card payments through Pesapal, PayPal contributions through PayPal. Wise bank transfers use the receiving details published for each enabled currency and require receipt verification. Card contributions may be requested in KES, USD, EUR or GBP. Provider terms, currency conversion and card-issuer charges may also apply. Transaction references, amount, currency, method and status may be retained for reconciliation, fraud prevention and accounting.</p><h2>Anonymous contributions</h2><p>You may keep your contribution anonymous and names are optional. M-Pesa requires a phone number for STK Push, while Pesapal requires one transaction contact — either email or phone — to initiate card checkout. When anonymous is selected for card support, this website does not retain that contact as the contributor’s identity. Payment providers may still process information they require under their own terms. There is no public donor list.</p><h2>Refunds and errors</h2><p>If you believe a contribution was duplicated or made in error, contact me promptly with the transaction reference so the circumstances can be reviewed. Any refund remains subject to payment-provider capability, applicable charges and law.</p><h2>Tax treatment</h2><p>Contributions should not be assumed to qualify for charitable or tax-deductible treatment. Contributors are responsible for obtaining their own tax advice where relevant.</p>']
 ];
 $policies['/privacy']['html'].=fitness_privacy_notice();
+if($path==='/photo-credits')$policies[$path]=['title'=>'Photo credits','intro'=>'Photographic sources and reuse information for the images used in my writing and opportunity listings.','html'=>ep_credit_page()];
 if(isset($policies[$path])){render('policy',['page'=>'policy','policy'=>$policies[$path],'seo'=>['title'=>$policies[$path]['title'].' · Waithaka Ndegwa','description'=>$policies[$path]['intro'],'canonical'=>url($path)]]);exit;}
 
 // Private writer routes
