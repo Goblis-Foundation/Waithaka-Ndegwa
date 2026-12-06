@@ -1,0 +1,58 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-ASIA-BD-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Bangladesh",
+  "source_country_iso": "BD",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:bangladesh:brac-mph-2027-28",
+      "canonical_programme_id": "BD:BRAC-JPGSPH-MPH-2027-28",
+      "source_country": "bangladesh",
+      "name": "BRAC James P Grant School of Public Health MPH academic 2027/28 scholarships",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "CLOSED_2026_10_15_despite_ADMISSIONS_OPEN_web_button",
+      "deadline": "2026-10-15",
+      "benefit": "Competitive full tuition fee scholarship; processing fee, accommodation and living not shown funded",
+      "eligibility": "Kenyan/international applicant with eligible Bachelor degree and public health career history; academic 2027/28 official deadline Oct15 2026 and no late applications.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://bracjpgsph.org/education/master-of-public-health?section=admission",
+      "application_url": "https://bracjpgsph.org/education/master-of-public-health?section=admission",
+      "next_action": "Closed watch next intake; do not rely on obsolete Apply button.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://bracjpgsph.org/education/master-of-public-health?section=admission"
+      ]
+    },
+    {
+      "key": "waithaka:bangladesh:dhaka-film-2027",
+      "canonical_programme_id": "BD:DHAKA-INTL-FILM-2027",
+      "source_country": "bangladesh",
+      "name": "25th Dhaka International Film Festival — international film competition",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "CLOSED_2026_09_30",
+      "deadline": "2026-09-30",
+      "benefit": "No film submission charge, no screening fee; artistic recognition and possible category prizes not general production funding",
+      "eligibility": "Eligible worldwide Kenyan film directors in specified global creative categories; 2027 event Jan9-17, submission closed Sep30 2026.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://www.dhakafilmfestival.org/film-submission/",
+      "application_url": "https://www.dhakafilmfestival.org/film-submission/",
+      "next_action": "Keep as closed 2027 arts record and watch 2028 call only.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.dhakafilmfestival.org/film-submission/"
+      ]
+    }
+  ],
+  "excluded": []
+}
