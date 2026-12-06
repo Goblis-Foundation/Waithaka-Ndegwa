@@ -143,6 +143,31 @@
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:new-york:chicken-egg-films-rd-2027",
+      "canonical_programme_id": "US:CHICKEN-EGG:R-D-GRANT-2027",
+      "name": "Chicken & Egg Films — 2027 Research & Development Grants for Documentary Filmmakers",
+      "type": "individual_women_gender_expansive_documentary_film_grants",
+      "status": "forthcoming_official_application_opens_2027-01-05",
+      "opens_on": "2027-01-05",
+      "deadline": "2027-02-09",
+      "deadline_at_utc": "2027-02-10T04:59:00Z",
+      "benefit": "USD 10,000 research-stage grant or USD 20,000 development-stage grant for selected directors of early-stage independently produced feature-length documentaries. US$450,000 is the TOTAL 2027 programme award pool, not an individual award.",
+      "eligibility": "Filmmaker worldwide identifying as woman or gender-expansive, having directed a completed prior independently produced feature-length documentary of at least 48 minutes. New film must be independent 48+ minute documentary, still in research/development stage. One application per cycle to EITHER Research OR Development stage. Application fee USD 35, limited need-based waivers; after selection, filmmaker must establish US 501(c)(3) fiscal sponsorship or qualifying US charity status within 12 weeks before grant disbursement. Not a grant for student films or a general organisation award.",
+      "countries": "Directors based anywhere worldwide except U.S. comprehensively sanctioned countries; qualified Kenya and other African filmmakers eligible subject to programme conditions.",
+      "official_url": "https://chickeneggfilms.org/programs/research-and-development-grant",
+      "application_url": "https://chickeneggfilms.org/programs/research-and-development-grant",
+      "sources": [
+        "https://chickeneggfilms.org/programs/research-and-development-grant",
+        "https://about.netflix.com/en/news/chicken-and-egg-films-names-2026-r-and-d-grant-cohort-including-maite-alberdi-sepideh-farsi-and-sam-feder"
+      ],
+      "date_note": "Current 2027 official call announced 23 Nov 2026. Online submissions open 5 Jan 2027, close Tue 9 Feb 2027 at 11:59 PM Eastern Standard Time (10 Feb 2027 07:59 Nairobi). If the timezone on the official 2027 call changes, reconfirm. An older mirror/cached ChickenEggFilms.com page still describes 2026; do not take historic date from that page.",
+      "next_action": "Prepare eligibility evidence and prior 48-minute documentary credits; do not apply before official Jan 5 portal opening. Need a US fiscal sponsor only if awarded, not at initial application. Review live 2027 official portal, application fee waiver policy and legal disbursement before any submission; do not invent documentary film award value from the USD450k total programme pool.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
     }
   ],
   "excluded_local_sources": [
@@ -160,6 +185,11 @@
       "name": "Art Omi 2027 creative residencies",
       "official_url": "https://artomi.org/event/open-call-2027/",
       "reason": "All reviewed 2027 architecture, visual arts, dance and music intake dates passed in September/October 2026. Retained closed watch only."
+    },
+    {
+      "name": "Chicken & Egg Films 2026 Research & Development call",
+      "official_url": "https://chickeneggfilms.com/programs/research-and-development-grant",
+      "reason": "Cached mirror describes CLOSED February 2026 round. Use updated ChickenEggFilms.org 2027 programme Jan5–Feb9, not the old 2026 application."
     }
   ],
   "controls": {
