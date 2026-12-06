@@ -75,6 +75,32 @@ $canadaIds=[];foreach($batches as$b)if($b['file']===$canadaFile)foreach($b['item
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Canadian source remains private and unsubmitted.');
 }
 check(count($canadaIds)===12,'Canadian research does not duplicate the US programme identifiers.');
+
+$krFile='south-korea-personal-opportunities-reviewed-20261206.json';
+check(($counts[$krFile]??0)===14,'South Korea private ledger preserves 14 student, specialist and non-grant founder records.');
+$krIds=[];foreach($batches as$b)if($b['file']===$krFile)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);
+    $key=opportunity_editorial_research_identity($item);
+    check($id!==null&&!isset($krIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id]),
+        'South Korea course identity unique and does not overwrite US/Canada research: '.$key);
+    $krIds[$id]=true;
+    check(($item['africa_benefit_verified']??false)===true
+        &&($item['research_only_not_public']??false)===true
+        &&($item['publication_status']??'')==='private_research_not_live'
+        &&($item['application_status']??'')==='not_submitted',
+        'South Korea academic applications stay entirely private, unsubmitted and unreleased.');
+}
+check(count($krIds)===14,'All South Korea research identities retained.');
+$krBatch=array_values(array_filter($batches,static fn($b)=>$b['file']===$krFile))[0];
+$kaist=array_values(array_filter($krBatch['items'],
+    static fn($item)=>str_contains($item['key'],'kaist-undergrad-2027')))[0];
+check(($kaist['deadline']??'')==='2027-01-14' &&
+    str_contains($kaist['eligibility'],'Jan14 2027'),
+    'KAIST 2027 January 14 real application deadline is recorded without claiming all foreign students admitted.');
+check(!count(array_filter($krBatch['items'],
+    static fn($item)=>str_contains($item['name'],'Korea-Japan'))),
+    'Korea-Japan citizenship-restricted GKS is explicitly excluded from Kenya opportunity entries.');
+
 $auCounts=['australia-personal-opportunities-reviewed-20261206.json'=>5,'australia-states-01-03-personal-opportunities-reviewed-20261206.json'=>10,'australia-states-04-08-personal-opportunities-reviewed-20261206.json'=>7];
 $auIds=[];foreach($auCounts as$file=>$n){check(($counts[$file]??0)===$n,'Australian research source preserved: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);check($id!==null&&!isset($auIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id]),'Distinct Australian programme');$auIds[$id]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Australian research remains private and unsubmitted');}}
 check(count($auIds)===22&&!isset($auIds['AU:AUSTRALIAN-VOLUNTEERS:KENYA-INELIGIBLE:2026']),'All 22 eligible or conditional Australian research rows retained, nationality-restricted volunteer route excluded.');
