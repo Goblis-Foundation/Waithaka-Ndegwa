@@ -1,0 +1,28 @@
+name: Review Choreomundus photograph sources
+on:
+  pull_request:
+    paths: ['bin/review-choreomundus-photo.py', '.github/workflows/choreomundus-photo-review.yml']
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Confirm source rights and exact bytes; prepare unpublished responsive previews
+        run: python3 -B bin/review-choreomundus-photo.py --output "$RUNNER_TEMP/choreomundus-photo-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: choreomundus-photo-review
+          path: ${{ runner.temp }}/choreomundus-photo-review
+          if-no-files-found: warn
+          retention-days: 14

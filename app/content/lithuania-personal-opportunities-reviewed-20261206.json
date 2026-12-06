@@ -13,10 +13,10 @@
       "canonical_programme_id": "EU:EMJM:CHOREOMUNDUS-2027",
       "name": "Choreomundus Erasmus Mundus Master — Dance and Movement as Practical Knowledge and Heritage",
       "type": "individual_joint_master_scholarship_or_waiver_conditional",
-      "status": "open_admission_scholarship_consideration_current_funding_terms_recheck",
+      "status": "open_until_2027-01-15_current_award_terms_verified",
       "deadline": "2027-01-15",
       "deadline_at_utc": "2027-01-15T21:59:59Z",
-      "benefit": "Current deadline page identifies scholarship and tuition-waiver consideration. The funding page still refers to 2026/27: do not carry forward its number of awards, EUR 1,400 monthly allowance or EUR 18,000 waiver as confirmed 2027/28 terms.",
+      "benefit": "Lithuania's national study portal identifies 17 stipend awards for 2027/28 and full tuition waivers for admitted applicants. Competitive stipend EUR 1,400 per month for 24 months. Full two-year tuition value EUR 18,000. No fee-paying admission route is stated. The consortium funding page still displays 2026/27 numbers; do not reuse those.",
       "eligibility": "International applicants with a relevant 180 ECTS equivalent first degree, including humanities/social sciences or the specified related disciplines, or relevant equivalent experience under organiser assessment. English B2 evidence and specific Roehampton requirements may apply; selection is competitive and portfolio-based.",
       "countries": "Qualified worldwide applicants including Kenya and other African countries; residence/nationality distribution and programme-specific entry rules apply.",
       "official_url": "https://choreomundus.org/for-applicants/how-to-apply",
@@ -25,14 +25,23 @@
         "https://choreomundus.org/for-applicants/deadlines",
         "https://choreomundus.org/for-applicants/admission-requirements",
         "https://choreomundus.org/for-applicants/funding",
-        "https://choreomundus.org/"
+        "https://choreomundus.org/",
+        "https://studyin.lt/programs/choreomundus-erasmus-mundus-master-in-dance-and-movement-as-practical-knowledge-and-heritage/"
       ],
-      "next_action": "Official current campaign opens 15 Oct 2026 and deadline table says 15 Jan 2027 23:59:59 EET (16 Jan 2027 00:59:59 EAT). Verify current scholarship amounts and availability directly before public funding claims. Prepare original academic records, English evidence, portfolio, motivation and references; one canonical multinational programme.",
+      "next_action": "Use the current official application campaign; submit before 15 January 2027 at 23:59 EET. Organiser's exact cutoff is 23:59:59 EET (16 January 00:59:59 EAT). Check the current award terms before accepting. The earlier research hold is resolved by the current national study portal; retain the conflicting old funding-page evidence.",
       "source_verified_at": "2026-12-06",
       "africa_benefit_verified": true,
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "previous_funding_review": {
+        "status": "open_admission_scholarship_consideration_current_funding_terms_recheck",
+        "benefit": "Current deadline page identifies scholarship and tuition-waiver consideration. The funding page still refers to 2026/27: do not carry forward its number of awards, EUR 1,400 monthly allowance or EUR 18,000 waiver as confirmed 2027/28 terms.",
+        "next_action": "Official current campaign opens 15 Oct 2026 and deadline table says 15 Jan 2027 23:59:59 EET (16 Jan 2027 00:59:59 EAT). Verify current scholarship amounts and availability directly before public funding claims. Prepare original academic records, English evidence, portfolio, motivation and references; one canonical multinational programme."
+      },
+      "current_funding_source": "https://studyin.lt/programs/choreomundus-erasmus-mundus-master-in-dance-and-movement-as-practical-knowledge-and-heritage/",
+      "official_deadline_iso": "2027-01-15T23:59:59+02:00",
+      "catalogue_guard_iso": "2027-01-15T23:59:00+02:00"
     },
     {
       "key": "waithaka:lithuania:choreomundus-visiting-scholars",
