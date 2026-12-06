@@ -39,6 +39,10 @@ rc(isset($rows['mail-dns-20261205'])&&reconciliation_issue_links()['mail-dns-202
 rc(count(array_unique(reconciliation_issue_links()))===8,'All eight historical acceptance streams remain tracked.');
 rc(!str_contains($rows['brand']['detail'],'People · Ideas · Impact')&&str_contains($rows['brand']['detail'],'Retired institutional slogan'),'Current website register does not reintroduce the retired slogan.');
 rc(str_contains($rows['socials']['gate'],'personal Facebook posting pause')&&str_contains($rows['socials']['gate'],'without a Metricool subscription'),'Owner social pause and native tooling preferences retained.');
+rc(str_contains($rows['communications-cycle-20261028']['detail'],'two retained Goal 2030 sources, Ubunifu Institute and AfriTrace Link')&&!str_contains($rows['communications-cycle-20261028']['detail'],'four-source'),'Communication register reflects both retained sources only.');
+rc(str_contains($rows['sitewide-flow']['detail'],'independently of Goal 2030')&&!str_contains($rows['sitewide-flow']['detail'],'Goblis Group progress toward 30'),'Enterprise stories remain independent of retired commitments.');
+rc(str_contains($rows['impact']['gate'],'HTTP 503')&&str_contains($rows['impact']['gate'],'availability is not activation')&&reconciliation_followup($rows['impact']),'Dated unavailable source evidence does not close activation.');
+rc(str_contains($rows['goal-navigation']['detail'],'two Goal 2030 pillars')&&str_contains($rows['goal-navigation']['source'],'docs/GOAL2030-TWO-PILLARS-20261206.md'),'Current governing decision is linked without changing the navigation anchor.');
 $registerView=file_get_contents(dirname(__DIR__).'/views/write/reconciliation.php');
 rc(str_contains($registerView,'count(array_unique($issueLinks))')||str_contains($registerView,'count(array_unique('),'Register stream count follows the actual tracked issue inventory.');
 echo 'PASS: '.$n." email branding, invitation removal, shared forms, footer and reconciliation assertions.\n";
