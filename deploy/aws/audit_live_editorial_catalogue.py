@@ -45,11 +45,17 @@ def detail(path):
 
 class Page(HTMLParser):
     def __init__(self,html):
-        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[];self.photo_review_required=False
+        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[];self.photo_review_required=False;self.credit_links=[];self.credit_ids=set();self.credit_external=[]
         self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);classes=set(a.get("class","").split());parent=self.stack[-1] if self.stack else {}
         if tag=="article" and "data-photo-review-required" in a:self.photo_review_required=True
+        credit=parent.get("credit",False) or "editorial-photo-credit" in classes
+        credit_entry=parent.get("credit_entry",False) or "photo-credit-entry" in classes
+        if tag=="section" and "photo-credit-entry" in classes and a.get("id"):
+            self.credit_ids.add(a["id"])
+        if tag=="a" and credit:self.credit_links.append(a.get("href",""))
+        if tag=="a" and credit_entry:self.credit_external.append(a.get("href",""))
         cta=parent.get("cta",False) or "desk-cta" in classes
         if "data-opportunity-status" in a:self.opportunity_statuses.append(a["data-opportunity-status"])
         if cta and tag=="a":
@@ -74,7 +80,7 @@ class Page(HTMLParser):
                 for v in urllib.parse.parse_qs(u.query).get("page",[]):
                     if v.isdecimal() and 1<=int(v)<=50:self.pages.add(int(v))
         if tag=="p" and body:self.p={"text":"","linked":False}
-        if tag not in {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}:self.stack.append({"tag":tag,"body":body,"banner":banner,"card":card,"cta":cta})
+        if tag not in {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}:self.stack.append({"tag":tag,"body":body,"banner":banner,"card":card,"cta":cta,"credit":credit,"credit_entry":credit_entry})
     def handle_endtag(self,tag):
         if tag=="p" and self.p is not None:self.paragraphs.append(self.p);self.p=None
         if tag=="article" and self.card is not None:
@@ -87,7 +93,29 @@ class Page(HTMLParser):
         if any(x["tag"]=="h1" for x in self.stack):self.title+=data.strip()+" "
         if self.p is not None:self.p["text"]+=data
 
-def archive(path,query):
+def credit_policy_enabled(root):
+    return "function ep_credit_page(" in (root/"app/editorial_photos.php").read_text() if (root/"app/editorial_photos.php").is_file() else False
+
+def credit_checks(page,anchors,require_credit=False):
+    failures=[]
+    if require_credit and not page.credit_links:failures.append("Reviewed photograph missing public attribution")
+    for link in page.credit_links:
+        u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE+"/",link))
+        if (u.scheme,u.netloc,u.path)!=( "https","www.waithakandegwa.com","/photo-credits") or u.query or u.fragment not in anchors:
+            failures.append("Editorial photo credit is external, invalid or has no local attribution destination")
+    return failures
+
+def credit_inventory():
+    code,raw,_=get("/photo-credits")
+    if code!=200:raise RuntimeError("Photo credits page unavailable")
+    page=Page(raw.decode("utf-8","replace"))
+    if page.canonical!=BASE+"/photo-credits" or not page.credit_ids or not page.credit_external:
+        raise RuntimeError("Photo credits page has missing canonical or attribution")
+    if any(re.search(r"https?://(?:www\.)?(?:creativecommons\.org|commons\.wikimedia\.org)",s,re.I) for s in page.text_parts):
+        raise RuntimeError("Raw photograph source or licence URL is visible on attribution page")
+    return page.credit_ids
+
+def archive(path,query,credit_anchors=None):
     pending=[1];seen=set();links=set();cards={}
     while pending:
         n=pending.pop(0)
@@ -99,6 +127,9 @@ def archive(path,query):
         code,raw,_=get(address)
         if code!=200:raise RuntimeError("Archive unavailable: "+address)
         p=Page(raw.decode("utf-8","replace"))
+        if credit_anchors is not None:
+            findings=credit_checks(p,credit_anchors)
+            if findings:raise RuntimeError(address+": "+findings[0])
         links.update(x for x in p.links if x.startswith(path+"/") and detail(x))
         cards.update(p.cards)
         pending.extend(sorted(p.pages-seen-set(pending)))
@@ -175,7 +206,7 @@ def scholarship_inventory(root,discovered):
     # Keep existing scholarship-only caller and historical acceptance tests stable.
     return reviewed_inventory(root,discovered,REVIEWED_MANIFESTS[:1])
 
-def inspect(path,scholarship=None):
+def inspect(path,scholarship=None,credit_anchors=None):
     code,raw,_=get(path);row={"path":path,"http":code,"failures":[]}
     if code!=200:row["failures"].append("Detail route unavailable");return row
     p=Page(raw.decode("utf-8","replace"));row.update(title=p.title.strip(),canonical=p.canonical,header=p.images[0] if p.images else {},og=p.meta.get("og:image",""),twitter=p.meta.get("twitter:image",""))
@@ -201,6 +232,8 @@ def inspect(path,scholarship=None):
                 if status!=200 or not mime.startswith("image/") or not body:row["failures"].append("Header image unavailable")
             except Exception as e:row["failures"].append("Image retrieval: "+str(e)[:180])
         row["photo_kind"]="verified_photo" if img["photo"] else ("generated_illustration" if re.search(r"/assets/(?:article|editorial)-banner\.php",img["src"]) else "custom_unclassified")
+    if credit_anchors is not None:
+        row["failures"].extend(credit_checks(p,credit_anchors,row.get("photo_kind")=="verified_photo"))
     if scholarship is not None:
         state,failures=scholarship_checks(p,scholarship,datetime.datetime.now(datetime.timezone.utc))
         row["scholarship_expected_status"]=state;row["scholarship_actual_status"]=p.opportunity_statuses
@@ -287,8 +320,10 @@ def photo_assignment_failures(row,expected):
     return failures
 
 def main():
-    article,ac,ap=archive("/my-thoughts",{})
-    opp,oc,op=archive("/opportunities",{"browse":"all","status":"all"})
+    strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1"
+    credit_anchors=credit_inventory() if strict and credit_policy_enabled(ROOT) else None
+    article,ac,ap=archive("/my-thoughts",{},credit_anchors)
+    opp,oc,op=archive("/opportunities",{"browse":"all","status":"all"},credit_anchors)
     for sitemap in ("/sitemap.xml","/publishing-sitemap.xml"):
         code,raw,_=get(sitemap)
         if code!=200:raise RuntimeError("Sitemap unavailable")
@@ -325,8 +360,7 @@ def main():
     if not article or not opp or len(article)+len(opp)>400:raise RuntimeError("Unexpected public catalogue inventory")
     cards={**ac,**oc}
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-        rows=list(pool.map(lambda path:inspect(path,reviewed.get(path)),sorted(article|opp)))
-    strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1"
+        rows=list(pool.map(lambda path:inspect(path,reviewed.get(path),credit_anchors),sorted(article|opp)))
     expected=photo_assignments(ROOT)
     for r in rows:
         path=r["path"];r["transfer"]=path in transfer
@@ -343,7 +377,7 @@ def main():
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
             "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified","photo_review_required")},
             "photographs_still_required":[r["path"] for r in rows if r.get("photo_kind")=="photo_review_required"],"photographic_coverage_complete":all(r.get("photo_kind") in ("verified_photo","custom_unclassified") for r in rows),
-            "audit_revision":os.environ.get("EDITORIAL_AUDIT_SHA"),"evidence_release_revision":os.environ.get("EDITORIAL_RELEASE_SHA"),"strict_photo_acceptance":strict,"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
+            "audit_revision":os.environ.get("EDITORIAL_AUDIT_SHA"),"evidence_release_revision":os.environ.get("EDITORIAL_RELEASE_SHA"),"strict_photo_acceptance":strict,"local_photo_credit_acceptance":credit_anchors is not None,"photo_credit_destinations":len(credit_anchors or []),"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
     out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))
     for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),("PHOTO REVIEW REQUIRED" if r.get("photo_kind")=="photo_review_required" else "PASS") if not r["failures"] else "; ".join(r["failures"]))
