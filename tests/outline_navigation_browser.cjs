@@ -92,6 +92,19 @@ const checksWidths=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
      check(state.options&&state.options.length>=4&&state.options[0].value==='',
        path+' section choices are useful and start with a non-navigation placeholder');
     }
+    if(live&&path==='/contact'){
+     const purpose=page.locator('.contact-path-grid > a.contact-path');
+     const expectedKeys=['collaboration','media','reader_question','correction','general','opportunity_suggestion'];
+     const cards=await purpose.evaluateAll(nodes=>nodes.map(a=>{const r=a.getBoundingClientRect(),u=new URL(a.href);return {key:a.dataset.enquiryChoice,path:u.pathname,type:u.searchParams.get('type'),hash:u.hash,left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height,width:r.width};}));
+     if(images)await page.locator('.contact-starts').screenshot({path:images+'/live-contact-six-purpose-cards-'+width+'.png',animations:'disabled'});
+     check(JSON.stringify(cards.map(c=>c.key))===JSON.stringify(expectedKeys),'Exactly six actual public contact-purpose cards at '+width+'px');
+     check(cards.every(c=>c.path==='/contact'&&c.type===c.key&&c.hash==='#contact-message'),'Every live contact card has its correct internal form destination');
+     const cols=width<=780?2:3;
+     const groups=Array.from({length:6/cols},(_,i)=>cards.slice(i*cols,(i+1)*cols));
+     check(groups.every(g=>g.length===cols&&g.every((c,i)=>Math.abs(c.top-g[0].top)<=2&&Math.abs(c.width-g[0].width)<=2&&Math.abs(c.height-cards[0].height)<=2&&c.left>=-1&&c.right<=width+1&&(i===0||c.left>=g[i-1].right-1)))&&groups.every((g,i)=>i===0||g[0].top>=groups[i-1][0].bottom-1),'Complete balanced public contact rows at '+width+'px');
+     await purpose.last().click();
+     check(await page.locator('[data-contact-reason]').inputValue()==='opportunity_suggestion'&&await page.locator('[data-contact-context-title]').textContent()==='Share an opportunity','Live sixth contact card sets the correct form purpose and prompts without submitting');
+    }
     if(keyPages.has(path)&&width===390){
      const outline=page.locator('#main > nav.ux-page-outline');
      await outline.locator('select').selectOption({index:1});

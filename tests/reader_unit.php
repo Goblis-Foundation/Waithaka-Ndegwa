@@ -59,6 +59,8 @@ $contactDraft=contact_draft_values(['first_name'=>'  Synthetic  ','message'=>'Pr
 reader_unit_check($contactDraft['first_name']==='Synthetic'&&$contactDraft['message']==='Private draft <text>','Failed form values preserve author text for escaped rendering');
 reader_unit_check($contactDraft['email']===''&&!isset($contactDraft['csrf'])&&!isset($contactDraft['not_robot']),'Draft retains only bounded form fields, never captcha/session controls');
 reader_unit_check($contactDraft['enquiry_type']==='general'&&contact_draft_values(['enquiry_type'=>'unsupported'])['enquiry_type']==='general','Retired and unknown enquiry purposes fall back safely without losing message text');
-reader_unit_check(array_keys(contact_guides())===['collaboration','media','reader_question','correction','general']&&!isset(contact_current_types()['speaking']),'Current purpose paths omit speaking invitations');
+reader_unit_check(array_keys(contact_guides())===['collaboration','media','reader_question','correction','general','opportunity_suggestion']&&!isset(contact_current_types()['speaking']),'Current purpose paths omit speaking invitations');
 reader_unit_check(isset(reader_enquiry_types()['speaking']),'Historical speaking enquiries remain readable rather than being deleted');
+reader_unit_check(isset(contact_current_types()['opportunity_suggestion'])&&reader_contact_values($contact,['enquiry_type'=>'opportunity_suggestion'])['enquiry_type']==='opportunity_suggestion','Opportunity suggestion is a valid private enquiry, not an automatic publication.');
+reader_unit_check(contact_draft_values(['enquiry_type'=>'opportunity_suggestion'])['enquiry_type']==='opportunity_suggestion','New purpose survives draft refresh.');
 reader_unit_check(contact_form_nonce(str_repeat('a',32))!==''&&contact_form_nonce([])===''&&contact_form_nonce('invalid')==='','Only bounded form tokens can deduplicate successful receipts');

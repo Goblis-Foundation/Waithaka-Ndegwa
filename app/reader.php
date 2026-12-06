@@ -204,7 +204,7 @@ function reader_newsletter_matches(int $subscriberId, array $snapshot): bool {
     return reader_preference_matches(reader_preferences($subscriberId), $snapshot['reader_audience'] ?? []);
 }
 
-function reader_enquiry_types(): array { return ['general' => 'Something else', 'speaking' => 'Speaking / event invitation', 'collaboration' => 'Collaboration', 'reader_question' => 'Response to My Thoughts', 'media' => 'Media / interview', 'correction' => 'Correction or source question']; }
+function reader_enquiry_types(): array { return ['general' => 'Something else', 'speaking' => 'Speaking / event invitation', 'collaboration' => 'Collaboration', 'reader_question' => 'Response to My Thoughts', 'media' => 'Media / interview', 'correction' => 'Correction or source question', 'opportunity_suggestion' => 'Share an opportunity']; }
 function reader_enquiry_states(): array { return ['new' => 'New', 'in_review' => 'In review', 'waiting' => 'Waiting for a reply', 'responded' => 'Responded', 'closed' => 'Closed']; }
 function reader_contact_values(array $message, array $input = []): array {
     $values = [];

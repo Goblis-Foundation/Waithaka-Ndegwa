@@ -207,6 +207,26 @@ const fs=require('node:fs');
  // Real contact form: mandatory details stay visible and only the active country branch validates.
  await page.goto(host+'public-contact.html');
  const contact=page.locator('[data-contact-form]');
+ const purposeCards=page.locator('.contact-path-grid > a.contact-path');
+ const purposeKeys=['collaboration','media','reader_question','correction','general','opportunity_suggestion'];
+ check(await purposeCards.count()===6,'Exactly six contact-purpose cards');
+ check(JSON.stringify(await purposeCards.evaluateAll(nodes=>nodes.map(a=>a.dataset.enquiryChoice)))===JSON.stringify(purposeKeys),'All five original contact paths retained, with opportunity suggestion appended');
+ check(JSON.stringify(await purposeCards.evaluateAll(nodes=>nodes.map(a=>{const u=new URL(a.href);return [u.pathname,u.searchParams.get('type'),u.hash];})))===JSON.stringify(purposeKeys.map(key=>['/contact',key,'#contact-message'])),'Every contact card links to its real server purpose');
+ for(const width of sizes){
+  await page.setViewportSize({width,height:900});
+  const rects=await purposeCards.evaluateAll(nodes=>nodes.map(a=>{const r=a.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};}));
+  const columns=width<=780?2:3;
+  const groups=Array.from({length:6/columns},(_,i)=>rects.slice(i*columns,(i+1)*columns));
+  check(groups.every(g=>g.length===columns&&g.every((x,i)=>Math.abs(x.top-g[0].top)<=2&&Math.abs(x.width-g[0].width)<=2&&Math.abs(x.height-rects[0].height)<=2&&x.left>=-1&&x.right<=width+1&&(i===0||x.left>=g[i-1].right-1))),'Balanced complete contact-purpose rows at '+width+'px');
+  check(groups.every((g,i)=>i===0||g[0].top>=groups[i-1][0].bottom-1),'Contact-purpose rows do not overlap at '+width+'px');
+ }
+ await purposeCards.last().click();
+ check(await contact.locator('[name="enquiry_type"]').inputValue()==='opportunity_suggestion','New card selects its real form purpose');
+ check(await page.locator('[data-contact-context-title]').textContent()==='Share an opportunity','New card updates the visible guidance');
+ check((await contact.locator('#message').getAttribute('placeholder')).includes('official link'),'New prompt helps the visitor provide source evidence');
+ check(await purposeCards.last().getAttribute('aria-current')==='true'&&await page.locator('.contact-path[aria-current="true"]').count()===1,'Exactly one selected purpose');
+ await contact.locator('[name="enquiry_type"]').selectOption('general');
+ check(await page.locator('[data-contact-context-title]').textContent()==='Start a conversation','Changing the form purpose updates the cards and guidance');
  for(const width of sizes){
   await page.setViewportSize({width,height:900});
   check(await contact.locator('[name="phone"]').isVisible()&&await contact.locator('[name="country"]').isVisible(),'Contact phone and country visible at '+width+'px');
@@ -233,6 +253,8 @@ const fs=require('node:fs');
  await fallback.goto(host+'public-contact.html');
  check(await fallback.getByRole('button',{name:'Update country fields'}).isVisible(),'Contact offers a no-script country refresh without sending');
  check(await fallback.locator('[name="phone"]').isVisible()&&await fallback.locator('[name="region"]').isDisabled(),'No-script contact shows applicable Kenya fields');
+ await fallback.goto(host+'public-contact-opportunity.html');
+ check(await fallback.locator('[name="enquiry_type"]').inputValue()==='opportunity_suggestion'&&await fallback.locator('[data-contact-context-title]').textContent()==='Share an opportunity','Server-selected new purpose works without JavaScript');
  await noJS.close();
 
  const evidence=process.env.EXPERIENCE_EVIDENCE_DIR;
@@ -242,6 +264,11 @@ const fs=require('node:fs');
   for(const width of [390,768,1440]){
    await page.setViewportSize({width,height:900});
    await page.locator('.experience-explore').screenshot({path:evidence+'/home-six-journey-cards-'+width+'.png'});
+  }
+  await page.goto(host+'public-contact.html');
+  for(const width of [390,768,1440]){
+   await page.setViewportSize({width,height:900});
+   await page.locator('.contact-starts').screenshot({path:evidence+'/contact-six-purpose-cards-'+width+'.png'});
   }
   await page.goto(host+'public-home.html');
   for(const width of [390,1440]){
