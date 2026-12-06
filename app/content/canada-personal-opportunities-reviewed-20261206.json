@@ -1,0 +1,266 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-CA-CANADA-PERSONAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Canada",
+  "source_country_iso": "CA",
+  "checked_at": "2026-12-06",
+  "publication_state": "individual_Kenya_and_Africa_eligible_research_only_not_published",
+  "geographic_scope": "International or eligible African individuals; university students, academic PI, artists, journalists, not institutional Kenya project grants",
+  "items": [
+    {
+      "key": "waithaka:canada:SFU-USES-2027",
+      "canonical_programme_id": "CA:SFU-USES-2027",
+      "source_country": "Canada",
+      "name": "Simon Fraser University International Undergraduate Scholars Entrance Scholarship — Fall 2027",
+      "type": "international_high_school_undergraduate_scholarship",
+      "status": "open_deadline_2026-12-15",
+      "benefit": "CAD140,000 across 8 terms (8×17,500); in limited cases further CAD8,000/term living allowance for demonstrated financial need, not guaranteed.",
+      "eligibility": "International student completing last year of secondary education or graduated in previous year with no post-secondary courses, >90% average or 31 IB; high extracurricular and community merit; admission to SFU Fall 2027 required. Two references and university supporting documents due 31 Jan 2027.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://www.sfu.ca/students/financial-aid/entrance/highschool/uses.html",
+      "application_url": "https://www.sfu.ca/students/financial-aid/entrance/highschool/uses.html",
+      "next_action": "Apply to SFU and obtain student number, submit separate USES by Dec 15 2026 23:59 PT, complete references/supporting docs by Jan31. If official page intermittently shows cached Fall2026, verify Fall2027 award portal before submission.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.sfu.ca/students/financial-aid/entrance/highschool/uses.html"
+      ],
+      "deadline": "2026-12-15",
+      "date_note": "2026-12-15 23:59 Pacific Standard Time = 2026-12-16 10:59 Africa/Nairobi; cached HTML can be stale, official 2027 search index confirmed."
+    },
+    {
+      "key": "waithaka:canada:YORK-PISE-2027",
+      "canonical_programme_id": "CA:YORK-PISE-2027",
+      "source_country": "Canada",
+      "name": "York University President's International Scholarship of Excellence — Fall 2027",
+      "type": "international_first_year_undergraduate_scholarship",
+      "status": "open_student_deadline_2027-01-27_school_deadline_2027-02-04",
+      "benefit": "CAD45,000 each academic year, renewable up to four years, max CAD180,000; merit award not automatically covering all living expenses.",
+      "eligibility": "First year direct-entry international high-school applicants for Fall2027; normally under age21 before 31 Dec entry year, high-school A average, leadership/volunteer distinction, valid York University student ID. School nomination/reference due 4 Feb2027, maintain B and required course load for renewals.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://futurestudents.yorku.ca/presidents-international-scholarship-excellence-application-guides",
+      "application_url": "https://futurestudents.yorku.ca/presidents-international-scholarship-excellence-application-guides",
+      "next_action": "Complete York undergraduate admission sufficiently early for 4-5 working days to issue reference, submit PISE by 27 Jan 2027 23:59 EST, notify school referee ahead of Feb4 due date.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://futurestudents.yorku.ca/presidents-international-scholarship-excellence-application-guides",
+        "https://futurestudents.yorku.ca/financing-your-degree/international-scholarships"
+      ],
+      "deadline": "2027-01-27",
+      "date_note": "Nomination/reference 2027-02-04 23:59 EST separate deadline; exact 2027 round verified on official scholarship guide and updated York portal."
+    },
+    {
+      "key": "waithaka:canada:JACOBS-CIFAR-2028-30",
+      "canonical_programme_id": "CA:JACOBS-CIFAR-2028-30",
+      "source_country": "Canada",
+      "name": "Jacobs CIFAR Research Fellowship — 2028–2030 international child and youth learning research",
+      "type": "independent_full_time_academic_principal_investigator_research_fellowship",
+      "status": "open_deadline_2027-01-13_12_00_EST",
+      "benefit": "CHF150,000 researcher programme funding across 3 years; +10% fixed institutional overhead = CHF165,000 paid to host institution equivalent CAD, not a personal living grant.",
+      "eligibility": "Worldwide independent research PIs with PhD in or after Nov2016 or adjusted for leave, full-time secure university/research institution appointment equivalent to tenure-track, conducting relevant child/youth learning science; postdoctoral fellows and employees in non-profit/for-profit institutes INELIGIBLE. Must be at host for fellowship 1 Jan2028–31 Dec2030.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://cifarportal.smapply.io/prog/2026_jacobs_cifar_research_fellowship_program/",
+      "application_url": "https://cifarportal.smapply.io/prog/2026_jacobs_cifar_research_fellowship_program/",
+      "next_action": "Prepare researcher-led preclinical/discovery learning study and original publications; submit individual CIFAR portal by Jan13 2027 noon EST, only if independent host university and PhD/PI criteria fulfilled. No joint applications.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://cifarportal.smapply.io/prog/2026_jacobs_cifar_research_fellowship_program/",
+        "https://jacobsfoundation.org/applications-open-for-the-2028-2030-jacobs-cifar-research-fellowship/"
+      ],
+      "deadline": "2027-01-13",
+      "date_note": "2027-01-13 12:00 EST = 2027-01-13 20:00 Africa/Nairobi; 2028–2030 programme, no 2027 start."
+    },
+    {
+      "key": "waithaka:canada:BANFF-SPRING-WRITERS-2027",
+      "canonical_programme_id": "CA:BANFF-SPRING-WRITERS-2027",
+      "source_country": "Canada",
+      "name": "Banff Centre Spring Writers 2027 — international literary residency",
+      "type": "international_writing_residency_partial_in_kind_scholarship",
+      "status": "open_deadline_2026-12-09_23_59_MST",
+      "benefit": "CAD1,947.49 Banff arts scholarship automatically credited toward CAD3,820.95 listed programme fee; CAD1,873.46 remains participant cost plus CAD65 application fee, visa and travel not included (rates subject to change).",
+      "eligibility": "International writers aged 18+, emerging or established with publication/strong original English-language work-in-progress, not a Banff artist-in-residence within prior year; in-person residency 5–16 Apr2027, Canadian visitor visa not student visa. Application includes project proposal, writing sample and forms.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://www.banffcentre.ca/programs/literary-arts/spring-writers-2027",
+      "application_url": "https://www.banffcentre.ca/programs/literary-arts/spring-writers-2027",
+      "next_action": "If relevant to a real qualifying writer, complete fee-bearing application by Dec9 2026 23:59 Mountain Standard Time and assess all uncovered living/travel/visa costs before applying. Not a cash grant.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.banffcentre.ca/programs/literary-arts/spring-writers-2027"
+      ],
+      "deadline": "2026-12-09",
+      "date_note": "2026-12-09 23:59 MST = 2026-12-10 09:59 EAT; visa/travel not included."
+    },
+    {
+      "key": "waithaka:canada:BANFF-CHORAL-2027",
+      "canonical_programme_id": "CA:BANFF-CHORAL-2027",
+      "source_country": "Canada",
+      "name": "Banff Centre Choral Art Residency 2027 — worldwide professional chamber singers",
+      "type": "international_vocal_music_residency_partial_scholarship",
+      "status": "open_deadline_2026-12-09_23_59_MST",
+      "benefit": "Standard arts scholarship CAD1,424.59 against CAD2,721.60 program fee; participant cost CAD1,297.01 plus CAD65 application fee, travel/visa and incidental costs. Limited further named scholarships possible, not promised.",
+      "eligibility": "Worldwide singers 18+, proven choral ensemble and a cappella vocal musicianship, full attendance June12–20 2027, repertoire video/portfolio, visitor visa. Domestic and international eligible. Limited 12 places.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://www.banffcentre.ca/programs/choral-art-residency-2027",
+      "application_url": "https://www.banffcentre.ca/programs/choral-art-residency-2027",
+      "next_action": "Only for real choral singer meeting portfolio requirements; submit by Dec9 MST if choosing to apply, calculate CAD1,297+ fee/travel/visa; no tuition-only scholarship misrepresented as cash.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.banffcentre.ca/programs/choral-art-residency-2027"
+      ],
+      "deadline": "2026-12-09",
+      "date_note": "2026-12-09 23:59 Mountain Standard = 2026-12-10 09:59 Africa/Nairobi."
+    },
+    {
+      "key": "waithaka:canada:EDUCANADA-SICS-NEXT",
+      "canonical_programme_id": "CA:EDUCANADA-SICS-NEXT",
+      "source_country": "Canada",
+      "name": "Study in Canada Scholarships — African student short-term exchanges",
+      "type": "Canadian_institution_led_funded_student_mobility",
+      "status": "2026_institutional_application_closed_2026-03-31_next_round_unannounced",
+      "benefit": "Government study/research mobility award historically CAD10,200–14,000 per selected inbound exchange; no direct individual award application.",
+      "eligibility": "Kenyan citizens enrolled full-time at post-secondary home institution at least one of covered African countries; Canadian post-secondary INSTITUTION nominates and formally applies through exchange agreement. Not for general initial Canadian degree scholarships.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://www.educanada.ca/scholarships-bourses/can/institutions/study-in-canada-sep-etudes-au-canada-pct.aspx?lang=eng",
+      "application_url": "https://www.educanada.ca/scholarships-bourses/can/institutions/study-in-canada-sep-etudes-au-canada-pct.aspx?lang=eng",
+      "next_action": "Track future official government university 2027 institutional call. Candidate must find participating Canadian host and home university agreement; do not say students can independently apply online.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.educanada.ca/scholarships-bourses/can/institutions/study-in-canada-sep-etudes-au-canada-pct.aspx?lang=eng"
+      ],
+      "status_as_of": "2026-12-06",
+      "next_call_window": "future round not announced",
+      "date_note": "2026 institutional call closed 31 March 2026; 2027 unconfirmed."
+    },
+    {
+      "key": "waithaka:canada:MCGILL-MASTERCARD-FALL2027",
+      "canonical_programme_id": "CA:MCGILL-MASTERCARD-FALL2027",
+      "source_country": "Canada",
+      "name": "McGill University Mastercard Foundation Scholars Program — African master's",
+      "type": "Africa_resident_student_full_support_masters",
+      "status": "2027_fall_intake_closed_next_recruitment_spring_2027",
+      "benefit": "Full-cost eligible master's scholarly and leadership support subject to exact package, not direct Ubunifu institutional grant.",
+      "eligibility": "African citizen AND resident in Africa including Kenya, never studied master's, admitted to eligible McGill graduate programme, valid Canadian immigration; must attend mandatory information session then obtain scholarship screening before McGill admission application; excludes listed dual citizenship etc.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://www.mcgill.ca/mastercardfdn-scholars/apply",
+      "application_url": "https://www.mcgill.ca/mastercardfdn-scholars/apply",
+      "next_action": "Next cycle details expected Spring2027; never submit direct admission first hoping for automatic scholarship. Check new programme and country restrictions.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.mcgill.ca/mastercardfdn-scholars/apply",
+        "https://www.mcgill.ca/mastercardfdn-scholars/apply/eligibility"
+      ],
+      "next_call_window": "Spring 2027 programme next recruitment information, not guaranteed application opening date"
+    },
+    {
+      "key": "waithaka:canada:UBC-MASTERCARD-WINTER2027",
+      "canonical_programme_id": "CA:UBC-MASTERCARD-WINTER2027",
+      "source_country": "Canada",
+      "name": "University of British Columbia Mastercard Foundation Scholars Program — Africa master's",
+      "type": "African_student_mastercard_university_scholarship",
+      "status": "winter_2027_EOI_and_final_invitation_dates_closed",
+      "benefit": "Comprehensive study support for selected admitted African masters candidates; no current new admission application.",
+      "eligibility": "Eligible African residents from specified countries and university faculty programmes; prior Winter2027 EOI deadline Sep6 2026; final nomination by Nov20 for existing candidates; confirm future cohort-specific procedures.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://mastercardfdn.ubc.ca/",
+      "application_url": "https://mastercardfdn.ubc.ca/",
+      "next_action": "Watch 2028 eligible master's cycle and regional criteria, not currently open; avoid duplicated Mastercard umbrella directory.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://mastercardfdn.ubc.ca/"
+      ],
+      "next_call_window": "Next eligible cycle not yet confirmed."
+    },
+    {
+      "key": "waithaka:canada:TRUDEAU-PHD-2027",
+      "canonical_programme_id": "CA:TRUDEAU-PHD-2027",
+      "source_country": "Canada",
+      "name": "Pierre Elliott Trudeau Foundation Doctoral Scholarships 2027",
+      "type": "doctoral_social_science_humanities_research_individual_scholarship",
+      "status": "2027_applications_closed_2026-11-06",
+      "benefit": "Up to CAD50,000 per year stipend + up to CAD20,000 per year research, travel and networking allowances, for 3 years (depending on award terms).",
+      "eligibility": "International applicants eligible only if already enrolled in or applying to a qualifying Canadian doctoral programme of humanities/social sciences connected to the Foundation themes; overseas individual outside Canada doctoral programmes not independently eligible.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://www.trudeaufoundation.ca/faq/",
+      "application_url": "https://www.trudeaufoundation.ca/faq/",
+      "next_action": "Track next announced annual cycle; require Canadian doctorate application and credible research fit; do not list November 2026 as future opening.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.trudeaufoundation.ca/faq/"
+      ],
+      "deadline": "2026-11-06",
+      "next_call_window": "2028 cycle unannounced"
+    },
+    {
+      "key": "waithaka:canada:EQ-JOURNALISM-2026",
+      "canonical_programme_id": "CA:EQ-JOURNALISM-2026",
+      "source_country": "Canada",
+      "name": "Equality Fund Journalism Fellowship 2026 — feminist reporting",
+      "type": "international_journalist_feminist_coverage_stipend",
+      "status": "inaugural_2026_round_closed_November",
+      "benefit": "Historic up to CAD4,000 fellowship stipend plus CAD500 reporting expenses subject to selected fellows and published rules; no current cash offer.",
+      "eligibility": "Individual independent or staff journalists in eligible countries including Kenya, feminist movement evidence-based reporting and editorial outlet possible; participation not NGO grants. Old 2026 round deadline Nov2026, not confirmed 2027.",
+      "countries": "Eligible individual applicants from Kenya and other African countries, subject to programme-specific criteria stated here.",
+      "official_url": "https://equalityfund.ca/en",
+      "application_url": "https://equalityfund.ca/en",
+      "next_action": "Monitor specific future journalism fellowship launch; do not mark 2026 intake open.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://equalityfund.ca/en"
+      ],
+      "next_call_window": "unannounced, future watch"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "Canada-ASEAN, Canadian citizens and Ontario-only tuition aid",
+      "reason": "Not Kenyan/African individuals unless actually eligible and formally enrolled in the required campus; exclude from Kenya listings",
+      "official_url": "https://www.educanada.ca/scholarships-bourses/can/institutions/study-in-canada-sep-etudes-au-canada-pct.aspx?lang=eng"
+    },
+    {
+      "name": "Official archived 2026 York/SFU cached page deadlines",
+      "reason": "Use 2027-specific verified university awards application notices, not stale 2026 template",
+      "official_url": "https://futurestudents.yorku.ca/presidents-international-scholarship-excellence-application-guides"
+    }
+  ],
+  "controls": {
+    "no_visa_application": true,
+    "no_scholarship_submission": true,
+    "no_payment_or_mail": true,
+    "no_public_website_changes": true,
+    "do_not_mislabel_partial_as_full": true,
+    "institution_led_student_scholarships_not_direct_applications": true,
+    "academic_independent_PI_required_for_CIFAR": true,
+    "Canada_visa_costs_not_assumed_covered": true,
+    "round_based_dedup": true
+  }
+}
