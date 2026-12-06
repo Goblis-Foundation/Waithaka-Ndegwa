@@ -111,6 +111,18 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(expected[route]["sha256"],"6e778bddeafdf133838f2301486ad6cef4ed97c88b65c8435d4f71371fa2dcb8")
         self.assertIn("vmu-central-building-20261206-photo-v1.jpg",expected[route]["url"])
         self.assertNotIn("/opportunities/opportunities-directory",expected)
+    def test_contextual_photo_assignments(self):
+        root=Path(__file__).resolve().parents[1]
+        expected=audit.photo_assignments(root)
+        manifest=json.loads((root/"app/content/editorial-photo-context-assignments-20261206.json").read_text())
+        for row in manifest["assignments"]:
+            prefix={"articles":"/my-thoughts/","opportunities":"/opportunities/"}[row["scope"]]
+            image=expected[prefix+row["slug"]]
+            self.assertIn(row["photo_id"]+"-",image["url"])
+            self.assertRegex(image["sha256"],r"^[a-f0-9]{64}$")
+        self.assertEqual(len(manifest["assignments"]),10)
+        self.assertTrue(audit.Page('<article data-photo-review-required><h1>Title</h1></article>').photo_review_required)
+        self.assertFalse(audit.Page('<article><h1>Title</h1></article>').photo_review_required)
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
         row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}
