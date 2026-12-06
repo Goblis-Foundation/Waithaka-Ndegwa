@@ -95,19 +95,15 @@ $japanIds=[];foreach($batches as$b)if($b['file']===$japanFile)foreach($b['items'
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Japanese research stays private and unsubmitted.');
 }
 check(count($japanIds)===16&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)===154,'All 154 named country-batch records retained.');
-$koreaFile='south-korea-personal-opportunities-reviewed-20261206.json';check(($counts[$koreaFile]??0)===14,'All fourteen latest South Korean research records retained.');
-$koreaIds=[];foreach($batches as$b)if($b['file']===$koreaFile)foreach($b['items']as$item){
-    $id=opportunity_editorial_research_programme($item);
-    check($id!==null&&!isset($koreaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id]),'Distinct Korean programme identifier.');
-    $koreaIds[$id]=true;
-    check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Korean research remains private and unsubmitted.');
-}
-check(count($koreaIds)===14&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($koreaIds)===168,'All 168 named country-batch records retained.');
-$eastAsiaExtra=['china-personal-opportunities-reviewed-20261206.json'=>3,'taiwan-personal-opportunities-reviewed-20261206.json'=>1];$eastAsiaIds=[];
-foreach($eastAsiaExtra as$file=>$n){check(($counts[$file]??0)===$n,'Latest additional research file retained: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);check($id!==null&&!isset($eastAsiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($koreaIds[$id]),'Distinct additional East Asian programme');$eastAsiaIds[$id]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');}}
-check(count($eastAsiaIds)===4&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($koreaIds)+count($eastAsiaIds)===172,'All 172 named individual research rows retained.');
-
-
+$asiaCounts=['hong-kong-personal-opportunities-reviewed-20261206.json'=>4,'indonesia-personal-opportunities-reviewed-20261206.json'=>3,'malaysia-personal-opportunities-reviewed-20261206.json'=>3,'philippines-personal-opportunities-reviewed-20261206.json'=>1,'qatar-personal-opportunities-reviewed-20261206.json'=>1,'saudi-arabia-personal-opportunities-reviewed-20261206.json'=>3,'singapore-personal-opportunities-reviewed-20261206.json'=>2,'thailand-personal-opportunities-reviewed-20261206.json'=>4,'united-arab-emirates-personal-opportunities-reviewed-20261206.json'=>3,'vietnam-personal-opportunities-reviewed-20261206.json'=>2,'south-korea-personal-opportunities-reviewed-20261206.json'=>14,'china-personal-opportunities-reviewed-20261206.json'=>3,'taiwan-personal-opportunities-reviewed-20261206.json'=>1];
+$asiaIds=[];$asiaKeys=[];
+foreach($asiaCounts as$file=>$n){check(($counts[$file]??0)===$n,'Exact preserved Asian individual research batch: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+    check($id!==null&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($asiaKeys[$key]),'Distinct Asia research programme: '.$key);
+    $asiaIds[$id]=true;$asiaKeys[$key]=true;
+    check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Asian research remains private and unsubmitted.');
+}}
+check(count($asiaIds)===44&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)===198,'All 198 named country-batch records retained.');
 $progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
 $progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
 $progressBatches=[['file'=>'fixture.json','items'=>[$progressItem,$progressOther]]];

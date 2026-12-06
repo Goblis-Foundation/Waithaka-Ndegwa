@@ -68,5 +68,10 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     $contextCount++;
 }
 ensure($contextCount===16,'All sixteen reviewed contextual assignments are retained.');
+foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbuktoo-greentech-launchpad'=>'wastewater-recovery','twas-research-continuity-grants-africa-2026'=>'tartu-chemicum-laboratory','irex-community-solutions-program-2027'=>'conservation-fieldwork','growthafrica-sama-innovation-cafe-kenya-cohort-1'=>'nairobi-merchant','africa-business-accelerator-2027-cohort-1'=>'nairobi-merchant']as$slug=>$photoId){
+    ensure(($contexts['opportunities'][$slug]['photo_id']??null)===$photoId,'Reviewed context is retained for '.$slug);
+    $photo=ep_photo($slug,'opportunities');
+    ensure($photo!==null&&str_contains($photo['url'],$photoId)&&!$photo['illustration'],'Reviewed contextual photograph is available for '.$slug);
+}
 $count+=$contextCount;
 echo "PASS: ". $photoCount." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";
