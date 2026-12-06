@@ -1,0 +1,51 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "controls": {
+    "research_only": true,
+    "no_application": true,
+    "no_mail_or_outreach": true,
+    "no_publication": true,
+    "eligibility_and_cycle_verified_by_primary_sources": true
+  },
+  "batch_id": "WN-TW-PERSONAL-20261206",
+  "source_country": "Taiwan",
+  "source_country_iso": "TW",
+  "items": [
+    {
+      "key": "waithaka:taiwan:icdf-scholarship-2027",
+      "canonical_programme_id": "TW:TAIWANICDF-2027",
+      "source_country": "Taiwan",
+      "name": "TaiwanICDF International Higher Education Scholarship 2027",
+      "type": "individual_scholarship_or_research_fellowship",
+      "status": "OPEN_2026-12-01_to_2027-03-15",
+      "deadline": "2027-03-15",
+      "benefit": "Eligible tuition, accommodation, insurance, stipend and economy airfare; selected English-taught university programs only.",
+      "eligibility": "Kenya listed explicitly among 52 eligible countries. Kenyan non-diplomatic citizens should target eligible Master's/PhD rather than assuming bachelor's eligible. Applicant must separately apply to selected university; some university deadlines precede Mar15. Check school and representation requirements.",
+      "countries": "Kenyan applicants included subject to programme-specific constraints",
+      "official_url": "https://www.icdf.org.tw/wSite/ct?ctNode=31563&mp=2&xItem=69337",
+      "application_url": "https://www.icdf.org.tw/wSite/ct?ctNode=31563&mp=2&xItem=69337",
+      "next_action": "Review individual academic and eligibility requirements; no application, identity upload, payment or email authorized.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.icdf.org.tw/wSite/ct?ctNode=31563&mp=2&xItem=69337"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "key": "TW-ICDF-EUROPE-ONLY",
+      "reason": "Taiwan-Europe track is separate; do not infer a Kenya award under the Europe-only scholarship identity."
+    },
+    {
+      "key": "TW-ICDF-BACHELOR-KENYA",
+      "reason": "Kenyan undergraduates cannot be presumed eligible because 2027 bachelor's country restrictions differ from master and PhD."
+    }
+  ]
+}

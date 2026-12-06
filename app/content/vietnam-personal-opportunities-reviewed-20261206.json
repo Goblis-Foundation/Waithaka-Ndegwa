@@ -1,0 +1,64 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ASIAGULF-VN-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Vietnam",
+  "source_country_iso": "VN",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:vietnam:vinfuture-2027",
+      "canonical_programme_id": "VN:VINFUTURE-2027",
+      "source_country": "vietnam",
+      "name": "VinFuture 2027 scientific researcher and inventor prizes",
+      "type": "individual_scholarship_research_or_prize",
+      "status": "2027_NOMINATIONS_INDEXED_OPEN_TO_2027_04_14_14ICT",
+      "deadline": "2027-04-14",
+      "benefit": "US$3m Grand Prize; US$500k each developing-country innovators, women innovators and emerging technology special prizes",
+      "eligibility": "Global Kenyan STEM researchers/inventors with scientifically proven breakthrough that has benefited or could benefit millions; self-nomination prohibited, independent qualified nominator required; special developing country prize institutional work location matters",
+      "countries": "Kenyan applicants eligible only when the exact programme nationality and individual prerequisites are satisfied",
+      "official_url": "https://vinfutureprize.org/vinfuture-prize-nomination/",
+      "application_url": "https://vinfutureprize.org/vinfuture-prize-nomination/",
+      "next_action": "Private applicant eligibility and round verification only. No actual applications, emails or payments.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://vinfutureprize.org/vinfuture-prize-nomination/"
+      ]
+    },
+    {
+      "key": "waithaka:vietnam:vinuni-2027-28",
+      "canonical_programme_id": "VN:VINUNI-UG-2027-28",
+      "source_country": "vietnam",
+      "name": "VinUniversity 2027/28 international undergraduate scholarships",
+      "type": "individual_scholarship_research_or_prize",
+      "status": "2027_28_AWARD_SCHEME_POSTED_BUT_PRECISE_ADMISSION_DEADLINE_CONFLICT_HOLD",
+      "deadline": null,
+      "benefit": "50%-100% merit tuition, President's full-ride, published 35% tuition subsidy not additional to existing award",
+      "eligibility": "International/ Kenyan prospective undergraduates in engineering, health, tourism, science, business, creative arts; international eligible but published detailed calendar still lists 2026–27 dates. Do not claim open.",
+      "countries": "Kenyan applicants eligible only when the exact programme nationality and individual prerequisites are satisfied",
+      "official_url": "https://admissions.vinuni.edu.vn/scholarship-and-financial-aid/undergraduate-programs/scholarships/",
+      "application_url": "https://admissions.vinuni.edu.vn/scholarship-and-financial-aid/undergraduate-programs/scholarships/",
+      "next_action": "Private applicant eligibility and round verification only. No actual applications, emails or payments.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://admissions.vinuni.edu.vn/scholarship-and-financial-aid/undergraduate-programs/scholarships/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Vingroup overseas scholarship",
+      "reason": "Vietnamese-targeted scholarship, not international Kenyan-national route",
+      "source": "https://scholarships.vinuni.edu.vn/"
+    }
+  ]
+}
