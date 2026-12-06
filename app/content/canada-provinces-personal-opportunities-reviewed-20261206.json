@@ -1,0 +1,86 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-CA-PROVINCIAL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Canada — international programmes reaching eligible Kenyan individuals",
+  "source_country_iso": "CA",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_published_and_no_sensitive_identity_collection",
+  "geographic_scope": "Canadian programmes with actual individual eligibility in Kenya, primarily WUSC refugee education and county-restricted entrepreneurship.",
+  "items": [
+    {
+      "key": "waithaka:canada:on:wusc-srp-kenya-2028-29",
+      "canonical_programme_id": "CA:WUSC:STUDENT-REFUGEE-PROGRAM-KENYA-2028-29",
+      "source_country": "Canada",
+      "source_state": "Ontario — Canadian NGO; recruitment in Kenya",
+      "name": "WUSC Student Refugee Program — Kenya 2028–29 planned call",
+      "type": "individual_refugee_resettlement_study_sponsorship_not_cash_scholarship",
+      "status": "future_applications_early_2027_expected_exact_dates_unannounced",
+      "benefit": "One-year initial in-kind university/college tuition and living support via Canadian WUSC campus local committee, plus refugee resettlement pathway, NOT cash scholarship or guaranteed university funding for whole degree; no application fee.",
+      "eligibility": "ONLY persons holding valid UNHCR and Kenyan Government refugee documentation and physically living as refugees in Kenya for 3+ years (specific next 2028-29 year criteria to be announced), age usually 18–25 as of Jan1 call year, completed secondary school and original academic documents, English/French competency, unmarried/no children under official current policy, eligible for private refugee sponsorship and academically suitable. Nationality itself not eligibility; Kenyan non-refugee applicants DO NOT qualify.",
+      "countries": "Applicants currently residing as registered refugees in Kenya (urban, Kakuma, Dadaab), and other asylum countries Jordan, Lebanon, Uganda separately. Kenya citizenship alone ineligible.",
+      "official_url": "https://srp.wusc.ca/students/",
+      "application_url": "https://srp.wusc.ca/students/",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Monitor the announced 2028–29 Kenya application form in early 2027; 2027–28 call closed 13 March 2026. This is always FREE; do not disclose anyone's refugee status or gather documents via public opportunity pages, and do not submit an application without candidate consent.",
+      "sources": [
+        "https://srp.wusc.ca/students/",
+        "https://srp.wusc.ca/students/call-for-applications-2027-28-kenya/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_personal_review_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_call_window": "early 2027 expected for 2028-29, no exact date"
+    },
+    {
+      "key": "waithaka:canada:on:wusc-step-kenya-enterprise-youth",
+      "canonical_programme_id": "CA:WUSC:KENYA-STEP-YOUTH-GRANTS-FUTURE",
+      "source_country": "Canada",
+      "source_state": "Ontario — WUSC programme implemented Turkana/Garissa Kenya",
+      "name": "WUSC STEP Kenya — forthcoming refugee and host youth enterprise grants",
+      "type": "individual_county_restricted_youth_startup_grant_and_employment_project",
+      "status": "programme_active_but_enterprise_grant_application_not_yet_announced",
+      "benefit": "Future competitive youth business launch/growth grants; official grant value and date not published. Separate skills training, 1,800 digital job support, 2,500 TVET placements and 200 ethical mobility opportunities are programme outcomes, NOT cash entitlement.",
+      "eligibility": "Youth from refugee and host communities based in Turkana or Garissa Kenya, subject to locally announced competition and exact age/registered enterprise requirements; young women and young persons with disability priorities. No verified eligibility for general youth in Kilifi/Nairobi and no public application form as of 6 Dec 2026.",
+      "countries": "Kenya, restricted to Turkana and Garissa implementing partners and defined beneficiary communities.",
+      "official_url": "https://wusc.ca/news-item/transforming-youth-inclusion-in-refugee-and-host-communities-in-kenya-introducing-the-step-project/",
+      "application_url": "https://wusc.ca/news-item/transforming-youth-inclusion-in-refugee-and-host-communities-in-kenya-introducing-the-step-project/",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Track WUSC/SIR/TUPADO/DC/ROAD local launch and documented grant application procedure before marking Open or indicating eligible counties. Do not collect refugee identity data or promise employment overseas.",
+      "sources": [
+        "https://wusc.ca/news-item/transforming-youth-inclusion-in-refugee-and-host-communities-in-kenya-introducing-the-step-project/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_personal_review_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "ACIC International Youth Internship Program Cohort 6 2027",
+      "reason": "Requires Canadian CITIZEN or PERMANENT RESIDENT aged 18–30; Kenyan national in Kenya alone ineligible despite placements in Africa. Cohort 5 closed and Cohort 6 tentatively Feb 2027.",
+      "official_url": "https://www.acic-caci.org/internships"
+    },
+    {
+      "name": "Cuso International global volunteer placements",
+      "reason": "International volunteer applicants must be Canadian citizens or permanent residents; Kenyan individual without that status is NOT eligible, although Kenyan organisations may host placements.",
+      "official_url": "https://cusointernational.org/ways-to-take-action/volunteering/become-a-volunteer/"
+    },
+    {
+      "name": "Canadian Help charity directory",
+      "reason": "Not a scholarship or direct grant provider for non-Canadian organisations; foreign charities cannot join.",
+      "official_url": "https://help.canadahelps.org/s/article/What-charities-can-I-support-through-the-CanadaHelps-site?language=en_US"
+    }
+  ],
+  "controls": {
+    "no_refugee_identity_in_public_research": true,
+    "do_not_reuse_2026_refugee_age_threshold_for_future_without_validation": true,
+    "do_not_imitate_open_application": true,
+    "no_apply_or_mail": true,
+    "no_visa_or_payment": true,
+    "do_not_misstate_one_year_sponsorship_as_cash_degree_scholarship": true,
+    "do_not_misstate_county_grant_as_nationwide": true
+  }
+}
