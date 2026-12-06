@@ -75,10 +75,18 @@ foreach(['contact','booking','founder','consent','promote','opportunity','client
 $emptyPage=['total'=>0,'start'=>0,'end'=>0,'page'=>1,'pages'=>0,'previous'=>'','next'=>''];
 $thoughtCategories=[['id'=>1,'slug'=>'innovation','name'=>'Innovation'],['id'=>2,'slug'=>'agribusiness','name'=>'Agribusiness'],['id'=>3,'slug'=>'travel','name'=>'Travel']];
 $thoughtRecords=[
- ['id'=>101,'slug'=>'fixture-thought-alpha','title'=>'Alpha fixture on innovation','standfirst'=>'A local test article.','content_html'=>'<p>Fixture only.</p>','category_id'=>1,'category_name'=>'Innovation','category_slug'=>'innovation','published_at'=>'2026-12-05 09:00:00','featured_image'=>''],
+ ['id'=>101,'slug'=>'electric-vehicles-biofuels-africa','title'=>'An innovation article with a deliberately longer headline for testing consistent reading rows','standfirst'=>'A local test article with a verified photograph, attribution and longer summary to exercise the reading-list layout.','content_html'=>'<p>Fixture only.</p>','category_id'=>1,'category_name'=>'Innovation','category_slug'=>'innovation','published_at'=>'2026-12-05 09:00:00','featured_image'=>''],
  ['id'=>102,'slug'=>'fixture-thought-beta','title'=>'Beta fixture on agriculture','standfirst'=>'A second local test article.','content_html'=>'<p>Fixture only.</p>','category_id'=>2,'category_name'=>'Agribusiness','category_slug'=>'agribusiness','published_at'=>'2026-12-04 09:00:00','featured_image'=>'']
 ];
+$paragraphFixture=array_replace($thoughtRecords[0],[
+ 'title'=>'A readable article with clearly structured paragraphs',
+ 'standfirst'=>'Synthetic article summary for layout validation only.',
+ 'content_html'=>'<p>First paragraph with <strong>emphasis</strong>.<br><br>A second paragraph with <a href="https://example.org/source">a source link</a>.<br>Intentional line break.</p><p>&nbsp;<br></p><h2>A main heading</h2>Text between sections.<br><br>A separate thought.<h3>A subheading</h3><p>Final paragraph.</p>',
+ 'travel_city'=>'','travel_country'=>'','video_url'=>'','tags'=>[]]);
+$textOnlyFixture=array_replace($paragraphFixture,['id'=>102,'slug'=>'fixture-thought-beta','featured_image'=>'']);
 $fixtures=[
+  'thought-article'=>['/my-thoughts/electric-vehicles-biofuels-africa','thoughts','post',['post'=>$paragraphFixture,'related'=>[]]],
+  'thought-article-text-only'=>['/my-thoughts/fixture-thought-beta','thoughts','post',['post'=>$textOnlyFixture,'related'=>[]]],
   'my-thoughts'=>['/my-thoughts','thoughts','writing',['posts'=>$thoughtRecords,'categories'=>$thoughtCategories,'activeCategory'=>null,'pagination'=>archive_pagination(1,2,24,'/my-thoughts')]],
   'thought-topic'=>['/topic/innovation','thoughts','writing',['posts'=>[$thoughtRecords[0]],'categories'=>$thoughtCategories,'activeCategory'=>$thoughtCategories[0],'heading'=>'Innovation','pagination'=>archive_pagination(1,1,24,'/topic/innovation')]],
   'opportunities-filtered'=>['/opportunities?browse=all&type=scholarship&q=study&status=rolling&country=Kenya','experience','desk/index',[
