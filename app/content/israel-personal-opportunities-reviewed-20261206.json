@@ -1,0 +1,64 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-IL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Israel",
+  "source_country_iso": "IL",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:israel:mashav-climate-ed-2027",
+      "canonical_programme_id": "IL:MASHAV-CLIMATE-ED-2027",
+      "source_country": "israel",
+      "name": "MASHAV 2027 Climate Resilience and Environmental Education — Kenyan professional training",
+      "type": "professional_training_scholarship_not_corporate_grant",
+      "status": "OPEN_DEADLINE_2027_01_15_2027_MAR31_APR12_COURSE",
+      "deadline": "2027-01-15",
+      "benefit": "Limited scholarships cover Haifa 2027 course tuition, professional visits, shared accommodation, board, insurance, airport transfers. International flights and daily personal allowance excluded.",
+      "eligibility": "Kenyan nationals in relevant education/environment NGO, ministry and local government jobs may be eligible; professional age25–55, minimum five years practical education/climate experience, fluent English; health declaration and official embassy application required; course code7368.",
+      "countries": "Kenyan individuals or African applicants where the source expressly permits them; no personal status or entitlement presumed",
+      "official_url": "https://embassies.gov.il/kenya/en/mashav",
+      "application_url": "https://embassies.gov.il/kenya/en/mashav",
+      "next_action": "Verify exact academic/professional/artist qualifications and official round; no form, email, login, payment, copyrighted upload or personal data submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://embassies.gov.il/kenya/en/mashav"
+      ]
+    },
+    {
+      "key": "waithaka:israel:mashav-gbv-2027-hold",
+      "canonical_programme_id": "IL:MASHAV-GBV-2027-KENYA-HOLD",
+      "source_country": "israel",
+      "name": "MASHAV Combating Gender-Based Violence — February 2027 international training",
+      "type": "professional_training_scholarship_KENYA_DEADLINE_HOLD",
+      "status": "SCHEDULED_FEB14_26_2027_KENYA_DEADLINE_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "Courses may cover tuition/board/lodging/health, not international airfare; restricted competitive professional places.",
+      "eligibility": "Mid/senior NGO social-service, legal, health and GBV practitioner, at least five years and age30–55; Nigeria Embassy 11 Dec2026 deadline and Nepal Embassy 8 Oct2026 reflect different missions and DO NOT verify Kenya application deadline for code7362.",
+      "countries": "Kenyan individuals or African applicants where the source expressly permits them; no personal status or entitlement presumed",
+      "official_url": "https://embassies.gov.il/nigeria/en/mashav/international-course-combating-gender-based-violence",
+      "application_url": "https://embassies.gov.il/nigeria/en/mashav/international-course-combating-gender-based-violence",
+      "next_action": "Verify exact academic/professional/artist qualifications and official round; no form, email, login, payment, copyrighted upload or personal data submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://embassies.gov.il/nigeria/en/mashav/international-course-combating-gender-based-violence"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "CSP Israel 2026 climate startup award",
+      "reason": "Only Israeli-based climatetech startups with commercial pilots; closed 16 Sep2026, not an award for Kenyan ventures.",
+      "official_url": "https://cspisrael.com/"
+    }
+  ]
+}
