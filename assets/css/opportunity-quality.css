@@ -42,3 +42,15 @@ body #main .desk.opportunity-compact-directory .opportunity-card-thumb img{displ
 .desk.opportunity-compact-directory .opportunity-directory-more{margin:18px 0}
 @media(max-width:900px){.desk.opportunity-compact-directory .opportunity-directory-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.desk.opportunity-compact-directory .opportunity-compact-card{padding:10px;gap:8px}.desk.opportunity-compact-directory .opportunity-compact-card.has-thumbnail{grid-template-columns:80px minmax(0,1fr)}.opportunity-card-dates div{display:block}.opportunity-card-dates dt{margin-top:4px}}
+
+/* Keep the actual public directory within its container in WebKit, including
+   long native select options and navigation labels. Never mask page overflow. */
+@media(max-width:620px){
+ body #main .desk.opportunity-compact-directory .desk-tabs{display:flex;flex-wrap:wrap;white-space:normal;max-width:100%;min-width:0;overflow:visible}
+ body #main .desk.opportunity-compact-directory .desk-tabs a{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;flex:0 1 auto}
+ body #main .desk.opportunity-compact-directory .catalogue-layout,body #main .desk.opportunity-compact-directory .catalogue-results{width:100%;max-width:100%;min-width:0}
+ body #main .desk.opportunity-compact-directory .desk-filter,body #main .desk.opportunity-compact-directory .desk-filter label{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ body #main .desk.opportunity-compact-directory .desk-filter input:not([type=hidden]),body #main .desk.opportunity-compact-directory .desk-filter select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ body #main .desk.opportunity-compact-directory .opportunity-selected-heading{flex-wrap:wrap;overflow-wrap:anywhere}
+ body #main .desk.opportunity-compact-directory .opportunity-card-copy,body #main .desk.opportunity-compact-directory .opportunity-card-copy>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
