@@ -52,6 +52,29 @@
       "sources": [
         "https://www.cityu.edu.hk/pg/research-degree-programmes/steps-and-procedures"
       ]
+    },
+    {
+      "key": "waithaka:hong-kong:hkaiiff-film-2027",
+      "canonical_programme_id": "HK:HKAIIFF-FILM-2027",
+      "source_country": "Hong Kong",
+      "name": "Hong Kong AI International Film Festival 2027 — global AI-native creative entry",
+      "type": "global_film_festival_entry_non_cash_award",
+      "status": "OPEN_TO_2027_03_01_2359_HKT",
+      "deadline": "2027-03-01",
+      "benefit": "Competition and festival recognition; seven Unicorn awards, NO VERIFIED CASH GRANT; mandatory USD99 entry fee per completed work",
+      "eligibility": "Kenyan and worldwide creatives/teams/studios with COMPLETE assessable AI-native film or audiovisual work made on/after Aug1 2026; english subtitle/transcript for nonEnglish works. AI must be substantial; trailer or pitch alone insufficient; copyright/permissions and published licensing consent required.",
+      "countries": "Worldwide including Kenya, subject to original rights and work completion criteria",
+      "official_url": "https://www.hkaiiff.org/en/festival/2027/entry-guide",
+      "application_url": "https://www.hkaiiff.org/en/festival/2027/entry-guide",
+      "next_action": "Route into individual arts/media, not grant aid; verify entry rights and USD99 fee before any application, no payment or correspondence made.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.hkaiiff.org/en/festival/2027/entry-guide"
+      ]
     }
   ],
   "excluded": []
