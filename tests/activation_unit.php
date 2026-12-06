@@ -59,7 +59,8 @@ ac_check(!str_contains(json_encode($oauthRows,JSON_THROW_ON_ERROR),'PRIVATE_MEMB
 $connectionRows=activation_connection_rows(['threads'=>'connected','signal'=>'assisted','google_health'=>'connected','samsung_health'=>'imported','unsafe'=>'SECRET_MUST_NOT_RENDER']);
 ac_check(count($connectionRows)===10&&!str_contains(json_encode($connectionRows),'SECRET_MUST_NOT_RENDER'),'Ten exact services expose only allowlisted labels and next steps.');
 $empty=activation_assess([]);
-ac_check(count($empty)===7&&array_column($empty,'issue')===[70,71,72,73,74,75,76],'All seven acceptance gates must remain ordered and present.');
+ac_check(count($empty)===12&&array_column($empty,'issue')===[70,71,72,73,74,75,76,209,280,286,287,288],'All twelve acceptance gates must remain ordered and present.');
+ac_check(str_contains($empty[7]['observed'],'does not inspect DNS')&&str_contains($empty[8]['observed'],'independent review')&&str_contains($empty[9]['observed'],'do not establish')&&str_contains($empty[10]['observed'],'do not certify'),'New acceptance rows distinguish recorded gaps from live evidence.');
 ac_check(str_contains($empty[4]['observed'],'incomplete')&&!str_contains($empty[4]['observed'],'0 approved'),'Unknown impact must remain unavailable, not numeric zero.');
 ac_check(str_contains($empty[2]['observed'],'incomplete')&&!str_contains($empty[2]['observed'],'0/3'),'Unknown merchant inventory is not zero confirmed providers.');
 $secret='DO-NOT-EXPOSE-SYNTHETIC-SECRET';
@@ -79,7 +80,7 @@ ac_check(!str_contains(json_encode($rows,JSON_THROW_ON_ERROR),$secret),'No crede
 
 $activationRows=$rows;$activationOauthRows=$oauthRows;$activationObservedAt='2026-10-29T05:00:00+00:00';$activationWorker=false;$activationWorkAreas=33;
 ob_start();include dirname(__DIR__).'/views/write/activation.php';$html=(string)ob_get_clean();
-ac_check(substr_count($html,'<h1')===1&&substr_count($html,'class="activation-card"')===7,'Accessible rendered workspace must have one H1 and seven issue cards.');
+ac_check(substr_count($html,'<h1')===1&&substr_count($html,'class="activation-card"')===12,'Accessible rendered workspace must have one H1 and twelve issue cards.');
 ac_check(str_contains($html,'issues/70')&&str_contains($html,'issues/76')&&str_contains($html,'/write/monthly-roundup'),'Issue and local setup links must be available.');
 ac_check(!str_contains($html,$secret),'Rendered view must not show supplied secret-like fields.');
 ac_check(str_contains($html,'Paused in config')&&str_contains($html,'33'),'Delivery configuration and complete preserved register remain separate.');
@@ -92,7 +93,7 @@ ac_check($handled&&http_response_code()===403&&str_contains($forbidden,'Owner ac
 http_response_code(200);$GLOBALS['fixture_owner']=42;
 ac_check(!activation_dispatch('/write/unrelated'),'Other routes remain unchanged.');
 $handled=activation_dispatch('/write/activation');
-ac_check($handled&&($GLOBALS['rendered_view']??'')==='activation'&&count($GLOBALS['rendered_data']['activationRows']??[])===7,'Owner can view read-only source-safe local activation status.');
+ac_check($handled&&($GLOBALS['rendered_view']??'')==='activation'&&count($GLOBALS['rendered_data']['activationRows']??[])===12,'Owner can view read-only source-safe local activation status.');
 ac_check(count($GLOBALS['rendered_data']['activationOauthRows']??[])===count(activation_oauth_services()),'Owner activation route includes the complete safe OAuth queue.');
 ac_check(!empty($GLOBALS['did_auth'])&&!empty($GLOBALS['did_private_headers']),'Protected route enforces authentication and private headers.');
 $writeTitle='Private workspace';$content='<main id="synthetic">Fixture</main>';
