@@ -1,0 +1,211 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-AU-SA-WA-NT-TAS-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Australia — South Australia, Western Australia, Northern Territory, Tasmania",
+  "source_country_iso": "AU",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_personal_country_subregions_research_not_published",
+  "geographic_scope": "Eligible Kenyan and other African individual research students and academic fellows; avoid domestic-only programmes and misleading expired/country restricted scholarships",
+  "items": [
+    {
+      "key": "waithaka:australia:states04-08:adelaide-fellows-2027-28",
+      "canonical_programme_id": "AU:ADELAIDE-FELLOWS-2027-28",
+      "source_country": "Australia",
+      "source_state": "South Australia",
+      "name": "Adelaide University International Fellows Award — 2027/28 Overseas Academics",
+      "type": "overseas_senior_academic_research_visit_fellowship",
+      "status": "closed_2026_10_31_future_2028_round_to_be_announced",
+      "benefit": "Up to AUD22,000 per 2027 fellow and AUD25,000 for selected 2028 pilot cases, paid to AUSTRALIAN university host unit for visit costs (not personal unrestricted cash)",
+      "eligibility": "Qualified overseas academic including Africa: at least 0.5 FTE salaried appointment outside Australia, PhD completed 8+ years prior, exceptional research excellence, externally hosted/endorsed by Adelaide University academic, no employment by AU/UniSA/old Adelaide last ten years. 2027/28 intake closed 31 Oct 2026; further 2028 call anticipated no date.",
+      "official_url": "https://adelaide.edu.au/partners-and-community/global-partnerships/how-to-partner-with-us/international-fellows-award/",
+      "application_url": "https://adelaide.edu.au/partners-and-community/global-partnerships/how-to-partner-with-us/international-fellows-award/",
+      "next_action": "Only list as closed/next round watch; note funds to host and normally 4–8-week academic visit. No nonacademic private social enterprise founder eligibility.",
+      "deadline": "2026-10-31",
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://adelaide.edu.au/partners-and-community/global-partnerships/how-to-partner-with-us/international-fellows-award/"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states04-08:adelaide-talent-2027-restricted",
+      "canonical_programme_id": "AU:ADELAIDE-TALENT-2027-RESTRICTED",
+      "source_country": "Australia",
+      "source_state": "South Australia",
+      "name": "Adelaide University Graduate Research Talent Scholarship — 2027 Round 2 & 3",
+      "type": "graduate_research_masters_PhD_funded_australian_qualification_restriction",
+      "status": "round_2_expected_mid_February_2027_round_3_mid_July_2027",
+      "benefit": "Award includes full tuition fee waiver and research stipend for successful awardee; specific amount per award and next round terms to confirm",
+      "eligibility": "International candidates MUST have completed or be completing a relevant Australian or New Zealand qualification. Kenyan degree graduates living in Kenya with no AU/NZ qualification generally ineligible for these rounds, even though 'International' appears in headline. First 2027 round closed 2 Nov 2026.",
+      "official_url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/",
+      "application_url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/",
+      "next_action": "Do not publish as open to any international external undergraduate graduate; monitor mid-Feb/mid-Jul 2027 and exact proof of AU/NZ qualification.",
+      "deadline": null,
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://adelaide.edu.au/research/research-degrees/research-scholarships/"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states04-08:adelaide-srt-2027-future",
+      "canonical_programme_id": "AU:ADELAIDE-SRT-2027-FUTURE",
+      "source_country": "Australia",
+      "source_state": "South Australia",
+      "name": "Adelaide University Signature Research Theme Scholarships — prospective international PhD and MPhil",
+      "type": "research_topic_specific_early_future_scholarship",
+      "status": "expected_EOI_end_of_August_2027_not_open_yet",
+      "benefit": "Project based merit scholarship, funding benefits must be checked when specific round opens",
+      "eligibility": "Official SRT scholarships aimed at both domestic and international research candidates with supervisor, relevant approved project and themes creative/cultural, defence, food/agri/wine, societal health, sustainable green transition. EOI expected end Aug 2027; dates not guaranteed.",
+      "official_url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/",
+      "application_url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/",
+      "next_action": "Watch university project list and 2027 future round announcement; avoid claiming applicant host or graduate scholarship award.",
+      "deadline": null,
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://adelaide.edu.au/research/research-degrees/research-scholarships/"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states04-08:adelaide-ohff-research-2027",
+      "canonical_programme_id": "AU:ADELAIDE-OHFF-RESEARCH-2027",
+      "source_country": "Australia",
+      "source_state": "South Australia",
+      "name": "Hans-Jürgen & Marianne Ohff Research Grant — Adelaide University",
+      "type": "internal_enrolled_grad_research_travel_grant",
+      "status": "open_closes_2027_01_17_for_enrolled_students_only",
+      "benefit": "Research travel support; exact award value depends on official grant and university selection, no general scholarship stipend",
+      "eligibility": "Applicant must be currently ENROLLED at Adelaide University in confirmed PhD or MPhil candidature, not within last six months, may be international student including eligible Kenyan. External person currently in Kenya not enrolled cannot apply.",
+      "official_url": "https://adelaide.edu.au/study/scholarships/the-hans-jrgen--marianne-ohff-research-grant/",
+      "application_url": "https://adelaide.edu.au/study/scholarships/the-hans-jrgen--marianne-ohff-research-grant/",
+      "next_action": "Route only to current eligible enrolled Adelaide University Kenyan/African research students; verify exact activities/travel allowance and 17 Jan 2027 closing.",
+      "deadline": "2027-01-17",
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://adelaide.edu.au/study/scholarships/the-hans-jrgen--marianne-ohff-research-grant/"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states04-08:uwa-2027-international-closed",
+      "canonical_programme_id": "AU:UWA-2027-INTERNATIONAL-CLOSED",
+      "source_country": "Australia",
+      "source_state": "Western Australia",
+      "name": "University of Western Australia HDR 2027 International Scholarship",
+      "type": "university_postgraduate_research_tuition_stipend",
+      "status": "closed_2026_09_15_current_2027_round",
+      "benefit": "International HDR stipend/tuition grants competitive; no current open central international scholarship",
+      "eligibility": "2027 standard international higher degree research award closed Sep 15 2026 AWST. Domestic/UWA international graduates Round closed Oct31; different citizenship/eligibility route, not general applicant living in Kenya.",
+      "official_url": "https://www.uwa.edu.au/study/scholarships-and-fees/scholarships/hdr-scholarships",
+      "application_url": "https://www.uwa.edu.au/study/scholarships-and-fees/scholarships/hdr-scholarships",
+      "next_action": "Monitor 2028 cycle or separately funded project scholarships, don't present 2027 standard round open.",
+      "deadline": "2026-09-15",
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.uwa.edu.au/study/scholarships-and-fees/scholarships/hdr-scholarships"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states04-08:cdu-2027-project-scholarship",
+      "canonical_programme_id": "AU:CDU-2027-PROJECT-SCHOLARSHIP",
+      "source_country": "Australia",
+      "source_state": "Northern Territory",
+      "name": "Charles Darwin University International PhD Graduate Full Fee Project Scholarship 2027",
+      "type": "specified_research_project_full_tuition_no_guaranteed_stipend",
+      "status": "select_research_projects_available_2027_general_RTP_closed",
+      "benefit": "University international Graduate Full Fee scholarship covers up to 3 years eligible tuition; Living RTP stipend approx AUD35,000 not available for new S1 2027 intake",
+      "eligibility": "International applicants including eligible Kenyan research degree candidates may apply to specifically pre-approved eligible projects. Official CDU says international RTP scholarship CLOSED, no available S1 2027 stipends. Only project-specific fees or other secured support may be viable; admission/faculty constraints.",
+      "official_url": "https://www.cdu.edu.au/research-and-innovation/higher-degree-research/higher-degree-research-phd-projects-competitive-scholarships",
+      "application_url": "https://www.cdu.edu.au/research-and-innovation/higher-degree-research/higher-degree-research-phd-projects-competitive-scholarships",
+      "next_action": "Examine individual open project and guaranteed separate living support BEFORE applying; do not label full cost-of-living paid.",
+      "deadline": null,
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.cdu.edu.au/research-and-innovation/higher-degree-research/higher-degree-research-phd-projects-competitive-scholarships"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states04-08:utas-2027-international-closed",
+      "canonical_programme_id": "AU:UTAS-2027-INTERNATIONAL-CLOSED",
+      "source_country": "Australia",
+      "source_state": "Tasmania",
+      "name": "University of Tasmania HDR 2027 International Research Scholarship Round",
+      "type": "postgraduate_research_scholarship_closed",
+      "status": "2027_education_commencement_round_closed_2026_10_01",
+      "benefit": "Competitive graduate research funding subject to faculty award; no current generic open overseas round",
+      "eligibility": "University of Tasmania 2027 commencement scholarship international and domestic application deadline 1 October 2026 23:59 AEST; some web page metadata says 'Open' but deadline already passed. Restricted future individual project openings possible but not verified.",
+      "official_url": "https://www.utas.edu.au/research/degrees/scholarships-and-fees",
+      "application_url": "https://www.utas.edu.au/research/degrees/scholarships-and-fees",
+      "next_action": "Classify 2027 generic award closed; watch specifically announced 2028 intake and funded projects, no hypothetical deadline.",
+      "deadline": "2026-10-01",
+      "countries": "Kenyan and other African academic individuals only where ACTUAL university and degree/prior study/academic employment eligibility allows.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.utas.edu.au/research/degrees/scholarships-and-fees"
+      ]
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "University of Adelaide legacy portal",
+      "reason": "Closed to new HDR applicants after 2025 university restructuring; apply through Adelaide University 2026/27 portal",
+      "official_url": "https://international-hdr.adelaide.edu.au/"
+    },
+    {
+      "name": "Adelaide University China Scholarship Council programme",
+      "reason": "Only PRC citizens eligible for current 2027 CSC joint scholarship; African citizens not eligible by country",
+      "official_url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/"
+    },
+    {
+      "name": "Australian Westpac Future Leaders scholarships",
+      "reason": "Restricted to Australian citizens / permanent residents, not Kenya-based international candidates",
+      "official_url": "https://adelaide.edu.au/research/graduate-research-school/scholarship-funding-opportunities/"
+    },
+    {
+      "name": "Stacey Bunton cross-cultural research travel award",
+      "reason": "Research is expressly restricted to Asia/South Pacific/Australian Indigenous community topics, not Africa fieldwork; prior 2026 application closed",
+      "official_url": "https://adelaide.edu.au/study/scholarships/stacey-bunton-art-architecture-and-design-graduate-research-international-travel-award/"
+    }
+  ],
+  "controls": {
+    "no_external_scholarship_submission": true,
+    "no_publication_or_mail": true,
+    "no_cash_guarantees": true,
+    "university_enrollment_and_phd_experience_qualifiers_preserved": true,
+    "closed_2026_no_open_2027_inference": true,
+    "legacy_old_portal_must_not_be_linked_for_applications": true,
+    "PRC_only_CSC_excluded": true
+  }
+}
