@@ -104,6 +104,13 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(expected["/opportunities/each-erasmus-mundus-analytical-chemistry-2027"]["sha256"],"bbc7f68b799f21e09433fd0b538aa4126dff885eab1c245d58bb2c3db2c668e7")
         self.assertEqual(expected["/opportunities/aurora-humanitarian-research-grants"]["sha256"],"c1b9cf1c8e74bc3134257768c1435ff609881844768dcca6f152ba48420cbd38")
         self.assertNotIn("/opportunities/opportunities-directory",expected)
+    def test_choreomundus_photo_assignment(self):
+        root=Path(__file__).resolve().parents[1]
+        expected=audit.photo_assignments(root)
+        route="/opportunities/choreomundus-erasmus-mundus-scholarships-2027"
+        self.assertEqual(expected[route]["sha256"],"6e778bddeafdf133838f2301486ad6cef4ed97c88b65c8435d4f71371fa2dcb8")
+        self.assertIn("vmu-central-building-20261206-photo-v1.jpg",expected[route]["url"])
+        self.assertNotIn("/opportunities/opportunities-directory",expected)
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
         row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}

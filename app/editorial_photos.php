@@ -11,7 +11,8 @@ function ep_catalogues(): array {
     return $catalogues??=[
         'editorial-photos'=>ep_catalog(),
         'editorial-photos-supplement'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-supplement-20261205.json'),true,64,JSON_THROW_ON_ERROR),
-        'editorial-photos-aurora-each'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-aurora-each-20261205.json'),true,64,JSON_THROW_ON_ERROR)
+        'editorial-photos-aurora-each'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-aurora-each-20261205.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-choreomundus'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-choreomundus-20261206.json'),true,64,JSON_THROW_ON_ERROR)
     ];
 }
 function ep_photo(string $slug,string $scope): ?array {

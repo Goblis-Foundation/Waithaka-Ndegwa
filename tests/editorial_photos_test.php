@@ -39,7 +39,9 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===25,'All three immutable photo catalogues must be verified');
+ensure($photoCount===26,'All four immutable photo catalogues must be verified');
+$choreo=ep_photo('choreomundus-erasmus-mundus-scholarships-2027','opportunities');
+ensure($choreo!==null&&str_contains($choreo['url'],'vmu-central-building-')&&str_contains($choreo['caption'],'2 April 2017')&&str_contains($choreo['caption'],'not a photograph of the Choreomundus cohort'),'Selected photograph is accurate coordinating-university context');
 $each=ep_photo('each-erasmus-mundus-analytical-chemistry-2027','opportunities');
 $aurora=ep_photo('aurora-humanitarian-research-grants','opportunities');
 ensure($each!==null&&str_contains($each['url'],'tartu-chemicum-laboratory-')&&str_contains($each['caption'],'not a photograph of scholarship recipients'),'EACH photo matches the chemistry context only');

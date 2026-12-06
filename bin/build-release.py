@@ -90,7 +90,8 @@ def main() -> None:
         subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photos.py")], cwd=ROOT, check=True)
         subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-supplement.py")], cwd=ROOT, check=True)
         subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-aurora-each.py")], cwd=ROOT, check=True)
-        photo_paths = {"assets/images/" + directory + "/" + item.name for directory in ("editorial-photos","editorial-photos-supplement","editorial-photos-aurora-each") for item in (ROOT / "assets/images" / directory).iterdir()}
+        subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-choreomundus.py")], cwd=ROOT, check=True)
+        photo_paths = {"assets/images/" + directory + "/" + item.name for directory in ("editorial-photos","editorial-photos-supplement","editorial-photos-aurora-each","editorial-photos-choreomundus") for item in (ROOT / "assets/images" / directory).iterdir()}
         if not photo_paths.issubset(set(paths)):
             raise RuntimeError("Verified photographic assets must be committed to the release source.")
         application = temporary / "application.zip"
