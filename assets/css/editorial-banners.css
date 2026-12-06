@@ -8,7 +8,7 @@
 /* Photographs use an identical uncropped aspect ratio for headers, cards and previews. */
 img[data-editorial-photo]{object-fit:contain;background:#eef2f0;aspect-ratio:1200/630}
 .post-card-media img[data-editorial-photo]{object-fit:contain}
-.editorial-photo-credit{display:block;font-size:.75rem;line-height:1.45;color:#435c64;margin:7px 0 10px;overflow-wrap:anywhere}
+.editorial-photo-credit{display:block;font-size:.72rem;line-height:1.35;color:#435c64;margin:3px 0 0;overflow-wrap:anywhere}
 .editorial-photo-credit a{color:#24556a;text-decoration:underline;text-underline-offset:2px}
 .article-featured figcaption .editorial-photo-credit,.editorial-banner figcaption .editorial-photo-credit{margin:4px 0 0}
 
