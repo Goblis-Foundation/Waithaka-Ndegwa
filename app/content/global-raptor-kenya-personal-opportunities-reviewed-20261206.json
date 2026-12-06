@@ -1,0 +1,45 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "United States funder / Kenya conservation practitioners",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "batch_id": "WN-HAWKWATCH-KENYA-RAPTOR-20261206",
+  "controls": {
+    "no_outreach_or_mail": true,
+    "no_application_or_platform_submission": true,
+    "no_publication": true,
+    "no_personal_eligibility_assumed": true,
+    "verify_primary_live_application_vs_cached_older_closed_notice": true,
+    "do_not_invent_species_conservation_fit": true
+  },
+  "items": [
+    {
+      "key": "waithaka:global:hawkwatch-raptor-2027",
+      "canonical_programme_id": "US:HAWKWATCH-GRRCG-2027",
+      "name": "HawkWatch International Global Raptor Research and Conservation Grant 2027",
+      "type": "grant",
+      "status": "OPEN_REQUIRES_CURRENT_PRIMARY_APPLICATION_READBACK",
+      "deadline": "2026-12-31",
+      "deadline_note": "Current official HawkWatch grant announcement says 31 December 2026 11:59 PM Mountain Standard Time; old archived page snapshot still says 'applications closed'. Official awardee update and indexed new copy both report 2027 applications open. Closing converts to 1 January 2027 09:59 EAT, if MST UTC−7 applies as stated. Confirm current live application form before public promotion.",
+      "benefit": "Up to USD 3,500 per recipient, at most three grants annually; limited scientific guidance and networking alongside project support. Potential one additional year continuation for prior grantees after reporting.",
+      "eligibility": "Lead researcher must be a citizen or permanent resident of the country where the work is done (Kenya qualifies geographically) and attached to a registered local NGO or university willing to receive/disburse the grant. Research or applied conservation must focus on a single genuinely eligible raptor species with RCPI-EDGE priority score above 0.5, meaning threatened/understudied species. Deliver outputs within 18 months, apply in English, and evidence local conservation research experience and financial need. Generic forest planting, farmer training or NGO operating work without qualifying raptor-specific conservation is ineligible.",
+      "countries": "Kenya eligible if researcher is Kenyan citizen/permanent resident and project in Kenya; other non-US/Canada/Europe countries eligible on matching local citizenship.",
+      "official_url": "https://hawkwatch.org/investing-in-others/grrcg/",
+      "application_url": "https://hawkwatch.org/investing-in-others/grrcg/",
+      "current_funder_awardee_news": "https://hawkwatch.org/final-report-from-the-2025-grrcg/",
+      "next_action": "Confirm current live 2027 intake link and published 2027 species priority list, Kenyan conservation lead's credentials, local NGO/university administration agreement, single species objective, English proposal and USD3,500 budget. No direct grant entitlement to a foundation as applicant.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "existing_not_duplicated": [
+    {
+      "canonical_programme_id": "US:TDARFAC-APPLIED-CONSERVATION-2027",
+      "file": "app/content/africa-research-conservation-personal-opportunities-reviewed-20261206.json",
+      "reason": "Separate primate individual conservation grant, not this raptor-specific programme."
+    }
+  ]
+}
