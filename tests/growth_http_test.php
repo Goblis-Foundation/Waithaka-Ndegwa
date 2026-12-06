@@ -41,13 +41,38 @@ db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,stat
 $prior=db()->query("SELECT setting_key,setting_value FROM settings WHERE setting_key IN ('google.ga4','google.analytics_enabled')")->fetchAll(PDO::FETCH_KEY_PAIR);
 try{
     db()->exec("UPDATE settings SET setting_value='G-RN0YXC2WCH' WHERE setting_key='google.ga4'");db()->exec("UPDATE settings SET setting_value='1' WHERE setting_key='google.analytics_enabled'");
-    foreach(['/','/about','/my-thoughts','/my-thoughts/'.$prefix,'/startup-journeys','/founders','/start-here','/resources','/watch','/privacy','/cookies','/legal','/photo-credits','/events']as$route){
+    foreach(['/','/about','/my-thoughts','/my-thoughts/'.$prefix,'/startup-journeys','/founders','/start-here','/resources','/watch','/privacy','/cookies','/legal','/photo-credits']as$route){
         $r=growth_request($route);growth_check($r['status']===200,'Public route renders: '.$route);
         growth_check(substr_count($r['body'],'src="https://www.googletagmanager.com/gtag/js?id=G-RN0YXC2WCH"')===1,'Exactly one supplied tag is rendered: '.$route);
         growth_check(preg_match('~<head>\s*<!-- Google tag \(gtag\.js\)~',$r['body'])===1,'The shared tag starts immediately after head: '.$route);
         growth_check(!str_contains($r['body'],'G-WCKVHN823V'),'The old property does not appear: '.$route);
         growth_check(!str_contains($r['body'],'PRIVATE_WRITER_NOTE')&&!str_contains($r['body'],'PRIVATE_SOURCE_NOTES'),'Private editorial notes are excluded: '.$route);
     }
+    // The public events page intentionally remains unindexed while the source cannot be confirmed.
+    // Do not weaken the common noindex/analytics policy merely to make the new route pass.
+    $oldEvents=comm_get(UBI_EVENTS_STORAGE);
+    try{
+        comm_put(UBI_EVENTS_STORAGE,['state'=>'unavailable','attempted_at'=>time(),'success_at'=>null,'accepted'=>null]);
+        $r=growth_request('/events');
+        growth_check($r['status']===200&&str_contains($r['body'],'Event information is temporarily unavailable.'),'Unavailable event source renders the real public route with an honest notice');
+        growth_check(!str_contains($r['body'],'googletagmanager.com')&&str_contains($r['body'],'noindex,follow'),'Unconfirmed event page remains unindexed without analytics');
+        growth_check(str_contains($r['headers']['cache-control']??'','no-store'),'Event updates must not be served from stale HTML');
+        $now=time();$day=(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('Africa/Nairobi'))->modify('+1 day')->format('Y-m-d');
+        $row=['id'=>'field:HTTP-FIXTURE','title'=>'Public event fixture','date'=>$day,'starts_at'=>null,'ends_at'=>null,'timezone'=>'Africa/Nairobi','venue'=>'Fixture venue','county'=>'Kilifi','access'=>'free','status'=>'published','url'=>'https://www.ubunifuinstitute.com/network/events?event=field%3AHTTP-FIXTURE'];
+        $data=['schema'=>'ubunifu-public-events/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'events'=>[$row]];
+        comm_put(UBI_EVENTS_STORAGE,['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubie_validate($data,$now)]);
+        $r=growth_request('/events');
+        growth_check($r['status']===200&&str_contains($r['body'],'Public event fixture')&&str_contains($r['body'],'Time not specified'),'Confirmed source event renders without inventing a time');
+        growth_check(substr_count($r['body'],'src="https://www.googletagmanager.com/gtag/js?id=G-RN0YXC2WCH"')===1,'Available indexed event directory uses exactly the approved analytics tag');
+        growth_check(str_contains($r['body'],'https://www.ubunifuinstitute.com/network/events?event=field%3AHTTP-FIXTURE'),'Event destination stays with the original source');
+        $r=growth_request('/sitemap.xml');
+        growth_check($r['status']===200&&str_contains($r['body'],$base.'/events</loc>'),'Confirmed current event directory is discoverable');
+        $data['events']=[];
+        comm_put(UBI_EVENTS_STORAGE,['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubie_validate($data,$now)]);
+        $r=growth_request('/events');
+        growth_check($r['status']===200&&str_contains($r['body'],'No current published events.')&&!str_contains($r['body'],'Event information is temporarily unavailable.'),'Confirmed empty feed differs from unavailable feed');
+        growth_check(!str_contains($r['body'],'googletagmanager.com')&&str_contains($r['body'],'noindex,follow'),'Empty directory retains noindex analytics boundary');
+    }finally{comm_put(UBI_EVENTS_STORAGE,$oldEvents);}
     foreach(['/newsletter'=>200,'/contact'=>200,'/contribute'=>200,'/search?q=PRIVATE_SEARCH'=>200,'/newsletter/preferences?token=PRIVATE_TOKEN'=>410,'/founders/follow-up?token=PRIVATE_TOKEN'=>410,'/newsletter/confirm?token=PRIVATE_TOKEN'=>410,'/write/login'=>200]as$route=>$expectedStatus){
         $r=growth_request($route);growth_check($r['status']===$expectedStatus,'Sensitive route returns its expected response: '.$route);
         growth_check(!str_contains($r['body'],'googletagmanager.com'),'Sensitive routes do not load the tag: '.$route);
