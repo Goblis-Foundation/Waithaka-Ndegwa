@@ -75,6 +75,20 @@ $canadaIds=[];foreach($batches as$b)if($b['file']===$canadaFile)foreach($b['item
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Canadian source remains private and unsubmitted.');
 }
 check(count($canadaIds)===12,'Canadian research does not duplicate the US programme identifiers.');
+$auCounts=['australia-personal-opportunities-reviewed-20261206.json'=>5,'australia-states-01-03-personal-opportunities-reviewed-20261206.json'=>10,'australia-states-04-08-personal-opportunities-reviewed-20261206.json'=>7];
+$auIds=[];foreach($auCounts as$file=>$n){check(($counts[$file]??0)===$n,'Australian research source preserved: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);check($id!==null&&!isset($auIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id]),'Distinct Australian programme');$auIds[$id]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Australian research remains private and unsubmitted');}}
+check(count($auIds)===22&&!isset($auIds['AU:AUSTRALIAN-VOLUNTEERS:KENYA-INELIGIBLE:2026']),'All 22 eligible or conditional Australian research rows retained, nationality-restricted volunteer route excluded.');
+$progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
+$progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
+$progressBatches=[['file'=>'fixture.json','items'=>[$progressItem,$progressOther]]];
+$progressRef=opportunity_editorial_research_ref('fixture.json',$progressItem);
+$progressRecord=['id'=>'fixture-record','kind'=>'opportunity','state'=>'draft','research_origin'=>['file'=>'fixture.json','identity'=>'fixture:opportunity'],'fields'=>['title'=>'Edited title','private'=>'secret-must-not-appear']];
+$pr=opportunity_editorial_research_progress($progressBatches,[$progressRecord]);
+check($pr['counts']===['matched'=>1,'unmatched'=>1,'snapshot_visible'=>0]&&$pr['distinct_records']===1&&$pr['matches'][$progressRef]['id']==='fixture-record','Progress matches existing draft without exposing unrelated data.');
+$progressRecord['state']='published';$progressRecord['public_visible']=true;$progressRecord['public']=['fields'=>['private'=>'secret-must-not-appear']];
+$pr=opportunity_editorial_research_progress($progressBatches,[$progressRecord]);check($pr['counts']['snapshot_visible']===1&&!str_contains(json_encode($pr),'secret-must-not-appear'),'Snapshot state is local and only safe identifiers/states are returned.');
+$progressRecord['state']='withdrawn';check(opportunity_editorial_research_progress($progressBatches,[$progressRecord])['counts']['snapshot_visible']===0,'Withdrawn record is not counted as a visible snapshot.');
+
 
 check(opportunity_editorial_research_review_date(['deadline'=>'2027-02-29'])===null,'Impossible dates rejected.');
 check(opportunity_editorial_research_review_date(['deadline'=>'2026-12-08','deadline_date'=>'2026-12-09'])===null,'Conflicting dates are not prioritised.');
