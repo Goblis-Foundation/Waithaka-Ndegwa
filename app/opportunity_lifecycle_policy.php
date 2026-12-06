@@ -68,7 +68,28 @@ function ol_directory_match(array $r,string $status,?int $now=null): bool {
     $closed=ol_closed($r,$now);if($status==='closed')return $closed;if($status==='all')return true;if($closed)return false;
     $upcoming=ol_upcoming($r,$now);if($status==='upcoming')return $upcoming;if($upcoming)return false;
     if($status==='soon'){$at=ol_boundary($r)['at'];return $at!==null&&$at<=($now??time())+7*86400;}
+    if($status==='rolling')return ($r['fields']['deadline_mode']??'')==='rolling'&&ol_boundary($r)['at']===null;
     return true;
+}
+/** Keep route pagination and rendering on one policy; partner stories are unchanged. */
+function ol_directory_page_size(string $kind,bool $landing=false): int {
+    return $kind==='opportunity'?($landing?12:36):18;
+}
+/** Display only retained public application dates, never publication dates or inferred opening times. */
+function ol_display_dates(array $r): array {
+    $f=$r['fields']??[];$b=ol_boundary($r);
+    try{$zone=new DateTimeZone((string)($f['timezone']??'UTC'));}catch(Exception){$zone=new DateTimeZone('UTC');}
+    $format=static fn(int $at):string=>(new DateTimeImmutable('@'.$at))->setTimezone($zone)->format('j M Y, H:i T');
+    $rolling=($f['deadline_mode']??'')==='rolling'&&$b['at']===null;
+    $opening=!empty($f['opens_at'])?$format((int)$f['opens_at']):($rolling?'Rolling / ongoing intake':'Not specified');
+    $label=trim((string)($f['deadline_label']??''));
+    if($rolling){
+        $closing=$label===''?'Rolling applications — no fixed closing date':(preg_match('/\\brolling\\b/i',$label)?$label:'Rolling / ongoing — '.$label);
+    }elseif($label!==''){$closing=$label;}
+    elseif($b['precision']==='exact'&&$b['at']!==null){$closing=$format((int)$b['at']);}
+    elseif(isset($b['date'])){$closing=$b['date'].($b['precision']==='reported_date'?'; reported date, confirm cutoff':'; exact cutoff not specified');}
+    else{$closing='Not specified — check the official source';}
+    return ['opening'=>$opening,'closing'=>$closing,'rolling'=>$rolling];
 }
 /** No active application invitation before opening or after closure; preserve official sources. */
 function ol_public_body(string $body,array $r,?int $now=null): string {

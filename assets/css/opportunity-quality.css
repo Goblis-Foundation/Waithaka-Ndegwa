@@ -6,3 +6,39 @@
 .curated-opportunity .desk-prose h2{scroll-margin-top:120px}.curated-opportunity .desk-prose p{margin-bottom:1.25em}.curated-opportunity .desk-prose em{font-style:normal;color:#4f6059}
 @media(max-width:680px){.desk-support-callout{grid-template-columns:minmax(0,1fr);gap:20px}.desk-support-action .desk-button{width:100%;box-sizing:border-box}}
 @media print{.desk-support-callout{display:none}}
+
+/* Compact opportunities only; article banners and partner stories retain their layouts. */
+.desk.opportunity-compact-directory .opportunity-directory-hero{background:transparent;border:0;border-radius:0;padding:0;margin:0 0 16px;gap:0}
+.desk.opportunity-compact-directory .opportunity-directory-hero h1{font-size:clamp(1.8rem,3.2vw,2.65rem);margin:5px 0 10px}
+.desk.opportunity-compact-directory .opportunity-directory-hero p{margin:0 0 5px;max-width:75ch;line-height:1.5}
+.desk.opportunity-compact-directory .desk-tabs{margin:12px 0 14px}
+.desk.opportunity-compact-directory .opportunity-directory-note{margin:8px 0 10px}
+.desk.opportunity-compact-directory .opportunity-groups{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.desk.opportunity-compact-directory .opportunity-groups a{padding:6px 10px;min-height:36px}
+.desk.opportunity-compact-directory .desk-actions{gap:6px;margin:10px 0}
+.desk.opportunity-compact-directory .desk-actions .desk-button{min-height:40px;padding:7px 11px;font-size:.82rem}
+.opportunity-quick-links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.9rem;font-weight:650;margin:10px 0}
+.desk.opportunity-compact-directory .desk-filter{margin:16px 0}
+.desk.opportunity-compact-directory .opportunity-selected-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;margin:18px 0 10px}
+.desk.opportunity-compact-directory .opportunity-selected-heading h2{font:700 1.2rem/1.35 Inter,system-ui,sans-serif;margin:0}
+.desk.opportunity-compact-directory .opportunity-selected-heading p{font-size:.85rem;margin:0}
+.desk.opportunity-compact-directory .opportunity-directory-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.desk.opportunity-compact-directory .opportunity-compact-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;border-radius:10px;align-content:start;overflow:hidden}
+.desk.opportunity-compact-directory .opportunity-compact-card.has-thumbnail{grid-template-columns:112px minmax(0,1fr)}
+.desk.opportunity-compact-directory .opportunity-compact-card>div{min-width:0;padding:0}
+body #main .desk.opportunity-compact-directory .opportunity-card-thumb img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;border-radius:5px}
+.desk.opportunity-compact-directory .opportunity-compact-card h2{font:700 1rem/1.35 Inter,system-ui,sans-serif;margin:4px 0 5px;overflow-wrap:anywhere}
+.desk.opportunity-compact-directory .opportunity-compact-card .desk-row{justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 5px}
+.desk.opportunity-compact-directory .opportunity-compact-card .desk-tag{font-size:.75rem;padding:2px 7px;border-radius:4px}
+.opportunity-card-status{font-size:.79rem;font-weight:650;color:#294e40}
+.desk.opportunity-compact-directory .opportunity-card-provider{font-size:.84rem;margin:0 0 7px;line-height:1.4}
+.opportunity-card-dates{margin:5px 0 8px;font-size:.82rem;line-height:1.4}
+.opportunity-card-dates div{display:grid;grid-template-columns:6.3rem minmax(0,1fr);gap:6px;margin:3px 0}
+.opportunity-card-dates dt{font-weight:700;color:#294d60}
+.opportunity-card-dates dd{margin:0;overflow-wrap:anywhere;color:#183444}
+.desk.opportunity-compact-directory .opportunity-compact-card .desk-text-link{font-size:.84rem}
+.desk.opportunity-compact-directory .opportunity-compact-card .editorial-photo-credit{display:block;font-size:.75rem;line-height:1.4;margin:5px 0 0;overflow-wrap:anywhere}
+.desk.opportunity-compact-directory .desk-pagination{flex-wrap:wrap}
+.desk.opportunity-compact-directory .opportunity-directory-more{margin:18px 0}
+@media(max-width:900px){.desk.opportunity-compact-directory .opportunity-directory-list{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.desk.opportunity-compact-directory .opportunity-compact-card{padding:10px;gap:8px}.desk.opportunity-compact-directory .opportunity-compact-card.has-thumbnail{grid-template-columns:80px minmax(0,1fr)}.opportunity-card-dates div{display:block}.opportunity-card-dates dt{margin-top:4px}}

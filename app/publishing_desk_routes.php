@@ -82,10 +82,10 @@ function desk_dispatch(string $path): bool {
             if($filters['sector']!==''&&mb_stripos((string)($f['sectors']??''),$filters['sector'])===false)return false;
             return ol_directory_match(ol_public_record($r),$filters['status']);
         }));opportunity_sort_deadline($items);
-        $total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/18))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*18,18);
+        $pageSize=ol_directory_page_size('opportunity');$total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*$pageSize,$pageSize);
         $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$schema=opportunity_country_schema($country,$currentCountryRecords);$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_person_country_quality($country,$allCountryRecords));
         if($pageNumber>1){$seo['title']='Page '.$pageNumber.' · '.$seo['title'];$seo['canonical']=url($path).'?page='.$pageNumber;}
-        desk_render('index',compact('kind','items','filters','pageNumber','total','jobs','countryPage','schema'),'Opportunities for '.$country['demonym'].' applicants',$path,false,$seo);return true;
+        desk_render('index',compact('kind','items','filters','pageNumber','pageSize','total','jobs','countryPage','schema'),'Opportunities for '.$country['demonym'].' applicants',$path,false,$seo);return true;
     }
     if($path==='/opportunities'||$path==='/partner-stories'){
         journeys_method(['GET','HEAD']);$kind=$path==='/opportunities'?'opportunity':'sponsored';$items=desk_public_list($kind,true);if($kind==='opportunity')$items=array_values(array_filter($items,'opportunity_person_visible_record'));
@@ -104,10 +104,10 @@ function desk_dispatch(string $path): bool {
         }));
         if($kind==='opportunity')opportunity_sort_deadline($items);
         $landing=$kind==='opportunity'&&$filters['browse']!== 'all'&&$filters['q']===''&&$filters['type']===''&&$filters['country']===''&&$filters['sector']===''&&$filters['status']==='';
-        $pageSize=$landing?6:18;$total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*$pageSize,$pageSize);
+        $pageSize=ol_directory_page_size($kind,$landing);$total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*$pageSize,$pageSize);
         $jobs=$kind==='opportunity'&&!$landing&&in_array($filters['type'],['','jobs'],true)?opportunity_public_list():[];
         if($kind==='opportunity'){$seo=['title'=>'Scholarships, Fellowships & Individual Opportunities for Africans · Waithaka Ndegwa','description'=>'Find current scholarships, fellowships, individual research calls, person-eligible grants, training, competitions, founder programmes and jobs for Kenyan and African applicants.','canonical'=>url('/opportunities'),'robots'=>'index,follow'];}else $seo=[];
-        desk_render('index',compact('kind','items','filters','pageNumber','total','jobs','landing'),$kind==='opportunity'?'Opportunities':'Partner stories',$path,false,$seo);return true;
+        desk_render('index',compact('kind','items','filters','pageNumber','pageSize','total','jobs','landing'),$kind==='opportunity'?'Opportunities':'Partner stories',$path,false,$seo);return true;
     }
     if($path==='/opportunities/suggest'){
         journeys_method(['GET','HEAD','POST']);$error='';$received=false;$values=['country'=>'Kenya','type'=>'grant','deadline_mode'=>'unknown','timezone'=>'Africa/Nairobi','currency'=>'KES'];
