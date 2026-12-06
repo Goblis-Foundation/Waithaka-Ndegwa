@@ -39,7 +39,8 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===30,'All six immutable photo catalogues must be verified');
+ensure($photoCount===32,'All seven immutable photo catalogues must be verified');
+foreach(['sfu-international-undergraduate-scholars-entrance-2027'=>'sfu-burnaby-campus','notre-dame-master-global-affairs-funding-2027'=>'notre-dame-golden-dome']as$slug=>$id){$image=ep_photo($slug,'opportunities');ensure($image!==null&&str_contains($image['url'],$id)&&!$image['illustration']&&str_contains($image['caption'],'not a photograph')||$image!==null&&str_contains($image['url'],$id)&&str_contains($image['caption'],'not the Keough School'),'Exact campus context: '.$slug);}
 $institutional=['makerere-infectious-disease-modelling-fellowship-2026'=>'makerere-ivory-tower','makerere-midwize-embolden-phd-2026'=>'makerere-ivory-tower','mastercard-foundation-scholars-cmu-africa-open'=>'cmu-africa-campus','mastercard-foundation-scholars-alu-open'=>'alu-learning-lab'];
 foreach($institutional as$slug=>$asset){$photo=ep_photo($slug,'opportunities');ensure($photo!==null&&str_contains($photo['url'],$asset)&&str_contains($photo['caption'],'not a photograph')||$photo!==null&&str_contains($photo['url'],$asset)&&str_contains($photo['caption'],'not an image'),'Institutional photograph matches exact scope: '.$slug);}
 $ev=ep_photo('electric-vehicles-biofuels-africa','articles');
@@ -66,6 +67,11 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
     $contextCount++;
 }
-ensure($contextCount===10,'All ten additional reviewed contextual assignments are retained.');
+ensure($contextCount===16,'All sixteen reviewed contextual assignments are retained.');
+foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbuktoo-greentech-launchpad'=>'wastewater-recovery','twas-research-continuity-grants-africa-2026'=>'tartu-chemicum-laboratory','irex-community-solutions-program-2027'=>'conservation-fieldwork','growthafrica-sama-innovation-cafe-kenya-cohort-1'=>'nairobi-merchant','africa-business-accelerator-2027-cohort-1'=>'nairobi-merchant']as$slug=>$photoId){
+    ensure(($contexts['opportunities'][$slug]['photo_id']??null)===$photoId,'Reviewed context is retained for '.$slug);
+    $photo=ep_photo($slug,'opportunities');
+    ensure($photo!==null&&str_contains($photo['url'],$photoId)&&!$photo['illustration'],'Reviewed contextual photograph is available for '.$slug);
+}
 $count+=$contextCount;
 echo "PASS: ". $photoCount." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";

@@ -1,0 +1,50 @@
+{
+  "revision": "20261206-north-america-photo-preview-v1",
+  "status": "source_review_pending_not_published",
+  "candidates": [
+    {
+      "id": "sfu-burnaby-campus",
+      "file": "SFU Burnaby Campus (49803652411).jpg",
+      "width": 1200,
+      "height": 800,
+      "upload_minute": "2020-08-13T11:51",
+      "credit_prefix": "Simon Fraser University",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:SFU_Burnaby_Campus_%2849803652411%29.jpg",
+      "alt": "Simon Fraser University's Burnaby campus.",
+      "caption": "Simon Fraser University's Burnaby campus, from the university's communications and marketing photograph published on 21 April 2020. Campus context, not a photograph of the Fall 2027 scholarship cohort.",
+      "opportunities": [
+        "sfu-international-undergraduate-scholars-entrance-2027"
+      ],
+      "articles": []
+    },
+    {
+      "id": "notre-dame-golden-dome",
+      "file": "University of Notre Dame Golden Dome.JPG",
+      "width": 3888,
+      "height": 2592,
+      "upload_minute": "2012-05-01T21:49",
+      "credit_prefix": "Michael Fernandes",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame_Golden_Dome.JPG",
+      "alt": "The Basilica of the Sacred Heart and Golden Dome at the University of Notre Dame.",
+      "caption": "The Basilica of the Sacred Heart and Golden Dome on Notre Dame's campus, photographed on 1 May 2012. University context, not the Keough School building or Master of Global Affairs recipients.",
+      "opportunities": [
+        "notre-dame-master-global-affairs-funding-2027"
+      ],
+      "articles": []
+    }
+  ],
+  "rejected_previews": [
+    {
+      "id": "sfu-burnaby-campus",
+      "file": "SFU Campus @ Burnaby (7815959424).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:SFU_Campus_%40_Burnaby_%287815959424%29.jpg",
+      "source_sha1": "c109dde539ffacafaa5e219c327e86fad6fc5c9d",
+      "preview_sha256": "bac711adab16745f9c5cd829eea619c956061e03ef2d377b8d83c4af2e1c4f68",
+      "reason": "Visual inspection: a real photograph of an abstract radial architectural roof. Not a sufficiently identifiable university context for the scholarship header."
+    }
+  ]
+}
