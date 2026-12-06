@@ -238,6 +238,52 @@
         "https://equalityfund.ca/en"
       ],
       "next_call_window": "unannounced, future watch"
+    },
+    {
+      "key": "waithaka:canada:COADY-KF-WOMENS-LEADERS-2027",
+      "canonical_programme_id": "CA:COADY-KF-WOMENS-LEADERS-2027",
+      "source_country": "Canada",
+      "name": "Coady Institute Katherine Fleming Women’s Leadership Course for African Women Leaders — Abuja May 2027",
+      "type": "African_women_leaders_in_person_course_in_kind_bursary_not_cash",
+      "status": "2027_applications_closed_no_new_submission",
+      "benefit": "Full course tuition, accommodation, breakfast and lunch, graduation meal through Coady bursary; evening meals, travel to Abuja, entry visa, insurance, incidentals at participant's own expense. No travel bursary.",
+      "eligibility": "Established women community leaders from African countries, with substantive leadership track record and proposal to advance marginalised women's rights or development. Course in Abuja Nigeria May17–22 2027, travel May16–23. Selection and separate programme conditions apply; NOT a conventional project grant.",
+      "countries": "Women leaders based in eligible African countries including Kenya, subject to official details; African geography verified, but current call closed.",
+      "official_url": "https://coady.stfx.ca/katherine-fleming-womens-leadership-course/",
+      "application_url": "https://coady.stfx.ca/katherine-fleming-womens-leadership-course/",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Keep as historical 2027 course and next-round watch; official website says applications now closed. Never use the old originally advertised January 2027 deadline; no automatic travel coverage.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://coady.stfx.ca/katherine-fleming-womens-leadership-course/",
+        "https://coady.stfx.ca/themes/international-centre-for-womens-leadership/"
+      ]
+    },
+    {
+      "key": "waithaka:canada:MITACS-GLOBALINK-TUNISIA-2027",
+      "canonical_programme_id": "CA:MITACS-GLOBALINK-TUNISIA-2027",
+      "source_country": "Canada",
+      "name": "Mitacs Globalink Research Internship — Tunisia-eligible 2027 cohort (Kenya excluded)",
+      "type": "institution_country_restricted_international_undergrad_research_internship_stipend",
+      "status": "summer_2027_student_applications_closed",
+      "benefit": "12-week Canadian university research placement, variable travel, accommodation and food stipend and emergency health insurance for selected partner-university undergraduates; country-specific variable award, not guaranteed flat cash scholarship.",
+      "eligibility": "Mitacs 2027 eligible-country list includes Tunisia as an African country, but not Kenya or other African countries. Student must be enrolled at an eligible Tunisian partner institution, at least 18, academically qualified and meet selected project requirements. Summer2027 applications have concluded.",
+      "countries": "Tunisia ONLY among African partner countries for Summer2027; Kenya, Uganda, Ethiopia, Ghana, Nigeria, South Africa and other unlisted countries ineligible.",
+      "official_url": "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+      "application_url": "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Retain Tunisia-specific future source watch only, never publish as Kenya-eligible or currently open. Confirm next-year partners before any African country label.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+        "https://www.mitacs.ca/gri-2027-eligible-universities/"
+      ]
     }
   ],
   "excluded_local_sources": [
@@ -261,6 +307,8 @@
     "institution_led_student_scholarships_not_direct_applications": true,
     "academic_independent_PI_required_for_CIFAR": true,
     "Canada_visa_costs_not_assumed_covered": true,
-    "round_based_dedup": true
+    "round_based_dedup": true,
+    "mitacs_tunisia_only_not_kenya": true,
+    "coady_closed_travel_not_included": true
   }
 }
