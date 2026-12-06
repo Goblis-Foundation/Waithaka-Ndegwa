@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(2);
 function ac_check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
-function impact_sources():array{return ['goblis_group'=>'Goblis Group','ubunifu'=>'Ubunifu','afritrace'=>'AfriTrace','goblis_foundation'=>'Foundation'];}
+function impact_sources():array{return ['ubunifu'=>'Ubunifu','afritrace'=>'AfriTrace'];}
 function url(string $path=''):string{return 'https://www.example.org/'.ltrim($path,'/');}
 function asset(string $path):string{return '/assets/'.$path;}
 function csrf_token():string{return 'fixture-csrf';}
@@ -66,14 +66,14 @@ $secret='DO-NOT-EXPOSE-SYNTHETIC-SECRET';
 $facts=['services'=>['facebook_profile'=>'connected','linkedin'=>'connected','x'=>'disconnected','tiktok_read'=>'connected',
   'unsafe_credentials'=>$secret],'finance'=>['mpesa'=>'configured_live','pesapal'=>'configured_nonlive','paypal'=>'not_configured','token'=>$secret],
  'sender'=>['from_valid'=>true,'reply_valid'=>true,'name_present'=>true,'postal_present'=>false,'transport_ready'=>true,'mail_address'=>$secret],
- 'impact'=>['goblis_group'=>'approved_snapshot','ubunifu'=>'no_approved_report','afritrace'=>'withdrawn','goblis_foundation'=>'source_unavailable'],
+ 'impact'=>['goblis_group'=>'approved_snapshot','ubunifu'=>'approved_snapshot','afritrace'=>'withdrawn','goblis_foundation'=>'approved_snapshot'],
  'calendars'=>['connected'=>7,'pending'=>1,'other'=>0],'delivery_worker'=>false];
 $rows=activation_assess($facts);
 ac_check(str_contains($rows[0]['observed'],'saved')&&str_contains($rows[0]['observed'],'does not verify'),'Identity confirmation must not be described as WhatsApp activation.');
 ac_check(str_contains($rows[1]['observed'],'2/3')&&str_contains($rows[1]['observed'],'permissions'),'Social count is a saved-connection count, not delivery proof.');
 ac_check(str_contains($rows[2]['observed'],'1/3')&&str_contains($rows[2]['observed'],'settlement remains unverified'),'Live merchant credentials must not be settlement.');
 ac_check(str_contains($rows[3]['observed'],'do not release subscriber mail'),'Missing sender postal address blocks delivery acceptance.');
-ac_check(str_contains($rows[4]['observed'],'1/4')&&str_contains($rows[4]['observed'],'verification'),'Impact snapshot count is separate from an actual metric.');
+ac_check(str_contains($rows[4]['observed'],'1/2')&&str_contains($rows[4]['observed'],'verification'),'Impact snapshot count is separate from an actual metric.');
 ac_check(str_contains($rows[5]['observed'],'7 saved')&&str_contains($rows[5]['observed'],'1 awaiting'),'Calendar counts are evidence of saved connection states only.');
 ac_check(!str_contains(json_encode($rows,JSON_THROW_ON_ERROR),$secret),'No credentials, mail addresses or remote IDs may enter the output.');
 

@@ -29,5 +29,10 @@ for path in ["/","/about"]:
         raise RuntimeError("Actual Goal 2030 content section missing at "+path)
     if 'href="'+BASE+'/about#goals-2030"' not in html:
         raise RuntimeError("Footer Goal 2030 section link missing at "+path)
-    print("PASS: "+path+" has a real Goal 2030 section, but no standalone primary menu link.")
+    ids=re.findall(r'<section\b[^>]*\bid="(goal-[a-z-]+)"[^>]*\bdata-goal-panel',html)
+    if ids!=["goal-incubation","goal-markets"] or html.count("data-goal-tab>")!=2:
+        raise RuntimeError("Unexpected Goal 2030 pathways at "+path)
+    if any(old in html for old in ("goal-ventures","30 successful startups","2,030 permanent staff","Goblis Foundation reporting:")):
+        raise RuntimeError("Retired Goal 2030 content at "+path)
+    print("PASS: "+path+" contains only incubation and market-access pathways, outside the main menu.")
 print("PASS: 2030 objectives, footer discovery and primary navigation preserved without mutations.")

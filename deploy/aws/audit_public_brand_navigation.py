@@ -122,6 +122,9 @@ def document_findings(path,p):
     if p.targets:findings.append("Forced new browser context: "+str(len(p.targets))+" link(s)")
     visible=" ".join(" ".join(p.words+p.labels).split())
     if SLOGAN.search(visible):findings.append("Retired slogan in public presentation")
+    retirement=re.compile(r"\b(?:goal|target|ambition|progress toward|establish or be directly involved in)\b[^.!?]{0,100}\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b|\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b[^.!?]{0,100}\b(?:by June 2030|Goal\s*2030|Goblis Group)\b|\bGoblis Group\b[^.!?]{0,120}\b(?:2,?030\s+permanent staff|30\s+successful startups)\b|\b2,?030\s+permanent staff\b[^.!?]{0,100}\b(?:Goblis Group|qualifying ventures|by June 2030)\b",re.I)
+    if retirement.search(visible) or any(retirement.search(str(p.meta.get(k,""))) for k in ("description","og:description","og:title","twitter:description","twitter:title")):
+        findings.append("Retired personal Goal 2030 venture commitment")
     if re.search(r"\b(?:opens?|opening|view)\b.{0,90}\b(?:in a new tab|in a new window)\b|\(new tab\)",visible,re.I):findings.append("Unnecessary new-tab instructions")
     for i in p.images:
         if i["alt"] is None:findings.append("Image missing alt attribute: "+i["src"][:180])
