@@ -61,6 +61,42 @@
       "slug": "ashoka-fellowship-east-africa-rolling-nomination",
       "photo_id": "conservation-fieldwork",
       "caption": "Community conservation training in Kenya, September 2017. Context for community-based change; these are not identified Ashoka Fellows."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "undp-timbuktoo-edtech-launchpad",
+      "photo_id": "agriculture-learning",
+      "caption": "Agricultural learning in Meru County, Kenya, in July 2017, using a Talking Book to support practical instruction. This illustrates an educational technology use case, not the launchpad or its entrants."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "undp-timbuktoo-greentech-launchpad",
+      "photo_id": "wastewater-recovery",
+      "caption": "The Blue Plains advanced wastewater treatment plant in Washington, D.C., in February 2022. Comparative environmental infrastructure and resource-recovery context; not an African launchpad venture or award recipient."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "twas-research-continuity-grants-africa-2026",
+      "photo_id": "tartu-chemicum-laboratory",
+      "caption": "A chemistry laboratory at the University of Tartu, Estonia, photographed on 25 March 2026. Illustrates research facilities and laboratory continuity in a comparative context; it is not a TWAS-funded African laboratory."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "irex-community-solutions-program-2027",
+      "photo_id": "conservation-fieldwork",
+      "caption": "Community conservation training in Kenya in September 2017. Context for locally led community action and practical leadership; the people shown are not identified as IREX participants."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "growthafrica-sama-innovation-cafe-kenya-cohort-1",
+      "photo_id": "nairobi-merchant",
+      "caption": "A shopkeeper in Nairobi in 2015. Context for small-enterprise commerce and market realities in Kenya; not a photograph of GrowthAfrica, Sama or the cohort."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "africa-business-accelerator-2027-cohort-1",
+      "photo_id": "nairobi-merchant",
+      "caption": "A Nairobi shopkeeper in 2015. Small-enterprise and customer-market context; no accelerator participation, selection or funding is implied."
     }
   ]
 }
