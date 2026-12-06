@@ -65,9 +65,17 @@ $mk=array_values(array_filter($batches,static fn($b)=>$b['file']===$mkFile))[0];
 check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':euroculture-2027'),'No duplicated WINTOUR/GLOBE/i-MESC country marketing entries.');
 $index=opportunity_editorial_research_programme_index($batches);
 check(is_array($index),'Canonical eligible programme ID index still functions.');
-$usFiles=['12-16'=>5,'17-21'=>8,'22-26'=>7,'27-31'=>10,'32-36'=>8];$usIds=[];$usKeys=[];
-foreach($usFiles as$range=>$nExpected){$file='us-states-'.$range.'-personal-opportunities-reviewed-20261206.json';check(($counts[$file]??0)===$nExpected,'Exact preserved US research batch: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($usIds[$id])&&!isset($usKeys[$key]),'Unique US programme and research identity: '.$key);$usIds[$id]=true;$usKeys[$key]=true;check(($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','US source records remain private and unsubmitted.');}}
-check(count($usIds)===38,'All five reviewed US batches retained.');
+$usFiles=['us-states-12-16'=>5,'us-states-17-21'=>8,'us-states-22-26'=>7,'us-states-27-31'=>10,'us-states-32-36'=>8,'us-states-37-41'=>9,'us-states-42-46'=>11,'us-states-47-50'=>10,'us-states-01-36'=>9,'us-new-york-arts'=>7];$usIds=[];$usKeys=[];
+foreach($usFiles as$range=>$nExpected){$file=$range.'-personal-opportunities-reviewed-20261206.json';check(($counts[$file]??0)===$nExpected,'Exact preserved US research batch: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($usIds[$id])&&!isset($usKeys[$key]),'Unique US programme and research identity: '.$key);$usIds[$id]=true;$usKeys[$key]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','US source records remain private and unsubmitted.');}}
+check(count($usIds)===84,'All ten reviewed US batches and sector backfills retained.');
+$canadaFile='canada-personal-opportunities-reviewed-20261206.json';check(($counts[$canadaFile]??0)===12,'All twelve Canadian individual research records retained.');
+$canadaIds=[];foreach($batches as$b)if($b['file']===$canadaFile)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+    check($id!==null&&!isset($canadaIds[$id])&&!isset($usIds[$id])&&!isset($usKeys[$key]),'Distinct Canadian programme: '.$key);$canadaIds[$id]=true;
+    check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Canadian source remains private and unsubmitted.');
+}
+check(count($canadaIds)===12,'Canadian research does not duplicate the US programme identifiers.');
+
 check(opportunity_editorial_research_review_date(['deadline'=>'2027-02-29'])===null,'Impossible dates rejected.');
 check(opportunity_editorial_research_review_date(['deadline'=>'2026-12-08','deadline_date'=>'2026-12-09'])===null,'Conflicting dates are not prioritised.');
 check(opportunity_editorial_research_review_date(['deadline'=>'2026-12-08','deadline_date'=>'2026-12-08'])==='2026-12-08','Identical explicit dates retained without inventing time.');
