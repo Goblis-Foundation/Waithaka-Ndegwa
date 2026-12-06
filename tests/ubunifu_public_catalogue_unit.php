@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/ubunifu_events.php';
+require dirname(__DIR__).'/app/ubunifu_public_catalogue.php';
+$store=[];$calls=[];
+function comm_lock(string $key,callable $work):mixed{return $work();}
+function comm_get(string $key,array $default=[]):array{return $GLOBALS['store'][$key]??$default;}
+function comm_put(string $key,array $value):void{$GLOBALS['store'][$key]=$value;}
+function chk(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
+$now=strtotime('2026-12-06T12:00:00Z');
+$c=['id'=>'bootcamp:12','title'=>'Public cohort fixture','programme'=>'launch-bootcamp','status'=>'completed','start_date'=>'2026-11-10','end_date'=>'2026-11-30','location'=>'Kilifi','cohort_type'=>'Physical','sector'=>'Agriculture','published_capacity'=>12,'url'=>UBIP_ORIGIN.'/bootcamp#bc-cohorts'];
+$p=['id'=>'partner:goblis-foundation','slug'=>'goblis-foundation','name'=>'Goblis Foundation','category'=>'Public partner','public_role'=>'Public role only','website'=>'https://www.goblisfoundation.org/','url'=>UBIP_ORIGIN.'/partners'];
+$g=['id'=>'foundation-course','title'=>'Foundation Course','url'=>UBIP_ORIGIN.'/courses/foundation'];
+$rows=['cohorts'=>[$c],'partners'=>[$p],'programmes'=>[$g]];
+$feed=static fn(string $kind,array $items,int $time)=>['schema'=>'ubunifu-public-'.$kind.'/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$time,'count'=>count($items),$kind=>$items];
+chk(ubip_public_state('cohorts',[],$now)['state']==='unavailable','Missing feed is not confirmed empty');
+$first=ubip_sync(static function($kind)use($rows,$feed,$now){$GLOBALS['calls'][]=$kind;return $feed($kind,$rows[$kind],$now);},$now);
+chk($first===['checked'=>3,'failed'=>0,'prepared'=>3]&&count($calls)===3,'Three independent validated collections');
+chk(ubip_public_state('cohorts',null,$now)['items'][0]['published_capacity']===12,'Capacity remains source capacity, not attendance');
+chk(ubip_public_state('partners',null,$now)['items'][0]['name']==='Goblis Foundation','Approved partner preserved');
+chk(ubip_sync(static function(){throw new LogicException('Must not fetch');},$now+30)['checked']===0,'Fifteen-minute bound');
+$old=$store[ubip_storage('partners')]['accepted'];
+$r=ubip_sync(static function($kind)use($feed,$now,$g){if($kind==='partners')throw new RuntimeException('Outage');return $feed($kind,$kind==='programmes'?[$g]:[],$now+900);},$now+900);
+chk($r['checked']===3&&$r['failed']===1&&$r['prepared']===1,'A failed partner feed does not stop other collections');
+chk(ubip_public_state('cohorts',null,$now+900)===['state'=>'available','checked_at'=>$now+900,'items'=>[]],'Authoritative empty replacement removes withdrawn cohorts');
+chk(ubip_public_state('partners',null,$now+900)['state']==='unavailable'&&$store[ubip_storage('partners')]['accepted']===$old,'Outage hides last accepted evidence');
+chk(ubip_public_state('programmes',null,$now+900)['items']===[$g],'Other collection stays current');
+chk(ubip_public_state('programmes',null,$now+2701)['state']==='unavailable','Expired catalogue is hidden');
+foreach([
+ ['cohorts',$feed('cohorts',[array_replace($c,['participants'=>['PRIVATE']])],$now)],
+ ['cohorts',$feed('cohorts',[array_replace($c,['end_date'=>'2026-11-01'])],$now)],
+ ['cohorts',$feed('cohorts',[array_replace($c,['status'=>'draft'])],$now)],
+ ['cohorts',$feed('cohorts',[array_replace($c,['published_capacity'=>-1])],$now)],
+ ['cohorts',$feed('cohorts',[$c,$c],$now)],
+ ['cohorts',array_replace($feed('cohorts',[$c],$now),['count'=>2])],
+ ['partners',$feed('partners',[array_replace($p,['contact_email'=>'private@example.invalid'])],$now)],
+ ['partners',$feed('partners',[array_replace($p,['name'=>'Another organisation'])],$now)],
+ ['partners',$feed('partners',[array_replace($p,['website'=>'https://user:secret@example.invalid/'])],$now)],
+ ['partners',$feed('partners',[array_replace($p,['public_role'=>'<script>'])],$now)],
+ ['programmes',$feed('programmes',[array_replace($g,['url'=>'https://example.invalid/'])],$now)],
+ ['programmes',array_replace($feed('programmes',[$g],$now),['complete'=>false])],
+ ['programmes',$feed('programmes',[$g],$now-601)]
+] as [$kind,$data]){
+    $rejected=false;try{ubip_validate($kind,$data,$now);}catch(Throwable){$rejected=true;}
+    chk($rejected,'Reject unsafe, private, stale, inconsistent or duplicate public data: '.$kind);
+}
+echo "PASS: independent bounded public catalogue, privacy, source attribution, withdrawals, source failure and stale-state safeguards.\n";

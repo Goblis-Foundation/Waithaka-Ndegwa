@@ -27,6 +27,7 @@ require_once __DIR__.'/article_banner_policy.php';
 require_once __DIR__.'/article_banner_enforcement.php';
 require_once __DIR__.'/impact.php';
 require_once __DIR__.'/ubunifu_events.php';
+require_once __DIR__.'/ubunifu_public_catalogue.php';
 require_once __DIR__.'/writer_account.php';
 require_once __DIR__.'/studio.php';
 require_once __DIR__.'/media_centre.php';
