@@ -72,7 +72,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_reviewed_manifest_inventory_and_cross_release_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);content=root/"app/content";content.mkdir(parents=True)
-            first,second,third,fourth,fifth,sixth,seventh=audit.REVIEWED_MANIFESTS
+            first,second,third,fourth,fifth,sixth,seventh,eighth=audit.REVIEWED_MANIFESTS
             def write(manifest,entries):
                 (content/manifest[0]).write_text(json.dumps({"release":manifest[1],"entries":entries}))
             write(first,[ENTRY])
@@ -103,6 +103,10 @@ class AcceptanceTests(unittest.TestCase):
             write(seventh,[na]);e,findings=audit.reviewed_inventory(root,{alias})
             self.assertEqual(len(e),7);self.assertFalse(findings)
             self.assertEqual(e["/opportunities/example-north-america"]["audit_release"],seventh[1])
+            campus=dict(ENTRY,slug="example-asia-egypt",aliases=["example-asia-egypt"],source_key="example:asia-egypt")
+            write(eighth,[campus]);e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),8);self.assertFalse(findings)
+            self.assertEqual(e["/opportunities/example-asia-egypt"]["audit_release"],eighth[1])
             e,findings=audit.reviewed_inventory(root,{alias,canonical})
             self.assertEqual(len(findings),1)
             write(third,[dict(malawi,source_key=unaoc["source_key"])])
