@@ -128,6 +128,52 @@
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ct:yale-young-african-scholars-2027",
+      "canonical_programme_id": "US:YALE:YYAS-2027",
+      "source_state": "Connecticut",
+      "name": "Yale Young African Scholars 2027 — free secondary school leadership programme",
+      "type": "individual_african_secondary_student_tuition_free_enrichment_and_need_based_travel",
+      "status": "open_regular_decision_2027-01-20",
+      "deadline": "2027-01-20",
+      "benefit": "Six-day online college preparation workshop 15–20 July 2027 (free) OR nine-day residential leadership summit in Rwanda 7–15 August 2027 with free programme tuition, housing, meals and learning materials. Limited need-based air-travel grants for admitted students residing outside Rwanda; travel documentation and any remaining transport are student-funded. This is NOT university tuition scholarship or cash grant.",
+      "eligibility": "African citizen/permanent resident or refugee living in an African country; studying IN an African country, secondary grade 10 or 11 equivalent, age 14–18 on 15 July 2027, English proficiency and future university interest; final-year school leavers and university students excluded. Admission prioritises high-achieving students from underserved schools. Parents/guardians and teacher/school contact details required.",
+      "countries": "African secondary students in every African country including Kenya meeting age and grade eligibility; Rwanda resident students cannot obtain international air-travel grants.",
+      "official_url": "https://africanscholars.yale.edu/admissions/eligibility",
+      "application_url": "https://africanscholars.yale.edu/admissions/how-apply",
+      "sources": [
+        "https://africanscholars.yale.edu/admissions/application-timeline-deadlines",
+        "https://africanscholars.yale.edu/overview"
+      ],
+      "next_action": "Disseminate for qualified 14–18 year-old students in African grades 10–11. Apply individually before 20 Jan 2027 11:59PM US Eastern Time; confirm school ref and travel affordability. Do not describe tuition-free enrichment as a fully funded university scholarship.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:ia:world-food-prize-2028-nomination-watch",
+      "canonical_programme_id": "US:WFP:LAUREATE-2028-NOMINATION-WATCH",
+      "source_state": "Iowa",
+      "name": "World Food Prize — 2028 Laureate nomination pathway for exceptional global food system contributions",
+      "type": "individual_global_agriculture_food_system_lifetime_achievement_prize_nomination",
+      "status": "2027_laureate_closed_2026-05-01_next_2028_nomination_expected_2027-05-01_verify_call",
+      "deadline": null,
+      "benefit": "World Food Prize global individual award USD 500,000 recognizing transformative contributions to food production, distribution, nutrition and availability. International scientists, farmer innovators, policy researchers, engineers and humanitarians with documented exceptional achievements may be nominated. Not a competitive project grant to institution, academic student scholarship or self-application.",
+      "eligibility": "Nominations worldwide including Kenyan and other African candidates, but require an academic, public/private organization or government sponsor and endorsement by a senior official; self-nominations prohibited. The official 2027 laureate nomination deadline was 1 May 2026 and has passed; standing deadline for laureate nominations is 1 May the PRIOR year, implying 2028 laureate nominations by May 1 2027 if that next round accepts nominations.",
+      "countries": "Worldwide nominated food system scientists/innovators including eligible Kenyan and other African people; candidate must have truly exceptional field-level impacts.",
+      "official_url": "https://www.worldfoodprize.org/awards-nominations/world-food-prize/",
+      "application_url": "https://www.worldfoodprize.org/awards-nominations/nominate/",
+      "sources": [
+        "https://www.worldfoodprize.org/awards-nominations/world-food-prize/",
+        "https://www.worldfoodprize.org/awards-nominations/nominate/"
+      ],
+      "next_action": "Monitor 2028 laureate nomination window and official year-specific call; reference an actual candidate's outstanding evidence and nominated institution; no self-nomination or current 2027 laureate application. Do not misrepresent US$500k as Goblis Foundation grant award.",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
     }
   ],
   "excluded_local_sources": [
@@ -155,6 +201,11 @@
       "name": "Explorers Club Pathfinder 2027 field season new applications",
       "official_url": "https://www.explorers.org/grants/the-exploration-fund-grant/",
       "reason": "Pathfinder 2027 field season applications closed Aug31 2026, do not list as open."
+    },
+    {
+      "name": "Yale Young African Scholars 2027 instructor employment as Kenya-based remote hire",
+      "official_url": "https://africanscholars.yale.edu/employment/instructional-staff-role",
+      "reason": "2027 advertised 15 Jan deadline but all instructors must already be U.S.-work-authorized, with no Yale visa sponsorship. Not available for a Kenyan residing abroad without that authorization."
     }
   ],
   "controls": {
