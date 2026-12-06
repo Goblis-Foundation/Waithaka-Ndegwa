@@ -216,25 +216,6 @@
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
       "application_status": "not_submitted"
-    },
-    {
-      "key": "waithaka:us:states42-46:12",
-      "canonical_programme_id": "US:STATES42-46:UTAH-ARTS-BUNDLE",
-      "source_state": "Utah",
-      "name": "University of Utah Dance and Fine Arts prizes — admitted enrolled restrictions",
-      "type": "individual_arts_awards_bundle_watch",
-      "status": "conditional_specific_school_admission",
-      "deadline": null,
-      "benefit": "Artistic research grants, student dance scholarships and humanities awards are available only to appropriate admitted/enrolled University of Utah students. Not open to the Kenyan public as an arts project cash grant.",
-      "eligibility": "Artistic research grants, student dance scholarships and humanities awards are available only to appropriate admitted/enrolled University of Utah students. Not open to the Kenyan public as an arts project cash grant.",
-      "countries": "Qualified Kenyan and other African applicants where actual programme's admission and scholarship terms allow; not general unconditional eligibility",
-      "official_url": "https://finearts.utah.edu/funding/student-funding",
-      "application_url": "https://finearts.utah.edu/funding/student-funding",
-      "next_action": "Keep only as internal university-award summary; avoid duplicate individual open competition records.",
-      "africa_benefit_verified": true,
-      "publication_status": "private_research_not_live",
-      "research_only_not_public": true,
-      "application_status": "not_submitted"
     }
   ],
   "excluded_local_sources": [
@@ -266,6 +247,7 @@
     "no_outreach": true,
     "no_personal_application_or_payment": true,
     "no_site_publication": true,
-    "dedup_against_previous_states": true
+    "dedup_against_previous_states": true,
+    "no_duplicate_abstract_arts_bundle": true
   }
 }
