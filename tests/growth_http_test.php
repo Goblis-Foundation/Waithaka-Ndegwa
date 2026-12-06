@@ -58,6 +58,17 @@ try{
         growth_check($xp->query('//a[@target]|//area[@target]|//base[@target]')->length===0,'Privacy-protected public form uses same-tab navigation: '.$route);
         growth_check(str_contains($r['headers']['cache-control']??'','no-store')&&!str_contains($r['body'],'googletagmanager.com'),'Public form keeps no-store and analytics privacy: '.$route);
     }
+    foreach(['/opportunities','/opportunities?browse=all','/opportunities?type=scholarship','/opportunities/country/kenya','/opportunities/country/malawi']as$route){
+        $r=growth_request($route);growth_check($r['status']===200,'Compact opportunity directory renders: '.$route);
+        $dom=new DOMDocument();@$dom->loadHTML($r['body']);$xp=new DOMXPath($dom);
+        $hero="//header[contains(concat(' ',normalize-space(@class),' '),' opportunity-directory-hero ')]";
+        growth_check($xp->query($hero)->length===1&&$xp->query($hero.'/*')->length===1&&$xp->query($hero.'//img|'.$hero.'//figure|'.$hero.'//picture')->length===0,'Text-only header without empty photo column: '.$route);
+        growth_check($xp->query('//*[@data-directory-banner]')->length===0&&!str_contains($r['body'],'no programme, provider or award affiliation is implied'),'Retired directory figure and caption absent: '.$route);
+        $og=$xp->query('//meta[@property="og:image"]')->item(0)?->getAttribute('content')??'';
+        $twitter=$xp->query('//meta[@name="twitter:image"]')->item(0)?->getAttribute('content')??'';
+        growth_check($og===$twitter&&(str_contains($og,'/assets/images/social-default.png')||str_contains($og,'/assets/images/brand-lockup.webp')),'Approved metadata retained without visible hero artwork: '.$route);
+        growth_check($xp->query('//form[contains(@class,"desk-filter")]')->length===1,'Search and filters remain available: '.$route);
+    }
     $r=growth_request('/?utm_source=instagram&utm_medium=social&utm_campaign=post-'.$post.'&token=PRIVATE_QUERY&email=PRIVATE_EMAIL');
     preg_match('~<script>\s*(.*?)</script>~s',$r['body'],$script);growth_check(isset($script[1])&&!str_contains($script[1],'PRIVATE_QUERY')&&!str_contains($script[1],'PRIVATE_EMAIL')&&str_contains($script[1],'utm_source=instagram'),'Only approved campaign identifiers reach the tag.');
     $about=growth_request('/about');preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s',$about['body'],$schemas);
