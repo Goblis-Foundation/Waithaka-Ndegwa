@@ -49,9 +49,10 @@ function ol_status(array $r,?int $now=null): string {
     $now??=time();if(($r['state']??'')==='withdrawn')return 'Withdrawn';
     if(ol_archived($r,$now))return 'Archived';
     $b=ol_boundary($r);
-    if(ol_closed($r,$now))return $b['precision']==='exact'?'Closed':'Closed - published date passed';
+    if(ol_closed($r,$now))return $b['precision']==='exact'||$b['at']===null||($r['state']??'')==='closed'&&(ol_seed($r)['close_reason']??'')==='manual'?'Closed':'Closed - published date passed';
     if(ol_upcoming($r,$now))return 'Upcoming';
     if($b['at']!==null&&$b['at']-$now<=7*86400)return $b['precision']==='exact'?'Closing soon':'Closing soon - confirm cutoff';
+    if(($r['kind']??'')==='opportunity'&&($r['fields']['deadline_mode']??'')==='rolling'&&$b['at']===null)return !empty($r['fields']['review_notice'])?'Rolling - confirm details':'Rolling';
     if(!empty($r['fields']['review_notice'])||$b['precision']==='unknown')return 'Confirm details';
     return 'Open';
 }

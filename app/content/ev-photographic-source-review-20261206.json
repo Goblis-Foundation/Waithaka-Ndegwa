@@ -1,0 +1,35 @@
+{
+  "revision": "20261206-ev-source-review-v1",
+  "status": "source_review_pending_not_published",
+  "target": "electric-vehicles-biofuels-africa",
+  "policy": "Only one photograph will ultimately be selected, after exact original source and visual review. No automatic publication.",
+  "candidates": [
+    {
+      "id": "nairobi-basigo-electric-bus",
+      "file": "OMA Services BasiGo E9 Kubwa, Gedi Street, 2025 (01).jpg",
+      "width": 3403,
+      "height": 2433,
+      "upload_minute": "2025-09-16T02:46",
+      "credit": "Bahnfrend",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:OMA_Services_BasiGo_E9_Kubwa%2C_Gedi_Street%2C_2025_%2801%29.jpg",
+      "alt": "A battery-electric BasiGo E9 Kubwa transit bus on Gedi Street in Nairobi.",
+      "caption": "An electric transit bus on Gedi Street, Nairobi, photographed on 5 August 2025. Context for African transport electrification; not a photograph of the Dangote, Turkana or Crostar projects."
+    },
+    {
+      "id": "arlington-biofuel-pumps",
+      "file": "Biofuel pumps DCA 07 2010 9834.JPG",
+      "width": 1800,
+      "height": 1200,
+      "upload_minute": "2010-07-25T03:57",
+      "sha1": "c517e1d783940cd6c5c4d129894b02abfec72267",
+      "credit": "Mariordo Mario Roberto Duran Ortiz",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Biofuel_pumps_DCA_07_2010_9834.JPG",
+      "alt": "B20 biodiesel and E85 ethanol fuel pumps in Arlington, Virginia.",
+      "caption": "B20 and E85 fuel pumps in Arlington, Virginia, photographed on 24 July 2010. Historical comparative context for alternative transport fuels, not African fuel infrastructure."
+    }
+  ]
+}

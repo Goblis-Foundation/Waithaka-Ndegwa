@@ -44,7 +44,13 @@ $r['fields']['deadline_label']='5 January 2027; follow organiser instructions';o
 $r=['kind'=>'opportunity','state'=>'published','fields'=>['deadline_mode'=>'rolling']];
 $d=ol_display_dates($r);olt($d['rolling']&&str_contains($d['opening'],'Rolling')&&str_contains($d['closing'],'Rolling'),'Explicit rolling intake without fabricated opening or closing dates.');
 olt(ol_directory_match($r,'rolling',$opens)&&!ol_directory_match(['kind'=>'opportunity','state'=>'published','fields'=>[]],'rolling',$opens),'Rolling filter excludes unconfirmed deadlines.');
-$r['state']='closed';olt(!ol_directory_match($r,'rolling',$opens),'Rolling filter excludes closed opportunities.');
+olt(ol_status($r,$opens)==='Rolling','Explicit rolling application status is distinct from unknown cutoff.');
+$r['fields']['review_notice']='Recheck source';olt(ol_status($r,$opens)==='Rolling - confirm details','Preserve caution on rolling programmes with a review notice.');
+$r['fields']['opens_at']=$opens+3600;olt(ol_status($r,$opens)==='Upcoming'&&!ol_directory_match($r,'rolling',$opens),'Rolling calls with future verified opening are not yet current.');
+unset($r['fields']['opens_at']);$r['state']='closed';olt(!ol_directory_match($r,'rolling',$opens),'Rolling filter excludes closed opportunities.');
+olt(ol_status($r,$opens)==='Closed','Manual rolling closure does not invent a passed date.');
+olt(ol_status(['kind'=>'opportunity','state'=>'published','fields'=>[]],$opens)==='Confirm details','Unknown deadline is not rolling.');
+
 $r=['kind'=>'opportunity','state'=>'published','fields'=>['deadline_date'=>'2027-01-05']];
 $d=ol_display_dates($r);olt($d['opening']==='Not specified'&&str_contains($d['closing'],'2027-01-05')&&str_contains($d['closing'],'exact cutoff not specified'),'Date-only deadlines do not display invented cutoff times.');
 $d=ol_display_dates(['kind'=>'opportunity','fields'=>[]]);olt($d['opening']==='Not specified'&&!$d['rolling']&&str_contains($d['closing'],'Not specified'),'Missing dates remain unknown, not rolling.');

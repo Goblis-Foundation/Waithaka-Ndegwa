@@ -1,0 +1,31 @@
+name: EV photographic source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/ev-photographic-source-review-20261206.json'
+      - 'bin/review-ev-photographic-sources.py'
+      - '.github/workflows/ev-photographic-source-review.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify source revision and render non-public previews
+        run: python3 -B bin/review-ev-photographic-sources.py --output "$RUNNER_TEMP/ev-photo-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ev-photographic-preview-review
+          path: ${{ runner.temp }}/ev-photo-review/
+          if-no-files-found: error
+          retention-days: 30
