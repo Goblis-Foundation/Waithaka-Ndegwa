@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/deploy/aws/observe_ubunifu_event_readback.php';
+function ubirt(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
+$now=strtotime('2026-12-06T12:00:00Z');$sha=str_repeat('a',40);
+$feed=['schema'=>'ubunifu-public-events/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'events'=>[]];
+$source=static fn(array $d,int $http=200)=>['transport'=>'ok','http'=>$http,'mime'=>'application/json','body'=>json_encode($d,JSON_THROW_ON_ERROR)];
+$page=static fn(string $body,string $release='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',bool $noStore=true)=>['transport'=>'ok','http'=>200,'mime'=>'text/html; charset=UTF-8','headers'=>['x-waithaka-release'=>[$release],'cache-control'=>[$noStore?'private, no-store, max-age=0':'public, max-age=600']],'body'=>'<html><body><section data-ubunifu-events>'.$body.'</section></body></html>'];
+$empty='<h2>No current published events.</h2>';$unavailable='<h2>Event information is temporarily unavailable.</h2>';
+$r=ubir_status($source($feed),$page($empty),$now,$sha);
+ubirt($r['status']==='exact_release_public_parity'&&$r['first_page_parity_confirmed']&&$r['source_current_count']===0&&$r['receiver_first_page_count']===0&&!$r['private_worker_receipt_verified'],'Exact release and validated empty source/page agree, not private receipt.');
+$r=ubir_status($source($feed),$page($empty),$now);
+ubirt($r['status']==='current_site_public_parity'&&!$r['exact_release_verified'],'Unpinned observation is baseline only.');
+$r=ubir_status($source([],503),$page($unavailable),$now,$sha);
+ubirt($r['status']==='source_unavailable_receiver_suppressed'&&$r['source_current_count']===null&&$r['receiver_first_page_count']===null&&!$r['first_page_parity_confirmed'],'Unavailable remains unavailable, never zero.');
+ubirt(ubir_status($source($feed),$page($unavailable),$now,$sha)['status']==='receiver_refresh_not_confirmed','Source available is not receiving refresh proof.');
+ubirt(ubir_status($source($feed),$page($empty,str_repeat('b',40)),$now,$sha)['status']==='receiver_identity_or_cache_rejected','Reject wrong deployed release.');
+ubirt(ubir_status($source($feed),$page($empty,$sha,false),$now,$sha)['status']==='receiver_identity_or_cache_rejected','Require receiver no-store.');
+ubirt(ubir_status($source($feed),$page($empty.$unavailable),$now,$sha)['status']==='receiver_contract_rejected','Reject ambiguous public state.');
+$event=['id'=>'field:PUBLIC-FIXTURE','title'=>'Public learning & evidence','date'=>'2026-12-08','starts_at'=>null,'ends_at'=>null,'timezone'=>'Africa/Nairobi','venue'=>'Fixture venue','county'=>'Kilifi','access'=>'free','status'=>'published','url'=>'https://www.ubunifuinstitute.com/network/events?event=field%3APUBLIC-FIXTURE'];
+$past=array_replace($event,['id'=>'field:PAST','date'=>'2026-12-05','url'=>'https://www.ubunifuinstitute.com/network/events?event=field%3APAST']);
+$feed['events']=[$event,$past];
+$card='<article data-ubunifu-event-card><h2><a href="'.$event['url'].'">Public learning &amp; evidence</a></h2></article>';
+$r=ubir_status($source($feed),$page($card),$now,$sha);
+ubirt($r['status']==='exact_release_public_parity'&&$r['source_current_count']===1&&$r['receiver_first_page_count']===1,'Filter expired records with the receiving runtime policy and check source link/title.');
+ubirt(ubir_status($source($feed),$page($empty),$now,$sha)['status']==='source_receiver_difference_or_refresh_pending','A false empty state is not accepted.');
+ubirt(ubir_status($source($feed),$page(str_replace('PUBLIC-FIXTURE','OTHER',$card)),$now,$sha)['status']==='source_receiver_difference_or_refresh_pending','Wrong source link is not accepted.');
+$private=$feed;$private['events'][0]['email']='PRIVATE_FIXTURE@example.invalid';
+$r=ubir_status($source($private),$page($card),$now,$sha);
+ubirt($r['source_status']==='contract_rejected'&&!$r['first_page_parity_confirmed']&&!str_contains(json_encode($r),'PRIVATE_FIXTURE'),'Invalid source fields never retained.');
+$r=ubir_observe(static function(){throw new RuntimeException('PRIVATE_FIXTURE');},static fn()=>$page($unavailable),$now,$sha);
+ubirt($r['result']['status']==='source_unavailable_receiver_suppressed'&&!$r['private_data_retained']&&!$r['mutations_performed']&&!str_contains(json_encode($r),'PRIVATE_FIXTURE'),'Transport failures do not leak exception details.');
+echo "PASS: exact live identity, first-page source/receiver parity, valid empty versus unavailable, expiry, no-store and status-only evidence without private worker claims.\n";
