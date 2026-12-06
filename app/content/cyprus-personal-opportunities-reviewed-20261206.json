@@ -1,0 +1,115 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-CY-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Cyprus (Republic of Cyprus)",
+  "source_country_iso": "CY",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:cyprus:uol-cyprusaid-2027",
+      "canonical_programme_id": "CY:CYPRUSAID-UOL-SPRING-2027",
+      "source_country": "cyprus",
+      "name": "University of Limassol CyprusAid Spring2027 fully/partially supported undergraduate and master's scholarships for Kenya",
+      "type": "individual_degree_scholarship_competitive",
+      "status": "OPEN_DEADLINE_2026_12_30",
+      "deadline": "2026-12-30",
+      "benefit": "Competitive tuition, accommodation support, living allowance, laptop and administrative assistance, selected master's may receive travel/permit/medical support per written award; not every recipient guaranteed every benefit.",
+      "eligibility": "Kenya among 19 official eligible nationalities; Spring2027 on campus BBA/Economics/Computing&Business/Psychology, MBA/HR Management/Real Estate, academic and English-language standards, strong achievement/leadership. University+CyprusAid official flyer states OPEN until Dec30 2026.",
+      "countries": "Kenyan nationals or eligible other African applicants subject exact qualification; no owner eligibility presumed",
+      "official_url": "https://www.uol.ac.cy/en/uol-scholarships-2026-2027/",
+      "application_url": "https://www.uol.ac.cy/en/uol-scholarships-2026-2027/",
+      "next_action": "Confirm actual academic/creative qualifications, intellectual-property terms, cash award/fee, and current dates. No application, enrolment or correspondence.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.uol.ac.cy/en/uol-scholarships-2026-2027/"
+      ]
+    },
+    {
+      "key": "waithaka:cyprus:cyi-doctoral-scholarships",
+      "canonical_programme_id": "CY:CYI-PHD-FINANCIAL-SUPPORT-2027",
+      "source_country": "cyprus",
+      "name": "Cyprus Institute international PhD merit scholarships and research assistantships",
+      "type": "individual_research_doctoral_fellowship",
+      "status": "ONGOING_COMPETITIVE_SCHOLARSHIP_FRAMEWORK_PER_DEGREE_2027_DEADLINES_VERIFY",
+      "deadline": null,
+      "benefit": "Dean's Distinguished selected doctoral award full tuition/fees, stipend and research allowance, competitive; other partial tuition merit awards and hosted graduate research fellowships.",
+      "eligibility": "Kenyan/foreign applicants require recognised Master's in relevant PhD research, English proficiency and competitive scholarship selection. Energy/environment, water, computational science, cultural heritage. General admissions site has indicative Dec20 early and May1 regular dates subject annual adjustment; no unconditional individual stipend.",
+      "countries": "Kenyan nationals or eligible other African applicants subject exact qualification; no owner eligibility presumed",
+      "official_url": "https://www.cyi.ac.cy/index.php/education/prospective-students/financial-support.html",
+      "application_url": "https://www.cyi.ac.cy/index.php/education/prospective-students/financial-support.html",
+      "next_action": "Confirm actual academic/creative qualifications, intellectual-property terms, cash award/fee, and current dates. No application, enrolment or correspondence.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.cyi.ac.cy/index.php/education/prospective-students/financial-support.html"
+      ]
+    },
+    {
+      "key": "waithaka:cyprus:ucy-financial-analysis-2027",
+      "canonical_programme_id": "CY:UCY-MSC-FINANALYSIS-2027",
+      "source_country": "cyprus",
+      "name": "University of Cyprus Fall2027 MSc Financial Analysis — international admissions and separate limited aid",
+      "type": "international_degree_admission_optional_separate_scholarships",
+      "status": "ADMISSIONS_OPEN_TO_2027_03_31_1200_NOT_AUTOMATIC_FUNDED",
+      "deadline": "2027-03-31",
+      "benefit": "Degree admission with separate conditional departmental scholarships. No standard full financial support or student allowance guaranteed.",
+      "eligibility": "International bachelor's graduates including Kenya permitted to apply to MSc Financial Analysis Sept2027 intake; official university opened Nov16 2026 with closing Mar31 2027 noon. Financial aid determined separately, some university scholarships restrict Cyprus citizenship.",
+      "countries": "Kenyan nationals or eligible other African applicants subject exact qualification; no owner eligibility presumed",
+      "official_url": "https://www.ucy.ac.cy/graduateschool/studies/postgraduate-programmes-places/?lang=en",
+      "application_url": "https://www.ucy.ac.cy/graduateschool/studies/postgraduate-programmes-places/?lang=en",
+      "next_action": "Confirm actual academic/creative qualifications, intellectual-property terms, cash award/fee, and current dates. No application, enrolment or correspondence.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ucy.ac.cy/graduateschool/studies/postgraduate-programmes-places/?lang=en"
+      ]
+    },
+    {
+      "key": "waithaka:cyprus:cyprus-film-days-2027",
+      "canonical_programme_id": "CY:CYPRUS-FILM-DAYS-INTERNATIONAL-2027",
+      "source_country": "cyprus",
+      "name": "Cyprus Film Days Glocal Images 2027 — worldwide feature film cash prizes",
+      "type": "international_paid_filmmaking_competition_cash_prize",
+      "status": "OPEN_EXTENDED_DEADLINE_2026_12_15",
+      "deadline": "2026-12-15",
+      "benefit": "International category: Best Film EUR6000 (EUR3000 producer/EUR3000 director), Special Jury EUR3000 split, Director EUR1000, Cinematography EUR1000, Audience Award EUR2000 possible. Paid entry EUR20 and screening/curation, no production grant.",
+      "eligibility": "Kenyan feature fiction film director/producer with film made 2025–2027, Cyprus premiere, duration >=60min, digital DCP and English subtitles, intellectual rights and paid FilmFreeway entry; official 2027 deadline extended to Dec15 2026 by festival site and FilmFreeway, government release contains an erroneous 2030 deadline; do not mistake local-only Cypriot film competition for global category.",
+      "countries": "Kenyan nationals or eligible other African applicants subject exact qualification; no owner eligibility presumed",
+      "official_url": "https://www.cyprusfilmdays.com/",
+      "application_url": "https://www.cyprusfilmdays.com/",
+      "next_action": "Confirm actual academic/creative qualifications, intellectual-property terms, cash award/fee, and current dates. No application, enrolment or correspondence.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.cyprusfilmdays.com/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "University of Nicosia CyprusAid Spring2027",
+      "reason": "Kenya-eligible university scholarship already CLOSED 6 Nov2026; distinct from Limassol open to Dec30. Future-cycle watch only.",
+      "official_url": "https://www.unic.ac.cy/el/university-of-nicosia-announces-cyprusaid-scholarship-opportunities-for-students-from-selected-countries/"
+    },
+    {
+      "name": "University of Cyprus Andreas Pitsillides CS Scholarship",
+      "reason": "Cypriot citizenship condition excludes Kenyan international students.",
+      "official_url": "https://wwwnew.cs.ucy.ac.cy/scholarships.php"
+    }
+  ]
+}
