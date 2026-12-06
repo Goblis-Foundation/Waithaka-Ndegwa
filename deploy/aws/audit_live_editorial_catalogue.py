@@ -45,10 +45,11 @@ def detail(path):
 
 class Page(HTMLParser):
     def __init__(self,html):
-        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[]
+        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[];self.photo_review_required=False
         self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);classes=set(a.get("class","").split());parent=self.stack[-1] if self.stack else {}
+        if tag=="article" and "data-photo-review-required" in a:self.photo_review_required=True
         cta=parent.get("cta",False) or "desk-cta" in classes
         if "data-opportunity-status" in a:self.opportunity_statuses.append(a["data-opportunity-status"])
         if cta and tag=="a":
@@ -179,9 +180,15 @@ def inspect(path,scholarship=None):
     p=Page(raw.decode("utf-8","replace"));row.update(title=p.title.strip(),canonical=p.canonical,header=p.images[0] if p.images else {},og=p.meta.get("og:image",""),twitter=p.meta.get("twitter:image",""))
     if p.canonical!=BASE+path:row["failures"].append("Canonical differs")
     if not p.title.strip():row["failures"].append("Missing title")
-    if not p.images:row["failures"].append("Missing editorial header")
+    if not p.images:
+        if p.photo_review_required:
+            row["photo_kind"]="photo_review_required"
+            if not row["og"] or row["og"]!=row["twitter"] or not local(row["og"]):
+                row["failures"].append("Missing or inconsistent text-only sharing identity")
+        else:row["failures"].append("Missing editorial header without explicit photo-review state")
     else:
         img=p.images[0]
+        if p.photo_review_required:row["failures"].append("Photo-review marker conflicts with displayed image")
         if not img["alt"].strip():row["failures"].append("Missing alternative text")
         if OLD.search(urllib.parse.urlsplit(img["src"]).path):row["failures"].append("Logo-only or legacy image")
         if img["src"]!=row["og"] or img["src"]!=row["twitter"]:row["failures"].append("Header/sharing preview mismatch")
@@ -234,7 +241,7 @@ def inspect_scope_hold(path,discovered):
     return {"path":path,"http":code,"publicly_discovered":path in discovered,"failures":failures}
 
 def photo_assignments(root):
-    expected={}
+    expected={};by_id={}
     for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each"),("editorial-photo-choreomundus-20261206.json","editorial-photos-choreomundus")):
         path=root/"app/content"/filename
         if not path.is_file():
@@ -249,12 +256,24 @@ def photo_assignments(root):
             variant=[x for x in records[p["id"]]["files"] if x["name"]==basename]
             if len(variant)!=1 or not re.fullmatch(r"[a-f0-9]{64}",variant[0]["sha256"]):raise ValueError("Missing immutable photo proof")
             entry={"url":BASE+"/assets/images/"+directory+"/"+basename,"sha256":variant[0]["sha256"]}
+            if p["id"] in by_id:raise ValueError("Duplicate photo identity")
+            by_id[p["id"]]=entry
             for key,prefix in (("articles","/my-thoughts/"),("opportunities","/opportunities/")):
                 for slug in p[key]:
                     if slug=="opportunities-directory":continue
                     route=prefix+slug
                     if route in expected:raise ValueError("Duplicate photo assignment")
                     expected[route]=entry
+    context=root/"app/content/editorial-photo-context-assignments-20261206.json"
+    if context.is_file():
+        data=json.loads(context.read_text())
+        if data["revision"]!="20261206-context-v1":raise ValueError("Invalid contextual photo revision")
+        for row in data["assignments"]:
+            prefix={"articles":"/my-thoughts/","opportunities":"/opportunities/"}.get(row["scope"])
+            if not prefix or not re.fullmatch(r"[a-z0-9-]+",row["slug"]) or row["slug"]=="opportunities-directory" or not row["caption"].strip() or row["photo_id"] not in by_id:raise ValueError("Invalid contextual photo assignment")
+            route=prefix+row["slug"]
+            if route in expected:raise ValueError("Duplicate contextual photo assignment")
+            expected[route]=by_id[row["photo_id"]]
     return expected
 
 def photo_assignment_failures(row,expected):
@@ -312,6 +331,8 @@ def main():
         path=r["path"];r["transfer"]=path in transfer
         if path in cards and r.get("header",{}).get("src")!=cards[path]:r["failures"].append("Archive card/header image differs")
         if strict and path in expected:r["failures"].extend(photo_assignment_failures(r,expected[path]))
+        if strict and (ROOT/"app/content/editorial-photo-context-assignments-20261206.json").is_file() and r.get("photo_kind")=="generated_illustration":
+            r["failures"].append("Retired generated illustration is still public")
     failures=[r for r in rows+held_rows+reviewed_findings if r["failures"]]
     failed_paths={r["path"] for r in failures}
     reviewed_verified=[r["path"] for r in rows if r["path"] in reviewed and r["path"] not in failed_paths]
@@ -319,10 +340,11 @@ def main():
     report={"reviewed_individual_targets":len(reviewed),"reviewed_individual_verified":reviewed_verified,"reviewed_individual_releases":release_totals,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
-            "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified")},
+            "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified","photo_review_required")},
+            "photographs_still_required":[r["path"] for r in rows if r.get("photo_kind")=="photo_review_required"],"photographic_coverage_complete":all(r.get("photo_kind") in ("verified_photo","custom_unclassified") for r in rows),
             "audit_revision":os.environ.get("EDITORIAL_AUDIT_SHA"),"evidence_release_revision":os.environ.get("EDITORIAL_RELEASE_SHA"),"strict_photo_acceptance":strict,"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
     out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))
-    for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),"PASS" if not r["failures"] else "; ".join(r["failures"]))
+    for r in rows:print(r["path"],r["http"],r.get("photo_kind","unknown"),("PHOTO REVIEW REQUIRED" if r.get("photo_kind")=="photo_review_required" else "PASS") if not r["failures"] else "; ".join(r["failures"]))
     if failures:raise SystemExit("Live editorial acceptance has unresolved findings.")
 if __name__=="__main__":main()
