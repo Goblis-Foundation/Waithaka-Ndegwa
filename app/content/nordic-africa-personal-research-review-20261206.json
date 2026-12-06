@@ -1,0 +1,79 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-06",
+  "batch_id": "WN-NORDIC-AFRICA-20261206",
+  "publication_state": "private_person_only_editorial_review_not_live",
+  "controls": {
+    "person_only": true,
+    "no_organisation_only_funding": true,
+    "no_mail_or_outreach": true,
+    "no_application": true,
+    "no_publication": true,
+    "do_not_claim_cash_for_in_kind_support": true,
+    "unique_canonical_programme_identity": true
+  },
+  "items": [
+    {
+      "key": "waithaka:sweden:nai-virtual-library-2026",
+      "canonical_programme_id": "SE:NAI-VIRTUAL-LIBRARY-ACCESS",
+      "source_country": "Sweden",
+      "name": "Nordic Africa Institute Virtual Library Programme — 12 months remote African research access",
+      "type": "individual_research_resource_access",
+      "status": "OPEN_NO_FIXED_DEADLINE_PUBLISHED",
+      "deadline": null,
+      "benefit": "12 months access to selected Africa-focused library e-resources; online orientation. No cash, stipend, travel or other financial/in-kind award.",
+      "eligibility": "PhD students or researchers based in Africa and employed by an African university/research centre working on Africa-related social sciences or humanities research, with an active established collaboration with a Nordic-country researcher (Sweden, Finland, Denmark, Norway or Iceland). Kenya-based qualifying individuals are geographically eligible; not generic university students or commercial founders.",
+      "countries": "African-based research applicants including Kenya subject to employment/PhD and Nordic collaboration",
+      "official_url": "https://nai.uu.se/opportunities/scholarships/virtual-library-programme.html",
+      "application_url": "https://nai.uu.se/opportunities/scholarships/virtual-library-programme.html",
+      "next_action": "Verify actual individual academic affiliation, Nordic research collaboration and signed support letters; use official application link. Do not present as cash scholarship.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:sweden:nai-claude-ake-2027",
+      "canonical_programme_id": "SE:NAI-CLAUDE-AKE-2027-WATCH",
+      "source_country": "Sweden",
+      "name": "Nordic Africa Institute Claude Ake Visiting Chair — 2027 watch",
+      "type": "individual_senior_academic_visiting_fellowship",
+      "status": "CLOSED_2027_CALL_EXPECTED_EARLY_2027",
+      "deadline": null,
+      "benefit": "Three-month Uppsala research residency and tax-free scholarship; full call terms to be confirmed.",
+      "eligibility": "Professorial-competence senior social science scholar at an African university working on social justice, democracy, human rights, war, peace and development. Not a general professional or commercial entrepreneur award.",
+      "countries": "Eligible African-university senior scholars including qualified Kenyans when 2027 call opens",
+      "official_url": "https://nai.uu.se/opportunities/claudeake.html",
+      "application_url": "https://nai.uu.se/opportunities/claudeake.html",
+      "next_action": "Monitor official early-2027 call; do not mark open or assume eligibility.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "not_open_or_duplicate": [
+    {
+      "canonical_programme_id": "SE:NAI-AFRICAN-SCHOLARSHIP-2027",
+      "name": "Nordic Africa Institute African Scholarship Programme 2027",
+      "status": "CLOSED_2027_APPLICATION",
+      "reason": "Official site says deadline passed; preserve for next call watch, not current open listing.",
+      "official_url": "https://nai.uu.se/opportunities/scholarships/african-scholarship-programme.html"
+    },
+    {
+      "canonical_programme_id": "SE:SI-GLOBAL-PROFESSIONALS-2027",
+      "name": "Swedish Institute Scholarships for Global Professionals 2027",
+      "status": "EXISTS_IN_PRIOR_PERSONAL_REVIEW",
+      "reason": "Already in app/content/europe-personal-opportunities-transfer-20261205.json; do not create duplicate. Swedish master's first admissions deadline 15 January 2027, separate from scholarship application.",
+      "official_url": "https://www.universityadmissions.se/en/key-dates-and-deadlines/autumn-semester-dates/"
+    },
+    {
+      "canonical_programme_id": "IE:IRELAND-FELLOWS-2027-28",
+      "name": "Ireland Fellows Programme 2027/28",
+      "status": "CLOSED",
+      "reason": "Official Ireland Fellows programme says 2027/28 applications closed; retain for next cycle watch only.",
+      "official_url": "https://api.ireland.ie/en/ireland-fellows-programme/ireland-fellows-programme-overview/"
+    }
+  ]
+}
