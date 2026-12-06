@@ -1,0 +1,285 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-AU-NSW-VIC-QLD-BACKFILL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Australia — New South Wales, Victoria, Queensland and ACT academic routes",
+  "source_country_iso": "AU",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_eligible_international_scholarship_research_not_live",
+  "geographic_scope": "International students from Kenya/Africa where university rules allow; undergrad scholarships are separate; no blanket endorsement of applicant eligibility",
+  "items": [
+    {
+      "key": "waithaka:australia:states01-03:sydney-rtp-2027-rp34",
+      "canonical_programme_id": "AU:SYDNEY-RTP-2027-RP34",
+      "source_country": "Australia",
+      "source_state": "New South Wales",
+      "name": "University of Sydney — International RTP / University International Stipend Scholarships 2027 research periods 3–4",
+      "type": "postgraduate_research_masters_PhD_financial_support",
+      "status": "open_closes_2026_12_18",
+      "benefit": "Stipend AUD42,754 per year shown on current official 2026 rate, indexed; 2027 amount should be reconfirmed; 100% RTP fee offset for eligible stipend winners, overseas health cover and relocation/thesis allowances under rules",
+      "eligibility": "International higher-degree research candidate, including Kenya and eligible African nationals, with full HDR admission application plus separate scholarship application both due Dec18 2026. Competitive; PhD may receive preference, not automatic award.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html",
+      "application_url": "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Prepare full HDR admission documentation and separate RTP scholarship form. Deadline Dec 18 date confirmed; official webpage does not specify closing HOUR, so do not infer 23:59.",
+      "deadline": "2026-12-18",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:uq-uqgrss-2027-round1",
+      "canonical_programme_id": "AU:UQ-UQGRSS-2027-ROUND1",
+      "source_country": "Australia",
+      "source_state": "Queensland",
+      "name": "University of Queensland Graduate Research School Scholarships 2027 — Round 1",
+      "type": "postgraduate_research_degree_tuition_and_living_stipend",
+      "status": "open_deadline_2027_01_25",
+      "benefit": "AUD40,600 annual stipend (2027 rate), tuition support and single overseas student health cover; conditions and award duration apply",
+      "eligibility": "International applicants incl qualified Kenyan PhD/MPhil and research-professional-doctorate candidates, nominated by enrolling UQ school, full higher research admission conditions and research EOI/application by round close. Current updated UQ official lists round 1 25 Jan 2027, later rounds 31 May and 4 Oct 2027. Older crawled page showed closed 19 Oct 2026 DIFFERENT round.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp",
+      "application_url": "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Obtain faculty supervisor and academic EOI, verify 2027 round and specific visa/English rules, submit before Jan25; do not use superseded October 2026 as current.",
+      "deadline": "2027-01-25",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:unsw-rtpi-uipa-2027",
+      "canonical_programme_id": "AU:UNSW-RTPI-UIPA-2027",
+      "source_country": "Australia",
+      "source_state": "New South Wales",
+      "name": "UNSW Sydney RTPI and University International Postgraduate Award — International research 2027",
+      "type": "postgraduate_research_PhD_masters_tuition_stipend",
+      "status": "future_2027_round_deadline_2027_04_16",
+      "benefit": "AUD39,991 annual stipend 2027 rate with full tuition fee scholarship and in RTPI case single overseas student health cover; competitive, faculty-specific details apply",
+      "eligibility": "Qualified international higher research PhD or research masters/MPhil candidate from Kenya/Africa subject to admission and supervisor. Faculty of Arts/Design/Architecture has internal EOI due 12 March 2027; university-wide round deadline 16 April 2027. International status, not domestic 15 Jan round.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.unsw.edu.au/research/hdr/scholarships",
+      "application_url": "https://www.unsw.edu.au/research/hdr/scholarships",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Arrange research supervisor and school/faculty expression of interest; ensure earlier 12 March ADA EOI if applicable before university April16 deadline; don't claim all 2027 awards are open now.",
+      "deadline": "2027-04-16",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.unsw.edu.au/research/hdr/scholarships"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:melbourne-mdhs-2027-r2",
+      "canonical_programme_id": "AU:MELBOURNE-MDHS-2027-R2",
+      "source_country": "Australia",
+      "source_state": "Victoria",
+      "name": "University of Melbourne MDHS 2027 Faculty Graduate Research Scholarships — Round 2",
+      "type": "faculty_restricted_research_masters_PhD_competitive",
+      "status": "open_upcoming_deadline_2027_01_31",
+      "benefit": "Faculty competitive research candidature scholarship, value depends on award. Do not invent one universal funding amount or guarantee full costs",
+      "eligibility": "Qualified international or domestic graduate research applicant (especially full-time PhD) in Medicine, Dentistry and Health Sciences FACULTY only, completed relevant degree, submitted full admissions/scholarship documentation before 31 Jan 2027, normal academic priority rules. Not the deadline of all faculties.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://mdhs.unimelb.edu.au/research/research-training/future-students/when-should-i-apply",
+      "application_url": "https://mdhs.unimelb.edu.au/research/research-training/future-students/when-should-i-apply",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Check specific health faculty research supervisor and degree/admissions fit. Submit a complete application by Jan31, next Round3 May15 subject to rules.",
+      "deadline": "2027-01-31",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://mdhs.unimelb.edu.au/research/research-training/future-students/when-should-i-apply"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:griffith-2027-pathway-r2",
+      "canonical_programme_id": "AU:GRIFFITH-2027-PATHWAY-R2",
+      "source_country": "Australia",
+      "source_state": "Queensland",
+      "name": "Griffith University Graduate Research Scholarships 2027 — International Pathway Round 2",
+      "type": "existing_Griffith_student_only_postgraduate_research_scholarship",
+      "status": "open_deadline_2027_02_05_RESTRICTED_pathway",
+      "benefit": "Research stipend/tuition varies RTP, GUIPRS and postgraduate research scholarship award; not universal guaranteed full funding",
+      "eligibility": "International candidates who completed or are completing a Griffith University Honours, Masters or Graduate Diploma with at least 40 credit points of research in preceding ten years, for April/July 2027 intake; Kenyan national without this Griffith pathway NOT eligible to this Round2 ordinary international scholarship. Project-specific options have separate deadlines.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.griffith.edu.au/research-study",
+      "application_url": "https://www.griffith.edu.au/research-study",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Strictly label pathway-restricted; publish only for eligible enrolled Griffith students, not general Kenyan applicants. Round2 opened 2 Nov 2026 and closes 5 Feb 2027.",
+      "deadline": "2027-02-05",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.griffith.edu.au/research-study"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:aaun-ecr-prize-2026",
+      "canonical_programme_id": "AU:AAUN-ECR-PRIZE-2026",
+      "source_country": "Australia",
+      "source_state": "New South Wales / Australia–Africa member network",
+      "name": "AAUN John Hearn–Cheryl de la Rey Early Career Researcher Prize 2026",
+      "type": "individual_African_Australian_university_research_prize",
+      "status": "2026_closed_2026_08_15_2027_date_unannounced",
+      "benefit": "AUD2,000 for one African AAUN university researcher and one Australian; professional development for research links, NOT stipend/tuition; AUD4,000 total TWO-prize pool",
+      "eligibility": "Applicant must be employed by AAUN MEMBER university e.g. University of Nairobi at time of application, within seven years after PhD award, published or accepted output as lead author preceding year, university may nominate only one applicant. 2026 nominations closed 15 Aug. General staff at Ubunifu Institute not eligible.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.aaun.network/john-hearn-cheryl-de-la-rey-ecr-prize/",
+      "application_url": "https://www.aaun.network/john-hearn-cheryl-de-la-rey-ecr-prize/",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Monitor next round/nomination with actual member university employment and peer-reviewed output; do not invent current open application.",
+      "deadline": "2026-08-15",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.aaun.network/john-hearn-cheryl-de-la-rey-ecr-prize/"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:rmit-2027-international-closed",
+      "canonical_programme_id": "AU:RMIT-2027-INTERNATIONAL-CLOSED",
+      "source_country": "Australia",
+      "source_state": "Victoria",
+      "name": "RMIT University centrally awarded International Research Scholarships 2027",
+      "type": "PhD_research_scholarship_international_closed",
+      "status": "2027_international_September_30_2026_closed",
+      "benefit": "Competitive research funding, stipend and tuition categories require individual awards; no current 2027 standard intake",
+      "eligibility": "International prospective research degree applicants incl Kenya were eligible under selected programmes; 2027 central international EOI closed Aug30 2026 and full application closed Sep30 2026; faculty/project externally funded routes may open independently.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.rmit.edu.au/research/research-degrees/how-to-apply",
+      "application_url": "https://www.rmit.edu.au/research/research-degrees/how-to-apply",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Do not mark current standard 2027 full scholarship open; monitor specifically funded research PhD advertisement instead.",
+      "deadline": "2026-09-30",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.rmit.edu.au/research/research-degrees/how-to-apply"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:deakin-2027-international-closed",
+      "canonical_programme_id": "AU:DEAKIN-2027-INTERNATIONAL-CLOSED",
+      "source_country": "Australia",
+      "source_state": "Victoria",
+      "name": "Deakin University RTP / DUPR 2027 International Scholarship Round",
+      "type": "postgraduate_research_scholarships_closed_except_specific_institutes",
+      "status": "international_round_closed_2026_08_23",
+      "benefit": "Research stipend/tuition under competitive award as officially specified for successful candidates; no current central award",
+      "eligibility": "General 2027 international Deakin scholarships closed Aug23 2026. Institute for Frontier Materials, Institute for Intelligent Systems Research and Innovation and Applied Artificial Intelligence Initiative candidates MAY apply at any time, subject to actual specific recruitment/admission/award.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.deakin.edu.au/research/research-degrees/how-to-apply-for-a-research-degree",
+      "application_url": "https://www.deakin.edu.au/research/research-degrees/how-to-apply-for-a-research-degree",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Preserve direct specialised institute application exception but do not imply all international applicants may apply year round for generic RTP.",
+      "deadline": "2026-08-23",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.deakin.edu.au/research/research-degrees/how-to-apply-for-a-research-degree"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:burnet-student-kenya-research",
+      "canonical_programme_id": "AU:BURNET-STUDENT-KENYA-RESEARCH",
+      "source_country": "Australia",
+      "source_state": "Victoria",
+      "name": "Burnet Institute — student research projects linked to Africa health and malaria studies",
+      "type": "supervised_university_research_project_not_cash_award",
+      "status": "some_projects_accept_students_no_assured_bursary",
+      "benefit": "No automatic research funding offered by Burnet project listing; enrolment and scholarship must be separately approved at host university",
+      "eligibility": "Qualified research master's/PhD candidate at an eligible university with supervisor and scholarship; selected Burnet 'open to students' research includes malaria resistance and maternal health Africa projects. Cannot present as a funded standalone internship or paid bursary.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://www.burnet.edu.au/careers-and-study/study-at-burnet/",
+      "application_url": "https://www.burnet.edu.au/careers-and-study/study-at-burnet/",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Screen specific scientific research topic, faculty supervisor and independently awarded doctoral research scholarship. No unsolicited student employment or funding promise.",
+      "deadline": null,
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.burnet.edu.au/careers-and-study/study-at-burnet/"
+      ]
+    },
+    {
+      "key": "waithaka:australia:states01-03:anu-research-2027-round1-closed",
+      "canonical_programme_id": "AU:ANU-RESEARCH-2027-ROUND1-CLOSED",
+      "source_country": "Australia",
+      "source_state": "Australian Capital Territory",
+      "name": "Australian National University University Research Scholarships — HDR central programme",
+      "type": "competitive_international_academic_research_scholarship",
+      "status": "2027_round1_international_closed_2026_08_31_next_round_specific_dates_unconfirmed",
+      "benefit": "AUD40,475 annual stipend 2027 rate, travel/removal allowance with terms; ongoing university application process not equivalent to open next scholarship round",
+      "eligibility": "Eligible international research masters/PhD applicants including qualified Kenyans; HDR admission and potential supervisor support required, international Round1 annual closes Aug31 for next March; Round2 may have separate dates, not firmly verified.",
+      "countries": "Qualified individual Kenyan or other eligible African international applicants subject to university enrollment, region, degree and award restrictions stated in this record.",
+      "official_url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-university-research-scholarships",
+      "application_url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-university-research-scholarships",
+      "source_verified_at": "2026-12-06",
+      "next_action": "Watch official Round2 and admission requirements; no invented 2027 application deadline for subsequent scholarship round.",
+      "deadline": "2026-08-31",
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://study.anu.edu.au/scholarships/find-scholarship/anu-university-research-scholarships"
+      ]
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "African Australian Communities Program",
+      "reason": "Domestic African diaspora communities in Australian jurisdictions, not international study or Kenya field grant",
+      "official_url": "https://www.homeaffairs.gov.au/about-us/our-portfolios/multicultural-grants/current-grants/grant-opportunities/african-australian-community-program"
+    },
+    {
+      "name": "University of Melbourne China Scholarship Council 2027",
+      "reason": "PRC citizens only despite general international label; Kenyan citizenship not eligible",
+      "official_url": "https://scholarships.unimelb.edu.au/awards/china-scholarship-council-university-of-melbourne-phd-scholarship"
+    },
+    {
+      "name": "Westpac Future Leaders Scholarship",
+      "reason": "Australian domestic scholarship, 2027 applications closed Aug2026 and no Kenya general route",
+      "official_url": "https://study.anu.edu.au/scholarships/find-scholarship/westpac-future-leaders-scholarship"
+    },
+    {
+      "name": "University of Melbourne internal science travel award",
+      "reason": "Only current enrolled University of Melbourne postgraduate/research students, not independent Africa based external researcher grants",
+      "official_url": "https://science.unimelb.edu.au/students/scholarships/scholarships/open-scholarships"
+    }
+  ],
+  "controls": {
+    "no_admission_or_scholarship_automatic": true,
+    "no_mail_or_external_submission": true,
+    "no_public_article": true,
+    "no_visa_commitment": true,
+    "faculties_and_admissions_restrictions_apply": true,
+    "Closed_rounds_are_never_open": true,
+    "amount_rate_year_preserved": true,
+    "AAUN_member_university_employment_required": true,
+    "domestic_Australian_only_scholarships_excluded": true
+  }
+}

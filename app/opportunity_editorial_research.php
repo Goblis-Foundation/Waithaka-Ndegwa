@@ -176,3 +176,28 @@ function opportunity_editorial_research_deadline_queue(array $batches,?DateTimeI
     usort($rows,static fn($a,$b)=>[$a['date'],$a['title'],$a['ref']]<=>[$b['date'],$b['title'],$b['ref']]);
     return $rows;
 }
+
+/** Reconcile research source rows with existing local editorial records.
+ * Counts are per research row, not distinct awards or verified live publications.
+ * No private record fields are returned and no research is modified.
+ */
+function opportunity_editorial_research_progress(array $batches,array $records): array {
+    $index=opportunity_editorial_research_programme_index($batches);
+    $byId=[];
+    foreach($records as$r)if(($r['kind']??'')==='opportunity'&&is_string($r['id']??null)&&$r['id']!=='')$byId[$r['id']]=$r;
+    $matches=[];$counts=['matched'=>0,'unmatched'=>0,'snapshot_visible'=>0];$distinct=[];
+    foreach($batches as$b)foreach($b['items']as$item){
+        if(($item['africa_benefit_verified']??false)!==true)continue;
+        $ref=opportunity_editorial_research_ref($b['file'],$item);
+        $selection=['file'=>$b['file'],'identity'=>opportunity_editorial_research_identity($item),'item'=>$item];
+        $id=opportunity_editorial_research_duplicate($selection,array_values($byId),$index);
+        if($id===null||!isset($byId[$id])){$counts['unmatched']++;continue;}
+        $r=$byId[$id];$state=$r['state']??'unknown';
+        if(!in_array($state,['submitted','draft','review','approved','scheduled','published','closed','withdrawn'],true))$state='unknown';
+        $visible=!empty($r['public_visible'])&&!empty($r['public'])&&$state!=='withdrawn';
+        $matches[$ref]=['id'=>$id,'state'=>$state,'snapshot_visible'=>$visible];
+        $counts['matched']++;if($visible)$counts['snapshot_visible']++;
+        $distinct[$id]=true;
+    }
+    return ['counts'=>$counts,'distinct_records'=>count($distinct),'matches'=>$matches];
+}

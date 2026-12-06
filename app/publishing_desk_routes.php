@@ -225,7 +225,8 @@ function desk_dispatch(string $path): bool {
     }
     if($path==='/write/desk/research'){
         journeys_method(['GET','HEAD']);require_once __DIR__.'/opportunity_editorial_research.php';
-        render_write('opportunity_research',['writeTitle'=>'Individual opportunity research','batches'=>opportunity_editorial_research()]);return true;
+        $batches=opportunity_editorial_research();$progress=opportunity_editorial_research_progress($batches,desk_all());
+        render_write('opportunity_research',['writeTitle'=>'Individual opportunity research','batches'=>$batches,'progress'=>$progress]);return true;
     }
     if(preg_match('~^/write/desk/(opportunity|sponsored)/new$~D',$path,$m)){
         $kind=$m[1];$values=['timezone'=>'Africa/Nairobi','currency'=>'KES','type'=>'grant','deadline_mode'=>'unknown'];
