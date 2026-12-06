@@ -1,0 +1,64 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-LB-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Lebanon",
+  "source_country_iso": "LB",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:lebanon:aub-mastercard-online-2027",
+      "canonical_programme_id": "LB:AUB-MCF-ONLINE-2027-28",
+      "source_country": "lebanon",
+      "name": "American University of Beirut Mastercard Foundation Scholars — online master's 2027/28",
+      "type": "individual_scholarship_research_training_or_creative_prize",
+      "status": "OPEN_TO_2027_05_17_RUSE_ENGLISH_2027_05_31",
+      "deadline": "2027-05-17",
+      "benefit": "Competitive full online master's degree scholarship; five offered fields Engineering Management, Computing in Education, MBA, Nursing Administration & Management, Healthcare Leadership. Scholarship coverage determined by award, not business funding.",
+      "eligibility": "Kenyan citizenship eligible as country on African continent; individual age35 or younger, no existing Master's, good first degree, financial need, leadership and social return, English RUSE test by May31. AUB current live uppercase scholarship page announces Fall2027–28 open; its separately cached lowercase 2026–27 page is old. University online admission by 17 May2027.",
+      "countries": "Kenyan individuals or African applicants where the source expressly permits them; no personal status or entitlement presumed",
+      "official_url": "https://www.aub.edu.lb/mcf/Pages/ONLINE-GRADUATE-SCHOLARSHIP.aspx",
+      "application_url": "https://www.aub.edu.lb/mcf/Pages/ONLINE-GRADUATE-SCHOLARSHIP.aspx",
+      "next_action": "Verify exact academic/professional/artist qualifications and official round; no form, email, login, payment, copyrighted upload or personal data submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.aub.edu.lb/mcf/Pages/ONLINE-GRADUATE-SCHOLARSHIP.aspx"
+      ]
+    },
+    {
+      "key": "waithaka:lebanon:aub-mastercard-campus-2027",
+      "canonical_programme_id": "LB:AUB-MCF-ONCAMPUS-2027-28",
+      "source_country": "lebanon",
+      "name": "American University of Beirut Mastercard Foundation Scholars — Fall 2027/28 on-campus master's",
+      "type": "individual_scholarship_research_training_or_creative_prize",
+      "status": "UNIVERSITY_CURRENT_ANNOUNCEMENTS_SAY_OPEN_SCHOLARSHIP_DEADLINE_UNCONFIRMED",
+      "deadline": null,
+      "benefit": "Full AUB campus scholar packages historically tuition, accommodation, monthly stipend, books, medical, laptop and approved travel for African students, competitive and subject new cycle terms.",
+      "eligibility": "Kenyan/African citizens aged35 or younger under historical cycle, first Masters applicants with excellent academic performance, financial need, leadership, RUSE evidence; CURRENT AUB MCF announcements say Fall2027–28 on-campus program open but programme-specific page still says Fall2026–27 closed. University GENERAL Fall2027–28 postgraduate admission deadline Mar15 2027 is not verified scholarship deadline.",
+      "countries": "Kenyan individuals or African applicants where the source expressly permits them; no personal status or entitlement presumed",
+      "official_url": "https://www.aub.edu.lb/mcf/Pages/Announcements.aspx",
+      "application_url": "https://www.aub.edu.lb/mcf/Pages/Announcements.aspx",
+      "next_action": "Verify exact academic/professional/artist qualifications and official round; no form, email, login, payment, copyrighted upload or personal data submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.aub.edu.lb/mcf/Pages/Announcements.aspx"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "AFAC Documentary Film 2027",
+      "reason": "Arab director/cultural and regional conditions. Independent Kenyan non-Arab film applicant in Kenya does not automatically qualify; potential non-Arab producer only with qualifying Arab director and genuine Arab-region film.",
+      "official_url": "https://arabculturefund.org/program/1"
+    }
+  ]
+}
