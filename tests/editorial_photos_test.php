@@ -23,7 +23,7 @@ foreach($c['photos']as$p){
         if($scope==='opportunities'&&$slug==='opportunities-directory')continue;
         ensure(!isset($seen[$scope][$slug]),'Ambiguous photo assignment');$seen[$scope][$slug]=true;
         $a=ep_photo($slug,$scope);ensure($a!==null&&!$a['illustration']&&$a['real_photo'],'Real asset unavailable: '.$slug);
-        ensure(str_contains(ep_credit($a),e($p['source']))&&str_contains(ep_credit($a),e($p['license_url'])),'Photo credit and license link');
+        ensure(str_contains(ep_credit($a),e(url('/photo-credits#photo-'.$p['id'])))&&!str_contains(ep_credit($a),e($p['source']))&&!str_contains(ep_credit($a),e($p['license_url'])),'Compact local attribution link; no external credit links on editorial pages');
         ensure(str_contains(ep_attrs($a),'width="1200"')&&str_contains(ep_attrs($a),'640w'),'Responsive asset variants');
         if($scope==='articles'){
             $r=abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/images/logo.png']);ensure($r['url']===$a['url'],'Article photo selected over logo');
@@ -62,7 +62,7 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     ensure(!isset($seen[$scope][$slug]),'Context cannot override direct photo assignment.');
     $image=ep_photo($slug,$scope);
     ensure($image!==null&&!empty($image['real_photo'])&&!$image['illustration']&&$image['caption']===$row['caption'],'Explicit contextual photo retains exact caption: '.$slug);
-    ensure(str_contains(ep_credit($image),e($image['source']))&&str_contains(ep_credit($image),e($image['license_url'])),'Contextual photo credits and reuse rights preserved.');
+    ensure(str_contains(ep_credit($image),e(url('/photo-credits#photo-'.$row['photo_id'])))&&!str_contains(ep_credit($image),e($image['source']))&&!str_contains(ep_credit($image),e($image['license_url'])),'Contextual photographs retain compact local attribution link');
     if($scope==='articles')ensure(abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/article-banner.php?v=legacy'])['url']===$image['url'],'Replace the specific illustrated article with a verified contextual photo.');
     else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
     $contextCount++;
@@ -73,5 +73,14 @@ foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbukt
     $photo=ep_photo($slug,'opportunities');
     ensure($photo!==null&&str_contains($photo['url'],$photoId)&&!$photo['illustration'],'Reviewed contextual photograph is available for '.$slug);
 }
+$credits=ep_credit_entries();$creditPage=ep_credit_page();
+foreach($credits as$id=>$credit){
+    ensure(substr_count($creditPage,'id="photo-'.e($id).'"')===1,'Exactly one local attribution destination per reviewed photo.');
+    ensure(str_contains($creditPage,e($credit['source']))&&str_contains($creditPage,e($credit['license_url']))&&str_contains($creditPage,e($credit['credit']))&&str_contains($creditPage,e($credit['license'])),'Complete original source, credit and licence retained.');
+}
+foreach(ep_catalogues()as$catalog)foreach($catalog['photos']as$p)foreach(['articles','opportunities']as$scope)foreach($p[$scope]as$slug){if($slug==='opportunities-directory')continue;ensure(isset($credits[$p['id']]),'Every displayed direct photograph has a credit destination.');}
+foreach($contexts as$rows)foreach($rows as$row)ensure(isset($credits[$row['photo_id']]),'Every displayed contextual photograph has a credit destination.');
+ensure(ep_credit(['real_photo'=>false])==='','No photo credits for unreviewed or sponsored imagery.');
+ensure(!preg_match('~>https?://[^<]+<~i',$creditPage),'No raw URL text in credits page.');
 $count+=$contextCount;
 echo "PASS: ". $photoCount." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";

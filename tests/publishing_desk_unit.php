@@ -116,6 +116,18 @@ foreach($additionalCounts as$file=>$n){
     }
 }
 check(count($additionalIds)===17&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)===215,'All 215 named country-batch research records retained.');
+$centralAndGlobalCounts=['kazakhstan-personal-opportunities-reviewed-20261206.json'=>1,'kyrgyzstan-personal-opportunities-reviewed-20261206.json'=>1,'uzbekistan-personal-opportunities-reviewed-20261206.json'=>1,'global-grassroots-personal-opportunities-reviewed-20261206.json'=>1];
+$centralAndGlobalIds=[];$centralAndGlobalKeys=[];
+foreach($centralAndGlobalCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact latest Central Asian and global research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($asiaKeys[$key])&&!isset($additionalKeys[$key])&&!isset($centralAndGlobalKeys[$key]),'Distinct Central Asian or global programme: '.$key);
+        $centralAndGlobalIds[$id]=true;$centralAndGlobalKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Central Asian and global research remains private and unsubmitted.');
+    }
+}
+check(count($centralAndGlobalIds)===4&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)===219,'All 219 named country-batch research records retained.');
 $progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
 $progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
 $progressBatches=[['file'=>'fixture.json','items'=>[$progressItem,$progressOther]]];
