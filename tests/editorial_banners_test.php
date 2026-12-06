@@ -35,7 +35,7 @@ foreach(['','assets/images/social-default.png','assets/images/brand-lockup.webp'
 $photo=['slug'=>'the-gold-that-is-nairobis-sewage','title'=>'Test article','featured_image'=>'assets/images/articles/approved-header.jpg','featured_image_alt'=>'Approved treatment plant photograph','featured_image_caption'=>'Original caption'];
 $image=eb_post_image($photo);ebt($image['illustration']===false&&$image['url']===url($photo['featured_image'])&&$image['caption']==='Original caption','Approved article photographs and captions remain intact.');
 $r=['kind'=>'opportunity','slug'=>'octopus-african-energy-entrepreneurship-awards-2026','public'=>['fields'=>['sponsored'=>false],'creatives'=>['landscape'=>['url'=>'https://banners.example.com/legacy-lockup.png','alt'=>'Legacy lockup']]]];
-ebt(eb_record_image($r)['illustration']===true&&str_contains(eb_record_image($r)['url'],$r['slug']),'Known opportunities replace old saved logo creatives.');
+ebt(eb_record_image($r)===null,'Unreviewed organic opportunity does not use a generated banner or old logo.');
 $r=['kind'=>'sponsored','public'=>['fields'=>['sponsored'=>true],'creatives'=>['landscape'=>['url'=>'https://banners.example.com/client-approved.png','alt'=>'Approved client image']]]];
 ebt(eb_record_image($r)===$r['public']['creatives']['landscape'],'Commercial approved creatives are not overwritten.');
 foreach(['../app/config.php','https://unrelated.example.com/image.png','unknown']as$key){try{eb_asset($key);throw new RuntimeException('Unexpected banner key accepted.');}catch(InvalidArgumentException){$n++;}}
@@ -59,7 +59,7 @@ $fintechPost=['slug'=>'africas-fintechs-are-becoming-banks','title'=>'Africa’s
 $selected=abp_post_image($fintechPost);
 $real=ep_photo($fintechPost['slug'],'articles');
 if($real!==null)ebt($selected['url']===$real['url']&&!empty($selected['real_photo']),'Old logo replaced by verified photograph.');
-else ebt(($selected['scene']??'')==='fintech-banking'&&($selected['policy']??'')==='legacy-logo-replaced','Old logo replaced by clearly labelled fallback.');
+else ebt($selected['url']===''&&($selected['policy']??'')==='photo-review-required','Missing reviewed photo produces a text-only article, never an illustration.');
 $fintech=abp_asset($fintechPost);
 ebt(($fintech['scene']??'')==='fintech-banking','Illustrated fallback retains the researched fintech subject.');
 ebt(str_contains($fintech['url'],'/assets/article-banner.php?v='),'Article banner uses its dedicated cache-safe endpoint.');
@@ -78,4 +78,9 @@ ebt(($derived['scene']??'')==='rail-port'&&!empty($derived['derived']),'Future a
 $policySource=(string)file_get_contents(dirname(__DIR__).'/app/article_banner_policy.php');
 ebt(str_contains($policySource,'hash_equals($expected')&&str_contains($policySource,'brand-lockup.webp'),'Only the hash-locked approved logo is stamped into generated banners.');
 
+ebt(abp_post_image(['slug'=>'unknown-topic','featured_image'=>'/assets/article-banner.php?v=old'])['url']==='','Legacy generated endpoint is never selected as public article art.');
+ebt(abp_post_image(['slug'=>'unknown-topic','featured_image'=>'/assets/images/old.jpg','featured_image_caption'=>'AI-generated editorial composite'])['url']==='','Known generated composite withheld until a photo is reviewed.');
+ebt(eb_record_image(['kind'=>'opportunity','slug'=>'new-opportunity','public'=>['fields'=>['sponsored'=>false],'creatives'=>['landscape'=>['url'=>'https://example.com/graphic.png','alt'=>'Graphic']]]])===null,'Unreviewed organic creative is not a photographic header.');
+$archive=(string)file_get_contents(dirname(__DIR__).'/views/writing.php');
+ebt(!str_contains($archive,'archive-feature-section')&&str_contains($archive,'$archiveThoughts=$thoughts'),'All articles stay in the regular grid; oversized feature removed.');
 restore_error_handler();echo 'PASS: '.$n." opportunity artwork plus researched article-banner, cache, card and approved-logo policy assertions.\n";
