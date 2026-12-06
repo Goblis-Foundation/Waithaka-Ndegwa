@@ -8,6 +8,7 @@ function contact_guides(): array {return [
  'reader_question'=>['title'=>'Continue a thought','summary'=>'Questions and reflections on something I have shared.','prompt'=>'Which article or idea are you responding to? Include its link and your question or perspective.','include'=>['Article title or link','The idea you want to discuss','Your question or experience']],
  'correction'=>['title'=>'Suggest a correction','summary'=>'Sources, factual corrections and useful evidence.','prompt'=>'Include the article link, the specific statement to review, and a reliable source or explanation.','include'=>['Article link and exact passage','What needs checking','Your source or evidence']],
  'general'=>['title'=>'Start a conversation','summary'=>'A thoughtful question or another reason to get in touch.','prompt'=>'What would you like me to know, consider or respond to?','include'=>['A little context','Your main question','What a useful response would help with']],
+ 'opportunity_suggestion'=>['title'=>'Share an opportunity','summary'=>'Scholarships, fellowships, grants and other opportunities worth sharing.','prompt'=>'Which opportunity would you like to share? Include the official link, eligibility and any opening or closing dates.','include'=>['Official organiser or funding body','Official opportunity link','Who can apply and relevant dates']],
 ];}
 function contact_current_types(): array {return array_intersect_key(reader_enquiry_types(),contact_guides());}
 function contact_draft_values(array $in): array {

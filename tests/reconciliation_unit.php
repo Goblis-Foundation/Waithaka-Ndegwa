@@ -14,7 +14,7 @@ rc(str_contains($html,'People · Ideas · Impact')&&!str_contains($html,'MY THOU
 rc(str_contains($html,'Hello Amina,')&&!str_contains(strip_tags($html),'@iwaithakaw'),'Personal salutation without a duplicate social handle.');
 foreach(social_links()as$name=>$link)rc(str_contains($html,$link),'Existing social destination retained.');
 $text=email_design_text($html);rc(str_contains($text,'Waithaka Ndegwa')&&str_contains($text,'WN-EXAMPLE'),'Text alternative and reference remain useful without images.');
-rc(!isset(contact_guides()['speaking'])&&count(contact_guides())===5,'Retired speaking invitation is not offered.');
+rc(!isset(contact_guides()['speaking'])&&count(contact_guides())===6,'Retired speaking invitation is not offered.');
 rc(contact_draft_values(['enquiry_type'=>'speaking'])['enquiry_type']==='general','Old bookmarked purpose falls back safely.');
 try{contact_guard_receive([],['enquiry_type'=>'speaking'],true,true);throw new RuntimeException('Retired purpose accepted');}catch(InvalidArgumentException){rc(true,'Server rejects a retired purpose before storing an enquiry.');}
 $cfg=['enabled'=>true,'types'=>['media'=>['name'=>'Media & speaking','minutes'=>45,'approval'=>true]]];$changed=reconciliation_meeting_labels($cfg);rc($changed['types']['media']['name']==='Media & interviews'&&$changed['types']['media']['minutes']===45&&$changed['enabled'],'Only the obsolete label changes, not availability or meeting rules.');
