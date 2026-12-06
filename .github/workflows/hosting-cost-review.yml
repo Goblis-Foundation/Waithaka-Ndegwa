@@ -71,7 +71,7 @@ jobs:
           aws-region: af-south-1
           allowed-account-ids: '466401734428'
           role-session-name: waithaka-hosting-inventory
-          inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["sts:GetCallerIdentity","cloudformation:DescribeStacks","cloudformation:DescribeStackResource","elasticbeanstalk:DescribeEnvironments","ec2:DescribeInstances","ec2:DescribeNatGateways","ec2:DescribeVolumes","ec2:DescribeAddresses","rds:DescribeDBInstances","elasticloadbalancing:DescribeLoadBalancers","route53:ListHostedZones","cloudfront:ListDistributions"],"Resource":"*"}]}'
+          inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["sts:GetCallerIdentity","cloudformation:DescribeStacks","cloudformation:DescribeStackResource","elasticbeanstalk:DescribeEnvironments","ec2:DescribeInstances","ec2:DescribeNatGateways","ec2:DescribeVolumes","ec2:DescribeAddresses","rds:DescribeDBInstances","rds:DescribeDBInstanceAutomatedBackups","rds:DescribeDBSnapshots","elasticloadbalancing:DescribeLoadBalancers","route53:ListHostedZones","cloudfront:ListDistributions"],"Resource":"*"}]}'
       - name: Read scoped topology without Cost Explorer or infrastructure changes
         env:
           AWS_MAX_ATTEMPTS: '2'

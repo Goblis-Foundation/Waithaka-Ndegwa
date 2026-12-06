@@ -320,6 +320,15 @@ def photo_assignment_failures(row,expected):
     if row.get("image_sha256")!=expected["sha256"]:failures.append("Served photo bytes differ from the accepted immutable asset")
     return failures
 
+def photographic_coverage(rows):
+    """Unclassified custom imagery must not be treated as verified photography."""
+    kinds=("verified_photo","generated_illustration","custom_unclassified","photo_review_required")
+    counts={kind:sum(r.get("photo_kind")==kind for r in rows) for kind in kinds}
+    return {"photo_coverage":counts,
+            "photographs_still_required":[r["path"] for r in rows if r.get("photo_kind")=="photo_review_required"],
+            "custom_images_requiring_classification":[r["path"] for r in rows if r.get("photo_kind")=="custom_unclassified"],
+            "photographic_coverage_complete":bool(rows) and all(r.get("photo_kind")=="verified_photo" and not r.get("failures") for r in rows)}
+
 def main():
     strict=os.environ.get("VERIFY_DEPLOYED_PHOTOS")=="1"
     credit_anchors=credit_inventory() if strict and credit_policy_enabled(ROOT) else None
@@ -376,8 +385,7 @@ def main():
     report={"reviewed_individual_targets":len(reviewed),"reviewed_individual_verified":reviewed_verified,"reviewed_individual_releases":release_totals,"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"articles":len(article),"opportunities":len(opp),
             "article_archive_pages":ap,"opportunity_archive_pages":op,"transfer_targets":len(transfer),
             "transfer_verified":[r["path"] for r in rows if r["transfer"] and not r["failures"]],
-            "photo_coverage":{kind:sum(r.get("photo_kind")==kind for r in rows) for kind in ("verified_photo","generated_illustration","custom_unclassified","photo_review_required")},
-            "photographs_still_required":[r["path"] for r in rows if r.get("photo_kind")=="photo_review_required"],"photographic_coverage_complete":all(r.get("photo_kind") in ("verified_photo","custom_unclassified") for r in rows),
+            **photographic_coverage(rows),
             "audit_revision":os.environ.get("EDITORIAL_AUDIT_SHA"),"evidence_release_revision":os.environ.get("EDITORIAL_RELEASE_SHA"),"strict_photo_acceptance":strict,"local_photo_credit_acceptance":credit_anchors is not None,"photo_credit_destinations":len(credit_anchors or []),"scholarship_targets":len(scholarships),"scholarship_verified":[r["path"] for r in rows if r["path"] in scholarships and not any(x["path"]==r["path"] for x in failures)],"scope_holds_checked":len(held_rows),"scope_hold_results":held_rows,"failures":[{"path":r["path"],"failures":r["failures"]} for r in failures],"records":rows}
     out=Path(os.environ["EDITORIAL_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="records"},indent=2))

@@ -24,6 +24,17 @@ const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/oppor
      if(result.overflow>2)result.findings.push('Horizontal overflow');
      if(result.forcedTabs)result.findings.push('Forced new tabs after scripts');
      if(result.slogan)result.findings.push('Retired slogan');
+     if(route==='/my-thoughts'){
+      const grid=await page.locator('.thought-reading-list').evaluate(el=>{
+       const cards=[...el.querySelectorAll(':scope > .post-card-reading')].filter(c=>!c.hidden&&getComputedStyle(c).display!=='none');
+       const bounds=cards.map(c=>c.getBoundingClientRect());const rows=[];
+       for(const b of bounds){let row=rows.find(r=>Math.abs(r.top-b.top)<2);if(!row){row={top:b.top,boxes:[]};rows.push(row)}row.boxes.push(b)}
+       const columns=getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).filter(x=>x!=='none').length;
+       return {count:cards.length,columns,aligned:rows.every((r,i)=>r.boxes.length===Math.min(columns,cards.length-i*columns)&&r.boxes.every((b,j)=>!j||r.boxes[j-1].right<=b.left+1)&&(!i||r.top>=Math.max(...rows[i-1].boxes.map(b=>b.bottom))-1)),vertical:cards.every(c=>{const v=c.querySelector('.post-card-visual');if(!v)return !c.classList.contains('has-photo');const a=v.getBoundingClientRect(),b=c.querySelector('.post-card-body').getBoundingClientRect();return a.width>=b.width-2&&a.bottom<=b.top+1})};
+      });
+      result.thoughts=grid;
+      if(grid.count<2||grid.columns!==(width>620?2:1)||!grid.aligned||!grid.vertical)result.findings.push('My Thoughts is not a responsive two-column vertical card catalogue');
+     }
      if(route==='/opportunities'||route.startsWith('/opportunities?')||route.startsWith('/opportunities/country/')){
       const h=result.directory;
       if(!h||!h.compact||h.images!==0||h.children!==1||h.caption||h.og!==h.twitter||!['/assets/images/social-default.png','/assets/images/brand-lockup.webp'].includes(new URL(h.og,base).pathname)||new URL(h.og,base).origin!==base)result.findings.push('Directory retains decorative artwork, caption, extra column or unapproved share image');
