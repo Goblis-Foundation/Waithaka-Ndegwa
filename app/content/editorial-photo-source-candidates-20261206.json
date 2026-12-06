@@ -1,0 +1,63 @@
+{
+  "revision": "20261206-institutional-review-v1",
+  "checked_on": "2026-12-06",
+  "status": "source_metadata_reviewed_not_public",
+  "policy": "Exact Commons source metadata and stated licenses reviewed; original bytes, derivative compositions, visual relevance and publication must pass separate acceptance. No source is assigned to public pages by this manifest.",
+  "candidates": [
+    {
+      "id": "makerere-ivory-tower",
+      "file": "New face of Makerere University Main Building.jpg",
+      "width": 4032,
+      "height": 2268,
+      "bytes": 2242206,
+      "sha1": "28d29391dcbd0b56e0590cbca082cbbf94d81a4b",
+      "upload_minute": "2024-09-30T07:35",
+      "credit": "Cupcakes45",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:New_face_of_Makerere_University_Main_Building.jpg",
+      "alt": "Main administrative building at Makerere University in Kampala.",
+      "caption": "Makerere University's restored Ivory Tower, photographed on 8 August 2024. University context only; not an image of the fellowship or PhD participants.",
+      "opportunities": [
+        "makerere-infectious-disease-modelling-fellowship-2026",
+        "makerere-midwize-embolden-phd-2026"
+      ]
+    },
+    {
+      "id": "cmu-africa-campus",
+      "file": "Cmu-africa-aerial-2021.jpg",
+      "width": 3937,
+      "height": 2813,
+      "bytes": 2803387,
+      "sha1": "cfd41ee51d793984c481f778ce41ebc772f35f51",
+      "upload_minute": "2022-04-15T19:45",
+      "credit": "HannahDT",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Cmu-africa-aerial-2021.jpg",
+      "alt": "Aerial view of Carnegie Mellon University Africa in Kigali.",
+      "caption": "CMU-Africa in Kigali, photographed on 11 November 2018 according to the source metadata. Campus context, not a photograph of Mastercard Foundation scholarship recipients.",
+      "opportunities": [
+        "mastercard-foundation-scholars-cmu-africa-open"
+      ]
+    },
+    {
+      "id": "alu-learning-lab",
+      "file": "ALU - Learning Lab.jpg",
+      "width": 1020,
+      "height": 765,
+      "bytes": 72841,
+      "sha1": "bd6d0b1f0f4ea4e8a7f65c2085c5f39446ac0b8d",
+      "upload_minute": "2024-04-22T12:36",
+      "credit": "Eliane-23",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:ALU_-_Learning_Lab.jpg",
+      "alt": "Entrance to a learning lab at African Leadership University in Rwanda.",
+      "caption": "A learning lab at African Leadership University, Rwanda, photographed on 22 April 2024. Campus context only, not a photograph of scholarship recipients.",
+      "opportunities": [
+        "mastercard-foundation-scholars-alu-open"
+      ]
+    }
+  ]
+}
