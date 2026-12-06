@@ -152,6 +152,11 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(expected["/opportunities/sfu-international-undergraduate-scholars-entrance-2027"]["sha256"],"4923957314c5106a44281ba12f00738d99ba1e7bb731495bb934928bfc801749")
         self.assertEqual(expected["/opportunities/notre-dame-master-global-affairs-funding-2027"]["sha256"],"90480fcdc907b5a74624b8d0cb917ffa60bee5274048997905047497ffca66a6")
 
+    def test_maritime_photo_assignments(self):
+        expected=audit.photo_assignments(ROOT)
+        self.assertEqual(expected["/opportunities/nimasa-blue-economy-accelerator-hackathon-2026"]["sha256"],"2068d692c7005694786ec99218650ded7a701f5f03197636043b92f61ebf3ff6")
+        self.assertEqual(expected["/opportunities/ecowyert-south-africa-regional-trade-training"]["sha256"],"059f5e7ca9e6be1c33a780bf559c4e20443265a801cc1d2d114953896e5a5613")
+        self.assertFalse(any("ait-pathum-thani-campus" in p["url"] for p in expected.values()))
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
         row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}
