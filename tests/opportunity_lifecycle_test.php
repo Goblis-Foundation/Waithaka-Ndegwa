@@ -36,4 +36,16 @@ $body='<p><a href="https://example.test/apply">Apply now</a> <a href="https://ex
 $future=ol_public_body($body,$r,$opens-1);
 olt(!str_contains($future,'Apply now')&&str_contains($future,'Official source'),'Future rounds retain source but not application invitations.');
 olt(ol_public_body($body,$r,$opens)===$body,'Application body restored at opening.');
+olt(ol_directory_page_size('opportunity',true)===12&&ol_directory_page_size('opportunity')===36&&ol_directory_page_size('sponsored')===18,'Double personal directory page sizes only.');
+$r=['kind'=>'opportunity','state'=>'published','fields'=>['opens_at'=>$opens,'deadline'=>$closes,'timezone'=>'Africa/Nairobi']];
+$d=ol_display_dates($r);
+olt($d['opening']==='7 Dec 2026, 10:00 EAT'&&$d['closing']==='6 Jan 2027, 00:59 EAT'&&!$d['rolling'],'Exact dates are rendered in the saved source timezone.');
+$r['fields']['deadline_label']='5 January 2027; follow organiser instructions';olt(ol_display_dates($r)['closing']===$r['fields']['deadline_label'],'Reviewed deadline wording is preserved.');
+$r=['kind'=>'opportunity','state'=>'published','fields'=>['deadline_mode'=>'rolling']];
+$d=ol_display_dates($r);olt($d['rolling']&&str_contains($d['opening'],'Rolling')&&str_contains($d['closing'],'Rolling'),'Explicit rolling intake without fabricated opening or closing dates.');
+olt(ol_directory_match($r,'rolling',$opens)&&!ol_directory_match(['kind'=>'opportunity','state'=>'published','fields'=>[]],'rolling',$opens),'Rolling filter excludes unconfirmed deadlines.');
+$r['state']='closed';olt(!ol_directory_match($r,'rolling',$opens),'Rolling filter excludes closed opportunities.');
+$r=['kind'=>'opportunity','state'=>'published','fields'=>['deadline_date'=>'2027-01-05']];
+$d=ol_display_dates($r);olt($d['opening']==='Not specified'&&str_contains($d['closing'],'2027-01-05')&&str_contains($d['closing'],'exact cutoff not specified'),'Date-only deadlines do not display invented cutoff times.');
+$d=ol_display_dates(['kind'=>'opportunity','fields'=>[]]);olt($d['opening']==='Not specified'&&!$d['rolling']&&str_contains($d['closing'],'Not specified'),'Missing dates remain unknown, not rolling.');
 echo 'PASS: '.$n." deterministic closure, precision, archive and cadence checks.\n";
