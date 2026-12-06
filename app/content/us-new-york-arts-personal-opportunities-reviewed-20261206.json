@@ -1,0 +1,176 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-US-NY-CREATIVE-BACKFILL-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "United States — New York arts and threatened scholars retrospective backfill",
+  "source_country_iso": "US",
+  "checked_at": "2026-12-06",
+  "publication_state": "personal_African_benefit_research_only_not_published",
+  "geographic_scope": "African individual applicants, including qualified Kenyan painters, sculptors, printmakers, researchers, journalists and creatives. Separate open cash grants, selective fellowships, protection funds and closed residencies.",
+  "items": [
+    {
+      "key": "waithaka:us:new-york:pollock-krasner-artists-rolling",
+      "canonical_programme_id": "US:PKF:ARTIST-GRANTS-ROLLING",
+      "name": "Pollock-Krasner Foundation — Global Professional Artist Grants",
+      "type": "individual_visual_artist_unrestricted_cash_grant",
+      "status": "open_rolling_international_no_deadline",
+      "deadline": null,
+      "benefit": "Unrestricted artist grant up to USD 50,000, most awards approximately USD 35,000. Intended for one year; application review usually 9–12 months. Not a scholarship or arts organisation grant.",
+      "eligibility": "Open to professional painters, sculptors and artists whose principal medium is works on paper including printmaking, with established museum/gallery exhibitions: at least 10 professional exhibitions during preceding 10 years. Supply 10 digital images of work completed in the past 10 years, artist CV with exhibition history, statement, cover letter and 3 references. Students not eligible except PhD candidates are not considered students under rules. Photography, film, performance, commercial/graphic art, illustration, crafts and generative/AI art are excluded as primary medium.",
+      "countries": "Professional artists worldwide, including Kenyan and other African citizens/residents, subject to sanctions rules; no New York residence requirement.",
+      "official_url": "https://www.pkf.org/how-to-apply/",
+      "application_url": "https://www.pkf.org/grants/grant-for-artists/",
+      "next_action": "Publish as independent professional visual-artist grant (personal route) only after checking exact canonical identity; no fixed application deadline or promised grant. Support artist in preparing legitimate portfolio/exhibition evidence; online application only, no email submission.",
+      "sources": [
+        "https://www.pkf.org/how-to-apply/",
+        "https://www.pkf.org/grants/grant-for-artists/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:new-york:gottlieb-individual-support-2027",
+      "canonical_programme_id": "US:GOTTLIEB:INDIVIDUAL-SUPPORT-2027",
+      "name": "Adolph & Esther Gottlieb Foundation — 2027 Individual Support Grant",
+      "type": "individual_mature_visual_artist_financial_need_grant",
+      "status": "open_2027_individual_application",
+      "deadline": "2027-01-15",
+      "benefit": "The 2026 round awarded USD 25,000 each to twenty artists; current 2027 grant size must be reconfirmed. Funds support established individual artists facing financial need, not specific project budgets or educational tuition.",
+      "eligibility": "International individual painter, sculptor or printmaker with at least 20 years of mature artistic practice and documented current financial need. No grants to students, organisations, arts institutions or primarily photographic/film/commercial/craft practice. Prior recipients with 3 awards ineligible. Foundation requires financial disclosures and work samples.",
+      "countries": "Professional artists worldwide including Kenya and other African countries; U.S. citizenship/residence not required.",
+      "official_url": "https://www.gottliebfoundation.org/individual-support-grant-1",
+      "application_url": "https://www.gottliebfoundation.org/individual-support-grant-1",
+      "date_note": "2027 programme open 15 Oct 2026, closes 15 Jan 2027 at '11:59 Eastern Time'; original page omits AM/PM, so do not infer precise midnight UTC/EAT timestamp.",
+      "next_action": "For qualified professional individual artist, submit through funder-hosted Submittable application before Jan 15 2027; prepare evidence of 20-year mature artistic practice and real financial need. Do not promise 2027 award value solely based on 2026 recipients.",
+      "sources": [
+        "https://www.gottliebfoundation.org/isgrantfaq",
+        "https://www.gottliebfoundation.org/grants"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:new-york:gottlieb-emergency-artists-rolling",
+      "canonical_programme_id": "US:GOTTLIEB:EMERGENCY-ARTISTS-ROLLING",
+      "name": "Adolph & Esther Gottlieb Foundation — International Visual Artists' Emergency Grant",
+      "type": "individual_emergency_relief_artist_cash_grant",
+      "status": "open_rolling_catastrophic_need_only",
+      "deadline": null,
+      "benefit": "One-time grant up to USD 15,000, usually approximately USD 5,000, strictly for documented unforeseen acute emergency such as fire, flooding or emergency medical need. No annual or monthly application deadline; programme funds may be exhausted.",
+      "eligibility": "Professional painters, printmakers or sculptors worldwide with 10 or more years in a mature phase of their practice and recent catastrophic incident causing inability to meet essential costs. Ordinary unemployment/indebtedness, regular medical/dental expenses, chronic ongoing conditions and project/construction costs are excluded. No academic study funding.",
+      "countries": "Qualified artists globally including Kenyan and other African artists; no U.S. residency required.",
+      "official_url": "https://www.gottliebfoundation.org/emergency-grant/",
+      "application_url": "https://www.gottliebfoundation.org/emergency-grant/",
+      "next_action": "Only relevant following an actual documented catastrophic event; use the emergency-specific application and evidence, not the unrelated 2027 annual Individual Support form. Do not recommend inappropriate applications for ordinary financial difficulties.",
+      "sources": [
+        "https://www.gottliebfoundation.org/grants",
+        "https://www.gottliebfoundation.org/emergency-grant-faq"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:new-york:iie-scholar-rescue-jan2027",
+      "canonical_programme_id": "US:IIE:SRF-MARCH-2027-REVIEW",
+      "name": "IIE Scholar Rescue Fund — Threatened Scholars, March 2027 Review",
+      "type": "individual_academic_protection_research_fellowship",
+      "status": "open_rolling_next_review_deadline",
+      "deadline": "2027-01-10",
+      "benefit": "Usually USD 30,000 one-year fellowship enabling a temporary academic appointment at a participating host institution; a second and final year may be considered. Not general living-cost support for ordinary students or open grant for university tuition.",
+      "eligibility": "Academically established professors, researchers or public intellectuals of any nationality whose life, freedom, research or career faces immediate or targeted threats. Typically require highest degree, significant teaching or publication record, evidence of risk and ability to undertake a visiting academic post. Ordinarily excludes individuals seeking to complete PhD study, those displaced for over 2 years, and safe second-country permanent residents.",
+      "countries": "Threatened established academics worldwide, including Kenyan and other African academics with qualifying circumstances; no general at-risk presumption based on nationality.",
+      "official_url": "https://www.scholarrescuefund.org/applicants/instructions-and-application/",
+      "application_url": "https://www.scholarrescuefund.org/applicants/instructions-and-application/",
+      "date_note": "Applications accepted year-round. The funder specifically states 10 January 2027 for consideration at the March 2027 review meeting; later applications may be considered in future quarterly cycles.",
+      "next_action": "Private, sensitive individual protection route only: potential applicant assesses actual risk and academic record, gathers evidence and may submit confidentially via IIE-SRF official channel. No external email by assistant or public identifying material.",
+      "sources": [
+        "https://www.scholarrescuefund.org/",
+        "https://www.scholarrescuefund.org/for-scholars/",
+        "https://www.scholarrescuefund.org/applicants/eligibility-criteria/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:new-york:iie-artist-protection-fund-watch",
+      "canonical_programme_id": "US:IIE:ARTIST-PROTECTION-FUND-WATCH",
+      "name": "IIE Artist Protection Fund — Future Fellowship for Threatened Artists",
+      "type": "individual_protection_art_fellowship",
+      "status": "new_applications_paused_no_current_acceptance",
+      "deadline": null,
+      "benefit": "Fellowship placements at suitable host institutions in safe countries with financial and in-kind matching support. No current grant amount or open date advertised.",
+      "eligibility": "Artists in any discipline and country, age 21+, facing immediate severe targeted threats to life, freedom or ability to practise art. Non-students and recently displaced artists prioritised. This is not for general financial need alone. Official eligibility FAQ suggests rolling applications but current official homepage and Instructions page explicitly SUSPEND all new applications.",
+      "countries": "Artists in Kenya and other African countries may qualify only if facing a specified severe threat and when the programme reopens; no nationality exclusion.",
+      "official_url": "https://www.iie.org/programs/artist-protection-fund/",
+      "application_url": null,
+      "next_action": "Do not advertise as open or send a new application; monitor explicit official reopening, prioritise privacy/safety. Current update supersedes older FAQ describing rolling review.",
+      "sources": [
+        "https://www.iie.org/programs/artist-protection-fund/eligibility-and-application/",
+        "https://www.iie.org/programs/artist-protection-fund/eligibility-and-application/instructions-and-application/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:new-york:art-omi-2027-residencies-closed",
+      "canonical_programme_id": "US:ART-OMI:INTERNATIONAL-RESIDENCIES-2027",
+      "name": "Art Omi 2027 — International Artists, Music, Dance and Architecture Residencies",
+      "type": "individual_international_creative_residency",
+      "status": "2027_closed_next_year_watch",
+      "deadline": "2026-10-01",
+      "benefit": "Residential international art residency in New York; selected participants receive accommodation, meals, studio/workspace and programme without resident fees; travel and materials usually at individual's expense. Not an unrestricted cash grant.",
+      "eligibility": "Artists, musicians, choreographers, architects, writers and related creative practitioners worldwide with track-specific professional history. Art Omi Artists 2027 deadline 14 Sep 2026; Architecture, Dance and Music deadlines 1 Oct 2026. No 2027 application remains open as of Dec 6 2026. Distinct Art Omi Writers programme may have its own separate cycle.",
+      "countries": "Professional creators worldwide including Kenyan and other African visual artists, musicians, dancers and architects.",
+      "official_url": "https://artomi.org/event/open-call-2027/",
+      "application_url": "https://artomi.org/residencies/",
+      "date_note": "2027 Artists closed 14 Sep 2026; Architecture, Dance and Music closed 1 Oct 2026. Do not treat generic residency landing page 'apply' archive as currently open.",
+      "next_action": "Retain separate closed-watch international creative residency opportunity; verify first official 2028 round. For current rolling grant applicants direct to Pollock-Krasner and Gottlieb only if actually eligible.",
+      "sources": [
+        "https://artomi.org/residencies/art/",
+        "https://artomi.org/residencies/"
+      ],
+      "africa_benefit_verified": true,
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted"
+    }
+  ],
+  "excluded_local_sources": [
+    {
+      "name": "NYFA/NYSCA Artist Fellowship",
+      "official_url": "https://www.nyfa.org/awards-grants/nysca-nyfa-artist-fellowship/",
+      "reason": "NYS resident arts funding, not available to artists working solely from Kenya."
+    },
+    {
+      "name": "IIE Artist Protection Fund self-described rolling application in archived FAQ",
+      "official_url": "https://www.iie.org/programs/artist-protection-fund/",
+      "reason": "Current programme homepage suspends all new applications; archived FAQ must not override live notice."
+    },
+    {
+      "name": "Art Omi 2027 creative residencies",
+      "official_url": "https://artomi.org/event/open-call-2027/",
+      "reason": "All reviewed 2027 architecture, visual arts, dance and music intake dates passed in September/October 2026. Retained closed watch only."
+    }
+  ],
+  "controls": {
+    "retrospective_gap_backfill_not_full_audit": true,
+    "individual_only": true,
+    "nonprofit_organisation_grants_excluded": true,
+    "threat_status_not_assumed": true,
+    "privacy_for_at_risk_scholars": true,
+    "no_outreach_drafts_mail_actions": true,
+    "no_external_applications": true,
+    "no_publication": true,
+    "strict_current_open_status": true
+  }
+}
