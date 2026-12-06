@@ -160,6 +160,8 @@ function newsletter_schedule(int $id,int $revisionId,string $localTime,int $expe
     }catch(Throwable $error){if(db()->inTransaction())db()->rollBack();throw $error;}finally{newsletter_unlock($lock);}
 }
 function newsletter_assert_snapshot_current(array $snapshot): void {
+    require_once __DIR__.'/goal_retirement.php';
+    if(retired_goal_mentions($snapshot))throw new NewsletterConflictException('The approved edition contains a withdrawn commitment. Prepare a new edition for review.');
     if(!hash_equals(hash('sha256',newsletter_json($snapshot['sender']??[])),hash('sha256',newsletter_json(newsletter_sender())))||($snapshot['site_url']??'')!==base_url())throw new NewsletterConflictException('Sender or website settings changed after approval. Restore the approved settings or cancel and prepare a new edition.');
     if(!empty($snapshot['source_post_id'])){
         $post=newsletter_public_article((int)$snapshot['source_post_id']);

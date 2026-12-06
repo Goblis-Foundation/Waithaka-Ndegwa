@@ -172,3 +172,11 @@ function communications_cycle_work(?int $when=null): array {
  return ['enabled'=>true,'prepared'=>$updated,
     'newsletter'=>communications_cycle_weekly_draft($when,$cfg)];
 }
+
+/** Display no stale source briefs from retired pillars, even when the worker
+ * has not yet refreshed its saved plan. */
+function communications_cycle_current_history(array $record): array {
+    if(!is_array($record['rows']??null))return $record;
+    $record['rows']=array_values(array_filter($record['rows'],static fn($r)=>is_array($r)&&(($r['kind']??'')!=='daily'||isset(communications_cycle_sources()[$r['source']??'']))));
+    return $record;
+}
