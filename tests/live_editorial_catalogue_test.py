@@ -29,6 +29,17 @@ class AcceptanceTests(unittest.TestCase):
             # Historical release evidence need not contain the current audit code or tests.
             self.assertFalse((root/"tests/live_editorial_catalogue_test.py").exists())
             self.assertFalse((root/"deploy/aws/audit_live_editorial_catalogue.py").exists())
+    def test_local_photo_credit_links(self):
+        anchors={"photo-verified-example"}
+        valid=audit.Page('<main><span class="editorial-photo-credit"><a href="/photo-credits#photo-verified-example">Photo credit</a></span><a href="https://provider.example/apply">Official application</a></main>')
+        self.assertEqual(audit.credit_checks(valid,anchors,True),[])
+        external=audit.Page('<span class="editorial-photo-credit"><a href="https://creativecommons.org/licenses/by-sa/4.0/">Licence</a></span>')
+        self.assertTrue(audit.credit_checks(external,anchors,True))
+        missing=audit.Page('<main><span class="editorial-photo-credit"><a href="/photo-credits#missing">Photo credit</a></span></main>')
+        self.assertTrue(audit.credit_checks(missing,anchors,True))
+        self.assertTrue(audit.credit_checks(audit.Page('<main>No credit</main>'),anchors,True))
+        self.assertEqual(audit.credit_checks(audit.Page('<main>No photo</main>'),anchors,False),[])
+        self.assertTrue(audit.credit_policy_enabled(ROOT))
     def test_exact_lifecycle(self):
         for timestamp,state in [("2026-12-07T06:59:59+00:00","upcoming"),("2026-12-07T07:00:00+00:00","current"),("2027-01-05T21:59:00+00:00","closed"),("2027-05-01T00:00:00+00:00","archived")]:
             self.assertEqual(audit.scholarship_state(ENTRY,at(timestamp)),state)
