@@ -1,0 +1,151 @@
+{
+  "release": "asia-egypt-individual-scholarships-20261206",
+  "checked_on": "2026-12-06",
+  "review_through": "2026-12-09",
+  "guidance_note": "Independent preparation guidance is not an additional admission requirement. Confirm current terms with the university.",
+  "entries": [
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "routing": "personal_only",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "slug": "ait-scholarships-january-2027",
+      "aliases": [
+        "ait-scholarships-january-2027",
+        "asian-institute-of-technology-scholarship-january-2027",
+        "ait-january-2027-scholarships"
+      ],
+      "source_key": "waithaka:thailand:ait-jan-2027",
+      "source_file": "thailand-personal-opportunities-reviewed-20261206.json",
+      "programme_id": "TH:AIT-SCHOLARSHIP-JAN-2027",
+      "title": "Asian Institute of Technology Scholarships — January 2027 intake",
+      "organisation": "Asian Institute of Technology",
+      "sectors": "Postgraduate engineering, science, agriculture, climate, policy and management",
+      "summary": "AIT in Thailand offers competitive tuition support for Master's and doctoral applicants of any nationality. It is a contribution to study costs rather than a guarantee of fully funded attendance.",
+      "support": "Partial or full tuition only. Students remain responsible for applicable registration fees, living costs and tuition not awarded.",
+      "deadline_date": "2026-12-10",
+      "deadline_label": "10 December 2026 — exact closing hour not confirmed. Apply early.",
+      "countries": "All nationalities, including qualified applicants from Kenya and other African countries.",
+      "apply_url": "https://ait.ac.th/financial/ait-scholarships/",
+      "benefits": [
+        "Tuition support is assessed alongside postgraduate admission.",
+        "No separate scholarship application is required; explain the funding request in the admissions submission."
+      ],
+      "eligibility": [
+        "Meet the relevant degree and programme requirements, including the institution's English proficiency rules.",
+        "Doctoral applicants need a relevant Master's degree and must satisfy the published academic criteria."
+      ],
+      "conditions": [
+        "Selection and award size are competitive and decided before enrolment.",
+        "Budget for THB 20,000 registration per semester and approximately THB 11,500–15,000 monthly living expenses, in addition to any remaining tuition.",
+        "The separate self-funded professional offerings and nationality-restricted scholarships are not included."
+      ],
+      "steps": [
+        "Select an eligible academic programme and check its admissions requirements.",
+        "Use the official AIT scholarship page to access the admissions portal; upload your original supporting materials and funding request.",
+        "Confirm remaining costs, deadline and all admissions conditions with AIT before accepting an offer."
+      ],
+      "notice": "Current official scholarship and financial-aid pages identify 10 December 2026 for January 2027. The earlier July 2026 deadline belonged to the August 2026 intake. No exact opening date or closing hour is established. The award is tuition-only, not fully funded.",
+      "sources": [
+        [
+          "Official scholarship information and application",
+          "https://ait.ac.th/financial/ait-scholarships/"
+        ],
+        [
+          "Current financial-aid calendar",
+          "https://ait.ac.th/financial-aid/"
+        ]
+      ],
+      "guide": {
+        "context": "This is an individual academic funding route for international applicants, rather than a grant to an enterprise or an institution. Choose a programme that fits your professional objectives and establish the cost of attendance before treating tuition support as a viable option.",
+        "fit": "Check your qualifications against the chosen faculty's specific admissions rules. The scholarship cannot replace academic admission or an English-language requirement. Explain what your prior study and experience contribute to the intended research or professional pathway.",
+        "prepare": [
+          "Academic transcripts and degree certificates",
+          "English-language evidence where required",
+          "An original statement of purpose and realistic funding budget"
+        ],
+        "strategy": "Prepare your application sufficiently early to resolve document or portal problems. Explain your academic objectives and financial need in your own terms, and compare the proposed tuition award with the remaining costs rather than assuming that all international study expenses are covered.",
+        "commitment": "Before making any non-refundable travel, housing or enrolment commitment, obtain the admission and scholarship decision and verify all remaining fees. A partial award may be insufficient if you cannot independently finance registration, accommodation and living expenses."
+      },
+      "asset_permissions": "Reviewed photograph: gorlapraveen; CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); https://commons.wikimedia.org/wiki/File:Asian_Institute_of_Technology_-_Library_backyard_view.jpg. Resized and fitted without cropping; contextual institution image only."
+    },
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "routing": "personal_only",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "slug": "ejust-ticad9-african-scholarships-fall-2027",
+      "aliases": [
+        "ejust-ticad9-african-scholarships-fall-2027",
+        "egypt-japan-university-ticad9-scholarships-2027",
+        "ejust-ticad9-2027"
+      ],
+      "source_key": "waithaka:egypt:ejust-ticad9-2027",
+      "source_file": "egypt-personal-opportunities-reviewed-20261206.json",
+      "programme_id": "EG:EJUST-TICAD9-2027",
+      "title": "E-JUST TICAD9 African MSc and PhD Scholarships — Fall 2027",
+      "organisation": "Egypt–Japan University of Science and Technology",
+      "sectors": "Science, technology, engineering, computing, business and humanities",
+      "summary": "E-JUST announces 20 Master's and 22 doctoral scholarship places for eligible African nationals other than Egyptians. The programme supports postgraduate research and future scientific and academic capacity across Africa.",
+      "support": "Fully funded degree scholarship covering tuition, campus accommodation, stipend, medical care and round-trip international flights; conditional Japan research visit for eligible doctoral students.",
+      "deadline_date": "2027-01-10",
+      "deadline_label": "Applications: 8 November 2026–10 January 2027; closing hour not confirmed.",
+      "countries": "African nationals excluding Egypt, with a current home address in an African country.",
+      "apply_url": "https://ejust.edu.eg/international-scholarships",
+      "benefits": [
+        "42 degree scholarship places across Master's and doctoral programmes.",
+        "The published degree award includes tuition, dormitory accommodation, monthly stipend, healthcare and eligible international travel.",
+        "Qualified doctoral recipients may undertake a short research visit in Japan subject to conditions."
+      ],
+      "eligibility": [
+        "Applicants must meet the nationality, residence, academic and research or teaching pathway requirements.",
+        "Pass the admissions assessment and interview or oral examination. Applicants serving in the military are excluded.",
+        "Where applying on the preferred basis of returning to a home academic institution, obtain its required endorsement."
+      ],
+      "conditions": [
+        "Full-time study is required; outside employment is not permitted during the degree scholarship.",
+        "Funding depends on selection, continued academic standing and the university's award regulations.",
+        "Ten postdoctoral fellowships are a separate pathway with distinct benefits and eligibility; these are not included in the 42 degree places.",
+        "The official calendar is subject to change."
+      ],
+      "steps": [
+        "Review the current international scholarship and programme-specific admission rules.",
+        "Prepare a research proposal, academic records and the required endorsements and supporting documents.",
+        "Submit through the university's official online application system ahead of 10 January 2027; follow the published screening and interview timetable."
+      ],
+      "notice": "The published Fall 2027 application window runs from 8 November 2026 to 10 January 2027. Screening is scheduled for 15 February, interviews for 21–25 February, decisions for 31 March and semester start for 19 September 2027. Exact closing hour is not confirmed. The separate postdoctoral fellowship should be assessed against its own guidelines.",
+      "sources": [
+        [
+          "Official degree scholarship terms and application",
+          "https://ejust.edu.eg/international-scholarships"
+        ],
+        [
+          "International admissions calendar",
+          "https://www.ejust.edu.eg/international-deadlines"
+        ],
+        [
+          "Current-cycle scholarship information session",
+          "https://webinar.ejust.edu.eg/international-admission-webinar"
+        ],
+        [
+          "Separate postdoctoral fellowship guidelines",
+          "https://ejust.edu.eg/int-post"
+        ]
+      ],
+      "guide": {
+        "context": "This is an individual postgraduate award designed to help develop research and teaching expertise among African applicants. It is not institutional funding or a general professional training grant. Examine the available degree specializations before choosing an application pathway.",
+        "fit": "Assess whether your academic qualifications and proposed research align with the university's available programmes. The published eligibility conditions include nationality and residence, academic selection and a relevant research or teaching trajectory. Confirm the specific admission and language requirements for your chosen faculty.",
+        "prepare": [
+          "Academic certificates and transcripts",
+          "An original research proposal and supporting admissions documents",
+          "Institutional endorsement where required and preparation for the interview"
+        ],
+        "strategy": "Set out a realistic research question, explain its relevance and show that you understand the methods and academic environment needed to address it. Use your own experience and evidence, and confirm the exact application requirements rather than treating the scholarship announcement as an admission offer.",
+        "commitment": "Review the confirmed funding terms, research responsibilities, academic standing requirements and full-time study conditions before accepting. The official calendar may change, and any Japan research visit is conditional. Confirm the actual start date and immigration arrangements with the university."
+      },
+      "asset_permissions": "Reviewed photograph: Abdelrhman 1990; CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); https://commons.wikimedia.org/wiki/File:E-JUST_1.jpg. Resized and fitted without cropping; contextual institution image only."
+    }
+  ]
+}
