@@ -1,0 +1,58 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-HK-RESEARCH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Hong Kong",
+  "source_country_iso": "HK",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:hong-kong:hkpfs-2027-28",
+      "canonical_programme_id": "HK:HKPFS-2027-28",
+      "source_country": "hong-kong",
+      "name": "Hong Kong PhD Fellowship Scheme 2027/28 — global doctoral studies",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2027_28_CLOSED_2026_12_01_1200_HKT",
+      "deadline": "2026-12-01",
+      "benefit": "Around HK$344,400 yearly stipend plus HK$14,400 conference/research-travel allowance, for up to three years; follow host university conditions.",
+      "eligibility": "All nationalities including Kenyan international PhD applicants. The 2027/28 RGC application deadline Dec 1 2026 passed; participating university internal deadlines may differ and do not reopen HKPFS nomination.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://www.ugc.edu.hk/eng/rgc/funding_opport/hkpfs/",
+      "application_url": "https://www.ugc.edu.hk/eng/rgc/funding_opport/hkpfs/",
+      "next_action": "Watch 2028/29 global doctoral award; 2027/28 HKT fellowship round is CLOSED.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ugc.edu.hk/eng/rgc/funding_opport/hkpfs/"
+      ]
+    },
+    {
+      "key": "waithaka:hong-kong:cityu-rpg-post-deadline",
+      "canonical_programme_id": "HK:CITYU-REGULAR-RPG-2027",
+      "source_country": "hong-kong",
+      "name": "City University of Hong Kong — regular postgraduate research degree applications",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "POST_MAIN_ROUND_YEAR_ROUND_ROLLING_CONDITIONAL",
+      "deadline": null,
+      "benefit": "Research postgraduate studentships/funding only if university accepts and awards them; not HKPFS guaranteed funding.",
+      "eligibility": "Eligible international research applicants from Kenya with verified supervisor/programme fit. Some CityU regular research applications remain open year-round after fellowship main round, subject to capacity and funding; no uniform award.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://www.cityu.edu.hk/pg/research-degree-programmes/steps-and-procedures",
+      "application_url": "https://www.cityu.edu.hk/pg/research-degree-programmes/steps-and-procedures",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.cityu.edu.hk/pg/research-degree-programmes/steps-and-procedures"
+      ]
+    }
+  ],
+  "excluded": []
+}
