@@ -68,6 +68,7 @@ function ol_directory_match(array $r,string $status,?int $now=null): bool {
     $closed=ol_closed($r,$now);if($status==='closed')return $closed;if($status==='all')return true;if($closed)return false;
     $upcoming=ol_upcoming($r,$now);if($status==='upcoming')return $upcoming;if($upcoming)return false;
     if($status==='soon'){$at=ol_boundary($r)['at'];return $at!==null&&$at<=($now??time())+7*86400;}
+    if($status==='rolling')return ($r['fields']['deadline_mode']??'')==='rolling'&&ol_boundary($r)['at']===null;
     return true;
 }
 /** Keep route pagination and rendering on one policy; partner stories are unchanged. */
