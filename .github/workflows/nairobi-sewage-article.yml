@@ -39,6 +39,7 @@ jobs:
           php -l app/nairobi_sewage_article.php
           bash -n .platform/hooks/postdeploy/36_nairobi_sewage_article.sh
           php tests/nairobi_sewage_article_test.php
+          node --check tests/nairobi_sewage_article_browser.cjs
       - uses: actions/setup-node@v7
         if: github.event_name == 'workflow_run'
         with:
