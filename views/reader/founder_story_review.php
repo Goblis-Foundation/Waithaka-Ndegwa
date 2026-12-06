@@ -8,7 +8,7 @@
 <?php else:?>
 <div class="journey-panel"><p>Review <strong><?=(int)$review['round_no']?> of 3</strong> · <?=$review['expires_at']?'Respond by '.e(reader_utc_label($review['expires_at'])):'Your response window starts once email and WhatsApp providers have accepted both notifications.'?></p><p>This link is private. Opening it does not approve or publish anything. Approval covers the title, introduction, story, resolved article banner, media links, captions and notes shown below.</p></div>
 <article class="journey-panel reader-space"><h2><?=e($snapshot['title'])?></h2><p><?=e($snapshot['standfirst'])?></p>
-<?php $reviewBanner=abp_post_image($snapshot); ?><figure data-article-banner><img <?=abp_image_attrs($reviewBanner,'(max-width: 800px) 100vw, 760px')?> alt="<?=e($reviewBanner['alt'])?>" style="max-width:100%;height:auto"><figcaption><?=e($reviewBanner['caption']?:'Article banner preview.')?></figcaption></figure>
+<?php $reviewBanner=abp_post_image($snapshot); if(!empty($reviewBanner['url'])):?><figure data-article-banner><img <?=abp_image_attrs($reviewBanner,'(max-width: 800px) 100vw, 760px')?> alt="<?=e($reviewBanner['alt'])?>" style="max-width:100%;height:auto"><figcaption><?=e($reviewBanner['caption']?:'Article banner preview.')?></figcaption></figure><?php endif;?>
 <div class="article-body"><?=sanitize_html($snapshot['content_html'])?></div>
 <?php foreach(['video_url'=>'Video link','series_name'=>'Series','travel_country'=>'Country','travel_city'=>'City']as$key=>$label):if($snapshot[$key]!==''):?><div><strong><?=e($label)?></strong><p><?=nl2br(e($snapshot[$key]))?></p></div><?php endif;endforeach;?>
 </article>
