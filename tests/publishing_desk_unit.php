@@ -75,6 +75,26 @@ $canadaIds=[];foreach($batches as$b)if($b['file']===$canadaFile)foreach($b['item
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Canadian source remains private and unsubmitted.');
 }
 check(count($canadaIds)===12,'Canadian research does not duplicate the US programme identifiers.');
+
+$japanFile='japan-personal-opportunities-reviewed-20261206.json';
+check(($counts[$japanFile]??0)===16,'Japan personal research retains all sixteen reviewed and legally restricted opportunities.');
+$japanIds=[];foreach($batches as$b)if($b['file']===$japanFile)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+    check($id!==null&&!isset($japanIds[$id])&&!isset($canadaIds[$id])&&!isset($usIds[$id]),
+        'Every Japan academic programme retains a distinct round and international identity: '.$key);
+    $japanIds[$id]=true;
+    check(($item['africa_benefit_verified']??false)===true
+        &&($item['research_only_not_public']??false)===true
+        &&($item['publication_status']??'')==='private_research_not_live'
+        &&($item['application_status']??'')==='not_submitted',
+        'Japan opportunity research cannot become an approved/posted opportunity or submitted application.');
+}
+check(count($japanIds)===16,'All Japanese MEXT, JSPS, JICA and arts research entries retained without duplicates.');
+$jspsJapan=array_values(array_filter($batches,static fn($b)=>$b['file']===$japanFile))[0];
+check(count(array_filter($jspsJapan['items'],static fn($item)=>str_contains($item['name'],'JSPS')
+    &&($item['deadline']??null)==='2027-04-23'))===2,
+    'Two distinct Japanese-host JSPS Round 2 fellowships keep their April 23 2027 deadline.');
+
 $auCounts=['australia-personal-opportunities-reviewed-20261206.json'=>5,'australia-states-01-03-personal-opportunities-reviewed-20261206.json'=>10,'australia-states-04-08-personal-opportunities-reviewed-20261206.json'=>7];
 $auIds=[];foreach($auCounts as$file=>$n){check(($counts[$file]??0)===$n,'Australian research source preserved: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);check($id!==null&&!isset($auIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id]),'Distinct Australian programme');$auIds[$id]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Australian research remains private and unsubmitted');}}
 check(count($auIds)===22&&!isset($auIds['AU:AUSTRALIAN-VOLUNTEERS:KENYA-INELIGIBLE:2026']),'All 22 eligible or conditional Australian research rows retained, nationality-restricted volunteer route excluded.');
