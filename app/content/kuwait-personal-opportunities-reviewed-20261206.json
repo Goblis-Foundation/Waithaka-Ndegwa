@@ -1,0 +1,35 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MIDDLEEAST-KW-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Kuwait",
+  "source_country_iso": "KW",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:kuwait:al-sumait-africa-2026",
+      "canonical_programme_id": "KW:AL-SUMAIT-EDUCATION-2026",
+      "source_country": "kuwait",
+      "name": "Al-Sumait Prize for African Development 2026 education scientific/innovation laureate",
+      "type": "scientific_educational_achievement_independently_nominated_prize",
+      "status": "2026_NOMINATIONS_CLOSED_AUG31_2026_2027_FIELD_AND_DATES_UNANNOUNCED",
+      "deadline": "2026-08-31",
+      "benefit": "USD1,000,000 annual prize for exceptional proven achievements in Africa, selected individual(s) or institution(s), NOT personal scholarship or unearned seed grant",
+      "eligibility": "African or international individual scientist/education pioneer with independent substantial scientific/pedagogical results benefiting Africa. Nomination from research university, UN/international institution, prior winner or official authorised evaluators; published scientific work where applicable. Kenya eligible, user not presumed proven researcher.",
+      "countries": "Kenyan citizens or other African applicants only as specifically allowed; personal eligibility NEVER presumed",
+      "official_url": "https://www.alsumaitprize.org/nominations/",
+      "application_url": "https://www.alsumaitprize.org/nominations/",
+      "next_action": "Source-reviewed individual opportunity only. Verify personal prerequisites, new 2027 cycle and any legal/financial obligations before application. No form, account, data upload or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.alsumaitprize.org/nominations/"
+      ]
+    }
+  ],
+  "excluded": []
+}
