@@ -1,0 +1,116 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-AFRICA-RESEARCH-CONSERVATION-20261206",
+  "source_country": "United States-based global funders and Africa conservation partners",
+  "owner": "Waithaka Ndegwa",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "controls": {
+    "person_or_researcher_only": true,
+    "no_outreach_mail_or_submission": true,
+    "no_publication": true,
+    "no_personal_eligibility_assumed": true,
+    "verify_portal_and_deadline_contradictions_before_promotion": true,
+    "deduplicate_against_existing_CIFAR_and_Wellcome": true,
+    "do_not_mistake_individual_grant_for_NGO_operating_funding": true
+  },
+  "items": [
+    {
+      "key": "waithaka:usa:hfg-african-fellows-2027-28",
+      "canonical_programme_id": "US:HFG-AFRICAN-FELLOWS-2027-28",
+      "source_country": "United States / Africa",
+      "name": "Harry Frank Guggenheim African Fellows — 2027–2028 doctoral violence and conflict research",
+      "type": "fellowship",
+      "status": "OPEN_OFFICIAL",
+      "open_date": "2026-11-15",
+      "deadline": "2027-01-15",
+      "deadline_note": "Official funder: January 15, 2027 at 23:59 Eastern Time; convert if editorial card requires EAT. Do not mistake programme biennial generic March 1 notice for this cycle.",
+      "benefit": "Two-year fellowship with a USD10,000 fieldwork research grant, research/writing workshops, Africanist mentoring, international conference support and publication assistance; not a guaranteed NGO grant.",
+      "eligibility": "Candidate currently enrolled in an accredited PhD programme at an African university and residing in Africa; citizens of any country may apply. Research project must directly address causes, manifestations or prevention of violence or aggression on/about the African continent, e.g. gender violence, resource competition, conflict, crime or peacebuilding. Applicant's actual PhD status and dissertation research not verified.",
+      "countries": "Kenya and other African university settings; Africa-based living and institution mandatory.",
+      "official_url": "https://www.hfg.org/african-fellows/",
+      "application_url": "https://www.hfg.org/african-fellows/",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "research_only_not_public": true,
+      "next_action": "Only route to eligible Africa-based doctoral candidates; confirm university enrolment, fieldwork plan, funder violence research priority and current portal documents. No standalone application by Goblis Foundation or Ubunifu.",
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:kenya:awf-geospatial-leaders-2027",
+      "canonical_programme_id": "AFR:AWF-GEOSPATIAL-LEADERS-2027",
+      "source_country": "Kenya / African Wildlife Foundation",
+      "name": "African Wildlife Foundation Geospatial Leaders Fellowship — 2027",
+      "type": "fellowship",
+      "status": "OPEN_REPORTED_OFFICIAL_PORTAL_NOT_READABLE",
+      "deadline": "2026-12-14",
+      "deadline_note": "Multiple dated 2027 listings quote 14 Dec 2026 at 23:59 EAT; exact 2027 primary hosted Submit.com form could not be independently opened. Recheck original application brochure for age, employer, costs and timezone; AWF's official 2025 announcement establishes prior fellowship, not necessarily current round criteria.",
+      "benefit": "Six fellow places, 10-month GIS/conservation leadership training, mentorship, organisational capstone and Nairobi workshop 13–20 June 2027. No dependable personal stipend amount established; do not present as a cash fellowship.",
+      "eligibility": "National of AND working in an eligible country: Cameroon, Democratic Republic of Congo, Ethiopia, Kenya, Rwanda, Senegal, Sierra Leone, South Africa, Tanzania, Tunisia or Uganda. At least two years hands-on GIS conservation/natural resource experience, employment or formal organisational attachment, employer support letter and organisational capstone project; age condition requires current brochure verification.",
+      "countries": "Kenya and ten other specified African countries; citizenship and current employment both checked.",
+      "official_url": "https://awfchuckwallprogram.submit.com/show/18",
+      "corroborating_official_background": "https://www.awf.org/pressroom/awf-launches-geospatial-leaders-fellowship-africas-conservation-innovators",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "research_only_not_public": true,
+      "next_action": "Prioritise portal authentication of 2027 brochure; verify actual GIS professional experience, employer support, capstone, costs and possible age restrictions before listing as independently confirmed award. No generic personal eligibility assumed.",
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:usa:tdarfac-applied-conservation-2027",
+      "canonical_programme_id": "US:TDARFAC-APPLIED-CONSERVATION-2027",
+      "source_country": "United States / global primate range countries",
+      "name": "Dr Abigail Ross Foundation for Applied Conservation — 2027 individual grants",
+      "type": "grant",
+      "status": "FORTHCOMING_OFFICIAL_DATE_CONFLICT",
+      "open_date": "2026-12-10",
+      "deadline": "2027-01-08",
+      "deadline_conflict": true,
+      "deadline_note": "Official foundation /grants programme guidance specifies Jan 8, 2027 23:59 Central Standard Time; official homepage features an inconsistent promotional Jan 10 date alongside Jan 8. Conservatively use Jan 8 and verify official application form before publication.",
+      "benefit": "Short-term / pilot projects six months or less, up to USD5,000; longer projects, up to USD10,000. Award made to a named individual principal investigator/project lead, not institution.",
+      "eligibility": "Conservationist habitually resident in a country with wild native non-human primates, including Kenya, conducting rigorous fieldwork, health, community protection or conservation directly benefiting primates/their habitats. Student PI requires two support letters; anonymised project proposal for double-blind review, English, specified template. General community training or farming without a direct primate conservation link is ineligible.",
+      "countries": "Primate range countries worldwide including Kenya, but only for a true non-human primate conservation project.",
+      "official_url": "https://www.foundationforappliedconservation.org/grants",
+      "deadline_conflict_source": "https://www.foundationforappliedconservation.org/",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "research_only_not_public": true,
+      "next_action": "Require actual Kenyan primate habitat conservation design and qualified individual PI; investigate 2027 registration link and conflicting deadline before any active public card; no grant to Goblis Foundation as institutional applicant.",
+      "application_status": "not_submitted"
+    }
+  ],
+  "existing_items_not_duplicated": [
+    {
+      "canonical_programme_id": "CA:JACOBS-CIFAR-2028-30",
+      "name": "Jacobs CIFAR Research Fellowship 2028–2030",
+      "existing_file": "app/content/canada-personal-opportunities-reviewed-20261206.json",
+      "status": "ALREADY_RESEARCHED_OPEN",
+      "deadline": "2027-01-13",
+      "official_url": "https://cifarportal.smapply.io/prog/2026_jacobs_cifar_research_fellowship_program/",
+      "note": "Official portal live from Nov 25 2026; CHF150,000 over 3 years, up to 10% extra overhead; full time independent academic/research institute role and PhD within 10 years. Portal/guide carries conflicting 2031 end year sentence; 2028–2030 award title and dated news prevail. Do not duplicate in catalogue."
+    },
+    {
+      "canonical_programme_id": "IS:UNIVERSITY-ICELAND-MASTERS-TUITION-WAIVER-2027-28",
+      "existing_file": "app/content/iceland-personal-opportunities-reviewed-20261206.json",
+      "status": "EXISTING_PRIVATE_RESEARCH",
+      "official_url": "https://english.hi.is/study/apply/scholarship-programme-non-eeaefta-students",
+      "note": "No duplicate tuition-waiver scholarship."
+    }
+  ],
+  "excluded_or_held": [
+    {
+      "name": "Cultural Survival Indigenous Community Media Fund — 2027 award period",
+      "status": "CLOSED_2026-08-09",
+      "deadline": "2026-08-09",
+      "reason": "Kenya was eligible for Indigenous-led media projects, but application closed August 2026; December selection and March 2027 delivery are NOT new open applications. Only genuine Indigenous-controlled media qualifies.",
+      "official_url": "https://www.culturalsurvival.org/news/2027-call-proposals-indigenous-community-media"
+    },
+    {
+      "name": "HFG Distinguished Scholars 2027",
+      "status": "CLOSED_2026-07-31_LOI",
+      "deadline": "2026-07-31",
+      "reason": "Separate established-investigator programme with its 2027 LOI closed July and invitation-stage full proposal closed September. Do not confuse with OPEN HFG African Fellows doctoral route.",
+      "official_url": "https://www.hfg.org/distinguished-scholars/"
+    }
+  ]
+}
