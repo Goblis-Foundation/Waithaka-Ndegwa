@@ -78,12 +78,12 @@ def recovery_metadata(row, checked):
     return dict(out, status="reported", latest_restorable_utc=point.isoformat(),
                 reported_recovery_point_age_seconds=int((checked-point).total_seconds()))
 
-def restore_window(data, db_id, checked):
+def restore_window(data, resource_id, checked):
     """Project only the exact database's provider-reported automated backup window."""
     rows = data["DBInstanceAutomatedBackups"]
-    if data.get("Marker") or not isinstance(rows, list) or len(rows) > 100:
+    if (data.get("Marker") or data.get("NextToken")) or not isinstance(rows, list) or len(rows) > 100:
         raise ValueError("Unexpected automated-backup inventory")
-    matches = [r for r in rows if r.get("DBInstanceIdentifier") == db_id]
+    matches = [r for r in rows if r.get("DbiResourceId") == resource_id]
     # A retained backup for an earlier database with the same name is ambiguous.
     if len(matches) != 1:
         return {"status":"unavailable","reason":"unique_backup_window_not_confirmed"}
@@ -103,12 +103,12 @@ def restore_window(data, db_id, checked):
             "latest_restorable_utc":latest.isoformat(),"latest_age_seconds":int((checked-latest).total_seconds()),
             "window_seconds":int((latest-earliest).total_seconds()),"restore_tested":False}
 
-def snapshot_metadata(data, db_id, checked):
+def snapshot_metadata(data, resource_id, checked):
     """Count only current available snapshots for the exact scoped identifier."""
     rows=data["DBSnapshots"]
-    if data.get("Marker") or not isinstance(rows,list) or len(rows)>100:
+    if (data.get("Marker") or data.get("NextToken")) or not isinstance(rows,list) or len(rows)>100:
         return {"status":"unavailable","reason":"complete_snapshot_inventory_not_confirmed"}
-    matches=[r for r in rows if r.get("DBInstanceIdentifier")==db_id]
+    matches=[r for r in rows if r.get("DbiResourceId")==resource_id]
     available=[]
     for r in matches:
         if r.get("Status")!="available": continue
@@ -189,11 +189,16 @@ def inventory(call=aws, checked=None):
         except (TypeError, KeyError, ValueError):
             pass
     if db_id:
+        resource_id = None
         def project_db(data):
+            nonlocal resource_id
             rows = [row for row in data["DBInstances"] if row.get("DBInstanceIdentifier") == db_id]
             if len(rows) != 1:
                 raise ValueError("Expected exactly one workload database")
             row = rows[0]
+            candidate = row.get("DbiResourceId")
+            if isinstance(candidate,str) and re.fullmatch(r"db-[A-Z0-9]{5,64}",candidate):
+                resource_id=candidate
             return [{k:row.get(k) for k in ("DBInstanceClass","DBInstanceStatus","Engine","EngineVersion",
                  "MultiAZ","AllocatedStorage","StorageType","Iops","BackupRetentionPeriod","PubliclyAccessible")}
                  | {"recovery": recovery_metadata(row, checked)}]
@@ -202,17 +207,20 @@ def inventory(call=aws, checked=None):
         if rows is not None:
             sections["database_recovery_point"] = rows[0]["recovery"]
             def bounded_read(label, operation, project, *extra):
-                data, error = call("rds", operation, "--db-instance-identifier", db_id, *extra)
+                if resource_id is None:
+                    sections[label]={"status":"unavailable","reason":"immutable_database_identity_unavailable"}
+                    return
+                data, error = call("rds", operation, "--dbi-resource-id", resource_id, *extra)
                 if error:
                     sections[label] = {"status":"unavailable","reason":error}
                     return
                 try:
-                    sections[label] = project(data, db_id, checked)
+                    sections[label] = project(data, resource_id, checked)
                 except (TypeError, KeyError, ValueError, AttributeError, OverflowError):
                     sections[label] = {"status":"unavailable","reason":"unexpected_response"}
-            bounded_read("database_restore_window","describe-db-instance-automated-backups",restore_window,"--no-paginate","--max-records","100")
-            bounded_read("database_automated_snapshots","describe-db-snapshots",snapshot_metadata,"--snapshot-type","automated","--no-paginate","--max-records","100")
-            bounded_read("database_manual_snapshots","describe-db-snapshots",snapshot_metadata,"--snapshot-type","manual","--no-paginate","--max-records","100")
+            bounded_read("database_restore_window","describe-db-instance-automated-backups",restore_window,"--page-size","100","--max-items","100")
+            bounded_read("database_automated_snapshots","describe-db-snapshots",snapshot_metadata,"--snapshot-type","automated","--page-size","100","--max-items","100")
+            bounded_read("database_manual_snapshots","describe-db-snapshots",snapshot_metadata,"--snapshot-type","manual","--page-size","100","--max-items","100")
             # Only a real provider-reported point is an observed recovery-point inventory.
             # Backup-disabled and unknown are different states, both need follow-up.
         else:
@@ -263,9 +271,9 @@ def self_test():
           ("ec2","describe-nat-gateways"):{"NatGateways":[{"State":"available","ConnectivityType":"public","NatGatewayId":"nat-private-fixture"},{"State":"deleted"}]},
           ("ec2","describe-volumes"):{"Volumes":[{"VolumeType":"gp3","Size":20,"State":"available","VolumeId":"vol-private-fixture"}]},
           ("ec2","describe-addresses"):{"Addresses":[{"AssociationId":"eipassoc-private-fixture"},{"PublicIp":"192.0.2.1"}]},
-          ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T07:55:00Z","StorageEncrypted":True,"DeletionProtection":True,"Endpoint":{"Address":"private-fixture"}}]},
-          ("rds","describe-db-instance-automated-backups"):{"DBInstanceAutomatedBackups":[{"DBInstanceIdentifier":"test-db","RestoreWindow":{"EarliestTime":"2026-11-30T08:00:00Z","LatestTime":"2026-12-06T07:55:00Z"},"DbiResourceId":"private-fixture"}]},
-          ("rds","describe-db-snapshots"):{"DBSnapshots":[{"DBInstanceIdentifier":"test-db","Status":"available","SnapshotCreateTime":"2026-12-05T08:00:00Z","DBSnapshotIdentifier":"private-fixture"},{"DBInstanceIdentifier":"other-db","Status":"available","SnapshotCreateTime":"2026-12-06T07:00:00Z"}]},
+          ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T07:55:00Z","StorageEncrypted":True,"DeletionProtection":True,"Endpoint":{"Address":"private-fixture"}}]},
+          ("rds","describe-db-instance-automated-backups"):{"DBInstanceAutomatedBackups":[{"DBInstanceIdentifier":"test-db","RestoreWindow":{"EarliestTime":"2026-11-30T08:00:00Z","LatestTime":"2026-12-06T07:55:00Z"},"DbiResourceId":"db-TEST123456"}]},
+          ("rds","describe-db-snapshots"):{"DBSnapshots":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","Status":"available","SnapshotCreateTime":"2026-12-05T08:00:00Z","DBSnapshotIdentifier":"private-fixture"},{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-OTHER123456","Status":"available","SnapshotCreateTime":"2026-12-06T07:00:00Z"}]},
           ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"Status":"Ready","Health":"Green"}]},
           ("elbv2","describe-load-balancers"):{"LoadBalancers":[{"VpcId":"vpc-abcdef","Type":"application","Scheme":"internet-facing","State":{"Code":"active"}},{"VpcId":"vpc-other","Type":"network"}]},
           ("elb","describe-load-balancers"):{"LoadBalancerDescriptions":[]},
@@ -284,9 +292,10 @@ def self_test():
     assert result["sections"]["database_restore_window"]["restore_tested"] is False
     assert result["sections"]["database_automated_snapshots"]["available_count"]==1
     assert result["sections"]["database_manual_snapshots"]["latest_available_age_seconds"]==86400
-    assert snapshot_metadata({"DBSnapshots":[],"Marker":"private-fixture"},"test-db",clock)["status"]=="unavailable"
-    assert snapshot_metadata({"DBSnapshots":[]},"test-db",clock)["available_count"]==0
-    assert restore_window({"DBInstanceAutomatedBackups":[]},"test-db",clock)["status"]=="unavailable"
+    assert snapshot_metadata({"DBSnapshots":[],"Marker":"private-fixture"},"db-TEST123456",clock)["status"]=="unavailable"
+    assert snapshot_metadata({"DBSnapshots":[],"NextToken":"private-fixture"},"db-TEST123456",clock)["status"]=="unavailable"
+    assert snapshot_metadata({"DBSnapshots":[]},"db-TEST123456",clock)["available_count"]==0
+    assert restore_window({"DBInstanceAutomatedBackups":[]},"db-TEST123456",clock)["status"]=="unavailable"
     assert recovery_metadata({"BackupRetentionPeriod":0},clock)["status"]=="disabled"
     assert recovery_metadata({"BackupRetentionPeriod":14},clock)["status"]=="unavailable"
     for invalid in ("2026-12-06T09:00:00Z","2026-12-06T07:55:00","bad"):
@@ -298,7 +307,7 @@ def self_test():
     assert result["sections"]["cloudfront_domains"]=={"status":"unavailable","reason":"AccessDenied"}
     assert result["sections"]["elastic_ips_regional_account"]["values"]=={"associated":1,"unassociated":1}
     assert not result["observations_complete"] and not result["mutations_performed"]
-    assert set(commands)<=ALLOWED and "private-fixture" not in json.dumps(result)
+    assert set(commands)<=ALLOWED and "private-fixture" not in json.dumps(result) and "db-TEST123456" not in json.dumps(result)
     try:
         inventory(lambda *a:({"Account":"000000000000"},None))
     except RuntimeError:
