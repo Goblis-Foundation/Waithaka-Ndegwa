@@ -176,6 +176,24 @@ foreach($northAfricaCounts as$file=>$n){
     }
 }
 check(count($northAfricaIds)===6&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)+count($easternMediterraneanIds)+count($northAfricaIds)===255,'All 255 named country-batch research rows retained.');
+$professionalCounts=['east-africa-professional-and-venture-personal-opportunities-reviewed-20261206.json'=>3,'global-kenya-expert-personal-opportunities-reviewed-20261206.json'=>1];
+$professionalIds=[];$professionalRows=[];
+foreach($professionalCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact preserved professional research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);
+        check($id!==null&&!isset($professionalIds[$id]),'Distinct retained professional source row: '.$id);
+        $professionalIds[$id]=true;$professionalRows[$id]=['file'=>$file,'item'=>$item,'identity'=>opportunity_editorial_research_identity($item)];
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Professional research remains private and unsubmitted.');
+    }
+}
+check(count($professionalIds)===4&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)+count($easternMediterraneanIds)+count($northAfricaIds)+count($professionalIds)===259,'All 259 named research rows retained; aliases are not new awards.');
+$acumen=$professionalRows['GLOBAL:ACUMEN-GREEN-RISE-EAST-AFRICA-2027'];
+check($acumen['identity']==='waithaka:us:ny:acumen-greenrise-east-2027'&&opportunity_editorial_research_duplicate($acumen,[['id'=>'existing-acumen','kind'=>'opportunity','research_origin'=>['identity'=>'waithaka:us:ny:acumen-greenrise-east-2027'],'fields'=>['title'=>'Earlier Acumen review']]],$index)==='existing-acumen','Acumen update reconciles the earlier canonical draft.');
+$dprize=$professionalRows['GLOBAL:DPRIZE-2026-EXTENSION'];
+check(opportunity_editorial_research_duplicate($dprize,[['id'=>'existing-dprize','kind'=>'opportunity','slug'=>'d-prize-2026-27','fields'=>['title'=>'Earlier D-Prize review']]],$index)==='existing-dprize','D-Prize extension reconciles the existing listing and never becomes a new unrestricted call.');
+check(str_contains($professionalRows['GLOBAL:CAMBRIDGE-AFRICA-CLIMATE-2026-27']['item']['canonical_handling'],'not a personal scholarship'),'Institution-dependent grant remains subject to routing review.');
+
 $libyaFile='libya-personal-opportunities-reviewed-20261206.json';
 $libya=array_values(array_filter($batches,static fn($b)=>$b['file']===$libyaFile));
 check(count($libya)===1&&$libya[0]['items']===[]&&count($libya[0]['excluded'])===2,'Libya exclusion-only screening retained without selectable drafts.');

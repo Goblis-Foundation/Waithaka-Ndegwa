@@ -45,9 +45,23 @@ const {createHash}=require('node:crypto');
    const expected=variants.find(v=>v.path===photo.src);assert.ok(expected,'Only the exact reviewed responsive photograph may be used');assert.ok(Math.abs(photo.nw/photo.nh-expected.width/expected.height)<0.02,'Intrinsic image ratio');assert.equal(photo.fit,'contain');
    assert.ok(photo.w>0&&photo.h>0&&Math.abs(photo.w/photo.h-photo.nw/photo.nh)<0.02,'Complete uncropped header');assert.ok(photo.alt.length>25);
    const caption=page.locator('.article-featured figcaption');const credit=await caption.innerText();
-   assert.ok(credit.includes(entry.caption)&&credit.includes(entry.credit)&&credit.includes(entry.license),'Accurate context, attribution and licence');
-   assert.equal(await caption.locator('a[href="'+entry.source+'"]').count(),1);
-   assert.equal(await caption.locator('a[href="'+entry.license_url+'"]').count(),1);
+   assert.ok(credit.includes(entry.caption),'Accurate documentary context retained');
+   const creditLink=caption.locator('.editorial-photo-credit a');
+   assert.equal(await creditLink.count(),1,'One compact local photo credit');
+   const creditUrl=base+'/photo-credits#photo-'+entry.id;
+   assert.equal(await creditLink.getAttribute('href'),creditUrl);
+   assert.equal(await caption.locator('a[href="'+entry.source+'"],a[href="'+entry.license_url+'"]').count(),0,'No external credit links in the article header');
+   const credits=await context.newPage();
+   try{
+    const creditResponse=await credits.goto(creditUrl,{waitUntil:'domcontentloaded',timeout:45000});
+    assert.equal(creditResponse.status(),200);
+    const attribution=credits.locator('#photo-'+entry.id);
+    assert.equal(await attribution.count(),1,'Exact local credit destination exists');
+    const text=await attribution.innerText();
+    assert.ok(text.includes(entry.credit)&&text.includes(entry.license)&&text.includes(entry.caption),'Full original attribution, reuse rights and context retained');
+    assert.equal(await attribution.locator('a[href="'+entry.source+'"]').count(),1);
+    assert.equal(await attribution.locator('a[href="'+entry.license_url+'"]').count(),1);
+   }finally{await credits.close();}
    assert.equal(photo.alt,entry.alt);
    assert.equal(await page.locator('.article-featured').getAttribute('data-banner-policy'),'reviewed-photograph');
    const anchors=await page.locator('.editorial-toc a').evaluateAll(nodes=>nodes.map(a=>({id:a.hash.slice(1),valid:!!document.getElementById(a.hash.slice(1))})));
