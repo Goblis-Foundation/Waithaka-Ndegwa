@@ -1,0 +1,26 @@
+{
+  "revision": "20261206-berkeley-v1",
+  "visual_review": "The 1200×630 preview from artifact 15986122471 was visually inspected. It shows Memorial Glade, Sather Tower and surrounding UC Berkeley buildings in morning light. Source credit and licence verified; fitted without further cropping, not an image of fellowship recipients. Exact two derivative hashes and immutable Git blobs verified.",
+  "photos": [
+    {
+      "id": "berkeley-memorial-glade-2022",
+      "source": "https://commons.wikimedia.org/wiki/File:Memorial_glade_at_UC_Berkeley_in_the_morning_%28cropped%29.jpg",
+      "credit": "Gabriel Classon ( Flickr )",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_sha1": "b1106819ae6dca629bd6b68024d1f4901df363e3",
+      "files": [
+        {
+          "name": "berkeley-memorial-glade-2022-20261206-berkeley-v1.jpg",
+          "bytes": 144409,
+          "sha256": "ef73443d55d74306c53b6f924ec8344fae393863067cccca9799a99c59781e61"
+        },
+        {
+          "name": "berkeley-memorial-glade-2022-20261206-berkeley-v1-small.jpg",
+          "bytes": 42193,
+          "sha256": "e20d96746a481ccd302dc34bceb7d0486e72bc4444c8980014884f4236def941"
+        }
+      ]
+    }
+  ]
+}

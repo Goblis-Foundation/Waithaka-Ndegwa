@@ -156,6 +156,9 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(expected["/opportunities/sfu-international-undergraduate-scholars-entrance-2027"]["sha256"],"4923957314c5106a44281ba12f00738d99ba1e7bb731495bb934928bfc801749")
         self.assertEqual(expected["/opportunities/notre-dame-master-global-affairs-funding-2027"]["sha256"],"90480fcdc907b5a74624b8d0cb917ffa60bee5274048997905047497ffca66a6")
 
+    def test_berkeley_photo_assignment(self):
+        expected=audit.photo_assignments(ROOT)
+        self.assertEqual(expected["/opportunities/cega-african-research-fellowship-2027-2028"]["sha256"],"ef73443d55d74306c53b6f924ec8344fae393863067cccca9799a99c59781e61")
     def test_asia_egypt_photo_assignments(self):
         expected=audit.photo_assignments(ROOT)
         self.assertEqual(expected["/opportunities/ait-scholarships-january-2027"]["sha256"],"b2225e84638e0d3fecd47a3955e7d2f99f83de05bba8c1813f83cfc0dd62d718")
