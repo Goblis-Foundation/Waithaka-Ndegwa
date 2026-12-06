@@ -87,6 +87,14 @@ foreach($extraResearch as$file=>$n){check(($counts[$file]??0)===$n,'Latest Canad
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');
 }}
 check(count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)===138,'All 138 named country-batch records remain present.');
+$japanFile='japan-personal-opportunities-reviewed-20261206.json';check(($counts[$japanFile]??0)===16,'All sixteen Japanese research records retained.');
+$japanIds=[];foreach($batches as$b)if($b['file']===$japanFile)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);
+    check($id!==null&&!isset($japanIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id]),'Distinct Japanese programme identifier.');
+    $japanIds[$id]=true;
+    check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Japanese research stays private and unsubmitted.');
+}
+check(count($japanIds)===16&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)===154,'All 154 named country-batch records retained.');
 $progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
 $progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
 $progressBatches=[['file'=>'fixture.json','items'=>[$progressItem,$progressOther]]];

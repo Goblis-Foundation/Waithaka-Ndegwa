@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const ok=(value,label)=>{assert.ok(value,label);checks++;};
  const host='http://127.0.0.1:8125/';
  const pages=[
-  'my-thoughts','thought-topic','opportunities-filtered','group-filtered','group-personal-experiences','group-my-enterprise-journey','group-ideas-perspectives','enterprises-zero','enterprises-reported',
+  'my-thoughts','thought-topic','thought-article','thought-article-text-only','opportunities-filtered','group-filtered','group-personal-experiences','group-my-enterprise-journey','group-ideas-perspectives','enterprises-zero','enterprises-reported',
   'start-here','startup-journeys','founder-stories','resources','watch',
   'enterprises','partner-stories','opportunities','opportunity-countries','opportunity-kenya',
   'monthly-roundup','newsletter','explore','advertise','advertising-policy','promotion-intake'
@@ -51,7 +51,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    ok(await page.locator('.catalogue-category-links:first-of-type a[aria-current="page"]').count()===1,key+' has one selected category');
    ok(await page.locator('.catalogue-category-panel').getAttribute('open')!==null,key+' navigation works without script enhancement');
    if(key==='my-thoughts'){
-    ok(await page.locator('.catalogue-results .post-card').count()===2,'Every fixture article retained in the regular grid');
+    ok(await page.locator('.catalogue-results .post-card').count()===2,'Every fixture article retained in the reading list');
     ok(await page.locator('.catalogue-sidebar a[href$="/topic/innovation"]').count()===1,'Topic route retained');
     ok(await page.locator('.catalogue-sidebar a[href$="/founders"]').count()===1,'Founder stories remain reachable');
    }
@@ -116,6 +116,26 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
     ok(width>820?placement.sidebar.right<=placement.results.left+1:placement.sidebar.bottom<=placement.results.top+1,key+' sidebar and results do not overlap at '+width+'px');
     ok(placement.links.every(r=>r.height>=39&&r.left>=-1&&r.right<=width+1),key+' category links remain usable at '+width+'px');
    }
+   if(key==='my-thoughts'||key==='thought-topic'){
+    const list=await page.locator('.thought-reading-list').evaluate(el=>{
+     const cards=[...el.querySelectorAll('.post-card-reading')];
+     const bounds=cards.map(x=>x.getBoundingClientRect());
+     const starts=cards.map(x=>x.querySelector('.post-card-body').getBoundingClientRect().left);
+     return {count:cards.length,aligned:starts.every(x=>Math.abs(x-starts[0])<2),ordered:bounds.every((x,i)=>!i||bounds[i-1].bottom<=x.top+1),photo:cards.filter(x=>x.classList.contains('has-photo')).length,blank:cards.filter(x=>!x.classList.contains('has-photo')&&x.querySelector('.post-card-visual')).length};
+    });
+    ok(list.count>0&&list.aligned&&list.ordered,key+' has aligned non-staggered article rows at '+width+'px');
+    ok(list.photo===1&&list.blank===0,key+' preserves real photo without empty media placeholders');
+   }
+   if(key==='thought-article'||key==='thought-article-text-only'){
+    const reading=await page.locator('article[data-article]').evaluate(el=>{
+      const prose=el.querySelector('.article-body'),support=el.querySelector('[data-article-support]'),last=prose.lastElementChild;
+      const a=last.getBoundingClientRect(),b=support.getBoundingClientRect(),st=getComputedStyle(last);
+      return {supportCount:el.querySelectorAll('[data-article-support]').length,adjacent:prose.nextElementSibling===support,gap:b.top-a.bottom,link:support.querySelector('a').getAttribute('href'),paragraphs:[...prose.querySelectorAll(':scope > p')].map(x=>x.textContent.trim()),lineRatio:parseFloat(st.lineHeight)/parseFloat(st.fontSize),aligned:st.textAlign==='left'||st.textAlign==='start',fit:b.left>=0&&b.right<=innerWidth+1};
+    });
+    ok(reading.supportCount===1&&reading.adjacent&&reading.gap>=0&&reading.gap<=64,key+' places a single support invitation directly after prose at '+width+'px (gap '+reading.gap+')');
+    ok(reading.link.endsWith('/contribute')&&reading.fit,key+' support link and width are retained');
+    ok(reading.paragraphs.length===5&&reading.paragraphs.every(Boolean)&&reading.lineRatio>=1.65&&reading.aligned,key+' has structured, readable paragraphs');
+   }
    if(key==='opportunity-countries'){
     const fits=await page.locator('.desk-hero').evaluate(hero=>{
      const outer=hero.getBoundingClientRect(),child=hero.firstElementChild.getBoundingClientRect();
@@ -141,7 +161,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const dir=process.env.EXPERIENCE_EVIDENCE_DIR;
  if(dir){
   fs.mkdirSync(dir,{recursive:true});
-  for(const key of ['my-thoughts','opportunities','opportunities-filtered','group-filtered','partner-stories','newsletter','founder-stories','monthly-roundup','advertise']){
+  for(const key of ['my-thoughts','thought-article','thought-article-text-only','opportunities','opportunities-filtered','group-filtered','partner-stories','newsletter','founder-stories','monthly-roundup','advertise']){
    await page.goto(host+'sitewide-'+key+'.html');
    for(const width of [390,1180]){
     await page.setViewportSize({width,height:900});

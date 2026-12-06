@@ -539,3 +539,54 @@ body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-c
 @media(max-width:820px){body #main .catalogue-layout{grid-template-columns:minmax(0,1fr);gap:16px}body #main .catalogue-category-panel{padding:8px 12px}body #main .catalogue-category-links a{min-height:44px}body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-compact-card.has-thumbnail{grid-template-columns:88px minmax(0,1fr)}}
 @media(max-width:620px){body #main .thought-catalogue-layout .post-grid,body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-directory-list,body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter,body #main .thought-catalogue-layout .archive-tools-inner.refined{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-compact-card.has-thumbnail{grid-template-columns:76px minmax(0,1fr)}}
+
+/* My Thoughts: consistently aligned, text-first reading rows.
+   Photo-pending articles reserve no blank media space. */
+body #main .thought-catalogue-layout .thought-reading-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+body #main .thought-reading-list .post-card-reading{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;padding:clamp(16px,2vw,24px);border-radius:12px;box-sizing:border-box;min-width:0;overflow:visible}
+body #main .thought-reading-list .post-card-reading.has-photo{grid-template-columns:minmax(0,1fr) clamp(128px,27%,220px)}
+body #main .thought-reading-list .post-card-body{padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+body #main .thought-reading-list .meta-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;margin:0;line-height:1.45;font-size:.8rem}
+body #main .thought-reading-list .post-card h3{font:500 clamp(1.3rem,1.9vw,1.65rem)/1.24 var(--serif,Georgia,serif);letter-spacing:-.015em;margin:0;color:var(--ink,#173b32);overflow-wrap:anywhere}
+body #main .thought-reading-list .post-card p{font-size:.94rem;line-height:1.65;margin:0;max-width:72ch;overflow-wrap:anywhere}
+body #main .thought-reading-list .post-card-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding-top:10px;margin-top:6px;line-height:1.45}
+body #main .thought-reading-list .post-card-visual{min-width:0;max-width:100%;margin:0;align-self:start}
+body #main .thought-reading-list .post-card-media{aspect-ratio:1200/630;width:100%;border-radius:7px}
+body #main .thought-reading-list .post-card-media img{display:block;width:100%;height:100%;object-fit:contain;transform:none;filter:none}
+body #main .thought-reading-list .post-card-visual figcaption{font-size:.73rem;line-height:1.45;margin:6px 0 0;overflow-wrap:anywhere;text-align:left}
+body #main .thought-reading-list .post-card-visual .editorial-photo-credit{font-size:inherit;line-height:inherit;display:inline}
+@media(max-width:540px){
+ body #main .thought-reading-list .post-card-reading.has-photo{grid-template-columns:minmax(0,1fr)}
+ body #main .thought-reading-list .post-card-visual{width:min(100%,220px)}
+ body #main .thought-reading-list .post-card-reading{gap:12px;padding:16px}
+}
+/* Readable long-form rhythm: no justified blocks, clipped titles or decorative gaps. */
+body #main article.article:not(.article-journey) .article-header{padding:clamp(32px,4.5vw,62px) 0 clamp(20px,3vw,38px)}
+body #main article.article:not(.article-journey) .article-header h1{font:500 clamp(2rem,4.25vw,3.85rem)/1.12 var(--serif,Georgia,serif);letter-spacing:-.035em;margin:14px 0 18px;overflow-wrap:anywhere;text-wrap:balance}
+body #main article.article:not(.article-journey) .article-reading{width:min(760px,calc(100% - 2 * var(--page-gutter,20px)));max-width:760px;margin-inline:auto;min-width:0}
+body #main article.article:not(.article-journey) .article-standfirst{max-width:68ch;font-size:clamp(1.04rem,1.4vw,1.2rem);line-height:1.65;margin:0 0 18px}
+body #main article.article:not(.article-journey) .article-meta{display:flex;flex-wrap:wrap;gap:6px 14px;line-height:1.5}
+body #main article.article .article-body{font-size:clamp(1.04rem,1.35vw,1.16rem);line-height:1.8;text-align:left;overflow-wrap:break-word}
+body #main article.article:not(.article-journey) .article-body>p,
+body #main article.article-journey .story-introduction>p,
+body #main article.article-journey .story-chapter-copy>p{line-height:1.8;margin:0 0 1.2em;max-width:70ch;text-align:left}
+body #main article.article .article-body :is(h2,h3,h4){line-height:1.28;overflow-wrap:break-word;text-wrap:balance}
+body #main article.article:not(.article-journey) .article-body>h2{font-size:clamp(1.5rem,2.4vw,1.95rem);margin:1.6em 0 .55em}
+body #main article.article:not(.article-journey) .article-body>h3{font-size:clamp(1.24rem,1.9vw,1.55rem);margin:1.35em 0 .5em}
+body #main article.article:not(.article-journey) .article-body>h4{font-size:1.13em;margin:1.3em 0 .5em}
+body #main article.article .article-body :is(ul,ol){padding-inline-start:1.4em;margin-block:0 1.2em}
+body #main article.article .article-body li+li{margin-top:.35em}
+body #main article.article .article-body :is(a,code){overflow-wrap:anywhere}
+body #main article.article .article-body pre{max-width:100%;overflow-x:auto}
+body #main article.article:not(.article-journey) .article-body>figure{max-width:100%;margin-inline:0}
+body #main article.article[data-photo-review-required]:not(.article-journey) .article-body{padding-top:clamp(18px,3vw,28px)}
+/* One invitation at the actual article ending, before supplementary material. */
+body #main article.article .article-support-inline{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-block:18px 26px;padding:18px 20px;background:#fff;border:1px solid #d5e1db;border-radius:12px;color:#173b32;text-align:left}
+body #main article.article-journey .story-prose>.article-support-inline{width:100%;max-width:none;margin-inline:0;margin-top:14px}
+body #main article.article .article-support-inline .article-support-copy{flex:1 1 240px;min-width:0}
+body #main article.article .article-support-inline h2{font:600 1.25rem/1.3 var(--serif,Georgia,serif);letter-spacing:0;margin:0 0 6px;padding:0;border:0;color:#173b32}
+body #main article.article .article-support-inline p{font:400 .91rem/1.6 var(--sans,system-ui,sans-serif);margin:0;color:#48645a;max-width:66ch}
+body #main article.article .article-support-inline a.button{flex:0 1 auto;min-height:44px;max-width:100%;font:700 .86rem/1.4 var(--sans,system-ui,sans-serif);white-space:normal;color:#fff;text-decoration:none;text-align:center;padding:10px 16px}
+body #main article.article .article-footer{margin-top:clamp(24px,4vw,44px)}
+@media(max-width:540px){body #main article.article .article-support-inline{padding:16px;gap:10px;margin-block:14px 20px}body #main article.article .article-support-inline a.button{width:100%}}
+@media print{body #main article.article .article-support-inline{break-inside:avoid}}

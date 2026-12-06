@@ -45,6 +45,7 @@ $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.'
         </div><?php endif;?>
       </section>
     <?php endforeach;?>
+    <?php include __DIR__.'/partials_article_support.php'; ?>
     <div class="story-end-nav"><a href="#story-top">↑ Back to the beginning</a><a href="<?=e(url('/my-thoughts'))?>">Explore My Thoughts →</a></div>
   </div>
 </div>

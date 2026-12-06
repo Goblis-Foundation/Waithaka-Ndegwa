@@ -240,10 +240,56 @@ function editorial_watch_schema(array $item): array {
     return ['@context'=>'https://schema.org','@type'=>'VideoObject','@id'=>url('/watch/'.$item['slug']).'#video','name'=>$item['title'],'description'=>$item['summary'],'thumbnailUrl'=>[$item['thumbnail_asset']['public_url']],'uploadDate'=>date(DATE_ATOM,strtotime($item['upload_date'])),'duration'=>'PT'.$item['duration_seconds'].'S','contentUrl'=>$item['video_asset']['public_url'],'transcript'=>$item['transcript'],'mainEntityOfPage'=>url('/watch/'.$item['slug'])];
 }
 
+/**
+ * Presentation-only repair of legacy prose. Preserve all substantive text,
+ * inline emphasis, source links, images, lists, quotations and heading levels.
+ * Split only explicit blank-line / consecutive break boundaries; do not guess
+ * semantic paragraph divisions or rewrite the saved Writer content.
+ */
+function editorial_reading_paragraphs(DOMElement $root): void {
+    $doc=$root->ownerDocument;
+    $out=$doc->createDocumentFragment();
+    $paragraphs=static function(array $nodes)use($doc,$out):void{
+        $p=$doc->createElement('p');$pending=[];$breaks=0;
+        $emit=static function()use($doc,$out,&$p):void{
+            if(preg_match('/[^\s\x{00a0}]/u',$p->textContent)===1||$p->getElementsByTagName('img')->length>0)$out->appendChild($p);
+            $p=$doc->createElement('p');
+        };
+        $flush=static function()use(&$pending,&$breaks,&$p,$emit):void{
+            if($breaks>=2)$emit();else foreach($pending as$n)$p->appendChild($n->cloneNode(true));
+            $pending=[];$breaks=0;
+        };
+        foreach($nodes as$n){
+            if($n instanceof DOMElement&&strtolower($n->tagName)==='br'){$pending[]=$n;$breaks++;continue;}
+            if($breaks>0&&$n instanceof DOMText&&trim($n->nodeValue??'')===''){$pending[]=$n;continue;}
+            $flush();
+            if($n instanceof DOMText){
+                $parts=preg_split('/(?:\r?\n[ \t]*){2,}/u',$n->nodeValue??'');
+                if($parts===false)$parts=[$n->nodeValue??''];
+                foreach($parts as$i=>$part){if($i>0)$emit();if($part!=='')$p->appendChild($doc->createTextNode($part));}
+            }else $p->appendChild($n->cloneNode(true));
+        }
+        // Trailing spacer breaks add no prose; retain all actual content.
+        $emit();
+    };
+    $blocks=['h2','h3','h4','blockquote','ul','ol','li','hr','figure','figcaption','pre'];$run=[];
+    foreach(iterator_to_array($root->childNodes)as$n){
+        $tag=$n instanceof DOMElement?strtolower($n->tagName):'';
+        if($tag==='p'||in_array($tag,$blocks,true)){
+            if($run){$paragraphs($run);$run=[];}
+            if($tag==='p')$paragraphs(iterator_to_array($n->childNodes));
+            else $out->appendChild($n->cloneNode(true));
+        }else $run[]=$n;
+    }
+    if($run)$paragraphs($run);
+    while($root->firstChild)$root->removeChild($root->firstChild);
+    if($out->hasChildNodes())$root->appendChild($out);
+}
+
 /** Add only generated, unique heading anchors after the site's existing sanitizer. */
-function editorial_toc(string $html): array {
+function editorial_toc(string $html,bool $readingParagraphs=false): array {
     $safe=sanitize_html($html);$document=new DOMDocument('1.0','UTF-8');$before=libxml_use_internal_errors(true);
-    try{$document->loadHTML('<?xml encoding="UTF-8"><div id="editorial-toc-root">'.$safe.'</div>',LIBXML_NONET|LIBXML_HTML_NOIMPLIED|LIBXML_HTML_NODEFDTD);$root=$document->getElementById('editorial-toc-root');if(!$root)return ['html'=>$safe,'items'=>[]];$xpath=new DOMXPath($document);$items=[];$used=[];
+    try{$document->loadHTML('<?xml encoding="UTF-8"><div id="editorial-toc-root">'.$safe.'</div>',LIBXML_NONET|LIBXML_HTML_NOIMPLIED|LIBXML_HTML_NODEFDTD);$root=$document->getElementById('editorial-toc-root');if(!$root)return ['html'=>$safe,'items'=>[]];if($readingParagraphs)editorial_reading_paragraphs($root);$xpath=new DOMXPath($document);$items=[];$used=[];
         foreach($xpath->query('.//h2|.//h3',$root) as $heading){$label=trim(preg_replace('/\s+/u',' ',$heading->textContent)??'');if($label==='')continue;$slug=trim(preg_replace('/[^a-z0-9]+/','-',strtolower($label))??'','-');$base='article-section-'.($slug!==''?substr($slug,0,80):'heading');$n=1;$id=$base;while(isset($used[$id]))$id=$base.'-'.(++$n);$used[$id]=true;$heading->setAttribute('id',$id);if(count($items)<100)$items[]=['id'=>$id,'label'=>mb_substr($label,0,200),'level'=>$heading->tagName==='h2'?2:3];}
         $output='';foreach($root->childNodes as $node)$output.=$document->saveHTML($node);return ['html'=>$output,'items'=>$items];
     }finally{libxml_clear_errors();libxml_use_internal_errors($before);}

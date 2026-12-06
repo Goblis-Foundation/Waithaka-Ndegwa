@@ -20,6 +20,18 @@ eu_check($toc===editorial_toc('<h2 id="attacker" onclick="bad()">Problem &amp; e
 eu_check(editorial_toc('<p>No headings.</p>')['items']===[],'Short content does not invent a contents list');
 eu_check(count(editorial_toc(str_repeat('<h2>Section</h2>',105))['items'])===100,'Contents navigation remains bounded on unusually long articles');
 
+// Only explicit legacy paragraph separators are repaired on the article's reading surface.
+$legacy='<p>First <strong>important</strong> thought.<br><br>Second <a href="https://example.org/source">source</a>.<br>Same paragraph.</p><p>&nbsp;<br></p><h2>Evidence</h2>Unwrapped prose.<br><br>Another thought.<blockquote><p>Quoted words.</p></blockquote><ul><li>Keep the list.</li></ul><figure><img src="/assets/images/journey/early-learning.webp" alt="A photograph"><figcaption>Keep the caption.</figcaption></figure>';
+$reading=editorial_toc($legacy,true);
+eu_check(str_contains($reading['html'],'<p>First <strong>important</strong> thought.</p><p>Second <a href="https://example.org/source">source</a>.<br>Same paragraph.</p>'),'Explicit blank breaks become paragraphs; inline emphasis, links and single breaks remain.');
+eu_check(str_contains($reading['html'],'<p>Unwrapped prose.</p><p>Another thought.</p>'),'Legacy unwrapped prose gets real paragraph blocks.');
+eu_check(!str_contains($reading['html'],'<p> <br></p>')&&!str_contains($reading['html'],'<p>&nbsp;<br></p>'),'Empty visual spacer paragraphs are removed.');
+eu_check($reading['items']===editorial_toc($legacy)['items'],'Paragraph normalization does not change heading labels or anchors.');
+eu_check(str_contains($reading['html'],'<blockquote><p>Quoted words.</p></blockquote>')&&str_contains($reading['html'],'<ul><li>Keep the list.</li></ul>')&&str_contains($reading['html'],'<figcaption>Keep the caption.</figcaption>'),'Quotes, lists and figures remain intact.');
+eu_check($reading===editorial_toc($reading['html'],true),'Repeated presentation normalization remains stable.');
+eu_check(editorial_toc('<p>One complete paragraph with <em>emphasis</em>.</p>',true)['html']==='<p>One complete paragraph with <em>emphasis</em>.</p>','Well-structured prose stays unchanged.');
+eu_check(str_contains(editorial_toc('<p>Text<script>bad()</script><br><br>More</p>',true)['html'],'<p>More</p>')&&!str_contains(editorial_toc('<p>Text<script>bad()</script></p>',true)['html'],'bad()'),'Reading repair follows the existing sanitizer.');
+
 $templates=editorial_templates();eu_check(count($templates)===6,'The collection has six genuine blank tools');
 foreach($templates as $slug=>$template){
     eu_check($template['builtin']===true&&$template['published_at']===null&&$template['updated_at']===null,'Blank templates do not invent personal publication histories');
