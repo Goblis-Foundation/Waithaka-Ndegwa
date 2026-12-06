@@ -54,4 +54,10 @@ olt(ol_status(['kind'=>'opportunity','state'=>'published','fields'=>[]],$opens)=
 $r=['kind'=>'opportunity','state'=>'published','fields'=>['deadline_date'=>'2027-01-05']];
 $d=ol_display_dates($r);olt($d['opening']==='Not specified'&&str_contains($d['closing'],'2027-01-05')&&str_contains($d['closing'],'exact cutoff not specified'),'Date-only deadlines do not display invented cutoff times.');
 $d=ol_display_dates(['kind'=>'opportunity','fields'=>[]]);olt($d['opening']==='Not specified'&&!$d['rolling']&&str_contains($d['closing'],'Not specified'),'Missing dates remain unknown, not rolling.');
+// Retained verified date-only opening for the existing Commonwealth round.
+$r=['kind'=>'opportunity','slug'=>'commonwealth-shared-scholarships-2027-2028','state'=>'published','fields'=>['deadline'=>strtotime('2026-12-08T16:00:00Z'),'deadline_label'=>'Opens 10 Nov 2026; closes 8 Dec 2026 at 16:00 GMT','timezone'=>'Europe/London']];
+$d=ol_display_dates($r);olt($d['opening']==='10 Nov 2026 — time not specified'&&$d['closing']==='8 Dec 2026 at 16:00 GMT','Source-confirmed date-only opening appears separately from the exact closing time.');
+$r['fields']['opens_at']=strtotime('2026-11-10T10:00:00Z');olt(ol_display_dates($r)['opening']==='10 Nov 2026, 10:00 GMT','Explicit reviewed timestamp takes precedence over date-only metadata.');
+unset($r['fields']['opens_at']);$r['fields']['deadline_label']='Extended — check official source';$d=ol_display_dates($r);olt($d['opening']==='Not specified'&&$d['closing']==='Extended — check official source','Legacy seed cannot override revised deadline wording.');
+$r['fields']['deadline_label']='Opens 10 Nov 2026; closes 8 Dec 2026 at 16:00 GMT';$r['slug']='unrelated-programme';olt(ol_display_dates($r)['opening']==='Not specified','Reviewed date metadata applies only to its own canonical programme.');
 echo 'PASS: '.$n." deterministic closure, precision, archive and cadence checks.\n";
