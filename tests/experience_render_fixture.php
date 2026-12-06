@@ -27,6 +27,9 @@ $publicHome='<section class="home-hero"><div class="container home-hero-grid">'
     .'<h2>Lessons</h2><p>Sample section</p><h2>Next steps</h2><p>Sample section</p>'
     .'</div></section>';
 file_put_contents($out.'/public-home.html',ef_render('layout',['page'=>'home','content'=>$publicHome,'suppressAnalytics'=>true]));
+/* Real home view for the discovery-card acceptance; installed() is false, so impact snapshots remain unavailable and there are no database or provider reads. */
+require_once dirname(__DIR__).'/app/impact.php';
+file_put_contents($out.'/public-home-journey.html',ef_render('layout',['page'=>'home','content'=>ef_render('home',['homeOpportunities'=>[]]),'suppressAnalytics'=>true]));
 function comm_config():array{return ['enabled'=>false,'owner'=>0];}
 $_SERVER['REQUEST_URI']='/contact';
 file_put_contents($out.'/public-contact.html',ef_render('layout',['page'=>'contact','content'=>ef_render('contact',['contactValues'=>['country'=>'Kenya','phone_code'=>'+254'],'contactReceipt'=>null]),'suppressAnalytics'=>true]));
