@@ -1,0 +1,46 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ASIAGULF-PH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Philippines",
+  "source_country_iso": "PH",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:philippines:irri-africa-training",
+      "canonical_programme_id": "PH:IRRI-AFRICA-SEED-TRAINING-WATCH",
+      "source_country": "philippines",
+      "name": "IRRI Education Africa quality seed production and agricultural researcher training",
+      "type": "individual_scholarship_research_or_prize",
+      "status": "2026_TANZANIA_COURSE_COMPLETED_2027_NOT_ANNOUNCED",
+      "deadline": null,
+      "benefit": "Specialist research/seed-production training and technical collaboration, no advertised open 2027 cash scholarship",
+      "eligibility": "Future qualified Kenyan agricultural and rice research professionals only if IRRI/AfricaRice advertises an eligible 2027 course. 2026 Africa first course in Tanzania completed Sep 11, 2026.",
+      "countries": "Kenyan applicants eligible only when the exact programme nationality and individual prerequisites are satisfied",
+      "official_url": "https://education.irri.org/author/irrieducation/",
+      "application_url": "https://education.irri.org/author/irrieducation/",
+      "next_action": "Private applicant eligibility and round verification only. No actual applications, emails or payments.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://education.irri.org/author/irrieducation/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "SEARCA graduate scholarships",
+      "reason": "Only nationalities of SEAMEO Southeast Asian states; Kenya excluded",
+      "source": "https://www.searca.org/scholarships"
+    },
+    {
+      "name": "ADB Japan scholarship",
+      "reason": "ADB developing member nationality eligibility; Kenya is not ADB member",
+      "source": "https://www.adb.org/work-with-us/careers/japan-scholarship-program"
+    }
+  ]
+}

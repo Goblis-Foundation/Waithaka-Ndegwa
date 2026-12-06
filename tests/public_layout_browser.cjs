@@ -88,6 +88,24 @@ const fs=require('node:fs');
    check(!(await menu.isVisible())&&await nav.isVisible(),'Full navigation shown at '+width+'px');
   }
  }
+ // Exercise the actual home template, independent of the synthetic header fixture.
+ await page.goto(host+'public-home-journey.html',{waitUntil:'load'});
+ await page.waitForFunction(()=>document.fonts.status==='loaded');
+ const homeCards=page.locator('.experience-explore .experience-grid > a.experience-card');
+ check(await homeCards.count()===6,'Six home journey cards; no incomplete desktop or tablet row');
+ const targets=await homeCards.evaluateAll(nodes=>nodes.map(a=>{const u=new URL(a.href);return u.pathname+u.hash;}));
+ check(JSON.stringify(targets)===JSON.stringify(['/my-thoughts','/opportunities','/startup-journeys','/start-here','/#goals-2030','/contact']),'All original and two new internal journey destinations retained in order');
+ check(await page.locator('#goals-2030').count()===1,'Goal 2030 card targets the existing home section');
+ for(const width of sizes){
+  await page.setViewportSize({width,height:900});
+  const discovery=await homeCards.evaluateAll(nodes=>nodes.map(a=>{const r=a.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};}));
+  const columns=width<=600?1:width<=1000?2:3;
+  const rows=Array.from({length:6/columns},(_,i)=>discovery.slice(i*columns,(i+1)*columns));
+  check(rows.every(row=>row.length===columns&&row.every(r=>Math.abs(r.top-row[0].top)<=2&&Math.abs(r.height-row[0].height)<=2&&r.left>=-1&&r.right<=width+1)),'Balanced complete home discovery rows at '+width+'px');
+  check(rows.every((row,i)=>i===0||row[0].top>=rows[i-1][0].bottom-1),'Discovery rows do not overlap at '+width+'px');
+  if(columns>1)check(discovery.every(r=>Math.abs(r.height-discovery[0].height)<=2),'Equal-height home journey cards at '+width+'px');
+  check(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=2),'Actual home has no horizontal overflow at '+width+'px');
+ }
  for(const width of [320,390,768,1180,1440]){
   await page.setViewportSize({width,height:900});
   await page.goto(host+'public-explore-layout.html');
@@ -220,6 +238,11 @@ const fs=require('node:fs');
  const evidence=process.env.EXPERIENCE_EVIDENCE_DIR;
  if(evidence){
   fs.mkdirSync(evidence,{recursive:true});
+  await page.goto(host+'public-home-journey.html');
+  for(const width of [390,768,1440]){
+   await page.setViewportSize({width,height:900});
+   await page.locator('.experience-explore').screenshot({path:evidence+'/home-six-journey-cards-'+width+'.png'});
+  }
   await page.goto(host+'public-home.html');
   for(const width of [390,1440]){
    await page.setViewportSize({width,height:900});

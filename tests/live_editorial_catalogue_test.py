@@ -29,6 +29,17 @@ class AcceptanceTests(unittest.TestCase):
             # Historical release evidence need not contain the current audit code or tests.
             self.assertFalse((root/"tests/live_editorial_catalogue_test.py").exists())
             self.assertFalse((root/"deploy/aws/audit_live_editorial_catalogue.py").exists())
+    def test_local_photo_credit_links(self):
+        anchors={"photo-verified-example"}
+        valid=audit.Page('<main><span class="editorial-photo-credit"><a href="/photo-credits#photo-verified-example">Photo credit</a></span><a href="https://provider.example/apply">Official application</a></main>')
+        self.assertEqual(audit.credit_checks(valid,anchors,True),[])
+        external=audit.Page('<span class="editorial-photo-credit"><a href="https://creativecommons.org/licenses/by-sa/4.0/">Licence</a></span>')
+        self.assertTrue(audit.credit_checks(external,anchors,True))
+        missing=audit.Page('<main><span class="editorial-photo-credit"><a href="/photo-credits#missing">Photo credit</a></span></main>')
+        self.assertTrue(audit.credit_checks(missing,anchors,True))
+        self.assertTrue(audit.credit_checks(audit.Page('<main>No credit</main>'),anchors,True))
+        self.assertEqual(audit.credit_checks(audit.Page('<main>No photo</main>'),anchors,False),[])
+        self.assertTrue(audit.credit_policy_enabled(ROOT))
     def test_exact_lifecycle(self):
         for timestamp,state in [("2026-12-07T06:59:59+00:00","upcoming"),("2026-12-07T07:00:00+00:00","current"),("2027-01-05T21:59:00+00:00","closed"),("2027-05-01T00:00:00+00:00","archived")]:
             self.assertEqual(audit.scholarship_state(ENTRY,at(timestamp)),state)
@@ -61,7 +72,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_reviewed_manifest_inventory_and_cross_release_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);content=root/"app/content";content.mkdir(parents=True)
-            first,second,third,fourth,fifth,sixth=audit.REVIEWED_MANIFESTS
+            first,second,third,fourth,fifth,sixth,seventh=audit.REVIEWED_MANIFESTS
             def write(manifest,entries):
                 (content/manifest[0]).write_text(json.dumps({"release":manifest[1],"entries":entries}))
             write(first,[ENTRY])
@@ -88,6 +99,10 @@ class AcceptanceTests(unittest.TestCase):
             write(sixth,[choreo]);e,findings=audit.reviewed_inventory(root,{alias})
             self.assertEqual(len(e),6);self.assertFalse(findings)
             self.assertEqual(e["/opportunities/example-choreomundus"]["audit_release"],sixth[1])
+            na=dict(ENTRY,slug="example-north-america",aliases=["example-north-america"],source_key="example:north-america")
+            write(seventh,[na]);e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),7);self.assertFalse(findings)
+            self.assertEqual(e["/opportunities/example-north-america"]["audit_release"],seventh[1])
             e,findings=audit.reviewed_inventory(root,{alias,canonical})
             self.assertEqual(len(findings),1)
             write(third,[dict(malawi,source_key=unaoc["source_key"])])
@@ -120,7 +135,7 @@ class AcceptanceTests(unittest.TestCase):
             image=expected[prefix+row["slug"]]
             self.assertIn(row["photo_id"]+"-",image["url"])
             self.assertRegex(image["sha256"],r"^[a-f0-9]{64}$")
-        self.assertEqual(len(manifest["assignments"]),10)
+        self.assertEqual(len(manifest["assignments"]),16)
         self.assertTrue(audit.Page('<article data-photo-review-required><h1>Title</h1></article>').photo_review_required)
         self.assertFalse(audit.Page('<article><h1>Title</h1></article>').photo_review_required)
     def test_institutional_ev_photo_assignments(self):
@@ -130,6 +145,12 @@ class AcceptanceTests(unittest.TestCase):
         for route,digest in pinned.items():
             self.assertEqual(expected[route]["sha256"],digest)
         self.assertIn("nairobi-basigo-electric-bus-20261206-ev-v1.jpg",expected["/my-thoughts/electric-vehicles-biofuels-africa"]["url"])
+
+    def test_north_america_photo_assignments(self):
+        root=Path(__file__).resolve().parents[1]
+        expected=audit.photo_assignments(root)
+        self.assertEqual(expected["/opportunities/sfu-international-undergraduate-scholars-entrance-2027"]["sha256"],"4923957314c5106a44281ba12f00738d99ba1e7bb731495bb934928bfc801749")
+        self.assertEqual(expected["/opportunities/notre-dame-master-global-affairs-funding-2027"]["sha256"],"90480fcdc907b5a74624b8d0cb917ffa60bee5274048997905047497ffca66a6")
 
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}

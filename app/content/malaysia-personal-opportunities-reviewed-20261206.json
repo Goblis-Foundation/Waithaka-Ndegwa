@@ -1,0 +1,81 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-MY-RESEARCH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Malaysia",
+  "source_country_iso": "MY",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:malaysia:mis-2026-27",
+      "canonical_programme_id": "MY:MIS-2026-27",
+      "source_country": "malaysia",
+      "name": "Malaysia International Scholarship 2026/27 — Masters and PhD for Commonwealth/developing countries",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2026_27_CLOSED_NEXT_2027_28_UNANNOUNCED",
+      "deadline": null,
+      "benefit": "Tuition scholarship and monthly allowance under cycle terms; no current 2027/28 value guaranteed.",
+      "eligibility": "Kenyan Commonwealth nationals may fall within country eligible list, subject to degree, age, academic, health and English criteria. 2026/27 official application period expired; next call not confirmed.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://biasiswa.mohe.gov.my/INTER/index.php/",
+      "application_url": "https://biasiswa.mohe.gov.my/INTER/index.php/",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://biasiswa.mohe.gov.my/INTER/index.php/"
+      ]
+    },
+    {
+      "key": "waithaka:malaysia:mtcp-masters-2026",
+      "canonical_programme_id": "MY:MTCP-MASTERS-2026",
+      "source_country": "malaysia",
+      "name": "Malaysia Technical Cooperation Programme Master's Scholarship 2026",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2026_CLOSED_2027_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "Selected Malaysian university tuition and living/education allowance; 2026 cycle conditions only.",
+      "eligibility": "Developing-country candidates including qualified Kenyan officials or professionals under specific 2026 MTCP country and nomination eligibility; no assumption 2027 is open.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://mtcp.kln.gov.my/register_scholarship",
+      "application_url": "https://mtcp.kln.gov.my/register_scholarship",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://mtcp.kln.gov.my/register_scholarship"
+      ]
+    },
+    {
+      "key": "waithaka:malaysia:mtcp-africa-teacher-stem",
+      "canonical_programme_id": "MY:MTCP-AFRICA-STEM-EDU-2026",
+      "source_country": "malaysia",
+      "name": "Malaysia MTCP STEM/AI educator training — African teachers",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "CLOSED_2026_07_30_NEXT_COURSE_UNANNOUNCED",
+      "deadline": "2026-07-30",
+      "benefit": "Sponsored short-term training for approved education professionals; no unrestricted cash stipend or foundation grant.",
+      "eligibility": "Programme included Kenya and other African countries but required official course route; personal eligibility depends on education role and nomination.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://mtcp.kln.gov.my/index.php/courses/detail2/93",
+      "application_url": "https://mtcp.kln.gov.my/index.php/courses/detail2/93",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://mtcp.kln.gov.my/index.php/courses/detail2/93"
+      ]
+    }
+  ],
+  "excluded": []
+}

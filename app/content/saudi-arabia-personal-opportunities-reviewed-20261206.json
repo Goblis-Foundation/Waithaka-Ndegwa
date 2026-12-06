@@ -1,0 +1,81 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ASIAGULF-SA-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Saudi Arabia",
+  "source_country_iso": "SA",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:saudi-arabia:kaust-grad-2027-r2",
+      "canonical_programme_id": "SA:KAUST-GRAD-FALL-2027-R2",
+      "source_country": "saudi-arabia",
+      "name": "KAUST Fall 2027 research MS/MS-PhD/PhD admissions and fellowship",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "OPEN_round2_deadline_2027_01_03",
+      "deadline": "2027-01-03",
+      "benefit": "Competitive degree admissions; admitted funded research students receive tuition support, stipend, housing/medical and travel per current fellowship terms",
+      "eligibility": "International Kenyan candidates meeting programme-specific STEM degree standards; Fall 2027 Round 2 ends Jan3 2027, not an automatic scholarship for all who apply.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://admissions.kaust.edu.sa/how-to-apply/admission-timelines",
+      "application_url": "https://admissions.kaust.edu.sa/how-to-apply/admission-timelines",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://admissions.kaust.edu.sa/how-to-apply/admission-timelines"
+      ]
+    },
+    {
+      "key": "waithaka:saudi-arabia:kaust-vsrp-rolling",
+      "canonical_programme_id": "SA:KAUST-VSRP-ROLLING",
+      "source_country": "saudi-arabia",
+      "name": "KAUST Visiting Student Research Program: flexible funded STEM internships",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "ROLLING_project_specific_no_universal_closing_date",
+      "deadline": null,
+      "benefit": "Approx US$1,000 monthly, campus accommodation, flights, insurance and research laboratory access for ~2-6 months",
+      "eligibility": "Selected international third/fourth-year bachelor's, MSc students and certain recent graduates; not open to any professional irrespective of academic stage; some projects have GPA requirements.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://admissions.kaust.edu.sa/study/internships",
+      "application_url": "https://admissions.kaust.edu.sa/study/internships",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://admissions.kaust.edu.sa/study/internships"
+      ]
+    },
+    {
+      "key": "waithaka:saudi-arabia:agfund-individual-health-2026",
+      "canonical_programme_id": "SA:AGFUND-SDG3-INDIVIDUAL-2026",
+      "source_country": "saudi-arabia",
+      "name": "AGFUND Prince Talal 2026 individual-led health programme prize",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "NOMINATIONS_OPEN_TO_2027_02_15",
+      "deadline": "2027-02-15",
+      "benefit": "US$100,000 distinct individual category of US$1m total annual AGFUND prize fund",
+      "eligibility": "Kenyan individual with finished/evaluated or completed evaluated phase in real SDG3 health project, independent third party nominator uninvolved in implementation required; current user's work not presumed eligible.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://agfund.org/en/thePrize",
+      "application_url": "https://agfund.org/en/thePrize",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://agfund.org/en/thePrize"
+      ]
+    }
+  ],
+  "excluded": []
+}

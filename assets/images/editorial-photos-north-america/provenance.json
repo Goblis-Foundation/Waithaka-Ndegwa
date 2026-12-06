@@ -1,0 +1,46 @@
+{
+  "revision": "20261206-north-america-v1",
+  "visual_review": "Both exact 1200x630 previews from source-review artifact 15981552781 were visually inspected. The first SFU abstract roof photograph was rejected and retained in the non-public source-review history. The replacement aerial photograph is recognisable campus context. The Notre Dame image is the Golden Dome and Basilica, not Keough School facilities or participants. All four derivative SHA-256 fingerprints and JPEG dimensions were independently verified.",
+  "photos": [
+    {
+      "id": "sfu-burnaby-campus",
+      "source": "https://commons.wikimedia.org/wiki/File:SFU_Burnaby_Campus_%2849803652411%29.jpg",
+      "credit": "Simon Fraser University - Communications & Marketing",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source_sha1": "4b204f19252d6c5c3ba8511bad5e246e8881e356",
+      "files": [
+        {
+          "name": "sfu-burnaby-campus-20261206-north-america-v1.jpg",
+          "bytes": 183120,
+          "sha256": "4923957314c5106a44281ba12f00738d99ba1e7bb731495bb934928bfc801749"
+        },
+        {
+          "name": "sfu-burnaby-campus-20261206-north-america-v1-small.jpg",
+          "bytes": 59250,
+          "sha256": "4e9cdca1ff03a4ca6f2642e0b06dbed25a56b7e8b922afe2f9f304a3cc4a878e"
+        }
+      ]
+    },
+    {
+      "id": "notre-dame-golden-dome",
+      "source": "https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame_Golden_Dome.JPG",
+      "credit": "Michael Fernandes",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source_sha1": "134a23727adf85849254c581575381d83e69f29f",
+      "files": [
+        {
+          "name": "notre-dame-golden-dome-20261206-north-america-v1.jpg",
+          "bytes": 197453,
+          "sha256": "90480fcdc907b5a74624b8d0cb917ffa60bee5274048997905047497ffca66a6"
+        },
+        {
+          "name": "notre-dame-golden-dome-20261206-north-america-v1-small.jpg",
+          "bytes": 61805,
+          "sha256": "420bedeb6f47e4d6ce77a8f9a58e2bbed3cab7e70ff241f0290b42158356817f"
+        }
+      ]
+    }
+  ]
+}

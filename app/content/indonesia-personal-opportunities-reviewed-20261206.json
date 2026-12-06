@@ -1,0 +1,81 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ID-RESEARCH-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Indonesia",
+  "source_country_iso": "ID",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:indonesia:knb-2027",
+      "canonical_programme_id": "ID:KNB-2027-RECHECK",
+      "source_country": "indonesia",
+      "name": "Indonesian Government KNB Scholarship 2027 — Kenya eligibility and 2027 portal verification",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "2027_OPENING_DATE_AND_PORTAL_CONFLICT_VERIFICATION_HOLD",
+      "deadline": null,
+      "benefit": "Government tuition, Indonesian language training and living/insurance benefit for selected master's/PhD/bachelor's; actual 2027 provisions unconfirmed.",
+      "eligibility": "KNB programme historically serves developing-country candidates incl Kenya, but 2026 deadline March31 closed and new 2027 promotion portal dates conflict; do not mark open without current official KNB confirmation.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://knb.kemdiktisaintek.go.id/",
+      "application_url": "https://knb.kemdiktisaintek.go.id/",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://knb.kemdiktisaintek.go.id/"
+      ]
+    },
+    {
+      "key": "waithaka:indonesia:tias-kenya-2026",
+      "canonical_programme_id": "ID:TIAS-KENYA-2026",
+      "source_country": "indonesia",
+      "name": "Indonesia AID Scholarship for Kenya — government-nominated 2026",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "CLOSED_2026_04_17_2027_APPLICATION_UNANNOUNCED",
+      "deadline": "2026-04-17",
+      "benefit": "Selected Indonesia Aid student support with tuition, allowance, accommodation, travel; subject to nationality, nomination, and programme conditions.",
+      "eligibility": "Kenyan nominee/official route through Kenyan ministry required for original 2026 cohort, not unrestricted public personal application. New 2027 Kenya nomination window unannounced.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://ldkpi.kemenkeu.go.id/program-beasiswa/tias",
+      "application_url": "https://ldkpi.kemenkeu.go.id/program-beasiswa/tias",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ldkpi.kemenkeu.go.id/program-beasiswa/tias"
+      ]
+    },
+    {
+      "key": "waithaka:indonesia:darmasiswa-2026-27",
+      "canonical_programme_id": "ID:DARMASISWA-2026-27",
+      "source_country": "indonesia",
+      "name": "Darmasiswa 2026/27 — Indonesian language, arts, culture non-degree scholarship",
+      "type": "international_individual_study_research_training_cultural_or_technical_programme",
+      "status": "CLOSED_2026_06_15_2027_28_UNANNOUNCED",
+      "deadline": "2026-06-15",
+      "benefit": "Non-degree cultural/language training in Indonesia; non-cash education support/stipend may be available, international airfare not generally provided.",
+      "eligibility": "Citizens of diplomatic-partner countries such as Kenya, age/health/status academic checks; not a postgraduate research degree and 2026 round closed.",
+      "countries": "Kenyan nationals or eligible Kenyan-resident international applicants, subject to specific programme eligibility",
+      "official_url": "https://darmasiswa.kemendikdasmen.go.id/regulations/",
+      "application_url": "https://darmasiswa.kemendikdasmen.go.id/regulations/",
+      "next_action": "Research-only; verify official call/individual academic or appointment eligibility before any application; no CV, payment, personal data or correspondence submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://darmasiswa.kemendikdasmen.go.id/regulations/"
+      ]
+    }
+  ],
+  "excluded": []
+}

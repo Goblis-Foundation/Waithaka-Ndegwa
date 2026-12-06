@@ -1,0 +1,35 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-ASIAGULF-QA-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Qatar",
+  "source_country_iso": "QA",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:qatar:hbku-grad-2027",
+      "canonical_programme_id": "QA:HBKU-GRAD-2027",
+      "source_country": "qatar",
+      "name": "Hamad Bin Khalifa University 2027 international graduate admissions and optional financial aid",
+      "type": "individual_graduate_education_internship_or_independent_nominated_prize",
+      "status": "2027_INTERNATIONAL_ADMISSIONS_OPEN_TO_FEB1",
+      "deadline": "2027-02-01",
+      "benefit": "Funding/graduate scholarships may be offered by college, not automatically fully funded and no general specific value confirmed",
+      "eligibility": "Kenyan applicants meeting graduate academic criteria, university international admission closes Feb1, 2027; fee waivers, scholarships and stipends must be checked separately per programme and nationality.",
+      "countries": "Qualifying Kenyan nationals or international residents where program says all nationalities",
+      "official_url": "https://www.hbku.edu.qa/en/graduate-admissions",
+      "application_url": "https://www.hbku.edu.qa/en/graduate-admissions",
+      "next_action": "Check individual eligibility and current official call before submission. Research only, no application, email or personal data disclosure.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.hbku.edu.qa/en/graduate-admissions"
+      ]
+    }
+  ],
+  "excluded": []
+}

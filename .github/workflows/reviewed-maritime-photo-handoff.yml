@@ -1,0 +1,47 @@
+name: Reviewed maritime photo asset handoff
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/reviewed-maritime-photo-handoff.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: trade-and-ait-photo-preview-review
+          run-id: 47637230176
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed-maritime-preview
+      - name: Verify exact visually reviewed public image bytes for immutable Git import
+        env:
+          PREVIEW_DIR: ${{ runner.temp }}/reviewed-maritime-preview
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, os
+          from pathlib import Path
+          root=Path(os.environ["PREVIEW_DIR"])
+          approved={
+              "mombasa-container-ship.jpg": (145649,"2068d692c7005694786ec99218650ded7a701f5f03197636043b92f61ebf3ff6","8a9b2620117209082a7184103bd35bc48a53c275"),
+              "mombasa-container-ship-small.jpg": (49989,"7694cfa996ac76feb16cc5b4bd20ddc84381801e294b0524d2be541200e7b191","14fa3e7dd53436d037ddf1fddd95b70c40fe0648"),
+              "durban-container-terminal.jpg": (101065,"059f5e7ca9e6be1c33a780bf559c4e20443265a801cc1d2d114953896e5a5613","289ba7059b7e3bda4defbef9af88549d6219dd0d"),
+              "durban-container-terminal-small.jpg": (31776,"9c1c6f3e7ff74d59c43cac6a349e1d55c4fc465ec88872dbf5c958e4a4123dee","62c193f325595015accb04b96475a2f3fbdab96b")
+          }
+          # Only these public, licensed, already reviewed derivatives are read or emitted.
+          # No repository writes, source fetch, credential printout or private content.
+          for name,(length,digest,gitsha) in approved.items():
+              path=root/name
+              assert path.is_file() and not path.is_symlink()
+              data=path.read_bytes()
+              assert len(data)==length and hashlib.sha256(data).hexdigest()==digest
+              assert hashlib.sha1(("blob %d\0"%length).encode()+data).hexdigest()==gitsha
+              encoded=base64.b64encode(data).decode("ascii")
+              for i in range(0,len(encoded),2048):
+                  print(f"PUBLIC_REVIEWED_PHOTO {name} {i//2048} {encoded[i:i+2048]}")
+              print(f"PUBLIC_REVIEWED_PHOTO_COMPLETE {name} {len(encoded)} {gitsha}")
+          PY
