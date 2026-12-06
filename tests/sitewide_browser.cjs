@@ -116,15 +116,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
     ok(width>820?placement.sidebar.right<=placement.results.left+1:placement.sidebar.bottom<=placement.results.top+1,key+' sidebar and results do not overlap at '+width+'px');
     ok(placement.links.every(r=>r.height>=39&&r.left>=-1&&r.right<=width+1),key+' category links remain usable at '+width+'px');
    }
-   if(key==='my-thoughts'||key==='thought-topic'){
-    const list=await page.locator('.thought-reading-list').evaluate(el=>{
-     const cards=[...el.querySelectorAll('.post-card-reading')];
-     const bounds=cards.map(x=>x.getBoundingClientRect());
-     const starts=cards.map(x=>x.querySelector('.post-card-body').getBoundingClientRect().left);
-     return {count:cards.length,aligned:starts.every(x=>Math.abs(x-starts[0])<2),ordered:bounds.every((x,i)=>!i||bounds[i-1].bottom<=x.top+1),photo:cards.filter(x=>x.classList.contains('has-photo')).length,blank:cards.filter(x=>!x.classList.contains('has-photo')&&x.querySelector('.post-card-visual')).length};
-    });
-    ok(list.count>0&&list.aligned&&list.ordered,key+' has aligned non-staggered article rows at '+width+'px');
-    ok(list.photo===1&&list.blank===0,key+' preserves real photo without empty media placeholders');
+   if(key==='my-thoughts'||key==='thought-topic'||key.startsWith('group-')){
+    const lists=page.locator('.thought-reading-list');
+    if(await lists.count()){
+     const list=await lists.evaluate(el=>{
+      const cards=[...el.querySelectorAll(':scope > .post-card-reading')].filter(x=>!x.hidden&&getComputedStyle(x).display!=='none');
+      const bounds=cards.map(x=>x.getBoundingClientRect());
+      const columns=getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).filter(x=>x!=='none').length;
+      const rows=[];
+      for(const b of bounds){let row=rows.find(r=>Math.abs(r.top-b.top)<2);if(!row){row={top:b.top,boxes:[]};rows.push(row)}row.boxes.push(b)}
+      const aligned=rows.every((r,i)=>r.boxes.length===Math.min(columns,cards.length-i*columns)&&r.boxes.every((b,j)=>!j||r.boxes[j-1].right<=b.left+1)&&(!i||r.top>=Math.max(...rows[i-1].boxes.map(b=>b.bottom))-1));
+      const vertical=cards.every(c=>{const v=c.querySelector('.post-card-visual');if(!v)return !c.classList.contains('has-photo');const a=v.getBoundingClientRect(),b=c.querySelector('.post-card-body').getBoundingClientRect();return a.width>=b.width-2&&a.bottom<=b.top+1});
+      return {count:cards.length,columns,aligned,vertical,photo:cards.filter(x=>x.classList.contains('has-photo')).length,blank:cards.filter(x=>!x.classList.contains('has-photo')&&x.querySelector('.post-card-visual')).length};
+     });
+     ok(list.count>0&&list.columns===(width>620?2:1)&&list.aligned&&list.vertical,key+' has responsive two-column vertical article cards, aligned without overlap, at '+width+'px');
+     ok(list.blank===0,key+' reserves no empty media placeholders');
+     if(key==='my-thoughts'||key==='thought-topic')ok(list.photo===1,key+' retains the real fixture photograph');
+    }else ok(key.startsWith('group-'),key+' has the required reading grid');
    }
    if(key==='thought-article'||key==='thought-article-text-only'){
     const reading=await page.locator('article[data-article]').evaluate(el=>{
