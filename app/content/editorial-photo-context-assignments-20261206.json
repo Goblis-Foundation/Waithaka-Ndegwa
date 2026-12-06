@@ -97,6 +97,18 @@
       "slug": "africa-business-accelerator-2027-cohort-1",
       "photo_id": "nairobi-merchant",
       "caption": "A Nairobi shopkeeper in 2015. Small-enterprise and customer-market context; no accelerator participation, selection or funding is implied."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "commonwealth-shared-scholarships-2027-2028",
+      "photo_id": "cambridge-kings",
+      "caption": "King's College, Cambridge, photographed in 2007. The University of Cambridge is among the participating universities on the Commonwealth Scholarship Commission's 2027 eligible-course list. Institutional context only; not a photograph of scholarship recipients."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "erasmus-mundus-joint-masters-2027",
+      "photo_id": "dcu-oreilly-library",
+      "caption": "Dublin City University's O'Reilly Library, photographed in November 2016. DCU is a participating institution in the EMILDAI Erasmus Mundus Joint Master, an example of the wider programme. Not a photograph of scholarship recipients."
     }
   ]
 }

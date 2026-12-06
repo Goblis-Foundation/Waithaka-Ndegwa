@@ -139,7 +139,9 @@ class AcceptanceTests(unittest.TestCase):
             image=expected[prefix+row["slug"]]
             self.assertIn(row["photo_id"]+"-",image["url"])
             self.assertRegex(image["sha256"],r"^[a-f0-9]{64}$")
-        self.assertEqual(len(manifest["assignments"]),16)
+        self.assertEqual(len(manifest["assignments"]),18)
+        self.assertEqual(expected["/opportunities/commonwealth-shared-scholarships-2027-2028"],expected["/opportunities/mastercard-cambridge-scholars-2027-2028"])
+        self.assertEqual(expected["/opportunities/erasmus-mundus-joint-masters-2027"],expected["/opportunities/emildai-erasmus-mundus-masters-2027-2029"])
         self.assertTrue(audit.Page('<article data-photo-review-required><h1>Title</h1></article>').photo_review_required)
         self.assertFalse(audit.Page('<article><h1>Title</h1></article>').photo_review_required)
     def test_institutional_ev_photo_assignments(self):
@@ -168,6 +170,17 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(expected["/opportunities/nimasa-blue-economy-accelerator-hackathon-2026"]["sha256"],"2068d692c7005694786ec99218650ded7a701f5f03197636043b92f61ebf3ff6")
         self.assertEqual(expected["/opportunities/ecowyert-south-africa-regional-trade-training"]["sha256"],"059f5e7ca9e6be1c33a780bf559c4e20443265a801cc1d2d114953896e5a5613")
         self.assertFalse(any("ait-pathum-thani-campus" in p["url"] for p in expected.values()))
+    def test_coverage_does_not_certify_unclassified_or_failed_images(self):
+        verified={"path":"/opportunities/verified","photo_kind":"verified_photo","failures":[]}
+        custom={"path":"/my-thoughts/custom","photo_kind":"custom_unclassified","failures":[]}
+        missing={"path":"/opportunities/missing","photo_kind":"photo_review_required","failures":[]}
+        self.assertTrue(audit.photographic_coverage([verified])["photographic_coverage_complete"])
+        self.assertFalse(audit.photographic_coverage([])["photographic_coverage_complete"])
+        report=audit.photographic_coverage([verified,custom,missing])
+        self.assertFalse(report["photographic_coverage_complete"])
+        self.assertEqual(report["custom_images_requiring_classification"],[custom["path"]])
+        self.assertEqual(report["photographs_still_required"],[missing["path"]])
+        self.assertFalse(audit.photographic_coverage([dict(verified,failures=["wrong digest"])])["photographic_coverage_complete"])
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
         row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}
