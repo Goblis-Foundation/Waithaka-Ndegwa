@@ -8,10 +8,8 @@ declare(strict_types=1);
  */
 function communications_cycle_sources(): array {
  return [
-  'goblis_group'=>['name'=>'Goblis Group','metric'=>'startups','metric_label'=>'successful startups','url'=>'https://www.goblisgroup.com/'],
   'ubunifu'=>['name'=>'Ubunifu Institute','metric'=>'social_enterprises','metric_label'=>'incubated social enterprises','url'=>'https://www.ubunifuinstitute.com/'],
   'afritrace'=>['name'=>'AfriTrace Link','metric'=>'market_access','metric_label'=>'distinct enterprises connected to markets','url'=>'https://www.afritracelink.com/'],
-  'goblis_foundation'=>['name'=>'Goblis Foundation','metric'=>'market_access','metric_label'=>'corroborating market-access enterprises','url'=>'https://www.goblisfoundation.org/']
  ];
 }
 function communications_cycle_defaults(): array {
@@ -62,8 +60,7 @@ function communications_cycle_source_preview(string $source,array $snapshot,?int
   return ['ready'=>false,'note'=>'The last source report is overdue. Obtain current source confirmation before preparing a new daily claim.','copy'=>'','source_url'=>$definition['url'],'revision'=>$data['revision']??null];
  $period=$data['measurement_period_start'].' – '.$data['measurement_period_end'];
  $number=number_format($data['metrics'][$definition['metric']]);
- $suffix=$source==='goblis_foundation'?' (corroborating AfriTrace Link, not an additional total)':'';
- $copy=$definition['name'].'’s source-approved report for '.$period.' records '.$number.' '.$definition['metric_label'].$suffix.'. '
+ $copy=$definition['name'].'’s source-approved report for '.$period.' records '.$number.' '.$definition['metric_label'].'. '
       .'Measurement definitions, reporting dates and changes: '.url('/about#goals-2030');
  return ['ready'=>true,'note'=>'Source aggregate only; editorial and account approval are still required.','copy'=>$copy,
          'source_url'=>$definition['url'],'revision'=>$data['revision']??null,'period'=>$period];
