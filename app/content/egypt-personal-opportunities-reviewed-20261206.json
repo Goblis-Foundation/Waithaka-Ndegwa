@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-NORTHAFRICA-EG-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Egypt",
+  "source_country_iso": "EG",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:egypt:ejust-ticad9-2027",
+      "canonical_programme_id": "EG:EJUST-TICAD9-2027",
+      "source_country": "egypt",
+      "name": "Egypt–Japan University of Science and Technology TICAD9 full African MSc/PhD and postdoctoral scholarships Fall2027",
+      "type": "individual_academic_scholarship_or_research_fellowship",
+      "status": "OPEN_2026_11_08_TO_2027_01_10",
+      "deadline": "2027-01-10",
+      "benefit": "E-JUST TICAD9 20 MSc, 22 PhD scholarship degree slots + 10 postdoctoral research positions announced separately; approved scholarships cover tuition, airfare, lodging, medical and monthly stipend. PhD Japan research short stay conditional.",
+      "eligibility": "African citizenship other than Egypt, current address in Africa, academic excellence, research/teaching pathway, not military service; home-institution endorsement preferred for returning academic researchers. Online application by Jan10, first screening Feb15, interviews Feb21–25, results Mar31, semester Sept19 2027. No assumption owner has qualifying academic degree.",
+      "countries": "Kenyan individual or qualified citizen from another African country where specifically eligible; personal age, sex, qualifications and financial circumstances NOT presumed",
+      "official_url": "https://ejust.edu.eg/international-scholarships",
+      "application_url": "https://ejust.edu.eg/international-scholarships",
+      "next_action": "Research-only; confirm individual eligibility, current cycle, costs, admission and conditions. No applications, academic account, fees, uploads or outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://ejust.edu.eg/international-scholarships"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Afreximbank 2026 Cairo accelerator",
+      "reason": "For African registered technology startup founders and separate potential investor capital; 2026 closed, no individual postgraduate scholarship or direct student grant.",
+      "official_url": "https://accelerator-programme.afreximbank.com/"
+    }
+  ]
+}

@@ -104,6 +104,106 @@ foreach($asiaCounts as$file=>$n){check(($counts[$file]??0)===$n,'Exact preserved
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Asian research remains private and unsubmitted.');
 }}
 check(count($asiaIds)===44&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)===198,'All 198 named country-batch records retained.');
+$additionalCounts=['bangladesh-personal-opportunities-reviewed-20261206.json'=>2,'bhutan-personal-opportunities-reviewed-20261206.json'=>1,'india-personal-opportunities-reviewed-20261206.json'=>4,'international-bridges-personal-opportunities-reviewed-20261206.json'=>4,'nepal-personal-opportunities-reviewed-20261206.json'=>3,'pakistan-personal-opportunities-reviewed-20261206.json'=>2,'sri-lanka-personal-opportunities-reviewed-20261206.json'=>1];
+$additionalIds=[];$additionalKeys=[];
+foreach($additionalCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact preserved additional individual research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($asiaKeys[$key])&&!isset($additionalKeys[$key]),'Distinct additional programme: '.$key);
+        $additionalIds[$id]=true;$additionalKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');
+    }
+}
+check(count($additionalIds)===17&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)===215,'All 215 named country-batch research records retained.');
+$centralAndGlobalCounts=['kazakhstan-personal-opportunities-reviewed-20261206.json'=>1,'kyrgyzstan-personal-opportunities-reviewed-20261206.json'=>1,'uzbekistan-personal-opportunities-reviewed-20261206.json'=>1,'global-grassroots-personal-opportunities-reviewed-20261206.json'=>1];
+$centralAndGlobalIds=[];$centralAndGlobalKeys=[];
+foreach($centralAndGlobalCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact latest Central Asian and global research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($asiaKeys[$key])&&!isset($additionalKeys[$key])&&!isset($centralAndGlobalKeys[$key]),'Distinct Central Asian or global programme: '.$key);
+        $centralAndGlobalIds[$id]=true;$centralAndGlobalKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Central Asian and global research remains private and unsubmitted.');
+    }
+}
+check(count($centralAndGlobalIds)===4&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)===219,'All 219 named country-batch research records retained.');
+$caucasusAndConservationCounts=['armenia-personal-opportunities-reviewed-20261206.json'=>3,'azerbaijan-personal-opportunities-reviewed-20261206.json'=>3,'georgia-personal-opportunities-reviewed-20261206.json'=>1,'global-conservation-personal-opportunities-reviewed-20261206.json'=>2];
+$caucasusIds=[];$caucasusKeys=[];
+foreach($caucasusAndConservationCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact preserved Caucasus or conservation research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($caucasusIds[$id])&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($asiaKeys[$key])&&!isset($additionalKeys[$key])&&!isset($centralAndGlobalKeys[$key])&&!isset($caucasusKeys[$key]),'Distinct Caucasus or conservation programme: '.$key);
+        $caucasusIds[$id]=true;$caucasusKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Caucasus and conservation research remains private and unsubmitted.');
+    }
+}
+check(count($caucasusIds)===9&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)===228,'All 228 named country-batch research records retained.');
+$middleEastCounts=['bahrain-personal-opportunities-reviewed-20261206.json'=>3,'global-isdb-kenya-personal-opportunities-reviewed-20261206.json'=>1,'kuwait-personal-opportunities-reviewed-20261206.json'=>1,'oman-personal-opportunities-reviewed-20261206.json'=>2,'turkiye-personal-opportunities-reviewed-20261206.json'=>3];
+$middleEastIds=[];$middleEastKeys=[];
+foreach($middleEastCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact preserved Middle East research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($middleEastIds[$id])&&!isset($caucasusIds[$id])&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($asiaKeys[$key])&&!isset($additionalKeys[$key])&&!isset($centralAndGlobalKeys[$key])&&!isset($caucasusKeys[$key])&&!isset($middleEastKeys[$key]),'Distinct Middle East programme: '.$key);
+        $middleEastIds[$id]=true;$middleEastKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Middle East research remains private and unsubmitted.');
+    }
+}
+check(count($middleEastIds)===10&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)===238,'All 238 named country-batch research records retained.');
+$easternMediterraneanCounts=['cyprus-personal-opportunities-reviewed-20261206.json'=>4,'global-refugee-education-personal-opportunities-reviewed-20261206.json'=>2,'iran-personal-opportunities-reviewed-20261206.json'=>1,'israel-personal-opportunities-reviewed-20261206.json'=>2,'lebanon-personal-opportunities-reviewed-20261206.json'=>2];
+$easternMediterraneanIds=[];$easternMediterraneanKeys=[];
+foreach($easternMediterraneanCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact preserved Eastern Mediterranean and education research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($easternMediterraneanIds[$id])&&!isset($middleEastIds[$id])&&!isset($caucasusIds[$id])&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($easternMediterraneanKeys[$key]),'Distinct named research programme identifier: '.$key);
+        $easternMediterraneanIds[$id]=true;$easternMediterraneanKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','Additional research remains private and unsubmitted.');
+    }
+}
+check(count($easternMediterraneanIds)===11&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)+count($easternMediterraneanIds)===249,'All 249 named country-batch research rows retained; prior European aliases are not new awards.');
+$northAfricaCounts=['algeria-personal-opportunities-reviewed-20261206.json'=>1,'morocco-personal-opportunities-reviewed-20261206.json'=>3,'tunisia-personal-opportunities-reviewed-20261206.json'=>1,'egypt-personal-opportunities-reviewed-20261206.json'=>1];
+$northAfricaIds=[];$northAfricaKeys=[];
+foreach($northAfricaCounts as$file=>$n){
+    check(($counts[$file]??0)===$n,'Exact retained North Africa research batch: '.$file);
+    foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){
+        $id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);
+        check($id!==null&&!isset($northAfricaIds[$id])&&!isset($easternMediterraneanIds[$id])&&!isset($middleEastIds[$id])&&!isset($caucasusIds[$id])&&!isset($centralAndGlobalIds[$id])&&!isset($additionalIds[$id])&&!isset($asiaIds[$id])&&!isset($usIds[$id])&&!isset($canadaIds[$id])&&!isset($auIds[$id])&&!isset($extraIds[$id])&&!isset($japanIds[$id])&&!isset($northAfricaKeys[$key]),'Distinct named North African programme: '.$key);
+        $northAfricaIds[$id]=true;$northAfricaKeys[$key]=true;
+        check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['publication_status']??'')==='private_research_not_live'&&($item['application_status']??'')==='not_submitted','North African research remains private and unsubmitted.');
+    }
+}
+check(count($northAfricaIds)===6&&count($usIds)+count($canadaIds)+count($auIds)+count($extraIds)+count($japanIds)+count($asiaIds)+count($additionalIds)+count($centralAndGlobalIds)+count($caucasusIds)+count($middleEastIds)+count($easternMediterraneanIds)+count($northAfricaIds)===255,'All 255 named country-batch research rows retained.');
+$libyaFile='libya-personal-opportunities-reviewed-20261206.json';
+$libya=array_values(array_filter($batches,static fn($b)=>$b['file']===$libyaFile));
+check(count($libya)===1&&$libya[0]['items']===[]&&count($libya[0]['excluded'])===2,'Libya exclusion-only screening retained without selectable drafts.');
+check(!isset(opportunity_editorial_research_programme_index($libya)[$libyaFile])&&opportunity_editorial_research_deadline_queue($libya)===[],'Libya exclusions cannot enter programme or date queues.');
+foreach(['iraq'=>2,'palestine'=>2,'syria'=>1,'yemen'=>1]as$market=>$n){
+    $file=$market.'-personal-opportunities-reviewed-20261206.json';
+    $batch=array_values(array_filter($batches,static fn($b)=>$b['file']===$file));
+    check(count($batch)===1&&$batch[0]['items']===[]&&count($batch[0]['excluded'])===$n,'Exclusion-only screening remains visible and non-selectable: '.$market);
+    check(!isset(opportunity_editorial_research_programme_index($batch)[$file])&&opportunity_editorial_research_deadline_queue($batch)===[],'Excluded calls cannot become drafts or deadline candidates.');
+}
+$cyprusNewFile='cyprus-personal-opportunities-reviewed-20261206.json';
+$cyprusNew=array_values(array_filter($batches,static fn($b)=>$b['file']===$cyprusNewFile))[0];
+foreach(['CY:CYPRUSAID-UOL-SPRING-2027'=>['waithaka:cyprus:uol-cyprusaid-2026-27','cyprusaid-university-limassol-scholarships-2026-2027'],'CY:CYI-PHD-FINANCIAL-SUPPORT-2027'=>['waithaka:cyprus:cyi-graduate-merit-scholarships','cyprus-institute-graduate-merit-scholarships']]as$programme=>$identity){
+    $matches=array_values(array_filter($cyprusNew['items'],static fn($item)=>opportunity_editorial_research_programme($item)===$programme));
+    check(count($matches)===1,'Updated Cyprus research round is retained.');
+    $selection=['file'=>$cyprusNewFile,'item'=>$matches[0],'identity'=>opportunity_editorial_research_identity($matches[0])];
+    check($selection['identity']===$identity[0]&&opportunity_editorial_research_duplicate($selection,[['id'=>'older-draft','kind'=>'opportunity','research_origin'=>['identity'=>$identity[0]],'fields'=>['title'=>'Older research title']]],$index)==='older-draft','Updated Cyprus research reconciles the earlier draft identity.');
+    check(opportunity_editorial_research_duplicate($selection,[['id'=>'canonical','kind'=>'opportunity','slug'=>$identity[1],'fields'=>['title'=>'Existing listing']]],$index)==='canonical','Updated Cyprus research cannot duplicate the earlier canonical slug.');
+}
+$jordanFile='jordan-personal-opportunities-reviewed-20261206.json';
+$jordan=array_values(array_filter($batches,static fn($b)=>$b['file']===$jordanFile));
+check(count($jordan)===1&&$jordan[0]['items']===[]&&count($jordan[0]['excluded'])===3,'Jordan exclusion-only screening retained with no draft candidates.');
+$jordanData=json_decode((string)file_get_contents(dirname(__DIR__).'/app/content/'.$jordanFile),true,512,JSON_THROW_ON_ERROR);
+check($jordan[0]['excluded']===$jordanData['excluded'],'All exact Jordan exclusion evidence preserved.');
+check(!isset(opportunity_editorial_research_programme_index($jordan)[$jordanFile])&&opportunity_editorial_research_deadline_queue($jordan)===[],'Exclusions cannot enter programme or date-review selection.');
+foreach([array_replace($jordanData,['excluded'=>[]]),array_replace($jordanData,['excluded'=>[['name'=>'Invalid','reason'=>'Unsafe','official_url'=>'javascript:alert(1)']]]),array_replace($jordanData,['publication_state'=>'public'])]as$invalid){
+    try{opportunity_editorial_research_exclusions_only($invalid,$jordanFile);check(false,'Invalid empty batch rejected');}catch(RuntimeException){check(true,'Invalid empty batch rejected');}
+}
 $progressItem=['title'=>'Fixture opportunity','key'=>'fixture:opportunity','canonical_programme_id'=>'FIXTURE:2027','africa_benefit_verified'=>true];
 $progressOther=['title'=>'Other fixture','key'=>'fixture:other','africa_benefit_verified'=>true];
 $progressBatches=[['file'=>'fixture.json','items'=>[$progressItem,$progressOther]]];

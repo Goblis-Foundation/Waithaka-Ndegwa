@@ -1,0 +1,35 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-ASIA-LK-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Sri Lanka",
+  "source_country_iso": "LK",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:sri-lanka:goodmarket-individual-founder",
+      "canonical_programme_id": "LK:GOOD-MARKET-GLOBAL-FOUNDER",
+      "source_country": "sri-lanka",
+      "name": "Good Market global curated free network for purpose-driven founders and social enterprises",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "FREE_GLOBAL_PROFILE_APPLICATION_AVAILABLE",
+      "deadline": null,
+      "benefit": "Free basic profile and network/marketplace eligibility; NOT a personal cash prize or scholarship",
+      "eligibility": "Worldwide Kenyan individual solopreneurs, social founders and local community groups if verifiable positive social/environmental purpose and minimum standards, no compulsory legal registration.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://www.goodmarket.global/info/help/enterprise-account/",
+      "application_url": "https://www.goodmarket.global/info/help/enterprise-account/",
+      "next_action": "Optional voluntary profile only; no account created or identity submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.goodmarket.global/info/help/enterprise-account/"
+      ]
+    }
+  ],
+  "excluded": []
+}

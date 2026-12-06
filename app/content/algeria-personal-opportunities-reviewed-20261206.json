@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-NORTHAFRICA-DZ-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Algeria",
+  "source_country_iso": "DZ",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:algeria:kenya-study-in-algeria-2026",
+      "canonical_programme_id": "DZ:KENYA-STUDY-IN-ALGERIA-2026",
+      "source_country": "algeria",
+      "name": "Study in Algeria 2026 international online degree admissions — Kenya MoE announcement",
+      "type": "individual_international_degree_admission_not_verified_fully_funded",
+      "status": "CLOSED_2026_06_30_2027_ADMISSIONS_UNKNOWN",
+      "deadline": "2026-06-30",
+      "benefit": "Study portal offers academic programme and scholarship INFORMATION, not confirmed full scholarship; tuition, travel and living expenses depend individual programme.",
+      "eligibility": "Kenya Ministry April 2026 announced Algeria digital platform Bachelor's, Master's, doctoral courses, applications closed June30 2026. Site links programme and tuition separately; Kenyan bilateral 150 scholarship claim from secondary source requires independently confirmed government advert.",
+      "countries": "Kenyan individual or qualified citizen from another African country where specifically eligible; personal age, sex, qualifications and financial circumstances NOT presumed",
+      "official_url": "https://studyinalgeria.dz",
+      "application_url": "https://studyinalgeria.dz",
+      "next_action": "Research-only; confirm individual eligibility, current cycle, costs, admission and conditions. No applications, academic account, fees, uploads or outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://studyinalgeria.dz"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Algeria Kenyan bilateral 150 places 2026/27",
+      "reason": "Secondary report says 150 spots and Sep11 deadline but original Kenyan ministry advert and covered costs have not been verified; do not imply an open 2027 call.",
+      "official_url": "https://education.go.ke/scholarships/"
+    }
+  ]
+}

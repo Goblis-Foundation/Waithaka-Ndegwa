@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-CAUCASUS-GE-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Georgia (country)",
+  "source_country_iso": "GE",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:georgia:doc-screenings-2027",
+      "canonical_programme_id": "GE:DOC-SCREENINGS-2027",
+      "source_country": "georgia",
+      "name": "The Doc Screenings Documentary Film Festival 2027 in Tbilisi",
+      "type": "individual_study_research_creative_or_prize",
+      "status": "INTERNATIONAL_SUBMISSIONS_OPEN_NEXT_DEADLINE_2026_12_08",
+      "deadline": "2026-12-08",
+      "benefit": "Screening at Tbilisi and online, reviewers' feedback and awards, no verified cash prize; FilmFreeway submission fee subject to category",
+      "eligibility": "Worldwide filmmakers incl Kenyan documentary creators with completed works, English description and necessary subtitles/rights. Not film production grant; 2027 next FilmFreeway deadline Dec8 2026, final deadline to verify before any submission.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://filmfreeway.com/TheDocScreeningsInternationalDocumentaryFilmFestival",
+      "application_url": "https://filmfreeway.com/TheDocScreeningsInternationalDocumentaryFilmFestival",
+      "next_action": "Only candidate with owned completed film, consent and deliberate fee decision; no uploads or account.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://filmfreeway.com/TheDocScreeningsInternationalDocumentaryFilmFestival"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Georgian government IEC scholarships",
+      "reason": "Substantial programmes require Georgian citizenship, or named Georgian legal documentation; no general Kenya scholarship established",
+      "official_url": "https://iec.gov.ge/en-us/About-us/What-we-do"
+    }
+  ]
+}

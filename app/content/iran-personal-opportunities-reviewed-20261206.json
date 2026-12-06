@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-EASTMED-IR-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Iran",
+  "source_country_iso": "IR",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:iran:khwarizmi-40th-2026",
+      "canonical_programme_id": "IR:KHWARIZMI-INTERNATIONAL-40-2026",
+      "source_country": "iran",
+      "name": "40th Khwarizmi International Award — worldwide science technology inventions",
+      "type": "international_science_technology_recognition",
+      "status": "APPLICATION_CLOSED_2026_08_07_CEREMONY_FEB2027",
+      "deadline": "2026-08-07",
+      "benefit": "International scientist/inventor distinction, award cash ticket not verified; no guaranteed direct research project financing.",
+      "eligibility": "Worldwide applicants incl Kenya working in agriculture, green technology, IT, health/biomedical, renewable energy, civil/industrial engineering, nanotech; fully documented completed scientific/technical achievements; source July2026 global call closed Aug7, February2027 ceremony is NOT current applicant window.",
+      "countries": "Kenyan nationals or eligible other African applicants subject exact qualification; no owner eligibility presumed",
+      "official_url": "https://istic-unesco.org/v3/2026/07/02/call-for-applications-40th-khwarizmi-international-award-kia/",
+      "application_url": "https://istic-unesco.org/v3/2026/07/02/call-for-applications-40th-khwarizmi-international-award-kia/",
+      "next_action": "Confirm actual academic/creative qualifications, intellectual-property terms, cash award/fee, and current dates. No application, enrolment or correspondence.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://istic-unesco.org/v3/2026/07/02/call-for-applications-40th-khwarizmi-international-award-kia/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Iran domestic research funding",
+      "reason": "No verified open scheme benefiting Kenya independent local projects; do not transplant local university eligibility.",
+      "official_url": "https://khwarizmi.ir/kia/"
+    }
+  ]
+}

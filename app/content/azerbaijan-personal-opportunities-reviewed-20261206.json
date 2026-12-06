@@ -1,0 +1,87 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-CAUCASUS-AZ-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Azerbaijan",
+  "source_country_iso": "AZ",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:azerbaijan:heydar-aliyev-2027-28-watch",
+      "canonical_programme_id": "AZ:HEYDAR-ALIYEV-2027-28-WATCH",
+      "source_country": "azerbaijan",
+      "name": "Heydar Aliyev Government International Education Grant — Kenya eligible next academic cycle",
+      "type": "individual_study_research_creative_or_prize",
+      "status": "2026_27_SELECTION_DONE_2026_10_12_2027_28_CALL_UNANNOUNCED",
+      "deadline": null,
+      "benefit": "100 full scholarships per year TOTAL worldwide across bachelor/master/PhD/medicine/residency. Tuition, one annual return international flight, monthly allowance, health care and visas; NO allocation of 100 to Kenya.",
+      "eligibility": "Kenyan citizens eligible by Kenya's Non-Aligned Movement membership, home-country official government nomination required. 2026/27 home-government deadline 15 Apr 2026 elapsed and selection finished Oct12. New 2027/28 government nomination and academic dates not yet verified.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://aida.mfa.gov.az/2026/c/heydar-aliyev-international-education-grant-program",
+      "application_url": "https://aida.mfa.gov.az/2026/c/heydar-aliyev-international-education-grant-program",
+      "next_action": "Monitor authentic 2027/28 Kenyan government scholarship invitation only, no application or embassy outreach.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://aida.mfa.gov.az/2026/c/heydar-aliyev-international-education-grant-program"
+      ]
+    },
+    {
+      "key": "waithaka:azerbaijan:ada-topchubashov-2027",
+      "canonical_programme_id": "AZ:ADA-TOPCHUBASHOV-2027-ENTRY",
+      "source_country": "azerbaijan",
+      "name": "ADA University Alimardan Bay Topchubashov International Fellowship — scholarship to admitted non-Azerbaijan students",
+      "type": "individual_study_research_creative_or_prize",
+      "status": "INTERNATIONAL_FELLOWSHIP_EXISTS_2027_ADMISSIONS_TIMING_CONFIRM",
+      "deadline": null,
+      "benefit": "Selected first-semester 100% tuition waiver, dorm fees paid to designated dorm, annual medical insurance. NO monthly AZN400 stipend for students starting from Fall 2025.",
+      "eligibility": "Non-Azerbaijani citizens including qualifying Kenyans, admitted to ADA degree school. Renewals depend on full course load, GPA 2.5+ undergraduate or 3.0+ graduate and funding. Separate School of Education programme Georgian citizens ONLY.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://www.ada.edu.az/en/admission/financial-aid",
+      "application_url": "https://www.ada.edu.az/en/admission/financial-aid",
+      "next_action": "Check correct 2027 admissions dates and degree; do not promise stipend or admit school grant.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ada.edu.az/en/admission/financial-aid"
+      ]
+    },
+    {
+      "key": "waithaka:azerbaijan:baku-film-2027-conflict",
+      "canonical_programme_id": "AZ:BAKU-FILM-2027-HOLD",
+      "source_country": "azerbaijan",
+      "name": "Baku International Film Festival 2027 — international film competition status conflict",
+      "type": "international_filmmaking_competition_non_cash_HOLD",
+      "status": "FILMFREEWAY_2027_DATES_SHOW_BUT_ENTRIES_CLOSED_2025_RULES_HOLD",
+      "deadline": null,
+      "benefit": "Golden Pomegranate festival awards and filmmaker exposure; selected foreign delegates sometimes have travel/accommodation; no verified general cash award.",
+      "eligibility": "Global filmmaker participation in principle incl Kenyan original works, but official festival homepage says 2027 film submissions coming soon, while FilmFreeway shows 'Entries Closed' and outdated 2025 terms despite Jan/Feb 2027 dates. Hold until authoritative current programme and fees align.",
+      "countries": "Kenyan individual participants and other African nationals only where original programme criteria allow; no personal entitlement presumed",
+      "official_url": "https://filmfestival.az/",
+      "application_url": "https://filmfestival.az/",
+      "next_action": "Not open; recheck 2027 source and publication date, no paid submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://filmfestival.az/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "ADA School of Education International Fellowship",
+      "reason": "Nationality restricted to citizens of Georgia; distinct from Topchubashov International Fellowship open all non-Azerbaijani.",
+      "official_url": "https://www.ada.edu.az/en/admission/financial-aid"
+    }
+  ]
+}

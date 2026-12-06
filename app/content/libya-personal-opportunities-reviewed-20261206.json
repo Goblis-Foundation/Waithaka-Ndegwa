@@ -1,0 +1,22 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-NORTHAFRICA-LY-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Libya",
+  "source_country_iso": "LY",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [],
+  "excluded": [
+    {
+      "name": "Japan Embassy Libya ABE Initiative 2027",
+      "reason": "Only Libya nationality at Libyan Japanese embassy, Oct19 2026 deadline passed; Japanese funded JICA programme not direct Libya-hosted scholarship for Kenyan citizen.",
+      "official_url": "https://www.ly.emb-japan.go.jp/itpr_ja/11_000001_00092.html"
+    },
+    {
+      "name": "Japan Embassy Libya SDGs Global Leader 2027",
+      "reason": "Only Libyan national government officials or prospective academics; application Oct19 2026 closed, not Kenya programme.",
+      "official_url": "https://www.ly.emb-japan.go.jp/itpr_ja/11_000001_00088.html"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-SOUTH-ASIA-IN-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "India",
+  "source_country_iso": "IN",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:india:itec-kenya",
+      "canonical_programme_id": "IN:ITEC-KENYA-2026-27",
+      "source_country": "india",
+      "name": "India ITEC fully sponsored Kenya professional and NGO/private-sector training",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "COURSE_DEPENDENT_open_and_closed_schedules_confirm_each",
+      "deadline": null,
+      "benefit": "Kenya has 240 civilian slots per year; sponsored individual tuition/travel/accommodation conditional on real course nomination",
+      "eligibility": "Eligible public, university, NGO and qualified private sector employees with adequate experience and age/English/course requirements; Government endorsement necessary; no automatic allotment.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://hcinairobi.gov.in/eoinrb_pages/NTI4",
+      "application_url": "https://hcinairobi.gov.in/eoinrb_pages/NTI4",
+      "next_action": "Check ITEC course and nomination, no application.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://hcinairobi.gov.in/eoinrb_pages/NTI4"
+      ]
+    },
+    {
+      "key": "waithaka:india:iccr-kenya-maitri-2026-27",
+      "canonical_programme_id": "IN:ICCR-MAITRI-KENYA-2026-27",
+      "source_country": "india",
+      "name": "ICCR India–Africa Maitri 2026/27 Kenya undergraduate, postgraduate and PhD awards",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "2026_27_SCHEME_ALLOCATION_PUBLISHED_2027_28_KENYA_CALL_UNVERIFIED",
+      "deadline": null,
+      "benefit": "100 Kenya places within 1513 African slots, tuition + stipend, airfare and approved allowance; not all accommodation/immigration costs paid",
+      "eligibility": "Kenyan degree candidate in eligible UG/PG/PhD course, medical/law/integrated excluded, academic eligibility. 2027/28 current application date not verified.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://iccr.gov.in/index.php/academics/scholarships/iccr-scholarship/iccr-scholarship-schemes",
+      "application_url": "https://iccr.gov.in/index.php/academics/scholarships/iccr-scholarship/iccr-scholarship-schemes",
+      "next_action": "Monitor official Kenya High Commission 2027/28 date before publication.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://iccr.gov.in/index.php/academics/scholarships/iccr-scholarship/iccr-scholarship-schemes"
+      ]
+    },
+    {
+      "key": "waithaka:india:cv-raman-science",
+      "canonical_programme_id": "IN:CV-RAMAN-AFRICA-FELLOWSHIP",
+      "source_country": "india",
+      "name": "C V Raman International Fellowship for active African science and engineering researchers",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "NEXT_2027_CYCLE_AND_DEADLINE_UNVERIFIED",
+      "deadline": null,
+      "benefit": "One/three/six-month scientific research visits in India with airfare, subsistence and contingency allowances",
+      "eligibility": "Active researchers at recognised African universities/research institutes; scientific/engineering fields, Indian host, qualifications and seniority requirements. Humanities excluded.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://www.indiascienceandtechnology.gov.in/nurturing-minds/scholarships/post-graduation-phd-post-doctoral-faculties-scientists/cv-raman-fellowship-african-researchers",
+      "application_url": "https://www.indiascienceandtechnology.gov.in/nurturing-minds/scholarships/post-graduation-phd-post-doctoral-faculties-scientists/cv-raman-fellowship-african-researchers",
+      "next_action": "Verify a current funder call, scholarly affiliations and host, no submission.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.indiascienceandtechnology.gov.in/nurturing-minds/scholarships/post-graduation-phd-post-doctoral-faculties-scientists/cv-raman-fellowship-african-researchers"
+      ]
+    },
+    {
+      "key": "waithaka:india:cdri-research-kenya",
+      "canonical_programme_id": "IN:CDRI-FELLOWSHIP-KENYA-WATCH",
+      "source_country": "india",
+      "name": "CDRI international disaster-resilient infrastructure research fellowship — Kenya eligible",
+      "type": "individual_study_training_research_or_creative_opportunity",
+      "status": "KENYA_MEMBER_2025_FUTURE_INTAKE_TBC_no_verified_2027_call",
+      "deadline": null,
+      "benefit": "Historic programme seed grant up to US$15,000 for one 12-month research project, up to 5 team members. New cycle terms must be confirmed",
+      "eligibility": "Kenya became CDRI member in 2025. Researcher/practitioner/civil community worker from member country eligible; research must address practical climate/disaster infrastructure and have endorsement from recognised university/research institute/government; NOT NGO endorsement.",
+      "countries": "Kenyan nationals or qualified other African candidates as specified; exact original applicant eligibility prevails",
+      "official_url": "https://fellowship.cdri.world/faq.php",
+      "application_url": "https://fellowship.cdri.world/faq.php",
+      "next_action": "Track fresh 2027 opening and confirm host institutional letter; not university tuition funding.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://fellowship.cdri.world/faq.php"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "SolarX APAC 2024 and LAC 2025",
+      "reason": "Those rounds targeted other regions; 2022/23 Africa round already completed."
+    }
+  ]
+}

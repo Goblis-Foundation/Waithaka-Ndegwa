@@ -1,0 +1,41 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-CENTRAL-ASIA-UZ-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Uzbekistan",
+  "source_country_iso": "UZ",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "type": "individual_degree_or_international_research_scholarship",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "key": "waithaka:uzbekistan:silkroad-international-2027-hold",
+      "canonical_programme_id": "UZ:SILKROAD-INTL-GOV-SCHOLARSHIP-2027-WATCH",
+      "name": "Uzbekistan Silk Road International University tourism and cultural heritage government scholarship — international",
+      "status": "OFFICIAL_INTERNATIONAL_SCHOLARSHIP_ANNOUNCEMENT_EXISTS_BUT_2027_OPEN_CALL_AND_DEADLINE_NOT_VERIFIED",
+      "deadline": null,
+      "benefit": "Official Uzbek embassy describes full tuition, economy return airfare, US$500 monthly stipend, US$100/month housing allowance, annual US$200 cultural trip, subject to academic year and university offer. No 2027 cycle funds confirmed.",
+      "eligibility": "International students invited including eligible Kenyan applicants by announcement general wording; need university programme acceptance in tourism/cultural heritage/hospitality, official applicant nationality list, visa and verified application year. Source is embassy notice without confirmed current 2027 closing date.",
+      "countries": "International candidates; Kenya inclusion subject to current guidelines rather than presumed current 2027 entitlement",
+      "official_url": "https://uzembassy.org.tr/news/7962?language=en",
+      "application_url": "https://admissions.univ-silkroad.uz",
+      "next_action": "Obtain exact university current 2027/28 programme guidance, dates and Kenyan acceptance before public listing, no application.",
+      "sources": [
+        "https://uzembassy.org.tr/news/7962?language=en",
+        "https://admissions.univ-silkroad.uz"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "2027 university-to-Caucasus exchange",
+      "reason": "2026 October exchange deadline passed and was for enrolled Silk Road students to travel to Georgia, not external Kenyan national new entrant.",
+      "official_url": "https://univ-silkroad.uz/en/event/elon-18"
+    }
+  ]
+}

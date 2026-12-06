@@ -1,0 +1,64 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-GLOBAL-REFUGEE-EDUCATION-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "International support for Kenya-based refugee students",
+  "source_country_iso": "INT",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:global:unhcr-kenya-refugee-education-2026-27",
+      "canonical_programme_id": "GLOBAL:UNHCR-KENYA-REFUGEE-EDUCATION-NOV2026",
+      "source_country": "Worldwide / Kenya refugee students",
+      "name": "UNHCR Kenya scholarship opportunities 2026/27 for refugees and displaced university students",
+      "type": "individual_refugee_status_restricted_education_financing",
+      "status": "OFFICIAL_NOV23_2026_GLOBAL_PROVIDERS_DEC2026_JAN2027_CLOSINGS",
+      "deadline": null,
+      "benefit": "University-specific scholarship/admission and financial support, not automatic full tuition or UNHCR direct grant. Sciences Po Dec14 2026, CMU Africa Jan15 2027, EARTH Costa Rica Jan31 2027, others. Distinct 2027 university deadlines and award values.",
+      "eligibility": "Candidates must meet verified UNHCR/residence/displacement status and each university academic and nationality programme terms. User is not assumed a refugee or forced-displacement survivor. DAFI Kenya normally opens Apr/May each year, no verified 2027 open round.",
+      "countries": "Kenya-based refugee and forcibly displaced eligible learners only, not ordinary Kenyan individual student entitlement",
+      "official_url": "https://help.unhcr.org/kenya/2026/11/23/scholarship-opportunities-for-refugees/",
+      "application_url": "https://help.unhcr.org/kenya/2026/11/23/scholarship-opportunities-for-refugees/",
+      "next_action": "Only confidential screening by authorised learner and programme, avoid identifying anyone as a refugee without evidence. No accounts, applications or case details.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://help.unhcr.org/kenya/2026/11/23/scholarship-opportunities-for-refugees/"
+      ]
+    },
+    {
+      "key": "waithaka:global:unhcr-kenya-dafi-2027-watch",
+      "canonical_programme_id": "GLOBAL:UNHCR-DAFI-KENYA-2027-WATCH",
+      "source_country": "Worldwide / Kenya based UNHCR programme",
+      "name": "DAFI (Albert Einstein Academic Refugee Initiative) Kenya higher-education scholarships — future 2027 cycle",
+      "type": "individual_refugee_students_eligible_undergraduate_financing",
+      "status": "KENYA_PROGRAMME_ACTIVE_NORMAL_ANNUAL_AROUND_APR_MAY_2027_CALL_NOT_ANNOUNCED",
+      "deadline": null,
+      "benefit": "Competitive university support for eligible refugee students administered locally, award scope and quota depend Kenya specific 2027 call and budget, not a direct scholarship to non-refugee students.",
+      "eligibility": "Recognized refugee students residing in Kenya and satisfying age, university admission, other eligibility under relevant UNHCR/Windle Kenya local scheme; UNHCR Kenya says DAFI generally opens in April/May annually, 2027 round not verified.",
+      "countries": "Refugee students in Kenya under local DAFI registration/academic criteria, not Kenyan citizen-wide scheme",
+      "official_url": "https://help.unhcr.org/kenya/helpful-services/education/",
+      "application_url": "https://help.unhcr.org/kenya/helpful-services/education/",
+      "next_action": "Watch only new Kenya DAFI official announcement, do not presume owner identity or eligibility; no contact or form.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-06",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://help.unhcr.org/kenya/helpful-services/education/"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "name": "UNHCR Iraq DAFI alternative route",
+      "reason": "Local Iraq intake ceased accepting new 2025/26 students, and Kenya refugee eligibility requires UNHCR Kenya programme, not transfer to Iraq.",
+      "official_url": "https://help.unhcr.org/iraq/en/help/education/higher-education/"
+    }
+  ]
+}

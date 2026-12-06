@@ -37,7 +37,12 @@ function opportunity_editorial_research(): array {
             $label=trim($j['source_country']);
         }
         $items=$j['items']??$j['entries']??null;
-        if(!is_array($items)||!array_is_list($items)||!$items)throw new RuntimeException('Missing research records: '.$file);
+        if(!is_array($items)||!array_is_list($items))throw new RuntimeException('Missing research records: '.$file);
+        if($items===[]){
+            $excluded=opportunity_editorial_research_exclusions_only($j,$file);
+            $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)$j['publication_state'],'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>[],'excluded'=>$excluded];
+            continue;
+        }
         $seen=[];$eligible=[];
         foreach($items as$item){
             if(!is_array($item)||opportunity_editorial_research_title($item)==='')throw new RuntimeException('Invalid research record: '.$file);
@@ -52,6 +57,21 @@ function opportunity_editorial_research(): array {
         $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$eligible];
     }
     return $batches;
+}
+/** A reviewed, explicitly private exclusion-only batch is valid evidence of screening, not a draft source. */
+function opportunity_editorial_research_exclusions_only(array $data,string $file): array {
+    $excluded=$data['excluded']??null;
+    if(($data['schema']??null)!=='waithaka-personal-opportunity-review/v1'||($data['owner']??null)!=='Waithaka Ndegwa'
+        ||($data['publication_state']??null)!=='private_research_not_live_not_public'
+        ||($data['items']??null)!==[]||!is_array($excluded)||!array_is_list($excluded)||$excluded===[])
+        throw new RuntimeException('Missing research records or valid exclusion-only screening: '.$file);
+    foreach($excluded as$row){
+        if(!is_array($row)||!is_string($row['name']??null)||trim($row['name'])===''
+            ||!is_string($row['reason']??null)||trim($row['reason'])===''
+            ||!is_string($row['official_url']??null)||opportunity_editorial_research_url($row)==='')
+            throw new RuntimeException('Invalid exclusion-only screening record: '.$file);
+    }
+    return $excluded;
 }
 function opportunity_editorial_research_text(mixed $value): string {
     if(is_array($value))return implode("\n",array_filter($value,'is_string'));
