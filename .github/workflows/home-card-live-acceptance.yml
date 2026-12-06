@@ -1,0 +1,38 @@
+name: Six-card live homepage verification
+on:
+  pull_request:
+    paths:
+      - 'tests/live_home_cards_browser.cjs'
+      - '.github/workflows/home-card-live-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  observe:
+    name: Verify current public homepage (not the candidate)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install isolated read-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/home-card-browser" --no-package-lock --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/home-card-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Count real public cards, verify links and capture full section
+        env:
+          NODE_PATH: ${{ runner.temp }}/home-card-browser/node_modules
+          HOME_CARDS_EVIDENCE_DIR: ${{ runner.temp }}/home-card-evidence
+        run: node tests/live_home_cards_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: six-card-live-homepage-evidence
+          path: ${{ runner.temp }}/home-card-evidence
+          if-no-files-found: warn
+          retention-days: 14
