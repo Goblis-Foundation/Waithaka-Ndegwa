@@ -123,6 +123,14 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(len(manifest["assignments"]),10)
         self.assertTrue(audit.Page('<article data-photo-review-required><h1>Title</h1></article>').photo_review_required)
         self.assertFalse(audit.Page('<article><h1>Title</h1></article>').photo_review_required)
+    def test_institutional_ev_photo_assignments(self):
+        root=Path(__file__).resolve().parents[1]
+        expected=audit.photo_assignments(root)
+        pinned={"/opportunities/makerere-infectious-disease-modelling-fellowship-2026":"31c262b7d697a8d612be414d931636899a957f59ae7530f266ffaa589b7ff506","/opportunities/makerere-midwize-embolden-phd-2026":"31c262b7d697a8d612be414d931636899a957f59ae7530f266ffaa589b7ff506","/opportunities/mastercard-foundation-scholars-cmu-africa-open":"ef00044cb875f070778985913f7a8dc316a15853db5f4e957690ae00f99df1a4","/opportunities/mastercard-foundation-scholars-alu-open":"93cc95756b4eb9884c83501fbf37da560cff607f4341a773993c1af30bca5f07","/my-thoughts/electric-vehicles-biofuels-africa":"18b534d942d0ab26cba20d7ce28852f1d9b8708e64beb2b8316e3c195142f276"}
+        for route,digest in pinned.items():
+            self.assertEqual(expected[route]["sha256"],digest)
+        self.assertIn("nairobi-basigo-electric-bus-20261206-ev-v1.jpg",expected["/my-thoughts/electric-vehicles-biofuels-africa"]["url"])
+
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
         row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}

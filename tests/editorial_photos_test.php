@@ -39,7 +39,12 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===26,'All four immutable photo catalogues must be verified');
+ensure($photoCount===30,'All six immutable photo catalogues must be verified');
+$institutional=['makerere-infectious-disease-modelling-fellowship-2026'=>'makerere-ivory-tower','makerere-midwize-embolden-phd-2026'=>'makerere-ivory-tower','mastercard-foundation-scholars-cmu-africa-open'=>'cmu-africa-campus','mastercard-foundation-scholars-alu-open'=>'alu-learning-lab'];
+foreach($institutional as$slug=>$asset){$photo=ep_photo($slug,'opportunities');ensure($photo!==null&&str_contains($photo['url'],$asset)&&str_contains($photo['caption'],'not a photograph')||$photo!==null&&str_contains($photo['url'],$asset)&&str_contains($photo['caption'],'not an image'),'Institutional photograph matches exact scope: '.$slug);}
+$ev=ep_photo('electric-vehicles-biofuels-africa','articles');
+ensure($ev!==null&&str_contains($ev['url'],'nairobi-basigo-electric-bus')&&str_contains($ev['caption'],'not a photograph of the Dangote, Turkana or Crostar projects'),'EV photograph has exact Kenyan transport context.');
+ensure(abp_post_image(['slug'=>'electric-vehicles-biofuels-africa','featured_image'=>'/assets/images/articles/ev-biofuels-approved-20261104.jpg','featured_image_caption'=>'AI-generated editorial composite'])['url']===$ev['url'],'Retired EV graphic is replaced by reviewed photograph.');
 $choreo=ep_photo('choreomundus-erasmus-mundus-scholarships-2027','opportunities');
 ensure($choreo!==null&&str_contains($choreo['url'],'vmu-central-building-')&&str_contains($choreo['caption'],'2 April 2017')&&str_contains($choreo['caption'],'not a photograph of the Choreomundus cohort'),'Selected photograph is accurate coordinating-university context');
 $each=ep_photo('each-erasmus-mundus-analytical-chemistry-2027','opportunities');
