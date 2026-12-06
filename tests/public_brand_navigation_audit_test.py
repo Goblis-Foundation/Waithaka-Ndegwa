@@ -31,6 +31,13 @@ class AuditTests(unittest.TestCase):
             self.assertTrue(a.document_findings("/opportunities",fixture(body)),body)
         p.meta["og:image"]=p.meta["twitter:image"]="https://www.waithakandegwa.com/assets/images/editorial-photos/climate-learning-20261205-photo-v1.jpg"
         self.assertTrue(any("Directory social preview" in x for x in a.document_findings("/opportunities",p)))
+    def test_retired_goal_history_does_not_remove_unrelated_opportunities(self):
+        p=fixture('<p>The ambition is 30 successful startups by June 2030.</p>')
+        self.assertIn("Retired personal Goal 2030 venture commitment",a.document_findings("/my-thoughts/old-commitment",p))
+        p=fixture('<p>An incubator is inviting 30 startups to apply.</p>')
+        self.assertFalse(any("Retired personal Goal" in s for s in a.document_findings("/opportunities/scholarship",p)))
+        self.assertTrue(a.RETIRED_GOAL.search("Goblis Group’s source-approved report for November records 4 successful startups."))
+        self.assertFalse(a.RETIRED_GOAL.search("Goblis Group operates businesses in Kenya."))
     def test_public_download_contract(self):
         path="/resources/first-customer-checklist/download"
         self.assertEqual(a.public_route(path),path)

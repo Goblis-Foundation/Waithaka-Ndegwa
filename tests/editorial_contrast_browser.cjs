@@ -8,7 +8,7 @@ const root = path.resolve(__dirname,'..');
 const engine = process.env.SENTINEL_BROWSER || 'chromium';
 const engines = {chromium,firefox,webkit};
 assert.ok(Object.hasOwn(engines,engine),'Valid isolated browser engine');
-const styles = ['site','experience','impact','journeys','editorial','reader','discovery','article-groups','inaugural-essay','personal-refresh','brand-refresh','unified-experience','layout-refinement'];
+const styles = ['site','experience','impact','journeys','editorial','reader','discovery','article-groups','inaugural-essay','personal-refresh','brand-refresh','unified-experience','layout-refinement','contact-experience'];
 function luminance(rgb){
   const channels = rgb.match(/[\d.]+/g).slice(0,3).map(Number);
   assert.equal(channels.length,3,'RGB color available');
@@ -30,7 +30,7 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
       const file=path.join(root,'assets/css',name+'.css');
       return optional.has(name)&&!fs.existsSync(file)?'':fs.readFileSync(file,'utf8');
     }).join('\n');
-    const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial contrast fixture</title></head><body><main id="main"><h1>My Thoughts</h1><section style="background:white"><span class="eyebrow" id="ordinary">Start with a lens</span><button id="keyboard-start" type="button">Start keyboard test</button></section><section class="section thought-workflow"><div class="container"><div class="section-heading narrow-heading"><div><span class="eyebrow">From experience to a published view</span><h2>The point is to understand better.</h2></div><p>A thought can begin anywhere.</p></div><ol class="thought-path"><li><span>01</span><div><strong>Experience</strong><h3>Notice the question.</h3><p>Begin with observation.</p></div></li><li><span>02</span><div><strong>Context</strong><h3>Follow the system.</h3><p>Understand the context.</p></div></li><li><span>03</span><div><strong>Evidence</strong><h3>Test the answer.</h3><p>Compare evidence.</p></div></li><li><span>04</span><div><strong>View</strong><h3>Publish clearly.</h3><p>Remain revisable.</p></div></li></ol></div></section><article class="article"><footer class="article-reading article-footer"><div class="author-card"><div class="author-monogram" aria-hidden="true">WN</div><div><span class="eyebrow">About the writer</span><h3>Waithaka Ndegwa</h3><p>Personal experience and views.</p><div><a id="author-link" href="/about">About me</a><button id="author-focus" type="button">More about the writer</button></div></div></div></footer></article></main></body></html>';
+    const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial contrast fixture</title></head><body><main id="main"><h1>My Thoughts</h1><section style="background:white"><span class="eyebrow" id="ordinary">Start with a lens</span><button id="keyboard-start" type="button">Start keyboard test</button></section><section class="section thought-workflow"><div class="container"><div class="section-heading narrow-heading"><div><span class="eyebrow">From experience to a published view</span><h2>The point is to understand better.</h2></div><p>A thought can begin anywhere.</p></div><ol class="thought-path"><li><span>01</span><div><strong>Experience</strong><h3>Notice the question.</h3><p>Begin with observation.</p></div></li><li><span>02</span><div><strong>Context</strong><h3>Follow the system.</h3><p>Understand the context.</p></div></li><li><span>03</span><div><strong>Evidence</strong><h3>Test the answer.</h3><p>Compare evidence.</p></div></li><li><span>04</span><div><strong>View</strong><h3>Publish clearly.</h3><p>Remain revisable.</p></div></li></ol></div></section><article class="article"><footer class="article-reading article-footer"><div class="author-card"><div class="author-monogram" aria-hidden="true">WN</div><div><span class="eyebrow">About the writer</span><h3>Waithaka Ndegwa</h3><p>Personal experience and views.</p><div><a id="author-link" href="/about">About me</a><button id="author-focus" type="button">More about the writer</button></div></div></div></footer></article><section class="contact-experience"><aside class="contact-booking-card"><h2 id="contact-booking-heading">Find a time to talk.</h2></aside></section></main></body></html>';
     await page.setContent(html.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--ux-green').trim()==='#2f6f3e');
@@ -43,6 +43,8 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     assert.equal(result.length,6,'All six affected editorial labels are represented');
     for(const label of result)assert.ok(contrast(label.color,label.background)>=4.5,label.text+' normal text contrast '+contrast(label.color,label.background));
     assert.equal(await page.locator('#ordinary').evaluate(el=>getComputedStyle(el).color),'rgb(47, 111, 62)','Ordinary eyebrow brand color unchanged');
+    const booking=await page.locator('#contact-booking-heading').evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el.closest('.contact-booking-card')).backgroundColor}));
+    assert.ok(contrast(booking.color,booking.background)>=4.5,'Contact booking heading contrast '+JSON.stringify(booking));
     // Start from a real focusable control. Some WebKit configurations skip
     // links during ordinary Tab navigation; a button remains keyboard reachable.
     await page.locator('#keyboard-start').focus();
@@ -67,7 +69,7 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     await page.addScriptTag({content:axe});
     const audit=await page.evaluate(async()=>window.axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}}));
     assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],'No color-contrast rule violation in the isolated editorial fixture');
-    console.log('PASS '+engine+' '+width+'px: six editorial labels, unchanged light-surface color, keyboard focus and axe contrast');
+    console.log('PASS '+engine+' '+width+'px: six editorial labels, contact booking heading, unchanged light-surface color, keyboard focus and axe contrast');
    }finally{await context.close();}
   }
  }finally{await browser.close();}

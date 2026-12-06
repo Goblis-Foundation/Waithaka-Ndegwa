@@ -23,6 +23,22 @@ $external=0;foreach($doc->getElementsByTagName('a') as $link){if(str_starts_with
 nsa_check($external>=16,'Inline authoritative research sources retained.');
 nsa_check(count(editorial_toc($body)['items'])===12,'All twelve chapters have navigation.');
 nsa_check(str_contains($meta['featured_image_caption'],'AI-generated'),'Header is labelled as an illustrative composite.');
+// Preserve the original package and separately require the approved current public photograph.
+$catalog=json_decode((string)file_get_contents($root.'/app/content/editorial-photo-catalogue-20261205.json'),true,512,JSON_THROW_ON_ERROR);
+$provenance=json_decode((string)file_get_contents($root.'/assets/images/editorial-photos/provenance.json'),true,512,JSON_THROW_ON_ERROR);
+$photos=array_values(array_filter($catalog['photos'],static fn($p)=>$p['id']==='wastewater-recovery'&&in_array($meta['slug'],$p['articles'],true)));
+nsa_check(count($photos)===1,'One current documentary photograph assignment.');
+$photo=$photos[0];$proof=array_values(array_filter($provenance['photos'],static fn($p)=>$p['id']==='wastewater-recovery'))[0];
+nsa_check($proof['source']===$photo['source']&&$proof['source_sha1']===$photo['sha1']&&$proof['license']===$photo['license']&&$proof['credit']===$photo['credit'],'Current source, credit and licence agree.');
+nsa_check(str_contains($photo['caption'],'not the Nairobi or Apeldoorn facility'),'Photo is accurately described as an international comparison.');
+nsa_check(count($proof['files'])===2,'Full and mobile variants.');
+foreach($proof['files'] as $file){
+    $path=$root.'/assets/images/editorial-photos/'.$file['name'];
+    $small=str_ends_with($file['name'],'-small.jpg');
+    $size=getimagesize($path);
+    nsa_check($size!==false&&[$size[0],$size[1]]===($small?[640,336]:[1200,630])&&$size['mime']==='image/jpeg','Approved responsive dimensions.');
+    nsa_check(filesize($path)===$file['bytes']&&hash_file('sha256',$path)===$file['sha256'],'Exact approved photograph bytes.');
+}
 $publisher=(string)file_get_contents($root.'/bin/publish-nairobi-sewage-article.php');
 nsa_check(str_contains($publisher,'GET_LOCK')&&str_contains($publisher,'FOR UPDATE')&&str_contains($publisher,'RELEASE_LOCK'),'Serialized one-time creation.');
 nsa_check(!preg_match('~(?:UPDATE|DELETE\s+FROM)\s+posts\b~i',$publisher),'No overwrite of existing Writer records.');

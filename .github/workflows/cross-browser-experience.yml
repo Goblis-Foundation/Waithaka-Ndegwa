@@ -10,7 +10,7 @@ on:
         required: false
         type: string
   pull_request:
-    paths: ['tests/live_site_sentinel.cjs', 'tests/editorial_contrast_browser.cjs', 'assets/css/unified-experience.css', '.github/workflows/cross-browser-experience.yml']
+    paths: ['tests/live_site_sentinel.cjs', 'tests/editorial_contrast_browser.cjs', 'assets/css/unified-experience.css', 'assets/css/contact-experience.css', '.github/workflows/cross-browser-experience.yml']
 permissions:
   contents: read
 concurrency:

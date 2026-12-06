@@ -18,12 +18,12 @@ SPEC.loader.exec_module(probe)
 PRIVATE = "PRIVATE_MARKER_NEVER_RECORD"
 FIXTURE = {
     "schema_version": 2,
-    "source": "goblis_group",
+    "source": "ubunifu",
     "approved_for_publication": True,
     "publication_status": "approved",
     "measurement_period_end": "2026-09-30",
     "report_id": PRIVATE,
-    "metrics": {"startups": 3, "private_raw_record": PRIVATE}
+    "metrics": {"social_enterprises": 3, "private_raw_record": PRIVATE}
 }
 
 
@@ -63,7 +63,7 @@ class Opener:
 class ProbeTests(unittest.TestCase):
     def test_fixed_https_owned_source_endpoints(self):
         self.assertEqual(set(probe.SOURCES), {
-            "goblis_group", "ubunifu", "afritrace", "goblis_foundation"
+            "ubunifu", "afritrace"
         })
         for source, url in probe.SOURCES.items():
             self.assertTrue(url.startswith("https://www."))
@@ -71,6 +71,13 @@ class ProbeTests(unittest.TestCase):
             self.assertNotIn("@", url)
             self.assertNotIn("?", url)
 
+    def test_retired_sources_are_never_requested(self):
+        for source in ("goblis_group","goblis_foundation"):
+            opener=Opener(Response(b"{}"))
+            with self.assertRaises(ValueError):
+                probe.observe(source,"https://example.invalid/report",opener=opener)
+            self.assertIsNone(opener.method)
+            with self.assertRaises(ValueError):probe.classify(source,200)
     def test_afritrace_request_matches_registered_non_slash_route(self):
         response = Response(PRIVATE.encode())
         response.status = 503
@@ -84,7 +91,7 @@ class ProbeTests(unittest.TestCase):
     def test_private_fields_never_enter_status_report(self):
         body = json.dumps(FIXTURE).encode()
         opener = Opener(Response(body))
-        report = probe.observe("goblis_group", probe.SOURCES["goblis_group"], opener=opener)
+        report = probe.observe("ubunifu", probe.SOURCES["ubunifu"], opener=opener)
         self.assertEqual(report["state"], "approved_wire_report_seen")
         self.assertEqual(opener.method, "GET")
         self.assertEqual(opener.timeout, 12)
@@ -95,7 +102,7 @@ class ProbeTests(unittest.TestCase):
     def test_withdrawal_and_unavailable_are_not_zero(self):
         withdrawn = dict(FIXTURE, approved_for_publication=False, publication_status="withdrawn")
         withdrawn.pop("metrics")
-        report = probe.classify("goblis_group", 200, "application/json", json.dumps(withdrawn).encode())
+        report = probe.classify("ubunifu", 200, "application/json", json.dumps(withdrawn).encode())
         self.assertEqual(report["state"], "source_withheld")
         for status, expected in [
             (503, "publication_not_available"),
@@ -104,29 +111,64 @@ class ProbeTests(unittest.TestCase):
             (404, "route_not_ready"),
             (302, "redirect_not_followed"),
         ]:
-            self.assertEqual(probe.classify("goblis_group", status)["state"], expected)
-        self.assertEqual(probe.classify("goblis_group", None)["state"], "unreachable")
+            self.assertEqual(probe.classify("ubunifu", status)["state"], expected)
+        self.assertEqual(probe.classify("ubunifu", None)["state"], "unreachable")
 
     def test_wrong_identity_malformed_json_and_oversized_body(self):
         for input_data in [
-            dict(FIXTURE, source="ubunifu"),
+            dict(FIXTURE, source="afritrace"),
             dict(FIXTURE, schema_version=1),
             dict(FIXTURE, approved_for_publication="yes"),
             dict(FIXTURE, metrics=None),
             dict(FIXTURE, measurement_period_end="2026-99-99"),
         ]:
-            state = probe.classify("goblis_group", 200, "application/json", json.dumps(input_data).encode())
+            state = probe.classify("ubunifu", 200, "application/json", json.dumps(input_data).encode())
             self.assertEqual(state["state"], "invalid_contract")
-        self.assertEqual(probe.classify("goblis_group", 200, "text/html", b"nope")["state"], "unexpected_content_type")
-        self.assertEqual(probe.classify("goblis_group", 200, "application/json", b"broken")["state"], "invalid_json")
-        self.assertEqual(probe.classify("goblis_group", 200, "application/json", b"{}", oversized=True)["state"], "response_too_large")
+        self.assertEqual(probe.classify("ubunifu", 200, "text/html", b"nope")["state"], "unexpected_content_type")
+        self.assertEqual(probe.classify("ubunifu", 200, "application/json", b"broken")["state"], "invalid_json")
+        self.assertEqual(probe.classify("ubunifu", 200, "application/json", b"{}", oversized=True)["state"], "response_too_large")
 
     def test_http_error_body_not_logged(self):
-        url = probe.SOURCES["goblis_group"]
+        url = probe.SOURCES["ubunifu"]
         error = urllib.error.HTTPError(url, 503, PRIVATE, {}, io.BytesIO(PRIVATE.encode()))
-        status = probe.observe("goblis_group", url, opener=Opener(error))
+        status = probe.observe("ubunifu", url, opener=Opener(error))
         self.assertEqual(status["state"], "publication_not_available")
         self.assertNotIn(PRIVATE, json.dumps(status))
+
+    def test_release_context_is_exact_and_not_source_controlled(self):
+        rev, release = "a" * 40, "b" * 40
+        self.assertEqual(probe.observation_context({
+            "IMPACT_SOURCE_TRIGGER": "workflow_run",
+            "IMPACT_SOURCE_OBSERVER_REVISION": rev,
+            "IMPACT_SOURCE_TRIGGERING_RELEASE": release,
+        }), {"trigger": "workflow_run", "observer_revision": rev,
+             "triggering_production_release": release})
+        self.assertEqual(probe.observation_context({})["trigger"], "local")
+        self.assertIsNone(probe.observation_context({
+            "IMPACT_SOURCE_TRIGGER": "schedule",
+            "IMPACT_SOURCE_OBSERVER_REVISION": rev,
+        })["triggering_production_release"])
+        for env in (
+            {"IMPACT_SOURCE_TRIGGER": PRIVATE},
+            {"IMPACT_SOURCE_TRIGGER": "workflow_run"},
+            {"IMPACT_SOURCE_TRIGGER": "workflow_run",
+             "IMPACT_SOURCE_OBSERVER_REVISION": rev,
+             "IMPACT_SOURCE_TRIGGERING_RELEASE": PRIVATE},
+            {"IMPACT_SOURCE_TRIGGER": "pull_request",
+             "IMPACT_SOURCE_TRIGGERING_RELEASE": release},
+            {"IMPACT_SOURCE_OBSERVER_REVISION": PRIVATE},
+        ):
+            with self.assertRaises(ValueError):
+                probe.observation_context(env)
+
+    def test_invalid_context_stops_before_any_endpoint_request(self):
+        with patch.dict(os.environ, {"IMPACT_SOURCE_TRIGGER": "workflow_run",
+                                      "IMPACT_SOURCE_OBSERVER_REVISION": "",
+                                      "IMPACT_SOURCE_TRIGGERING_RELEASE": ""}), \
+                patch.object(probe, "observe") as observe:
+            with self.assertRaises(ValueError):
+                probe.main()
+            observe.assert_not_called()
 
     def test_report_artifact_omits_sensitive_source_details(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -134,10 +176,11 @@ class ProbeTests(unittest.TestCase):
             def fake_observe(source, url):
                 self.assertEqual(url, probe.SOURCES[source])
                 return {"source": source, "http_status": 503, "state": "publication_not_available"}
-            with patch.dict(os.environ, {"IMPACT_SOURCE_PROBE_OUT": str(output)}), patch.object(probe, "observe", side_effect=fake_observe):
+            with patch.dict(os.environ, {"IMPACT_SOURCE_PROBE_OUT": str(output), "IMPACT_SOURCE_TRIGGER": "workflow_run", "IMPACT_SOURCE_OBSERVER_REVISION": "a"*40, "IMPACT_SOURCE_TRIGGERING_RELEASE": "b"*40}), patch.object(probe, "observe", side_effect=fake_observe):
                 self.assertEqual(probe.main(), 0)
             report = json.loads(output.read_text())
-            self.assertEqual(len(report["checks"]), 4)
+            self.assertEqual(len(report["checks"]), 2)
+            self.assertEqual(report["context"], {"trigger": "workflow_run", "observer_revision": "a"*40, "triggering_production_release": "b"*40})
             self.assertTrue(all(set(item)=={"source","http_status","state"} for item in report["checks"]), "The artifact may store only status fields, no metric values or source records.")
             self.assertNotIn("PRIVATE_MARKER", output.read_text())
             self.assertEqual({x["state"] for x in report["checks"]}, {"publication_not_available"})

@@ -12,7 +12,7 @@ function activation_definitions(): array {
         71=>['title'=>'Social & community publishing','path'=>'/write/connections#integrations-social','action'=>'Review personal channels','next'=>'Verify each exact personal profile, scopes and direct-post product entitlement. Configure Threads, Telegram, Discord and Signal in Communities; confirm the exact Facebook Connect subscriber destination. Assisted completion is not a provider-verified receipt. Approve every real post and record the provider receipt; paid API access requires a separate spending decision.'],
         72=>['title'=>'Giving & settlements','path'=>'/write/connections#integrations-finance','action'=>'Review receiving providers','next'=>'Verify the live merchant, signed callbacks, an expressly approved real settlement and recurring-mandate/cancellation evidence. Card/PayPal checkout, bank giving and paid editorial services stay separate.'],
         73=>['title'=>'Monthly newsletter & delivery','path'=>'/write/newsletter/sender','action'=>'Complete newsletter sender setup','next'=>'Review the saved sender details and dated inbox evidence; complete bounce/complaint and suppression acceptance before any subscription send. Review queued messages individually; no historical bulk release.'],
-        74=>['title'=>'Goal 2030 approved impact','path'=>'/write/impact','action'=>'Review source-owned reports','next'=>'Confirm each source-owned endpoint and approved closed-month report with correction/withdrawal evidence. Never publish targets as progress, combine corroborating counts or replace missing values with zero.'],
+        74=>['title'=>'Goal 2030 approved impact','path'=>'/write/impact','action'=>'Review source-owned reports','next'=>'Confirm each source-owned endpoint and approved closed-month report with correction/withdrawal evidence. Never publish targets as progress, combine overlapping counts or replace missing values with zero.'],
         75=>['title'=>'Google & Microsoft productivity','path'=>'/write/google#calendars','action'=>'Review calendar accounts','next'=>'Use isaac@goblisfoundation.org as the canonical account; isaac@afritracelink.com is its alias, not a separate grant. Review the canonical returned calendars, then verify permitted account-specific Workspace/Microsoft operations with an actual read-back.'],
         76=>['title'=>'Live experience & devices','path'=>'/write/app','action'=>'Review device enrollment','next'=>'Perform real phone/tablet, assistive-technology, passkey/push and field Core Web Vitals checks. Install the activity companion and verify Health Connect source sharing/permissions and the separate Google Health/Strava account grants. Passing synthetic browser scans does not certify real-device experience.'],
     ];
@@ -76,7 +76,7 @@ function activation_local_facts(): array {
 function activation_assess(array $facts): array {
     $services=is_array($facts['services']??null)?$facts['services']:[];
     $finance=is_array($facts['finance']??null)?$facts['finance']:[];
-    $impact=is_array($facts['impact']??null)?$facts['impact']:[];
+    $impact=array_intersect_key(is_array($facts['impact']??null)?$facts['impact']:[],impact_sources());
     $sender=is_array($facts['sender']??null)?$facts['sender']:null;
     $calendar=is_array($facts['calendars']??null)?$facts['calendars']:null;
     $known=static fn(string $s):bool=>isset($services[$s])&&in_array($services[$s],['connected','pending_confirmation','disconnected','reconnect'],true);
@@ -101,7 +101,7 @@ function activation_assess(array $facts): array {
           ? 'Sender fields and transport are configured. Saved settings alone do not establish inbox delivery or authorize subscriber release.'
           : 'Sender, mailing-address or transport prerequisites need review; do not release subscriber mail.');
     $impactText=$knownImpact===count(impact_sources())&&$knownImpact>0
-        ? $approved.'/4 sources have a locally accepted approved snapshot; freshness and publication still require verification.'
+        ? $approved.'/'.count(impact_sources()).' sources have a locally accepted approved snapshot; freshness and publication still require verification.'
         : 'Source-report inventory incomplete; no public progress is inferred from missing status.';
     $cal=$calendar===null?'Selected calendar inventory unavailable. Reauthorization and scoped Microsoft access still require review.'
         : max(0,(int)($calendar['connected']??0)).' saved connected Google calendar account(s), '.max(0,(int)($calendar['pending']??0)).' awaiting confirmation; actual token renewal and Microsoft permissions are separate.';

@@ -61,7 +61,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_reviewed_manifest_inventory_and_cross_release_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);content=root/"app/content";content.mkdir(parents=True)
-            first,second,third,fourth,fifth=audit.REVIEWED_MANIFESTS
+            first,second,third,fourth,fifth,sixth=audit.REVIEWED_MANIFESTS
             def write(manifest,entries):
                 (content/manifest[0]).write_text(json.dumps({"release":manifest[1],"entries":entries}))
             write(first,[ENTRY])
@@ -84,6 +84,10 @@ class AcceptanceTests(unittest.TestCase):
             e,findings=audit.reviewed_inventory(root,{alias})
             self.assertEqual(len(e),5);self.assertFalse(findings)
             self.assertEqual(e["/opportunities/example-each"]["audit_release"],fifth[1])
+            choreo=dict(ENTRY,slug="example-choreomundus",aliases=["example-choreomundus"],source_key="example:choreomundus",deadline_mode="fixed",deadline_iso="2027-01-15T23:59:00+02:00",deadline_date="",opens_iso=None)
+            write(sixth,[choreo]);e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),6);self.assertFalse(findings)
+            self.assertEqual(e["/opportunities/example-choreomundus"]["audit_release"],sixth[1])
             e,findings=audit.reviewed_inventory(root,{alias,canonical})
             self.assertEqual(len(findings),1)
             write(third,[dict(malawi,source_key=unaoc["source_key"])])
@@ -99,6 +103,13 @@ class AcceptanceTests(unittest.TestCase):
         expected=audit.photo_assignments(root)
         self.assertEqual(expected["/opportunities/each-erasmus-mundus-analytical-chemistry-2027"]["sha256"],"bbc7f68b799f21e09433fd0b538aa4126dff885eab1c245d58bb2c3db2c668e7")
         self.assertEqual(expected["/opportunities/aurora-humanitarian-research-grants"]["sha256"],"c1b9cf1c8e74bc3134257768c1435ff609881844768dcca6f152ba48420cbd38")
+        self.assertNotIn("/opportunities/opportunities-directory",expected)
+    def test_choreomundus_photo_assignment(self):
+        root=Path(__file__).resolve().parents[1]
+        expected=audit.photo_assignments(root)
+        route="/opportunities/choreomundus-erasmus-mundus-scholarships-2027"
+        self.assertEqual(expected[route]["sha256"],"6e778bddeafdf133838f2301486ad6cef4ed97c88b65c8435d4f71371fa2dcb8")
+        self.assertIn("vmu-central-building-20261206-photo-v1.jpg",expected[route]["url"])
         self.assertNotIn("/opportunities/opportunities-directory",expected)
     def test_immutable_photo_acceptance(self):
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}

@@ -5,6 +5,9 @@ on:
     # 07:05 Africa/Nairobi (UTC+03); GitHub scheduled runs may be delayed.
     - cron: '5 4 * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Deploy production']
+    types: [completed]
   pull_request:
     paths:
       - 'deploy/aws/observe_impact_sources.py'
@@ -21,17 +24,21 @@ permissions:
   contents: read
 
 concurrency:
-  group: waithaka-impact-source-observation-${{ github.ref }}
+  group: waithaka-impact-source-observation-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
   observe:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     name: Test and inspect source-owned public reporting endpoints
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
+          # workflow_run uses trusted workflow code, not the triggering commit's
+          # executable. Both revisions are recorded separately in the status report.
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:
@@ -43,7 +50,13 @@ jobs:
       - name: Observe anonymous public source availability only
         env:
           IMPACT_SOURCE_PROBE_OUT: ${{ runner.temp }}/impact-source-observation/report.json
-        run: python3 -B deploy/aws/observe_impact_sources.py
+          IMPACT_SOURCE_TRIGGER: ${{ github.event_name }}
+          IMPACT_SOURCE_OBSERVER_REVISION: ${{ github.sha }}
+          IMPACT_SOURCE_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$IMPACT_SOURCE_OBSERVER_REVISION"
+          python3 -B deploy/aws/observe_impact_sources.py
       - name: Retain bounded status evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -62,8 +62,7 @@ function enterprise_dispatch(string $path): bool {
   journeys_method(['GET','HEAD']);$profiles=enterprise_public_profiles();$filters=[];foreach(['q','country','stage','sector']as$key)$filters[$key]=is_string($_GET[$key]??null)&&mb_check_encoding($_GET[$key],'UTF-8')?mb_substr(trim($_GET[$key]),0,120):'';
   $countries=array_unique(array_column($profiles,'country'));$sectors=array_unique(array_column($profiles,'sector'));
   $profiles=array_values(array_filter($profiles,static function($p)use($filters){foreach(['country','stage','sector']as$key)if($filters[$key]!==''&&$p[$key]!==$filters[$key])return false;return $filters['q']===''||mb_stripos($p['name'].' '.$p['summary'].' '.$p['sector'],$filters['q'])!==false;}));
-  $enterpriseProgress=impact_display(impact_snapshot('goblis_group'),'startups');
-  render('enterprises/index',compact('profiles','filters','countries','sectors','enterpriseProgress')+['page'=>'enterprises','seo'=>['title'=>'My Enterprise Journey · Waithaka Ndegwa','description'=>'Follow the targets, successes, challenges and learning of enterprises connected with the Goal2030 journey.','canonical'=>url('/enterprises'),'robots'=>array_filter($filters)?'noindex,follow':'index,follow']]);return true;
+  render('enterprises/index',compact('profiles','filters','countries','sectors')+['page'=>'enterprises','seo'=>['title'=>'My Enterprise Journey · Waithaka Ndegwa','description'=>'Follow the targets, successes, challenges and learning of enterprises whose work I help develop and document.','canonical'=>url('/enterprises'),'robots'=>array_filter($filters)?'noindex,follow':'index,follow']]);return true;
  }
  if(preg_match('~^/enterprises/([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$m)){
   journeys_method(['GET','HEAD']);$enterprise=enterprise_public_profile($m[1]);if(!$enterprise)not_found();$articles=enterprise_articles($enterprise['post_ids']??[]);

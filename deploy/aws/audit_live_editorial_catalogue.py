@@ -141,6 +141,7 @@ REVIEWED_MANIFESTS=(
     ("malawi-individual-publication-20261205.json","malawi-individual-opportunities-20261205"),
     ("aurora-individual-publication-20261205.json","aurora-individual-research-20261205"),
     ("each-individual-publication-20261205.json","each-estonia-individual-scholarship-20261205"),
+    ("choreomundus-individual-publication-20261206.json","choreomundus-lithuania-individual-scholarship-20261206"),
 )
 
 def reviewed_inventory(root,discovered,manifests=REVIEWED_MANIFESTS):
@@ -234,7 +235,7 @@ def inspect_scope_hold(path,discovered):
 
 def photo_assignments(root):
     expected={}
-    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each")):
+    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each"),("editorial-photo-choreomundus-20261206.json","editorial-photos-choreomundus")):
         path=root/"app/content"/filename
         if not path.is_file():
             if directory=="editorial-photos":raise ValueError("Base photo catalogue missing")

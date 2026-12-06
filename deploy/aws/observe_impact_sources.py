@@ -19,12 +19,12 @@ import urllib.request
 
 MAX_BYTES = 65536
 SOURCES = {
-    "goblis_group": "https://www.goblisgroup.com/api/public/impact/waithaka/",
     "ubunifu": "https://www.ubunifuinstitute.com/api/public/impact/waithaka/",
     "afritrace": "https://www.afritracelink.com/api/public/impact/waithaka",
-    "goblis_foundation": "https://www.goblisfoundation.org/api/public/impact/waithaka/",
 }
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+REVISION = re.compile(r"[a-f0-9]{40}")
+TRIGGERS = {"local", "pull_request", "push", "schedule", "workflow_dispatch", "workflow_run"}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -35,6 +35,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def classify(source: str, status: int | None, content_type: str = "",
              body: bytes = b"", *, oversized: bool = False) -> dict:
     """Allowlisted status only. Never return any source-controlled free text."""
+    if source not in SOURCES:raise ValueError("Retired or unknown reporting source")
     result = {"source": source, "http_status": status, "state": "unavailable"}
     if status is None:
         result["state"] = "unreachable"
@@ -89,6 +90,7 @@ def classify(source: str, status: int | None, content_type: str = "",
 
 def observe(source: str, url: str, opener=None) -> dict:
     """One anonymous GET to the fixed source HTTPS URL, with redirects disabled."""
+    if SOURCES.get(source)!=url:raise ValueError('Retired or unexpected reporting endpoint')
     opener = opener or urllib.request.build_opener(
         NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context())
     )
@@ -109,10 +111,36 @@ def observe(source: str, url: str, opener=None) -> dict:
         return classify(source, None)
 
 
+def observation_context(environ=None) -> dict:
+    """Distinguish observer code provenance from a production-release follow-up.
+
+    The release field names the successful deployment that triggered this
+    transport observation. It does not attest that a source report belongs
+    to that release or that Waithaka accepted any data.
+    """
+    env = os.environ if environ is None else environ
+    trigger = env.get("IMPACT_SOURCE_TRIGGER") or "local"
+    revision = env.get("IMPACT_SOURCE_OBSERVER_REVISION") or None
+    release = env.get("IMPACT_SOURCE_TRIGGERING_RELEASE") or None
+    if trigger not in TRIGGERS:
+        raise ValueError("Invalid observation trigger")
+    if revision is not None and not REVISION.fullmatch(revision):
+        raise ValueError("Invalid observer revision")
+    if trigger == "workflow_run":
+        if revision is None or release is None or not REVISION.fullmatch(release):
+            raise ValueError("Release follow-up requires both exact revisions")
+    elif release is not None:
+        raise ValueError("Non-production observation cannot claim a triggering release")
+    return {"trigger": trigger, "observer_revision": revision,
+            "triggering_production_release": release}
+
+
 def main() -> int:
+    context = observation_context()
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     report = {
         "checked_at_utc": now,
+        "context": context,
         "purpose": "Read-only public availability; not source approval or publication receipt",
         "checks": [observe(source, url) for source, url in SOURCES.items()],
         "notes": [

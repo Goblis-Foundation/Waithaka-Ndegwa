@@ -1,0 +1,88 @@
+{
+  "release": "choreomundus-lithuania-individual-scholarship-20261206",
+  "checked_on": "2026-12-06",
+  "review_through": "2026-12-13",
+  "guidance_note": "Independent preparation guidance does not add admission requirements. Use the current organiser instructions.",
+  "entries": [
+    {
+      "type": "scholarship",
+      "topic": "innovation",
+      "routing": "personal_only",
+      "slug": "choreomundus-erasmus-mundus-scholarships-2027",
+      "aliases": [
+        "choreomundus-erasmus-mundus-scholarships-2027",
+        "choreomundus-emjm-2027",
+        "choreomundus-erasmus-mundus-2027-2028"
+      ],
+      "source_key": "waithaka:lithuania:choreomundus-emjm-2027",
+      "source_file": "lithuania-personal-opportunities-reviewed-20261206.json",
+      "programme_id": "EU:EMJM:CHOREOMUNDUS-2027",
+      "title": "Choreomundus Erasmus Mundus Master's Scholarships — 2027",
+      "organisation": "Vytautas Magnus University-led Choreomundus consortium",
+      "sectors": "Dance, movement, intangible cultural heritage, anthropology and creative industries",
+      "summary": "A two-year international joint master's degree exploring movement and dance as knowledge and cultural heritage. Qualified Kenyan and other African applicants may compete for the 2027 intake. Lithuania's national study portal confirms tuition waivers and a limited number of stipend awards.",
+      "support": "Full tuition waiver valued at EUR 18,000 across the programme. The 2027/28 national study portal states that 17 selected students receive EUR 1,400 each month for 24 months. Tuition-only recipients receive no confirmed living-cost stipend.",
+      "deadline_mode": "fixed",
+      "deadline_iso": "2027-01-15T23:59:00+02:00",
+      "deadline_date": "",
+      "official_deadline_iso": "2027-01-15T23:59:59+02:00",
+      "deadline_label": "15 January 2027, 23:59:59 EET (16 January, 00:59:59 EAT) — submit before 23:59 EET",
+      "countries": "Worldwide, including Kenya and all African countries, subject to programme entry, selection, scholarship and migration rules.",
+      "apply_url": "https://choreomundus.org/for-applicants/how-to-apply",
+      "benefits": [
+        "The national study portal identifies funded tuition for admitted students and a competitive monthly award for selected scholarship holders.",
+        "Study with a multinational European consortium and develop practical methods for documenting, interpreting and safeguarding movement-related heritage."
+      ],
+      "eligibility": [
+        "Recognized first degree, normally equivalent to 180 ECTS, or other relevant qualifications and experience assessed by the consortium. Demonstrated knowledge or practice of dance or movement is important.",
+        "Normally at least 60% CGPA or accepted equivalent; an assessed prior-learning route may be available.",
+        "English at B2 level or qualifying education in English; students seeking the UK study option must check its distinct language requirements."
+      ],
+      "conditions": [
+        "Scholarships are competitive, not automatic. The current national study portal indicates no self-funded tuition-paying places; a waiver alone does not establish funding for travel or living expenses.",
+        "The national portal states current 2027/28 awards; the consortium's detailed funding page still lists the previous intake. Confirm the award in your official offer.",
+        "The programme entails international mobility and immigration procedures. Account for costs not covered by the actual award.",
+        "The exact official deadline includes seconds; the website uses the conservative start of the final minute for its application availability guard."
+      ],
+      "steps": [
+        "Open the official current application instructions, follow the linked application system and review the academic and language requirements.",
+        "Prepare transcripts and degree evidence, academic references, CV, a short video showing your own movement practice, and your own contextual analysis of that video.",
+        "Complete your original motivation statement and submit the entire application ahead of the published deadline. Follow official interview and award instructions."
+      ],
+      "notice": "Current 2027/28 funding is corroborated by Lithuania's national study portal, which specifies 17 stipend awards and full tuition waivers for admitted students. The consortium's separate funding page still refers to 2026/27. The official cutoff is 23:59:59 EET; the directory closes its CTA at 23:59:00 EET to avoid minute-rounding overrun. Confirm the exact offer with the consortium.",
+      "sources": [
+        [
+          "Official 2027/28 application campaign",
+          "https://choreomundus.org/for-applicants/how-to-apply"
+        ],
+        [
+          "Official application deadline",
+          "https://choreomundus.org/for-applicants/deadlines"
+        ],
+        [
+          "Current national study portal: funding for 2027/28",
+          "https://studyin.lt/programs/choreomundus-erasmus-mundus-master-in-dance-and-movement-as-practical-knowledge-and-heritage/"
+        ],
+        [
+          "Programme admission and portfolio requirements",
+          "https://choreomundus.org/for-applicants/admission-requirements"
+        ],
+        [
+          "Consortium funding page — previous intake; comparison only",
+          "https://choreomundus.org/for-applicants/funding"
+        ]
+      ],
+      "guide": {
+        "context": "This programme brings together academic study and practice in movement, heritage and cultural transmission. It is an individual postgraduate education opportunity, not a grant for a cultural institution, dance company or independent business.",
+        "fit": "Review your degree, the relevance of your practical experience and the portfolio requirements before committing to an application. Where you do not have a dance-studies degree, explain your genuine movement practice and how your previous education or experience supports postgraduate study.",
+        "prepare": [
+          "Select a short recording that genuinely represents your own movement practice or teaching.",
+          "Prepare your own analysis and seek references from people able to assess your skills and academic readiness.",
+          "Check language evidence, document translations and study-track requirements early."
+        ],
+        "strategy": "Use your own observation, learning and cultural experience to explain a focused research interest. Show how you might approach ethical documentation or safeguarding of a particular movement tradition without assuming that a personal background automatically establishes research eligibility.",
+        "commitment": "Plan for international mobility, immigration and any expenses outside the award. Distinguish a tuition waiver from a stipend scholarship, and obtain a written award decision before making commitments. Do not assume that last year's award counts govern this intake."
+      }
+    }
+  ]
+}

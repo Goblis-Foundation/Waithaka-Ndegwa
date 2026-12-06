@@ -3,16 +3,14 @@ declare(strict_types=1);
 
 /** Aggregate reporting only: no enterprise/person records or provider credentials leave this module. */
 function impact_sources(): array {
-    return ['goblis_group'=>'Goblis Group','ubunifu'=>'Ubunifu Institute','afritrace'=>'AfriTrace Link','goblis_foundation'=>'Goblis Foundation'];
+    return ['ubunifu'=>'Ubunifu Institute','afritrace'=>'AfriTrace Link'];
 }
 
 /** Source registry is an integration contract, not live account activation. */
 function impact_source_exchange(): array {
  return [
-  'goblis_group'=>['metric_keys'=>['startups','permanent_staff'],'ownership'=>'Goblis Group certifies cumulative qualifying startups and month-end permanent staff across its direct enterprise scope.','route'=>'/api/public/impact/waithaka/'],
   'ubunifu'=>['metric_keys'=>['social_enterprises','ubunifu_permanent_staff (optional)'],'ownership'=>'Ubunifu Institute approves incubated social-enterprise outcomes and any verified employment aggregates. Its export code is distinct from partner learner referrals.','route'=>'/api/public/impact/waithaka/'],
-  'afritrace'=>['metric_keys'=>['market_access'],'ownership'=>'AfriTrace Link provides the primary verified distinct-enterprise market-access total under Goblis Foundation programme governance.','route'=>'/api/public/impact/waithaka'],
-  'goblis_foundation'=>['metric_keys'=>['market_access (corroboration only)'],'ownership'=>'Goblis Foundation corroborates AfriTrace outcomes; its figures are not added to the AfriTrace headline goal.','route'=>'/api/public/impact/waithaka/']
+  'afritrace'=>['metric_keys'=>['market_access'],'ownership'=>'AfriTrace Link certifies its own distinct-enterprise market-access total.','route'=>'/api/public/impact/waithaka'],
  ];
 }
 function impact_source_readiness(string $source,string $url,array $snapshot): array {
@@ -30,26 +28,21 @@ function impact_source_readiness(string $source,string $url,array $snapshot): ar
 
 function impact_organisations(): array {
     return [
-        ['name'=>'Goblis Group','url'=>'https://www.goblisgroup.com/','domain'=>'goblisgroup.com','logo'=>'goblis-group-approved.png'],
-        ['name'=>'Ubunifu Institute','url'=>'https://www.ubunifuinstitute.com/','domain'=>'ubunifuinstitute.com','logo'=>'ubunifu.svg'],
-        ['name'=>'AfriTrace Link','url'=>'https://www.afritracelink.com/','domain'=>'afritracelink.com','logo'=>'afritrace-approved.jpg'],
-        ['name'=>'Goblis Foundation','url'=>'https://www.goblisfoundation.org/','domain'=>'goblisfoundation.org','logo'=>'goblis-foundation.png'],
+        'ubunifu'=>['name'=>'Ubunifu Institute','url'=>'https://www.ubunifuinstitute.com/','domain'=>'ubunifuinstitute.com','logo'=>'ubunifu.svg'],
+        'afritrace'=>['name'=>'AfriTrace Link','url'=>'https://www.afritracelink.com/','domain'=>'afritracelink.com','logo'=>'afritrace-approved.jpg'],
     ];
 }
 function impact_metrics(): array {
     return [
-        'startups'=>['target'=>30,'label'=>'Successful startups','source'=>'goblis_group','copy'=>'Establish or be directly involved in 30 successful startups through Goblis Group.'],
-        'permanent_staff'=>['target'=>2030,'label'=>'Permanent staff','source'=>'goblis_group','copy'=>'Build those enterprises to employ 2,030 permanent staff collectively by June 2030.'],
         'social_enterprises'=>['target'=>2030,'label'=>'Social enterprises established','source'=>'ubunifu','copy'=>'Help establish 2,030 successful social enterprises through incubation at Ubunifu Institute.'],
         'ubunifu_permanent_staff'=>['target'=>10150,'label'=>'Permanent jobs through incubated enterprises','source'=>'ubunifu','optional'=>true,'copy'=>'Support 2,030 social enterprises incubated at Ubunifu Institute to employ an average of 5 permanent staff each—10,150 permanent jobs across those enterprises. Ubunifu contributes through incubation; the enterprises are the employers. This is a target, not a reported result.'],
-        'market_access'=>['target'=>30000,'label'=>'African enterprises connected to markets','source'=>'afritrace','copy'=>'Connect 30,000 African social enterprises to markets through Goblis Foundation’s AfriTrace Link, with planned coverage across all 55 African countries.'],
+        'market_access'=>['target'=>30000,'label'=>'African enterprises connected to markets','source'=>'afritrace','copy'=>'Connect 30,000 African social enterprises to markets through AfriTrace Link, with planned coverage across all 55 African countries.'],
     ];
 }
 function impact_indirect_groups(): array {
     return [
-        'goblis_group'=>['label'=>'Goblis Group','copy'=>'Household members supported by employees’ earnings, and people in local supplier and service networks who experience a documented improvement in livelihoods. Employees already counted directly are excluded.'],
         'ubunifu'=>['label'=>'Ubunifu Institute','copy'=>'Household members of enterprise founders and employees, and community members who benefit indirectly from the enterprises’ social or environmental work. Founders, employees and people directly receiving enterprise services are counted separately.'],
-        'goblis_foundation'=>['label'=>'Goblis Foundation · AfriTrace Link','copy'=>'Household members of participating producers and enterprise workers, and people benefiting from improved local supplier, logistics and market networks. A listed enterprise, buyer introduction or sale alone does not establish a beneficiary count.']
+        'afritrace'=>['label'=>'AfriTrace Link','copy'=>'Household members of participating producers and enterprise workers, and people benefiting from improved local supplier, logistics and market networks. A listed enterprise, buyer introduction or sale alone does not establish a beneficiary count.']
     ];
 }
 /** Explicit timestamps are distinct from measurement periods and local fetch checks. */
@@ -100,7 +93,7 @@ function impact_validate(array $data,string $source,?int $now=null): array {
     $meta=impact_report_dates($data,$now);
     if(!$meta['approved_for_publication'])return ['source'=>$source]+$meta+['metrics'=>[],'received_at'=>gmdate('c',$now),'beneficiary_basis'=>null];
     $values=$data['metrics']??null;if(!is_array($values))throw new InvalidArgumentException('Missing aggregate metrics.');
-    $keys=$source==='goblis_foundation'?['market_access']:array_keys(array_filter(impact_metrics(),fn($m)=>$m['source']===$source));
+    $keys=array_keys(array_filter(impact_metrics(),fn($m)=>$m['source']===$source));
     if(($data['schema_version']??1)===2&&array_diff(array_keys($values),array_merge($keys,['indirect_beneficiaries'])))throw new InvalidArgumentException('Only approved aggregate metric keys are accepted.');
     $metrics=[];foreach($keys as$key){if(!array_key_exists($key,$values)&&!empty(impact_metrics()[$key]['optional']))continue;$value=$values[$key]??null;if(!is_int($value)||$value<0||$value>1000000000)throw new InvalidArgumentException('Invalid aggregate count.');$metrics[$key]=$value;}
     if(($data['schema_version']??1)===2&&!array_key_exists('indirect_beneficiaries',$values)&&array_intersect(['beneficiary_basis','beneficiary_deduplicated'],array_keys($data)))throw new InvalidArgumentException('Beneficiary methodology requires a beneficiary aggregate.');
@@ -135,6 +128,7 @@ function impact_fetch(string $url,string $token): array {
     $data=json_decode($body,true,16,JSON_THROW_ON_ERROR);if(!is_array($data))throw new RuntimeException('Invalid reporting response.');return $data;
 }
 function impact_snapshot(string $source): array {
+    if(!isset(impact_sources()[$source]))return [];
     $raw=setting('impact.snapshot.'.$source,'');$s=is_string($raw)?json_decode($raw,true):null;return is_array($s)?$s:[];
 }
 function impact_sync(bool $force=false): array {
@@ -154,7 +148,7 @@ function impact_sync(bool $force=false): array {
 }
 function impact_display(array $snapshot,string $key,?int $now=null): array {
     $now??=time();$data=$snapshot['data']??null;$base=['value'=>null,'status'=>'Awaiting source data','as_of'=>null,'published_at'=>null,'measurement_period_start'=>null,'measurement_period_end'=>null,'measurement_timezone'=>null,'next_report_due_at'=>null,'connection_status'=>($snapshot['status']??'')==='available'?'Source reachable':'Source check pending','checked_at'=>$snapshot['attempted_at']??null];
-    if(!is_array($data)||($data['approved_for_publication']??null)!==true||!is_int($data['metrics'][$key]??null))return $base;
+    if(!is_array($data)||!isset(impact_sources()[$data['source']??''])||($key!=='indirect_beneficiaries'&&(!isset(impact_metrics()[$key])||impact_metrics()[$key]['source']!==$data['source']))||($data['approved_for_publication']??null)!==true||!is_int($data['metrics'][$key]??null))return $base;
     $monthly=($data['schema_version']??1)===2&&($data['reporting_frequency']??'')==='monthly';
     $stale=$monthly?(!empty($data['next_report_due_at'])&&$now>(strtotime($data['next_report_due_at'])?:0)):($now-(strtotime((string)($data['as_of']??''))?:0)>172800);
     return array_replace($base,['value'=>$data['metrics'][$key],'status'=>$stale?($monthly?'Last reported · monthly update overdue':'Last reported · update pending'):'Source-reported progress','as_of'=>$data['as_of'],'published_at'=>$data['published_at']??null,'measurement_period_start'=>$data['measurement_period_start']??null,'measurement_period_end'=>$data['measurement_period_end']??null,'measurement_timezone'=>$data['measurement_timezone']??null,'next_report_due_at'=>$data['next_report_due_at']??null]);
@@ -176,6 +170,7 @@ function impact_writer_route(string $path): bool {
             if(($_POST['action']??'')==='sync'){$result=impact_sync(true);flash('success',$result?'Source checks complete. Review the connection status below.':'No reporting feeds are configured.');}
             else{
                 $pending=[];
+                foreach(array_keys($_POST)as$key)if(preg_match('/\\A(?:goblis_group|goblis_foundation)_(?:url|token|clear_token)\\z/',$key))throw new InvalidArgumentException('Reload the current reporting form.');
                 foreach(impact_sources()as$source=>$label){$url=trim((string)($_POST[$source.'_url']??''));if($url!=='')impact_endpoint($url);
                     $token=trim((string)($_POST[$source.'_token']??''));if(preg_match('/[\x00-\x20\x7f]/',$token)||strlen($token)>4000)throw new InvalidArgumentException('Invalid reporting token.');
                     $pending[$source]=[$url,$token];}

@@ -353,6 +353,8 @@ function publishing_work(int $limit=10, ?array $onlyJobIds=null): array {
             try {
                 if (!hash_equals($job['content_hash'],hash('sha256',$job['snapshot_json']))) throw new RuntimeException('The approved revision integrity check failed.');
                 $snapshot=publishing_decode($job['snapshot_json']);
+                require_once __DIR__.'/goal_retirement.php';
+                if(retired_goal_mentions($snapshot))throw new RuntimeException('The approved content contains a withdrawn commitment. Review a new revision before delivery.');
                 if (!empty($snapshot['source_post_id'])) {
                     $st=db()->prepare('SELECT p.id FROM posts p WHERE p.id=? AND '.published_where());$st->execute([$snapshot['source_post_id']]);
                     if (!$st->fetchColumn()) throw new RuntimeException('The linked article is not public yet. Publish it before retrying distribution.');
