@@ -133,11 +133,9 @@ function eb_record_image(array $record,?array $post=null,bool $preview=false): ?
     if(($record['kind']??'')!=='opportunity'||!empty($f['sponsored']))return $image;
     $slug=(string)($record['slug']??'');
     if(($photo=ep_photo($slug,'opportunities'))!==null)return $photo;
-    if(isset(eb_catalog()[$slug]))return eb_asset($slug);
-    if($image&&!eb_is_logo((string)($image['url']??'')))return $image+['illustration'=>false,'caption'=>''];
-    $post??=$record['public']['article']??[];
-    if(!eb_is_logo((string)($post['featured_image']??'')))return eb_post_image($post);
-    return eb_asset(eb_key($slug,($f['sectors']??'').' '.($f['type']??'')));
+    // A public individual listing requires a reviewed photograph. Until then,
+    // preserve the published text and application route without unrelated graphics.
+    return null;
 }
 function eb_image_attrs(array $image,string $sizes='100vw'): string {
     if(!empty($image['real_photo']))return ep_attrs($image,$sizes);
