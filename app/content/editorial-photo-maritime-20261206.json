@@ -1,0 +1,40 @@
+{
+  "revision": "20261206-maritime-v1",
+  "checked_on": "2026-12-06",
+  "photos": [
+    {
+      "id": "mombasa-container-ship",
+      "file": "Container ship exiting Mombasa port.jpg",
+      "width": 1600,
+      "height": 1200,
+      "sha1": "a18711c5ea28e6dff1bf4027238f3aa97c9d4586",
+      "source": "https://commons.wikimedia.org/wiki/File:Container_ship_exiting_Mombasa_port.jpg",
+      "credit": "Ian Kiptoo",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "alt": "A container ship leaving Mombasa Port, Kenya.",
+      "caption": "A container ship leaving Mombasa Port, Kenya, photographed between 2016 and 2022 (exact date unknown). Comparative maritime commerce context; not a photograph of the Nigerian accelerator or its participants.",
+      "opportunities": [
+        "nimasa-blue-economy-accelerator-hackathon-2026"
+      ],
+      "articles": []
+    },
+    {
+      "id": "durban-container-terminal",
+      "file": "Container-Terminal Durban.JPG",
+      "width": 3958,
+      "height": 2226,
+      "sha1": "4677e0a60e04afaa50d3c771085c361889e4051a",
+      "source": "https://commons.wikimedia.org/wiki/File:Container-Terminal_Durban.JPG",
+      "credit": "Pechristener",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "alt": "Container terminal at the Port of Durban, South Africa.",
+      "caption": "Durban container terminal, South Africa, 19 July 2015. Regional freight and trade context, not a photograph of the training course or its participants.",
+      "opportunities": [
+        "ecowyert-south-africa-regional-trade-training"
+      ],
+      "articles": []
+    }
+  ]
+}

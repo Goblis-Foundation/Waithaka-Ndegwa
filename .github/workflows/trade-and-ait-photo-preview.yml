@@ -1,0 +1,31 @@
+name: Trade and AIT photograph source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/trade-and-ait-photo-preview-20261206.json'
+      - 'bin/review-trade-and-ait-photos.py'
+      - '.github/workflows/trade-and-ait-photo-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify exact sources and render non-public photographic previews
+        run: python3 -B bin/review-trade-and-ait-photos.py --output "$RUNNER_TEMP/trade-and-ait-photo-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trade-and-ait-photo-preview-review
+          path: ${{ runner.temp }}/trade-and-ait-photo-review/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Offline validation of the exact visually reviewed maritime derivatives and attribution."""
+import hashlib,json
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+CAT=json.loads(r'''{"revision":"20261206-maritime-v1","checked_on":"2026-12-06","photos":[{"id":"mombasa-container-ship","file":"Container ship exiting Mombasa port.jpg","width":1600,"height":1200,"sha1":"a18711c5ea28e6dff1bf4027238f3aa97c9d4586","source":"https://commons.wikimedia.org/wiki/File:Container_ship_exiting_Mombasa_port.jpg","credit":"Ian Kiptoo","license":"CC BY 4.0","license_url":"https://creativecommons.org/licenses/by/4.0/","alt":"A container ship leaving Mombasa Port, Kenya.","caption":"A container ship leaving Mombasa Port, Kenya, photographed between 2016 and 2022 (exact date unknown). Comparative maritime commerce context; not a photograph of the Nigerian accelerator or its participants.","opportunities":["nimasa-blue-economy-accelerator-hackathon-2026"],"articles":[]},{"id":"durban-container-terminal","file":"Container-Terminal Durban.JPG","width":3958,"height":2226,"sha1":"4677e0a60e04afaa50d3c771085c361889e4051a","source":"https://commons.wikimedia.org/wiki/File:Container-Terminal_Durban.JPG","credit":"Pechristener","license":"CC BY-SA 3.0","license_url":"https://creativecommons.org/licenses/by-sa/3.0/","alt":"Container terminal at the Port of Durban, South Africa.","caption":"Durban container terminal, South Africa, 19 July 2015. Regional freight and trade context, not a photograph of the training course or its participants.","opportunities":["ecowyert-south-africa-regional-trade-training"],"articles":[]}]}''')
+PROOF=json.loads(r'''{"revision":"20261206-maritime-v1","visual_review":"Two exact 1200x630 maritime previews from source-review artifact 15981698813 were visually inspected. Mombasa shows a container ship framed by trees and a coastal foreground; Durban shows container cranes, a cargo vessel and waterfront. Both are authentic contextual photographs rather than images of the advertised programmes or their participants. All four responsive variants were independently verified against source-review SHA-256 and exact Git blob identities. AIT campus was held because the dated image mostly shows a lawn and water tower; no AIT publication or assignment is introduced.","photos":[{"id":"mombasa-container-ship","source":"https://commons.wikimedia.org/wiki/File:Container_ship_exiting_Mombasa_port.jpg","credit":"Ian Kiptoo","license":"CC BY 4.0","license_url":"https://creativecommons.org/licenses/by/4.0/","source_sha1":"a18711c5ea28e6dff1bf4027238f3aa97c9d4586","files":[{"name":"mombasa-container-ship-20261206-maritime-v1.jpg","bytes":145649,"sha256":"2068d692c7005694786ec99218650ded7a701f5f03197636043b92f61ebf3ff6"},{"name":"mombasa-container-ship-20261206-maritime-v1-small.jpg","bytes":49989,"sha256":"7694cfa996ac76feb16cc5b4bd20ddc84381801e294b0524d2be541200e7b191"}]},{"id":"durban-container-terminal","source":"https://commons.wikimedia.org/wiki/File:Container-Terminal_Durban.JPG","credit":"Pechristener","license":"CC BY-SA 3.0","license_url":"https://creativecommons.org/licenses/by-sa/3.0/","source_sha1":"4677e0a60e04afaa50d3c771085c361889e4051a","files":[{"name":"durban-container-terminal-20261206-maritime-v1.jpg","bytes":101065,"sha256":"059f5e7ca9e6be1c33a780bf559c4e20443265a801cc1d2d114953896e5a5613"},{"name":"durban-container-terminal-20261206-maritime-v1-small.jpg","bytes":31776,"sha256":"9c1c6f3e7ff74d59c43cac6a349e1d55c4fc465ec88872dbf5c958e4a4123dee"}]}]}''')
+def main():
+    root=ROOT/"assets/images/editorial-photos-maritime"
+    if json.loads((ROOT/"app/content/editorial-photo-maritime-20261206.json").read_text())!=CAT or json.loads((root/"provenance.json").read_text())!=PROOF:
+        raise ValueError("Reviewed maritime sources, attribution or assignments changed")
+    expected={"provenance.json"}
+    for photo in PROOF["photos"]:
+        for item in photo["files"]:
+            name=item["name"];path=root/name
+            if name in expected or path.is_symlink() or not path.is_file():raise ValueError("Missing or duplicate photo")
+            data=path.read_bytes()
+            if len(data)!=item["bytes"] or data[:2]!=b"\xff\xd8" or data[-2:]!=b"\xff\xd9" or hashlib.sha256(data).hexdigest()!=item["sha256"]:
+                raise ValueError("Reviewed maritime derivative changed: "+name)
+            expected.add(name)
+    if len(expected)!=5 or {p.name for p in root.iterdir()}!=expected:raise ValueError("Incorrect maritime asset inventory")
+    print("PASS: two reviewed maritime photos, four immutable derivatives and full source attribution.")
+if __name__=="__main__":main()
