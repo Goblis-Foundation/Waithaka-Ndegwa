@@ -247,22 +247,15 @@ function abp_asset(array $post): array {
 }
 
 function abp_post_image(array $post): array {
-    $source=(string)($post['featured_image']??'');
-    $caption=(string)($post['featured_image_caption']??'');
-    $illustration=preg_match('~(?:ai[- ]generated|editorial (?:illustration|composite)|illustrative composite)~i',$caption)===1;
-    // Preserve an explicitly approved custom photograph; replace generated artwork and logo-only values.
-    if($source===''||abp_is_logo_only($source)||$illustration){
-        if(($photo=ep_photo((string)($post['slug']??''),'articles'))!==null)return $photo;
+    $source=(string)($post['featured_image']??'');$caption=(string)($post['featured_image_caption']??'');$alt=(string)($post['featured_image_alt']??'');
+    $graphic=ep_is_graphic($source,$caption.' '.$alt);
+    // Existing owner-approved custom photographs remain intact, while known graphics and old logo values never surface.
+    if($source!==''&&!abp_is_logo_only($source)&&!$graphic){
+        return ['url'=>featured_image_url($source),'alt'=>$alt!==''?$alt:(string)($post['title']??'Article image'),'caption'=>$caption,'illustration'=>false,'article_banner'=>true,'approved_brand'=>false,'policy'=>'approved-custom-image'];
     }
-    if($source!==''&&!abp_is_logo_only($source)){
-        return [
-            'url'=>featured_image_url($source),
-            'alt'=>(string)(($post['featured_image_alt']??'')?:($post['title']??'Article image')),
-            'caption'=>$caption,'illustration'=>$illustration,'article_banner'=>true,
-            'approved_brand'=>false,'policy'=>'approved-custom-image',
-        ];
-    }
-    return abp_asset($post)+['policy'=>abp_is_legacy_logo($source)?'legacy-logo-replaced':($source!==''?'logo-only-replaced':'generated-research-banner')];
+    if(($photo=ep_photo((string)($post['slug']??''),'articles'))!==null)return $photo;
+    // A pending photograph must not turn into a stock graphic or an invented scene.
+    return ['url'=>'','alt'=>'','caption'=>'','illustration'=>false,'article_banner'=>false,'policy'=>'photo-review-required'];
 }
 
 function abp_image_attrs(array $image,string $sizes='100vw'): string {

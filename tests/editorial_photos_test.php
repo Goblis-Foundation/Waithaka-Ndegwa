@@ -51,4 +51,16 @@ ensure(abp_post_image(['slug'=>'christmas-truce-humanity-leadership','featured_i
 $paid=['kind'=>'opportunity','slug'=>'idea-wild-equipment','public'=>['fields'=>['sponsored'=>true],'creatives'=>['landscape'=>['url'=>'https://photo.example.com/client.jpg','alt'=>'Client approved']]]];
 ensure(eb_record_image($paid)===$paid['public']['creatives']['landscape'],'Commercial creative remains isolated');
 ensure(ep_photo('unknown','articles')===null,'No inferred or misleading photography');
+$contexts=ep_context_assignments();$contextCount=0;
+foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
+    ensure(!isset($seen[$scope][$slug]),'Context cannot override direct photo assignment.');
+    $image=ep_photo($slug,$scope);
+    ensure($image!==null&&!empty($image['real_photo'])&&!$image['illustration']&&$image['caption']===$row['caption'],'Explicit contextual photo retains exact caption: '.$slug);
+    ensure(str_contains(ep_credit($image),e($image['source']))&&str_contains(ep_credit($image),e($image['license_url'])),'Contextual photo credits and reuse rights preserved.');
+    if($scope==='articles')ensure(abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/article-banner.php?v=legacy'])['url']===$image['url'],'Replace the specific illustrated article with a verified contextual photo.');
+    else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
+    $contextCount++;
+}
+ensure($contextCount===10,'All ten additional reviewed contextual assignments are retained.');
+$count+=$contextCount;
 echo "PASS: ". $photoCount." verified photographic sources, ".$count." explicit subject assignments, intact credits and image selection.\n";

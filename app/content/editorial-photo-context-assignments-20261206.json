@@ -1,0 +1,66 @@
+{
+  "revision": "20261206-context-v1",
+  "policy": "Explicit contextual assignments of already reviewed, hash-verified local photographs; never infer an institution, funding relationship, participation or outcome. Original photo catalogues and licensing records remain unchanged.",
+  "assignments": [
+    {
+      "scope": "articles",
+      "slug": "social-enterprises-need-stronger-local-economies-to-grow",
+      "photo_id": "nairobi-merchant",
+      "caption": "A shopkeeper in Nairobi, photographed in 2015. Context for local commerce and customer demand; not a photograph of an enterprise assessed in the article."
+    },
+    {
+      "scope": "articles",
+      "slug": "who-pays-for-impact-the-question-social-enterprise-must-answer-after-this-week-s-global-developments",
+      "photo_id": "agriculture-learning",
+      "caption": "An agricultural extension worker in Meru County, July 2017. Context for the practical delivery of social impact; the photograph does not establish who financed the activity or identify a participant in the article."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "bridge-in-agriculture-pitch-competition-2026",
+      "photo_id": "kenya-tomato-harvest",
+      "caption": "Tomato harvesting in Kenya, April 2025. Agricultural value-chain context, not a photograph of the pitch competition or its entrants."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "undp-timbuktoo-agritech-launchpad",
+      "photo_id": "agriculture-learning",
+      "caption": "Agricultural extension in Meru County, July 2017. An example of applied technology and farmer learning, not a photograph of the launchpad or its participants."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "mena-regenerative-agriculture-venture-programme-2026-2027",
+      "photo_id": "climate-learning",
+      "caption": "Climate-smart farmer training in Kisumu, Kenya, August 2013. Comparative agricultural context, not an image from the MENA programme."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "easteco-coywa-entrepreneurship-training-2026",
+      "photo_id": "climate-learning",
+      "caption": "Women farmers learning climate-smart practices in Kenya, August 2013. Context for practical enterprise and skills development, not the COYWA cohort."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "kenya-youth-enterprise-development-fund-capital-2026",
+      "photo_id": "nairobi-merchant",
+      "caption": "A Nairobi shopkeeper, photographed in 2015. Local small-business context; the person is not identified as a fund recipient or youth applicant."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "widu-original-grant-africa-europe",
+      "photo_id": "nairobi-merchant",
+      "caption": "A Nairobi merchant, 2015. Small-enterprise context only; no WIDU grant, diaspora relationship or awardee status is implied."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "africa-impact-academy-cohort-2-2026",
+      "photo_id": "agriculture-learning",
+      "caption": "Agricultural extension in Meru County, July 2017. A practical example of community service delivery, not a photograph of the academy cohort."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "ashoka-fellowship-east-africa-rolling-nomination",
+      "photo_id": "conservation-fieldwork",
+      "caption": "Community conservation training in Kenya, September 2017. Context for community-based change; these are not identified Ashoka Fellows."
+    }
+  ]
+}

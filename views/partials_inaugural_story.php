@@ -8,7 +8,7 @@ $storyHeroAlt = (string)$editorialImage['alt'];
 $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.');
 ?>
 <link rel="stylesheet" href="<?=e(asset('css/inaugural-story.css'))?>">
-<header class="story-header container" id="story-top">
+<header class="story-header container<?=empty($storyHero)?' story-header-text-only':''?>" id="story-top">
   <div class="story-header-copy">
     <div class="story-kicker"><a href="<?=e(url('/my-thoughts'))?>">My Thoughts</a><span aria-hidden="true"> / </span><span>A personal journey</span></div>
     <h1><span class="story-title-main"><?=e($storyTitle[0])?></span><?php if(isset($storyTitle[1])):?><span class="story-title-rest"><span hidden>: </span><?=e(trim($storyTitle[1]))?></span><?php endif;?></h1>
@@ -16,10 +16,10 @@ $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.'
     <div class="story-byline"><a href="<?=e(url('/about'))?>" rel="author">Waithaka Ndegwa</a><span><time datetime="<?=e(date('c',strtotime($post['published_at'])))?>"><?=e(format_date($post['published_at']))?></time><span aria-hidden="true"> · </span><?=reading_time($post['content_html'])?> min read</span></div>
     <div class="story-header-actions"><a class="button button-primary" href="#story-beginning">Begin the story <span aria-hidden="true">↓</span></a><a class="story-text-link" href="#story-chapters">Explore the chapters <span aria-hidden="true">↓</span></a></div>
   </div>
-  <figure class="story-photo story-portrait article-featured article-featured-uncropped" data-article-banner data-banner-policy="<?=e($editorialImage['policy']??'approved-custom-image')?>">
+  <?php if($storyHero!==''):?><figure class="story-photo story-portrait article-featured article-featured-uncropped" data-article-banner data-banner-policy="<?=e($editorialImage['policy']??'approved-custom-image')?>">
     <a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer" aria-label="Open the article header image at full size"><img <?=abp_image_attrs($editorialImage, '(max-width: 900px) calc(100vw - 56px), 400px')?> alt="<?=e($storyHeroAlt)?>" fetchpriority="high" decoding="async"></a>
-    <figcaption><span><?=e($storyHeroCaption)?></span><a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer">View full image ↗</a></figcaption>
-  </figure>
+    <figcaption><span><?=e($storyHeroCaption)?> <?=ep_credit($editorialImage)?></span><a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer">View full image ↗</a></figcaption>
+  </figure><?php endif;?>
 </header>
 <div class="story-reading-layout container">
   <nav class="story-index" id="story-chapters" aria-label="Article chapters" data-page-outline>
