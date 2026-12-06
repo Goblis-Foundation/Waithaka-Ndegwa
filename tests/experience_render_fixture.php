@@ -73,7 +73,18 @@ foreach(['contact','booking','founder','consent','promote','opportunity','client
  * The page layout and its body-loaded CSS are retained, so alignment checks
  * can compare actual public surfaces against the same header gutters. */
 $emptyPage=['total'=>0,'start'=>0,'end'=>0,'page'=>1,'pages'=>0,'previous'=>'','next'=>''];
+$thoughtCategories=[['id'=>1,'slug'=>'innovation','name'=>'Innovation'],['id'=>2,'slug'=>'agribusiness','name'=>'Agribusiness'],['id'=>3,'slug'=>'travel','name'=>'Travel']];
+$thoughtRecords=[
+ ['id'=>101,'slug'=>'fixture-thought-alpha','title'=>'Alpha fixture on innovation','standfirst'=>'A local test article.','content_html'=>'<p>Fixture only.</p>','category_id'=>1,'category_name'=>'Innovation','category_slug'=>'innovation','published_at'=>'2026-12-05 09:00:00','featured_image'=>''],
+ ['id'=>102,'slug'=>'fixture-thought-beta','title'=>'Beta fixture on agriculture','standfirst'=>'A second local test article.','content_html'=>'<p>Fixture only.</p>','category_id'=>2,'category_name'=>'Agribusiness','category_slug'=>'agribusiness','published_at'=>'2026-12-04 09:00:00','featured_image'=>'']
+];
 $fixtures=[
+  'my-thoughts'=>['/my-thoughts','thoughts','writing',['posts'=>$thoughtRecords,'categories'=>$thoughtCategories,'activeCategory'=>null,'pagination'=>archive_pagination(1,2,24,'/my-thoughts')]],
+  'thought-topic'=>['/topic/innovation','thoughts','writing',['posts'=>[$thoughtRecords[0]],'categories'=>$thoughtCategories,'activeCategory'=>$thoughtCategories[0],'heading'=>'Innovation','pagination'=>archive_pagination(1,1,24,'/topic/innovation')]],
+  'opportunities-filtered'=>['/opportunities?browse=all&type=scholarship&q=study&status=rolling&country=Kenya','experience','desk/index',[
+    'kind'=>'opportunity','items'=>[],'filters'=>['q'=>'study','type'=>'scholarship','country'=>'Kenya','sector'=>'','status'=>'rolling','browse'=>'all'],
+    'pageNumber'=>1,'pageSize'=>36,'total'=>0,'jobs'=>[],'landing'=>false
+  ]],
   'start-here'=>['/start-here','editorial','editorial/start',['seasons'=>[]]],
   'startup-journeys'=>['/startup-journeys','journeys','journeys/index',['seasons'=>[]]],
   'founder-stories'=>['/founders','founders','founders/index',['stories'=>[],'pagination'=>$emptyPage]],
@@ -84,7 +95,7 @@ $fixtures=[
   ]],
   'opportunities'=>['/opportunities','experience','desk/index',[
     'kind'=>'opportunity','items'=>[],'filters'=>['q'=>'','type'=>'','country'=>'','sector'=>'','status'=>'','browse'=>''],
-    'pageNumber'=>1,'total'=>0,'jobs'=>[],'landing'=>true
+    'pageNumber'=>1,'pageSize'=>12,'total'=>0,'jobs'=>[],'landing'=>true
   ]],
   'opportunity-countries'=>['/opportunities/countries','experience','desk/countries',[
     'countries'=>opportunity_africa_countries(),'indexed'=>['kenya'=>opportunity_country('kenya')],
@@ -92,11 +103,11 @@ $fixtures=[
   ]],
   'opportunity-kenya'=>['/opportunities/country/kenya','experience','desk/index',[
     'kind'=>'opportunity','items'=>[],'filters'=>['q'=>'','type'=>'','country'=>'Kenya','sector'=>'','status'=>''],
-    'pageNumber'=>1,'total'=>0,'jobs'=>[],'countryPage'=>opportunity_country('kenya')
+    'pageNumber'=>1,'pageSize'=>36,'total'=>0,'jobs'=>[],'countryPage'=>opportunity_country('kenya')
   ]],
   'partner-stories'=>['/partner-stories','experience','desk/index',[
     'kind'=>'sponsored','items'=>[],'filters'=>['q'=>'','type'=>'','country'=>'','sector'=>'','status'=>''],
-    'pageNumber'=>1,'total'=>0,'jobs'=>[]
+    'pageNumber'=>1,'pageSize'=>18,'total'=>0,'jobs'=>[]
   ]],
   'monthly-roundup'=>['/monthly-roundup','newsletter','roundup/index',['editions'=>[]]],
   'newsletter'=>['/newsletter','newsletter','journeys/newsletter',['values'=>[]]],
@@ -120,6 +131,9 @@ foreach(article_editable_groups()as$key=>$definition){
  $body=ef_render('article_group',['group'=>$key,'filters'=>['q'=>'','topic'=>''],'categories'=>[['slug'=>'innovation','name'=>'Innovation']],'posts'=>[],'pagination'=>$pagination]);
  file_put_contents($out.'/sitewide-group-'.$key.'.html',ef_render('layout',['page'=>'thoughts','content'=>$body,'suppressAnalytics'=>true]));
 }
+$_SERVER['REQUEST_URI']='/my-thoughts/group/ideas-perspectives?q=enterprise&topic=innovation';
+$body=ef_render('article_group',['group'=>'ideas-perspectives','filters'=>['q'=>'enterprise','topic'=>'innovation'],'categories'=>$thoughtCategories,'posts'=>[],'pagination'=>archive_pagination(1,0,24,'/my-thoughts/group/ideas-perspectives',['q'=>'enterprise','topic'=>'innovation'])]);
+file_put_contents($out.'/sitewide-group-filtered.html',ef_render('layout',['page'=>'thoughts','content'=>$body,'suppressAnalytics'=>true]));
 $_SERVER['REQUEST_URI']='/enterprises';
 foreach(['zero'=>0,'reported'=>7]as$key=>$count){
  $body=ef_render('enterprises/index',['profiles'=>[],'filters'=>['q'=>'','country'=>'','sector'=>'','stage'=>''],'countries'=>[],'sectors'=>[],'enterpriseProgress'=>['value'=>$count,'status'=>'Source-reported progress','as_of'=>'2026-10-31T20:59:59Z']]);

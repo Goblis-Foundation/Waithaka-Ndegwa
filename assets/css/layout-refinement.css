@@ -508,3 +508,34 @@ body #main .journey-story-image img{
 body #main .story-header.story-header-text-only{grid-template-columns:minmax(0,1fr)}
 body #main .post-card-media{min-width:0;max-width:100%;isolation:isolate}
 body #main .post-card-media img{max-width:100%;object-fit:contain}
+
+/* Shared vertical catalogue navigation: left rail, content beside it, native mobile disclosure. */
+body #main .catalogue-layout{display:grid;grid-template-columns:minmax(178px,214px) minmax(0,1fr);align-items:start;gap:clamp(16px,2.5vw,32px);min-width:0}
+body #main .catalogue-results{min-width:0;max-width:100%}
+body #main .catalogue-sidebar{min-width:0;color:#173b32;align-self:start}
+body #main .catalogue-category-panel{box-sizing:border-box;border:1px solid #d5e1db;border-radius:12px;background:#fff;padding:12px;min-width:0}
+body #main .catalogue-category-panel summary{cursor:pointer;font-size:.98rem;line-height:1.5;font-weight:750;color:#173b32;min-height:44px;padding:9px 5px;overflow-wrap:anywhere}
+body #main .catalogue-category-panel summary:focus-visible,body #main .catalogue-category-links a:focus-visible{outline:3px solid #276b51;outline-offset:2px}
+body #main .catalogue-category-links{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:4px 0 0;padding:0;min-width:0}
+body #main .catalogue-category-links a{display:flex;align-items:center;min-height:40px;padding:8px 10px;text-decoration:none;border-radius:6px;color:#234c5d;font-weight:650;font-size:.86rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+body #main .catalogue-category-links a:hover{background:#edf5f0;color:#153d2a}
+body #main .catalogue-category-links a[aria-current="page"]{background:#194e3a;color:#fff}
+body #main .catalogue-secondary-links{border-top:1px solid #d5e1db;margin-top:14px;padding-top:12px}
+body #main .catalogue-secondary-links h3{margin:0 8px 4px;font:700 .78rem/1.5 Inter,system-ui,sans-serif;color:#47665d}
+body #main .archive-hero-grid.catalogue-archive-intro{grid-template-columns:minmax(0,1fr)}
+body #main .archive-hero-grid.catalogue-archive-intro p{max-width:78ch}
+body #main .thought-catalogue-layout .post-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body #main .thought-catalogue-layout .post-card{min-width:0;overflow:hidden}
+body #main .thought-catalogue-layout .archive-catalogue-tools{position:static;top:auto;border:0;padding:0;margin:0 0 18px;background:transparent}
+body #main .thought-catalogue-layout .archive-tools-inner.refined{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,165px);gap:12px;min-width:0}
+body #main .thought-catalogue-layout .archive-tools-inner.refined>a{grid-column:1/-1;justify-self:start;white-space:normal}
+body #main .thought-catalogue-layout .article-group-filters{margin-top:0}
+body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:0;align-items:end}
+body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter label,body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter input,body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter select{min-width:0;max-width:100%}
+body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter .desk-button{min-width:0;white-space:normal}
+body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-directory-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-compact-card.has-thumbnail{grid-template-columns:88px minmax(0,1fr)}
+@media(max-width:1080px){body #main .catalogue-layout{grid-template-columns:minmax(168px,195px) minmax(0,1fr);gap:18px}body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-compact-card.has-thumbnail{grid-template-columns:minmax(0,1fr)}body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-card-thumb{max-width:112px}body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){body #main .catalogue-layout{grid-template-columns:minmax(0,1fr);gap:16px}body #main .catalogue-category-panel{padding:8px 12px}body #main .catalogue-category-links a{min-height:44px}body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-compact-card.has-thumbnail{grid-template-columns:88px minmax(0,1fr)}}
+@media(max-width:620px){body #main .thought-catalogue-layout .post-grid,body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-directory-list,body #main .desk.opportunity-compact-directory .catalogue-results .desk-filter,body #main .thought-catalogue-layout .archive-tools-inner.refined{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){body #main .desk.opportunity-compact-directory .catalogue-results .opportunity-compact-card.has-thumbnail{grid-template-columns:76px minmax(0,1fr)}}

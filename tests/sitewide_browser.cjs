@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const ok=(value,label)=>{assert.ok(value,label);checks++;};
  const host='http://127.0.0.1:8125/';
  const pages=[
-  'group-personal-experiences','group-my-enterprise-journey','group-ideas-perspectives','enterprises-zero','enterprises-reported',
+  'my-thoughts','thought-topic','opportunities-filtered','group-filtered','group-personal-experiences','group-my-enterprise-journey','group-ideas-perspectives','enterprises-zero','enterprises-reported',
   'start-here','startup-journeys','founder-stories','resources','watch',
   'enterprises','partner-stories','opportunities','opportunity-countries','opportunity-kenya',
   'monthly-roundup','newsletter','explore','advertise','advertising-policy','promotion-intake'
@@ -44,6 +44,35 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   ok(response&&response.status()===200,key+' rendered real PHP fixture (HTTP 200)');
   const urls=await page.locator('main#main a[href]').evaluateAll(els=>els.map(el=>new URL(el.href).pathname+new URL(el.href).hash));
   for(const path of requiredLinks[key]||[])ok(urls.includes(path),key+' links to '+path+' without a dead-end');
+  const hasCatalogue=key==='my-thoughts'||key==='thought-topic'||key.startsWith('group-')||['opportunities','opportunities-filtered','opportunity-kenya'].includes(key);
+  if(hasCatalogue){
+   ok(await page.locator('.catalogue-layout > .catalogue-sidebar').count()===1,key+' has one shared category sidebar');
+   ok(await page.locator('.catalogue-layout > .catalogue-results').count()===1,key+' preserves a separate results area');
+   ok(await page.locator('.catalogue-category-links:first-of-type a[aria-current="page"]').count()===1,key+' has one selected category');
+   ok(await page.locator('.catalogue-category-panel').getAttribute('open')!==null,key+' navigation works without script enhancement');
+   if(key==='my-thoughts'){
+    ok(await page.locator('.catalogue-results .post-card').count()===2,'Every fixture article retained in the regular grid');
+    ok(await page.locator('.catalogue-sidebar a[href$="/topic/innovation"]').count()===1,'Topic route retained');
+    ok(await page.locator('.catalogue-sidebar a[href$="/founders"]').count()===1,'Founder stories remain reachable');
+   }
+   if(key==='opportunities-filtered'){
+    const selected=page.locator('nav[aria-label="Opportunity categories"] a[aria-current="page"]');
+    ok(await selected.innerText()==='Scholarships','Selected opportunity category remains visible');
+    const research=new URL(await page.locator('nav[aria-label="Opportunity categories"] a').filter({hasText:/^Research$/}).getAttribute('href'));
+    ok(research.searchParams.get('type')==='research'&&research.searchParams.get('q')==='study'&&research.searchParams.get('country')==='Kenya'&&research.searchParams.get('status')==='rolling'&&research.searchParams.get('browse')==='all','Category change retains search, country, rolling status and browse-all');
+    ok(await page.locator('.desk-filter input[name="type"]').inputValue()==='scholarship','Search submission retains selected category');
+   }
+   if(key==='opportunity-kenya'){
+    const scholarship=new URL(await page.locator('nav[aria-label="Opportunity categories"] a').filter({hasText:/^Scholarships$/}).getAttribute('href'));
+    ok(scholarship.pathname==='/opportunities/country/kenya'&&scholarship.searchParams.get('type')==='scholarship','Country navigation stays in the country-specific directory');
+   }
+   if(key==='group-filtered'){
+    const agriculture=new URL(await page.locator('nav[aria-label="Article categories"] a').filter({hasText:/^Agribusiness$/}).getAttribute('href'));
+    ok(agriculture.pathname==='/my-thoughts/group/ideas-perspectives'&&agriculture.searchParams.get('topic')==='agribusiness'&&agriculture.searchParams.get('q')==='enterprise','Topic selection preserves server-side group search');
+    ok(await page.locator('.article-group-filters input[name="topic"]').inputValue()==='innovation','Group search retains selected topic');
+    ok(await page.locator('.article-group-filters a[href$="/my-thoughts/group/ideas-perspectives"]').count()===1,'Clear filters remains on the original group');
+   }
+  }
   if(key==='resources')ok(await page.locator('.editorial-empty h2').innerText()==='No resources are published yet.','Resource-specific empty state');
   if(key==='watch')ok(await page.locator('.editorial-empty h2').innerText()==='No videos have been published yet.','Video-specific empty state');
   if(key==='partner-stories'){
@@ -76,6 +105,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    ok(stat.main===1,key+' has one main region at '+width+'px');
    ok(stat.heading===1,key+' has one meaningful h1 at '+width+'px');
    ok(stat.overflow<=2,key+' has no horizontal overflow at '+width+'px (overflow '+stat.overflow+')');
+   if(hasCatalogue){
+    const placement=await page.locator('.catalogue-layout').evaluate(el=>{
+     const box=node=>node.getBoundingClientRect().toJSON();
+     const sidebar=el.querySelector('.catalogue-sidebar'),results=el.querySelector('.catalogue-results');
+     const links=[...sidebar.querySelector('nav.catalogue-category-links').querySelectorAll('a')].map(box);
+     return {sidebar:box(sidebar),results:box(results),links,vertical:links.every((r,i)=>i===0||r.top>=links[i-1].bottom-1)};
+    });
+    ok(placement.vertical,key+' categories are vertical at '+width+'px');
+    ok(width>820?placement.sidebar.right<=placement.results.left+1:placement.sidebar.bottom<=placement.results.top+1,key+' sidebar and results do not overlap at '+width+'px');
+    ok(placement.links.every(r=>r.height>=39&&r.left>=-1&&r.right<=width+1),key+' category links remain usable at '+width+'px');
+   }
    if(key==='opportunity-countries'){
     const fits=await page.locator('.desk-hero').evaluate(hero=>{
      const outer=hero.getBoundingClientRect(),child=hero.firstElementChild.getBoundingClientRect();
@@ -89,12 +129,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    ok(badControls.length===0,key+' form controls stay within the viewport at '+width+'px: '+JSON.stringify(badControls).slice(0,450));
   }
  }
+ await page.setViewportSize({width:390,height:900});
+ await page.goto(host+'sitewide-my-thoughts.html');
+ await page.locator('.catalogue-category-panel summary').click();
+ ok(!(await page.locator('nav[aria-label="Article categories"]').isVisible()),'Mobile reader can collapse the categories without losing the result list');
+ ok(await page.locator('.catalogue-results .post-card').first().isVisible(),'Articles stay accessible with categories collapsed');
+ await page.locator('.catalogue-category-panel summary').click();
+ ok(await page.locator('nav[aria-label="Article categories"]').isVisible(),'Mobile reader can reopen the categories');
  // Check form-only paths never publish or charge through the browser fixture.
  ok(errors.length===0,'No page JavaScript exceptions: '+errors.join('; '));
  const dir=process.env.EXPERIENCE_EVIDENCE_DIR;
  if(dir){
   fs.mkdirSync(dir,{recursive:true});
-  for(const key of ['partner-stories','newsletter','founder-stories','monthly-roundup','advertise']){
+  for(const key of ['my-thoughts','opportunities','opportunities-filtered','group-filtered','partner-stories','newsletter','founder-stories','monthly-roundup','advertise']){
    await page.goto(host+'sitewide-'+key+'.html');
    for(const width of [390,1180]){
     await page.setViewportSize({width,height:900});
