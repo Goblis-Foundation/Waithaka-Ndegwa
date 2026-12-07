@@ -55,7 +55,8 @@ rc(str_contains($rows['private-preparation']['detail'],'26 timer and delivery st
 rc(str_contains($rows['editorial-photographs-20261206']['detail'],'six exact Makerere')&&reconciliation_followup($rows['editorial-photographs-20261206']),'Exact imported photographs are not missing, but overall coverage remains incomplete.');
 rc(str_contains($rows['impact']['detail'],'#316 was deployed in combined release #330')&&reconciliation_followup($rows['impact']),'Deployed report retrieval is distinct from approved report activation.');
 $tracked=array_values(array_unique(reconciliation_issue_links()));sort($tracked);
-rc($tracked===[70,71,72,73,74,75,76,209,280,286,287,288],'All twelve acceptance streams remain tracked.');
+rc($tracked===[70,71,72,73,74,75,76,209,280,286,287,288,340],'All twelve historical acceptance streams and the independently mapped Jikimu stream remain tracked.');
+rc(reconciliation_issue_links()['jikimu-open-access-20261207']===340,'Jikimu access has its own independent receiving-site acceptance issue.');
 require_once dirname(__DIR__).'/app/activation_centre.php';
 $activationKeys=array_keys(activation_definitions());sort($activationKeys);
 rc($activationKeys===$tracked,'Activation centre and implementation register cannot silently diverge.');
