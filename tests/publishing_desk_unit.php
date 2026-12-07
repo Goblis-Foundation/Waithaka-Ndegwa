@@ -66,6 +66,27 @@ check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':eurocult
 $recoveredResearch=['nordic-africa-personal-opportunities-reviewed-20261206.json'=>2,'africa-research-conservation-personal-opportunities-reviewed-20261206.json'=>3,'europe-africa-specialist-personal-opportunities-reviewed-20261206.json'=>3,'iceland-personal-opportunities-reviewed-20261206.json'=>1];$recoveredIds=[];$recoveredKeys=[];
 foreach($recoveredResearch as$file=>$expected){check(($counts[$file]??0)===$expected,'Recovered Nordic, European or African research is selectable only after affirmative Africa eligibility: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($recoveredIds[$id])&&!isset($recoveredKeys[$key]),'Distinct recovered programme and research identity: '.$key);$recoveredIds[$id]=true;$recoveredKeys[$key]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Recovered evidence stays private and unsubmitted');}}
 check(count($recoveredIds)===9,'All newly recovered, affirmative-eligibility research records are discoverable.');
+$intakeExpected=['FR:MOPGA-2027-POSTDOC','UK:LMS-MARM-2026-27-R8','UK:LMS-MATHS-AFRICA-2027-JAN','IS:UNIVERSITY-ICELAND-MASTERS-TUITION-WAIVER-2027-28'];$intakeSeen=[];
+foreach($batches as$b)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);
+    if(!in_array($id,$intakeExpected,true))continue;
+    check(!isset($intakeSeen[$id]),'Rechecked intake remains unique: '.$id);$intakeSeen[$id]=true;
+    $selection=opportunity_editorial_research_selection(opportunity_editorial_research_ref($b['file'],$item));
+    $prefill=opportunity_editorial_research_prefill($selection);
+    check($prefill['verified_on']===''&&$prefill['deadline']===''&&$prefill['deadline_date']===''&&$prefill['deadline_mode']==='unknown','Indexed evidence does not preapprove a public deadline.');
+    check(str_contains($prefill['verification_notes'],'indexed_source_rechecked_at: 2026-12-07')&&str_contains($prefill['verification_notes'],'verification_hold:'),'Private notes retain evidence date and verification hold.');
+    check(($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Research only; no application action.');
+    if($id==='FR:MOPGA-2027-POSTDOC'){
+        check($prefill['apply_url']==='https://campusfrance.smapply.io/prog/mopga_2027/'&&str_contains($prefill['verification_notes'],'open_date: 2026-09-15')&&str_contains($prefill['verification_notes'],'deadline_eat: 2026-12-16 01:59 EAT')&&str_contains($prefill['verification_notes'],'Direct URL retrieval was unavailable'),'Portal route and local time retained without claiming direct form verification.');
+    }
+    if($id==='UK:LMS-MATHS-AFRICA-2027-JAN')check(str_contains($prefill['eligibility'],'current PhD students are ineligible')&&str_contains($prefill['eligibility'],'not researchers who already hold a doctorate')&&str_contains($prefill['benefits'],'Institutional payment only'),'Correct doctorate eligibility and institutional payment.');
+    if($id==='IS:UNIVERSITY-ICELAND-MASTERS-TUITION-WAIVER-2027-28')check($item['status']==='ANNOUNCED_OPENS_2026-12-15'&&str_contains($prefill['verification_notes'],'open_date: 2026-12-15')&&str_contains($prefill['verification_notes'],'outdated August 2026 arrival notice'),'Future intake and stale arrival notice retained.');
+}
+check(count($intakeSeen)===4,'All four corroborated records retained.');
+check(opportunity_editorial_research_apply_url(['application_url'=>'javascript:alert(1)','apply_url'=>'https://example.org/apply'])==='https://example.org/apply','Unsafe primary application route rejected; safe alternate retained.');
+check(opportunity_editorial_research_apply_url(['application_url'=>'https://127.0.0.1/apply'])==='','Unsafe private network application route rejected.');
+check(opportunity_editorial_research_apply_url(['official_url'=>'https://example.org/call'])==='','An official source alone is not a distinct application route.');
+
 
 $specialistFiles=['global-raptor-kenya-personal-opportunities-reviewed-20261206.json'=>1,'unesco-ai-economy-fao-personal-opportunities-reviewed-20261206.json'=>3];
 $specialistExpected=[
@@ -106,6 +127,7 @@ foreach($screeningFixture as$screen)check(!array_key_exists('ref',$screen)&&!arr
 $screeningOnlyBatch=[['name'=>'Fixture','file'=>'fixture.json','items'=>[],'screening'=>$screeningFixture]];
 check(opportunity_editorial_research_programme_index($screeningOnlyBatch)===[]&&opportunity_editorial_research_deadline_queue($screeningOnlyBatch)===[],'Mixed screening metadata cannot enter eligibility, duplicate or date-review queues.');
 $researchView=(string)file_get_contents(dirname(__DIR__).'/views/write/opportunity_research.php');
+check(str_contains($researchView,'Review recorded application route')&&str_contains($researchView,'availability requires independent verification')&&str_contains($researchView,"'open_date','open_time'"),'Private UI exposes opening dates and recorded application route, not live acceptance.');
 check(str_contains($researchView,'Screening history')&&str_contains($researchView,'source_conflict')&&str_contains($researchView,'deadline_note')&&str_contains($researchView,'No matching local record'),'Private research UI exposes screening history, conflict evidence and reconciliation status.');
 
 $chatFile='chat-shared-fellowships-personal-opportunities-reviewed-20261206.json';
