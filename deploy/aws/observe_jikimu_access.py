@@ -60,7 +60,8 @@ def source_result(body):
             return "contract_rejected"
         if set(cap) == CAP - {"capacity_mode", "accepting"} and type(cap.get("total")) is int:
             return "legacy_numeric_quota_observed"
-        if set(cap) != CAP or type(cap["accepting"]) is not bool:
+        credit = set(cap) == (CAP - {"capacity_mode", "accepting"}) | {"unlimited"}
+        if not credit and (set(cap) != CAP or type(cap["accepting"]) is not bool):
             return "contract_rejected"
         if not isinstance(cap["title"], str) or len(cap["title"]) > 150:
             return "contract_rejected"
@@ -69,6 +70,14 @@ def source_result(body):
                 return "contract_rejected"
         if cap["activated"] > cap["reserved"]:
             return "contract_rejected"
+        if credit:
+            if type(cap["unlimited"]) is not bool:
+                return "contract_rejected"
+            if cap["unlimited"] is True:
+                return "open_policy_accepting" if cap["status"] == "active" and cap["total"] is None and cap["remaining"] is None else "contract_rejected"
+            if type(cap["total"]) is not int or cap["total"] < 0 or type(cap["remaining"]) is not int or cap["remaining"] != max(0, cap["total"] - cap["reserved"]):
+                return "contract_rejected"
+            return "legacy_numeric_quota_observed" if cap["total"] > 0 else "open_policy_not_accepting"
         if cap["capacity_mode"] not in {"open", "unavailable"} or cap["total"] is not None or cap["remaining"] is not None:
             return "contract_rejected"
         if cap["capacity_mode"] != "open":

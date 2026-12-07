@@ -26,6 +26,20 @@ class Readback(unittest.TestCase):
     def test_open_with_actual_counts_over_former_limit(self):
         self.assertEqual(m.classify("source_capacity", response(fixture()))["state"], "open_policy_accepting")
 
+    def test_successor_credit_contract(self):
+        data = fixture()
+        cap = data["capacity"]
+        del cap["capacity_mode"], cap["accepting"]
+        cap["unlimited"] = True
+        self.assertEqual(m.source_result(json.dumps(data).encode()), "open_policy_accepting")
+        cap["status"] = "paused"
+        self.assertEqual(m.source_result(json.dumps(data).encode()), "contract_rejected")
+        cap["status"] = "active"
+        cap["unlimited"] = False
+        cap["total"] = 0
+        cap["remaining"] = 0
+        self.assertEqual(m.source_result(json.dumps(data).encode()), "open_policy_not_accepting")
+
     def test_scope_and_legacy_limit(self):
         data = fixture()
         del data["capacity"]["capacity_mode"]

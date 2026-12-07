@@ -51,6 +51,11 @@ $payload=['ok'=>true,'resource'=>'jikimu_foundation_access','access_provider'=>'
 chk(ubij_validate($payload)==='accepting','Explicit open source accepts counts above historical cap');
 $legacy=$payload;unset($legacy['capacity']['capacity_mode'],$legacy['capacity']['accepting']);$legacy['capacity']['total']=1000;$legacy['capacity']['remaining']=0;
 chk(ubij_validate($legacy)==='legacy','Historical capacity is not a positive open-access status');
+$credit=$payload;unset($credit['capacity']['capacity_mode'],$credit['capacity']['accepting']);$credit['capacity']['unlimited']=true;
+chk(ubij_validate($credit)==='accepting','Explicit reviewed successor credit contract can report open access');
+$pendingCredit=$credit;$pendingCredit['capacity']['unlimited']=false;$pendingCredit['capacity']['total']=0;$pendingCredit['capacity']['remaining']=0;
+chk(ubij_validate($pendingCredit)==='not_accepting','Zero alone is not an approved unlimited allocation');
+foreach(['unlimited'=>'true','status'=>'paused','remaining'=>0] as $key=>$value){$bad=$credit;$bad['capacity'][$key]=$value;$rejected=false;try{ubij_validate($bad);}catch(Throwable){$rejected=true;}chk($rejected,'Reject inconsistent successor credit response');}
 foreach(['accepting'=>false,'status'=>'paused','capacity_mode'=>'unavailable'] as $key=>$value){
     $modified=$payload;$modified['capacity'][$key]=$value;
     chk(ubij_validate($modified)===($key==='capacity_mode'?'unavailable':'not_accepting'),'Non-accepting source is not promoted');
@@ -88,4 +93,5 @@ ob_start();require dirname(__DIR__).'/views/write/foundation_access.php';$privat
 chk(str_contains($private,'Waithaka Ndegwa’s separately approved Foundation allocation')&&str_contains($private,'Do not register the same learner twice')&&str_contains($private,'https://www.goblisfoundation.org/join-jikimu/'),'Separate personal and Jikimu authorities with single registration');
 chk(str_contains($private,'/uims/foundation-access.php')&&str_contains($private,'email-bound')&&str_contains($private,'seven days'),'Existing private issuer and secure pass rules remain intact');
 chk(!str_contains($private,'1,000')&&str_contains($private,'actual eligible learning expenditure'),'No fixed Jikimu cap or pre-purchased places in Writer handoff');
+chk(str_contains($private,'remains payable later')&&str_contains($private,'exact number of approved places')&&str_contains($private,'Only the Jikimu and Waithaka pathways'),'Separate uncapped pathways, deferred credit and exact approvals for other institutions');
 echo "PASS: independent bounded public catalogue, privacy, source attribution, withdrawals, source failure and stale-state safeguards.\n";

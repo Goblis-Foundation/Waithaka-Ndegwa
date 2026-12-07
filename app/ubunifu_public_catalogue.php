@@ -95,11 +95,18 @@ const UBIJ_STORAGE='ubunifu.public.jikimu-status.v1';
 function ubij_validate(array $data):string {
     if(!ubie_keys($data,['ok','resource','access_provider','delivery_provider','capacity'])||$data['ok']!==true||$data['resource']!=='jikimu_foundation_access'||$data['access_provider']!=='Goblis Foundation · Jikimu'||$data['delivery_provider']!=='Ubunifu Institute'||!is_array($data['capacity']))throw new RuntimeException('Invalid Jikimu source');
     $c=$data['capacity'];$fields=['campaign_code','title','total','reserved','activated','remaining','waitlisted','status','reservation_hours'];
-    $legacy=ubie_keys($c,$fields);
-    if(!$legacy&&!ubie_keys($c,array_merge($fields,['capacity_mode','accepting'])))throw new RuntimeException('Unexpected Jikimu status fields');
+    $legacy=ubie_keys($c,$fields);$credit=ubie_keys($c,array_merge($fields,['unlimited']));
+    if(!$legacy&&!$credit&&!ubie_keys($c,array_merge($fields,['capacity_mode','accepting'])))throw new RuntimeException('Unexpected Jikimu status fields');
     if($c['campaign_code']!=='JIKIMU-FOUNDATION-1000'||!is_string($c['title'])||strlen($c['title'])>500||!in_array($c['status'],['active','configured','paused','closed','unavailable'],true))throw new RuntimeException('Invalid campaign scope');
     foreach(['reserved','activated','waitlisted','reservation_hours'] as $k)if(!is_int($c[$k])||$c[$k]<0)throw new RuntimeException('Invalid aggregate');
     if($c['activated']>$c['reserved'])throw new RuntimeException('Inconsistent aggregate');
+    // The reviewed successor credit contract supplies an explicit unlimited flag.
+    if($credit){
+        if(!is_bool($c['unlimited']))throw new RuntimeException('Invalid credit status');
+        if($c['unlimited']===true){if($c['total']!==null||$c['remaining']!==null||$c['status']!=='active')throw new RuntimeException('Invalid uncapped credit status');return 'accepting';}
+        if(!is_int($c['total'])||$c['total']<0||!is_int($c['remaining'])||$c['remaining']!==max(0,$c['total']-$c['reserved']))throw new RuntimeException('Invalid pending credit status');
+        return $c['total']>0?'legacy':'not_accepting';
+    }
     if($legacy){
         if(!is_int($c['total'])||$c['total']<0||!is_int($c['remaining'])||$c['remaining']!==max(0,$c['total']-$c['reserved']))throw new RuntimeException('Invalid legacy status');
         return 'legacy';
