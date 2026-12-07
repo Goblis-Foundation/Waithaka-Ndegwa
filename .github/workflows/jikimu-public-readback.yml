@@ -1,0 +1,35 @@
+name: Jikimu cross-site public readback
+on:
+  pull_request:
+    paths:
+      - 'deploy/aws/observe_jikimu_access.py'
+      - 'tests/test_jikimu_public_readback.py'
+      - '.github/workflows/jikimu-public-readback.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/aws/observe_jikimu_access.py'
+      - 'tests/test_jikimu_public_readback.py'
+      - '.github/workflows/jikimu-public-readback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test exact public scope and reject false readiness
+        run: python3 tests/test_jikimu_public_readback.py
+      - name: Observe current public policy and handoff independently
+        run: python3 deploy/aws/observe_jikimu_access.py --report "${{ runner.temp }}/jikimu-public-readback.json"
+      - name: Retain sanitized evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: jikimu-public-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/jikimu-public-readback.json
+          retention-days: 14
+          if-no-files-found: error
