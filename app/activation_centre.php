@@ -20,12 +20,13 @@ function activation_definitions(): array {
         286=>['title'=>'Individual opportunity publication','path'=>'/write/desk/research','action'=>'Review dated research','next'=>'Verify current official call, individual eligibility, opening and closing or rolling status, canonical identity and appropriate photograph; independently check the published listing. Private research does not establish publication.'],
         287=>['title'=>'Recovery and operational assurance','path'=>'/write/operations','action'=>'Review operational evidence','next'=>'Obtain current backup, restore-rehearsal, alert-receipt, expired-grant and cost evidence. Any isolated restore or externally delivered test requires its own authorization and controlled cleanup.'],
         288=>['title'=>'Remaining requested capabilities','path'=>'/write/connections','action'=>'Review available connections','next'=>'Reconcile unsupported or missing network, analytics, productivity, travel and original-content capabilities. Verify entitlement, consent and cost before further implementation; assisted handling is not an automated provider operation.'],
+        340=>['title'=>'Jikimu & Waithaka institutional course access','path'=>'/write/foundation-access','action'=>'Review Foundation Course access','next'=>'Verify the source-owned uncapped Jikimu and Waithaka allocations, approved deferred settlement, free learner access, one-account handoff and actual course activation. Other integrated organisations retain their reviewed places and deposit arrangements. Separate source deployment, public status, approved institutional credit, private learner evidence and verified financial settlement.'],
 
     ];
 }
 function activation_local_facts(): array {
     $facts=['services'=>[],'finance'=>[],'sender'=>null,'impact'=>[],
-        'calendars'=>null,'delivery_worker'=>null,'observed_at'=>gmdate('c')];
+        'calendars'=>null,'jikimu'=>null,'delivery_worker'=>null,'observed_at'=>gmdate('c')];
     // A provider error is unknown, not a disconnected account.
     foreach(['facebook_profile','linkedin','x','tiktok_read','tiktok_business','instagram','google_search_console','google_analytics','google_drive','google_tasks','google_postmaster','meetings_microsoft']as $service) {
         try {
@@ -74,6 +75,10 @@ function activation_local_facts(): array {
             $facts['calendars']=['connected'=>$connected,'pending'=>$pending,'other'=>$other];
         }
     }catch(Throwable){/* A failed inventory must not be shown as zero accounts. */}
+    // Only the cached, freshness-checked public Jikimu state; no network call or private learner data.
+    try {
+        if(function_exists('ubij_public_state'))$facts['jikimu']=ubij_public_state();
+    }catch(Throwable){/* Missing local status is not evidence of access or denial. */}
     $facts['delivery_worker']=(bool)app_config('worker_enabled',false);
     return $facts;
 }
@@ -111,6 +116,18 @@ function activation_assess(array $facts): array {
         : 'Source-report inventory incomplete; no public progress is inferred from missing status.';
     $cal=$calendar===null?'Selected calendar inventory unavailable. Reauthorization and scoped Microsoft access still require review.'
         : max(0,(int)($calendar['connected']??0)).' saved connected Google calendar account(s), '.max(0,(int)($calendar['pending']??0)).' awaiting confirmation; actual token renewal and Microsoft permissions are separate.';
+    $jikimu=is_array($facts['jikimu']??null)?$facts['jikimu']:[];
+    $jikimuState=$jikimu['state']??null;
+    $jikimuAt=$jikimu['checked_at']??null;
+    // Independently discard stale, future, malformed and non-allowlisted cache facts.
+    $jikimuCurrent=is_int($jikimuAt)&&$jikimuAt>=time()-1800&&$jikimuAt<=time()+60;
+    $jikimuText=($jikimuCurrent?match($jikimuState){
+        'accepting'=>'The locally cached public source reports accepting access; authenticated institutional credit, individual enrolment and financial settlement still require verification.',
+        'not_accepting'=>'The locally cached public source reports access is not accepting; review the institution-owned allocation and approval status.',
+        'legacy'=>'The locally cached public source reports legacy bounded capacity; uncapped activation is not established.',
+        default=>'The cached public source status is unavailable; no cap removal or access activation is inferred.'
+    }:'No current locally cached public status is available; no cap removal or access activation is inferred.');
+    if($jikimuCurrent&&in_array($jikimuState,['accepting','not_accepting','legacy','unavailable'],true))$jikimuText.=' Cached check: '.gmdate('Y-m-d H:i',$jikimuAt).' UTC.';
     $messages=[
         70=>$meta,71=>$network,72=>$money,73=>$mail,
         74=>$impactText,75=>$cal,
@@ -119,7 +136,8 @@ function activation_assess(array $facts): array {
         280=>'A local photographic coverage workspace exists; the exact deployed catalogue and photographic provenance need independent review.',
         286=>'Research and editorial workspaces exist. Saved records do not establish current availability, individual eligibility or publication.',
         287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt.',
-        288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.'
+        288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.',
+        340=>$jikimuText
     ];
     $rows=[];
     foreach(activation_definitions()as $number=>$definition) {
