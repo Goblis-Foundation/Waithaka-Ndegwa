@@ -8,6 +8,15 @@ $descriptions=['programmes'=>'Explore the Institute’s publicly documented lear
 <section class="desk desk-public opportunity-compact-directory" data-ubunifu-public-catalogue>
 <header class="desk-hero opportunity-directory-hero"><div><p class="desk-kicker">Discover · Ubunifu Institute</p><h1>Explore programmes, cohorts and partnerships.</h1><p>Public information is synchronized from Ubunifu Institute. Participation, programme enquiries and institutional partnerships remain managed by the Institute.</p></div></header>
 <nav class="desk-tabs" aria-label="Discover"><a href="<?=e(url('/opportunities'))?>">Opportunities</a><a href="<?=e(url('/events'))?>">Ubunifu events</a><a href="<?=e(url('/ubunifu'))?>" aria-current="page">Ubunifu programmes, cohorts &amp; partners</a><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a></nav>
+<section aria-labelledby="jikimu-public-access" data-jikimu-access-handoff>
+<h2 id="jikimu-public-access">Jikimu Access · Goblis Foundation</h2>
+<div class="desk-list opportunity-directory-list"><article class="desk-card desk-feature-card opportunity-compact-card"><div class="opportunity-card-copy">
+<div class="desk-row"><span class="desk-tag">Goblis Foundation</span></div>
+<h3>Supported Foundation Course access</h3>
+<p>The revised Jikimu policy has no fixed numerical quota. Approved learners do not pay for their supported Foundation Course. Goblis Foundation reviews eligibility and Ubunifu Institute determines admission and delivery. Confirm current participation arrangements with the Foundation.</p>
+<a class="desk-text-link" href="https://www.goblisfoundation.org/join-jikimu/">Explore the Jikimu participation pathway →</a>
+</div></article></div>
+</section>
 <?php foreach(['programmes','cohorts','partners'] as $kind):$state=$collections[$kind];$items=$state['items'];?>
 <section aria-labelledby="ubip-<?=e($kind)?>" data-ubip-section="<?=e($kind)?>">
 <h2 id="ubip-<?=e($kind)?>"><?=e(UBIP_NAMES[$kind])?></h2><p><?=e($descriptions[$kind])?></p>

@@ -13,6 +13,23 @@ function impact_source_exchange(): array {
   'afritrace'=>['metric_keys'=>['market_access'],'ownership'=>'AfriTrace Link certifies its own distinct-enterprise market-access total.','route'=>'/api/public/impact/waithaka'],
  ];
 }
+/** Owner-authorised anonymous Ubunifu endpoint. A missing setting may use this public
+ * default, but an explicitly empty setting disables the connection. Never send a
+ * previously saved bearer token to an implicit public destination. */
+function impact_connection_resolve(string $source,mixed $savedUrl,mixed $savedToken): array {
+    if(!isset(impact_sources()[$source]))throw new InvalidArgumentException('Unknown reporting source.');
+    if($savedUrl===null){
+        return ['url'=>$source==='ubunifu'?'https://www.ubunifuinstitute.com/api/public/impact/waithaka/':'','token'=>'','default_public'=>$source==='ubunifu'];
+    }
+    if(!is_string($savedUrl)||!is_string($savedToken))throw new InvalidArgumentException('Invalid reporting connection setting.');
+    return ['url'=>$savedUrl,'token'=>$savedUrl!==''?$savedToken:'','default_public'=>false];
+}
+function impact_connection(string $source): array {
+    if(!isset(impact_sources()[$source]))throw new InvalidArgumentException('Unknown reporting source.');
+    $savedUrl=setting('impact.url.'.$source,null);
+    // Credentials are read only when an explicit destination is present.
+    return impact_connection_resolve($source,$savedUrl,is_string($savedUrl)&&$savedUrl!==''?(string)setting('impact.token.'.$source,''):'');
+}
 function impact_source_readiness(string $source,string $url,array $snapshot): array {
  if(!isset(impact_source_exchange()[$source]))throw new InvalidArgumentException('Unknown reporting source.');
  if($url==='')return ['label'=>'Endpoint not configured','detail'=>'Source approval, route and receiving URL remain unverified. No impact value is inferred.'];
@@ -135,11 +152,11 @@ function impact_sync(bool $force=false): array {
     $pdo=db();if((int)$pdo->query("SELECT GET_LOCK('waithaka-impact-sync',0)")->fetchColumn()!==1)return [];
     $results=[];
     try{foreach(impact_sources()as$source=>$label){
-        $url=(string)setting('impact.url.'.$source,'');if($url==='')continue;
+        $connection=impact_connection($source);$url=$connection['url'];if($url==='')continue;
         $old=impact_snapshot($source);$attempt=strtotime((string)($old['attempted_at']??''))?:0;
         if(!$force&&time()-$attempt<900)continue;
         try{
-            $fresh=impact_validate(impact_fetch($url,(string)setting('impact.token.'.$source,'')),$source);
+            $fresh=impact_validate(impact_fetch($url,$connection['token']),$source);
             $saved=impact_accept_report($old,$fresh);$results[$source]=$fresh['approved_for_publication']?'updated':'withheld';
         }catch(Throwable $e){$saved=['status'=>'unavailable','attempted_at'=>gmdate('c'),'last_success_at'=>$old['last_success_at']??null,'withdrawn_report'=>$old['withdrawn_report']??null,'data'=>$old['data']??null];$results[$source]='unavailable';}
         set_setting('impact.snapshot.'.$source,json_encode($saved,JSON_THROW_ON_ERROR));
@@ -175,7 +192,10 @@ function impact_writer_route(string $path): bool {
                     $token=trim((string)($_POST[$source.'_token']??''));if(preg_match('/[\x00-\x20\x7f]/',$token)||strlen($token)>4000)throw new InvalidArgumentException('Invalid reporting token.');
                     $pending[$source]=[$url,$token];}
                 foreach($pending as$source=>[$url,$token]){
-                    if($url!==(string)setting('impact.url.'.$source,''))set_setting('impact.snapshot.'.$source,'');
+                    $previous=impact_connection($source);
+                    if($url!==$previous['url'])set_setting('impact.snapshot.'.$source,'');
+                    // Do not carry an unbound token forward when converting the public default into a saved connection.
+                    if($previous['default_public']&&$token==='')set_setting('impact.token.'.$source,'',true);
                     set_setting('impact.url.'.$source,$url);if($token!=='')set_setting('impact.token.'.$source,$token,true);
                     if(isset($_POST[$source.'_clear_token']))set_setting('impact.token.'.$source,'',true);
                 }flash('success','Reporting connections saved. The scheduler checks configured sources every 15 minutes.');

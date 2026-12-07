@@ -66,6 +66,33 @@ check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':eurocult
 $recoveredResearch=['nordic-africa-personal-opportunities-reviewed-20261206.json'=>2,'africa-research-conservation-personal-opportunities-reviewed-20261206.json'=>3,'europe-africa-specialist-personal-opportunities-reviewed-20261206.json'=>3,'iceland-personal-opportunities-reviewed-20261206.json'=>1];$recoveredIds=[];$recoveredKeys=[];
 foreach($recoveredResearch as$file=>$expected){check(($counts[$file]??0)===$expected,'Recovered Nordic, European or African research is selectable only after affirmative Africa eligibility: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($recoveredIds[$id])&&!isset($recoveredKeys[$key]),'Distinct recovered programme and research identity: '.$key);$recoveredIds[$id]=true;$recoveredKeys[$key]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Recovered evidence stays private and unsubmitted');}}
 check(count($recoveredIds)===9,'All newly recovered, affirmative-eligibility research records are discoverable.');
+
+$specialistFiles=['global-raptor-kenya-personal-opportunities-reviewed-20261206.json'=>1,'unesco-ai-economy-fao-personal-opportunities-reviewed-20261206.json'=>3];
+$specialistExpected=[
+    'US:HAWKWATCH-GRRCG-2027'=>['global-raptor-kenya-personal-opportunities-reviewed-20261206.json','2026-12-31','OPEN_REQUIRES_CURRENT_PRIMARY_APPLICATION_READBACK'],
+    'UNESCO:PMU-FUTURES-SCIENCE-2027'=>['unesco-ai-economy-fao-personal-opportunities-reviewed-20261206.json','2027-03-31','OPEN'],
+    'US:MICROSOFT-AIEI-CALL4-2026'=>['unesco-ai-economy-fao-personal-opportunities-reviewed-20261206.json','2026-12-31','OPEN_OFFICIAL_CURRENT_DEC31_WITH_LOCALE_CONFLICT'],
+    'FAO:LEAP-PIG-SUPPLYCHAIN-TAG-2026'=>['unesco-ai-economy-fao-personal-opportunities-reviewed-20261206.json','2026-12-31','OPEN'],
+];
+foreach($specialistFiles as$file=>$count)check(($counts[$file]??0)===$count,'Exact recovered specialist source count: '.$file);
+$specialistSeen=[];
+foreach($batches as$b)foreach($b['items']as$item){
+    $id=opportunity_editorial_research_programme($item);
+    if($id===null||!isset($specialistExpected[$id]))continue;
+    [$file,$date,$status]=$specialistExpected[$id];
+    check($b['file']===$file&&!isset($specialistSeen[$id]),'Specialist programme is preserved once: '.$id);
+    $specialistSeen[$id]=true;
+    check(opportunity_editorial_research_review_date($item)===$date&&($item['status']??'')===$status,'Specialist review date and original source hold retained: '.$id);
+    check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Specialist research is not a published or submitted application.');
+    $selection=opportunity_editorial_research_selection(opportunity_editorial_research_ref($b['file'],$item));
+    $prefill=opportunity_editorial_research_prefill($selection);
+    check($prefill['source_url']!==''&&$prefill['deadline_mode']==='unknown'&&$prefill['deadline']===''&&$prefill['deadline_date']===''&&$prefill['verified_on']==='','Recovered source cannot preapprove publication or invent a deadline.');
+    if($id==='US:HAWKWATCH-GRRCG-2027')check(str_contains($prefill['verification_notes'],'deadline_note:')&&str_contains($prefill['verification_notes'],'old archived page snapshot'),'Archived-versus-current source discrepancy must remain visible to the reviewer.');
+    if($id==='US:MICROSOFT-AIEI-CALL4-2026')check(str_contains($prefill['verification_notes'],'source_conflict:')&&str_contains($prefill['verification_notes'],'deadline_time: 18:00 Pacific Time'),'Conflicting dates and stated source timezone are retained as unverified review notes.');
+    if($id==='FAO:LEAP-PIG-SUPPLYCHAIN-TAG-2026')check(str_contains($prefill['benefits'],'NO salary')&&str_contains($prefill['verification_notes'],'type: expert_roster'),'Unpaid FAO advisory work retains its original type and cannot be represented as a paid award.');
+}
+check(count($specialistSeen)===4,'All four specialist programme identities are discoverable.');
+
 $chatFile='chat-shared-fellowships-personal-opportunities-reviewed-20261206.json';
 check(($counts[$chatFile]??0)===2,'Both chat-shared personal fellowship sources are discoverable.');
 $chatExpected=['US:ROBERTSON-GLOBAL-GOVERNANCE-LEADERSHIP-LAB-2027'=>'2027-01-08','AFRICA:ARUA-EARLY-CAREER-RESEARCH-FELLOWSHIP-COHORT-3-2027'=>'2027-02-15'];
