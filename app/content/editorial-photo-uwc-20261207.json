@@ -1,0 +1,23 @@
+{
+  "revision": "20261207-uwc-v1",
+  "checked_on": "2026-12-07",
+  "photos": [
+    {
+      "id": "uwc-east-africa-rafiki-hall-2018",
+      "file": "Rafiki Hall.jpg",
+      "width": 4594,
+      "height": 3142,
+      "sha1": "65b14f85df1f90cab5843cbc27bdb400890af584",
+      "source": "https://commons.wikimedia.org/wiki/File:Rafiki_Hall.jpg",
+      "credit": "Mwegelo",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "Rafiki Hall at the Moshi campus, photographed in 2018, now part of UWC East Africa. Context for the international school network; not a Malawi selection event or confirmation of any scholarship placement.",
+      "alt": "Rafiki Hall on the Moshi campus in Tanzania.",
+      "opportunities": [
+        "uwc-malawi-scholarships-2027"
+      ],
+      "articles": []
+    }
+  ]
+}
