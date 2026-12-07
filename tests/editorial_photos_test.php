@@ -39,7 +39,12 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===43,'All thirteen immutable photo catalogues must be verified');
+ensure($photoCount===45,'All fourteen immutable photo catalogues must be verified');
+foreach(['ilo-safe-labour-migration-writing-competitions-2026'=>'ilo-geneva-headquarters-2012','aerc-industrial-policy-growth-africa-research-2026'=>'industrial-policy-research-panel-2013']as$slug=>$id){
+    $image=ep_photo($slug,'opportunities');
+    ensure($image!==null&&$image['photo_id']===$id&&$image['real_photo']&&!$image['illustration']&&str_contains($image['caption'],'not a photograph of'),'Archival institutional context does not represent the current opportunity: '.$slug);
+    ensure(str_contains(ep_credit($image),'/photo-credits#photo-'.$id),'Exact archival photo attribution for '.$slug);
+}
 foreach(['mbzuai-graduate-scholarships-2027'=>'mbzuai-multiuse-hall-2023','vliruos-icp-connect-scholarships-2027-2028'=>'ku-leuven-library-reading-room-2017']as$slug=>$id){
     $image=ep_photo($slug,'opportunities');
     ensure($image!==null&&$image['photo_id']===$id&&$image['real_photo']&&!$image['illustration']&&str_contains($image['caption'],'not a photograph of'),'Institution-specific campus context does not claim scholarship participation: '.$slug);
