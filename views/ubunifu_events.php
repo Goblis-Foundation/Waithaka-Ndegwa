@@ -5,7 +5,7 @@ declare(strict_types=1);
 <link rel="stylesheet" href="<?=e(asset('css/curated-opportunities.css'))?>">
 <section class="desk desk-public opportunity-compact-directory" data-ubunifu-events>
 <header class="desk-hero opportunity-directory-hero"><div><p class="desk-kicker">Events · Ubunifu Institute</p><h1>Find an event to take part in.</h1><p>Explore current public learning sessions, enterprise gatherings and programme events from Ubunifu Institute. Event details and registration are managed by the Institute.</p></div></header>
-<nav class="desk-tabs" aria-label="Discover"><a href="<?=e(url('/opportunities'))?>">Opportunities</a><a href="<?=e(url('/events'))?>" aria-current="page">Ubunifu events</a><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a></nav>
+<nav class="desk-tabs" aria-label="Discover"><a href="<?=e(url('/opportunities'))?>">Opportunities</a><a href="<?=e(url('/events'))?>" aria-current="page">Ubunifu events</a><a href="<?=e(url('/ubunifu'))?>">Ubunifu programmes, cohorts &amp; partners</a><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a></nav>
 <?php if($snapshot['state']!=='available'):?>
 <div class="desk-empty"><h2>Event information is temporarily unavailable.</h2><p>The Institute's current event feed could not be confirmed. Please check its official event catalogue for the latest information.</p><a class="desk-text-link" href="https://www.ubunifuinstitute.com/events">View events at Ubunifu Institute →</a></div>
 <?php elseif(!$events):?>

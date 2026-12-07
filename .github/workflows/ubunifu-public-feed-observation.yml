@@ -1,0 +1,57 @@
+name: Ubunifu public-feed availability
+on:
+  pull_request:
+    paths:
+      - 'app/ubunifu_events.php'
+      - 'app/ubunifu_public_catalogue.php'
+      - 'deploy/aws/observe_ubunifu_public_feeds.php'
+      - 'tests/ubunifu_public_feed_observer_unit.php'
+      - 'deploy/aws/observe_ubunifu_event_readback.php'
+      - 'tests/ubunifu_event_readback_unit.php'
+      - '.github/workflows/ubunifu-public-feed-observation.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Deploy production']
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: waithaka-ubunifu-public-feed-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
+  cancel-in-progress: true
+jobs:
+  observe:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    name: Validate exact public source contracts and retain status-only evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test PHP and required extensions
+        run: |
+          php -r 'exit(extension_loaded("curl")&&extension_loaded("mbstring")&&extension_loaded("dom")?0:1);'
+          php -l deploy/aws/observe_ubunifu_public_feeds.php
+          php tests/ubunifu_public_feed_observer_unit.php
+          php -l deploy/aws/observe_ubunifu_event_readback.php
+          php tests/ubunifu_event_readback_unit.php
+      - name: Observe the public source only, no application bootstrap or credentials
+        env:
+          UBUNIFU_PUBLIC_OBSERVATION_OUT: ${{ runner.temp }}/ubunifu-public-feed/status.json
+          UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
+          UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+        run: php deploy/aws/observe_ubunifu_public_feeds.php
+      - name: Compare the original public event source with the current receiving page
+        env:
+          UBUNIFU_EVENT_READBACK_OUT: ${{ runner.temp }}/ubunifu-public-feed/event-readback.json
+          UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
+          UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+        run: php deploy/aws/observe_ubunifu_event_readback.php
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ubunifu-public-feed-status
+          path: ${{ runner.temp }}/ubunifu-public-feed/*.json
+          retention-days: 14
+          if-no-files-found: ignore
