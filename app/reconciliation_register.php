@@ -59,6 +59,7 @@ function reconciliation_issue_links(): array {return [
  'microsoft-domain'=>75,'jobs'=>70,'ai-research-20261105'=>288,'other-networks'=>288,
  'opportunities'=>286,'ubunifu-events-20261206'=>286,'ubunifu-catalogue-20261206'=>286,'editorial-photographs-20261206'=>280,'research-publication-20261206'=>286,
  'operational-recovery-20261206'=>287,'additional-capabilities-20261206'=>288,
+ 'jikimu-open-access-20261207'=>340,
 
 ];}
 function reconciliation_followup(array $item): bool {
