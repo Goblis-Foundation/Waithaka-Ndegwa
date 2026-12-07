@@ -18,7 +18,7 @@ $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.'
   </div>
   <?php if($storyHero!==''):?><figure class="story-photo story-portrait article-featured article-featured-uncropped" data-article-banner data-banner-policy="<?=e($editorialImage['policy']??'approved-custom-image')?>">
     <a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer" aria-label="Open the article header image at full size"><img <?=abp_image_attrs($editorialImage, '(max-width: 900px) calc(100vw - 56px), 400px')?> alt="<?=e($storyHeroAlt)?>" fetchpriority="high" decoding="async"></a>
-    <figcaption><span><?=e($storyHeroCaption)?> <?=ep_credit($editorialImage)?></span><a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer">View full image ↗</a></figcaption>
+    <figcaption><span><?=e($storyHeroCaption)?></span><a href="<?=e($storyHero)?>" target="_blank" rel="noopener noreferrer">View full image ↗</a></figcaption>
   </figure><?php endif;?>
 </header>
 <div class="story-reading-layout container">
@@ -46,7 +46,7 @@ $storyHeroCaption = (string)($editorialImage['caption']?:'Article header image.'
       </section>
     <?php endforeach;?>
     <?php include __DIR__.'/partials_article_support.php'; ?>
-    <div class="story-end-nav"><a href="#story-top">↑ Back to the beginning</a><a href="<?=e(url('/my-thoughts'))?>">Explore My Thoughts →</a></div>
+    <div class="story-end-nav"><a href="#story-top">↑ Back to the beginning</a></div>
   </div>
 </div>
 <script src="<?=e(asset('js/inaugural-story.js'))?>" defer></script>
