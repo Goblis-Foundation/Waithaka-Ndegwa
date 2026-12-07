@@ -45,3 +45,16 @@ $changed=booking_blocks_update($travel,['travel_blocks_present'=>'1','travel_blo
 try{booking_blocks_update($travel,['travel_blocks_present'=>'1','travel_blocks_revision'=>booking_blocks_revision([]),'travel_blocks'=>[]]);throw new LogicException('Stale form erased blocks');}catch(RuntimeException){}
 try{booking_blocks_busy(['travel_blocks'=>[['start'=>'invalid','end'=>1]]]);throw new LogicException('Malformed stored block opened availability');}catch(RuntimeException){}
 echo "PASS: private travel blocks, buffers, timezone/DST validation, stale updates and fail-closed availability.\n";
+
+$reviewCfg=['buffer'=>15,'travel_blocks'=>[['start'=>10000,'end'=>12000,'timezone'=>'Africa/Nairobi'],['start'=>11500,'end'=>13000,'timezone'=>'UTC']]];
+$bookingFixture=static fn(string $id,int $start,int $end,string $status='confirmed'):array=>['id'=>str_repeat($id,32),'start'=>$start,'end'=>$end,'status'=>$status,'type'=>'intro','email'=>'PRIVATE_FIXTURE_MAIL','agenda'=>'PRIVATE_FIXTURE_AGENDA'];
+$rows=[$bookingFixture('a',8000,9100),$bookingFixture('b',8000,9101),$bookingFixture('c',11000,12500,'requested'),$bookingFixture('d',13900,14500),$bookingFixture('e',13899,14500,'review'),$bookingFixture('f',11000,12500,'cancelled'),$bookingFixture('0',11000,12500,'declined'),$bookingFixture('1',1000,2000,'confirmed')];
+$before=$rows;$conflicts=booking_block_conflicts($reviewCfg,$rows,5000);
+cc(array_column($conflicts,'id')===[str_repeat('b',32),str_repeat('c',32),str_repeat('e',32)],'Saved reservation conflict review includes buffered overlap and excludes exact boundary, terminal and past reservations');
+cc($conflicts[1]['blocks']===[1,2]&&count($conflicts)===3,'One reservation is listed once even when two saved blocks overlap');
+cc(!str_contains(json_encode($conflicts),'PRIVATE_FIXTURE')&&$rows===$before,'Conflict review omits private participant details and never changes bookings');
+cc(booking_block_conflicts($reviewCfg,$rows,13001)===[],'Past blocks do not create future conflict alerts');
+foreach(['creating','rescheduling','cancelling','review','requested','confirmed']as$state)cc(count(booking_block_conflicts($reviewCfg,[$bookingFixture('2',11000,12500,$state)],5000))===1,'Retain every slot-reserving lifecycle state: '.$state);
+try{booking_block_conflicts($reviewCfg,[array_replace($rows[1],['start'=>'invalid'])],5000);throw new LogicException('Malformed active reservation accepted');}catch(RuntimeException){}
+try{booking_block_conflicts(array_replace($reviewCfg,['buffer'=>-1]),$rows,5000);throw new LogicException('Invalid saved buffer accepted');}catch(RuntimeException){}
+echo "PASS: private read-only travel conflict review, buffered boundaries and terminal status exclusion.\\n";

@@ -132,6 +132,7 @@ file_put_contents($out.'/module-article-editor.html',ma_page('editor',['post'=>[
 
 // Travel inputs rendered with synthetic availability only; no real booking or calendar.
 require_once dirname(__DIR__).'/app/booking_blocks.php';
-$blockFixture=['timezone'=>'Africa/Nairobi','travel_blocks'=>booking_blocks_parse([['start'=>'2026-11-05T09:00','end'=>'2026-11-05T12:00','timezone'=>'Africa/Nairobi']])];
-$blockContent='<main class="write-main comm-main"><h1>Booking availability</h1><section class="comm-panel"><form method="post">'.ma_render('booking_blocks',['cfg'=>$blockFixture,'error'=>'']).'<button>Save availability</button></form></section></main>';
+$blockFixture=['timezone'=>'Africa/Nairobi','buffer'=>15,'travel_blocks'=>booking_blocks_parse([['start'=>'2099-11-05T09:00','end'=>'2099-11-05T12:00','timezone'=>'Africa/Nairobi']])];
+$blockBookings=[['id'=>str_repeat('a',32),'type'=>'intro','status'=>'confirmed','start'=>strtotime('2099-11-05T05:55:00Z'),'end'=>strtotime('2099-11-05T06:05:00Z'),'email'=>'PRIVATE_FIXTURE_EMAIL','agenda'=>'PRIVATE_FIXTURE_AGENDA']];
+$blockContent='<main class="write-main comm-main"><h1>Booking availability</h1><section class="comm-panel"><form method="post">'.ma_render('booking_blocks',['cfg'=>$blockFixture,'error'=>'','bookings'=>$blockBookings]).'<button>Save availability</button></form></section></main>';
 file_put_contents($out.'/module-booking-blocks.html',ma_render('layout',['content'=>$blockContent,'writeTitle'=>'Booking availability','writerShellUser'=>['id'=>7,'name'=>'Synthetic owner','email'=>'fixture@example.invalid']]));

@@ -31,7 +31,7 @@ function comm_slot_candidates(array $cfg,array $type,string $date,array $busy,ar
     if($day<$today||$day>$today->modify('+'.(int)$cfg['horizon'].' days')||!in_array((int)$day->format('N'),$cfg['days'],true)||in_array($date,$cfg['excluded_dates'],true))return [];
     $count=0;$buffer=(int)$cfg['buffer']*60;
     array_push($busy,...booking_blocks_busy($cfg));
-    foreach($bookings as$b)if(in_array($b['status'],['requested','creating','confirmed','rescheduling','cancelling','review'],true)){
+    foreach($bookings as$b)if(booking_reservation_active($b['status']??null)){
         $s=(int)$b['start'];$e=(int)$b['end'];$busy[]=[$s-$buffer,$e+$buffer];if((new DateTimeImmutable('@'.$s))->setTimezone($zone)->format('Y-m-d')===$date)$count++;
     }
     if($count>=(int)$cfg['daily_limit'])return [];
