@@ -125,7 +125,7 @@ function opportunity_editorial_research_prefill(array $selection): array {
     // Historical research stays private. Do not treat a saved status, headline
     // deadline, or a host institution's award as verified direct eligibility.
     $notes=['Research source: '.$selection['file'],'Source review date: '.$selection['checked'],'Verify original call, applicant route, award and country eligibility before approval. Check exact round and duplicates; never treat research notes as official evidence.'];
-    foreach(['status','deadline_label','deadline','deadline_date','deadline_at_utc','date_note','canonical_handling','verification_hold','next_action','notice']as$key){
+    foreach(['type','status','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice']as$key){
         $value=opportunity_editorial_research_text($item[$key]??'');if($value!=='')$notes[]=$key.': '.$value;
     }
     $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);

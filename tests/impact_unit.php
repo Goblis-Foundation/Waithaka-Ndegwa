@@ -16,6 +16,11 @@ $stale=impact_display(['status'=>'available','data'=>$clean],'social_enterprises
 $offline=impact_display(['status'=>'unavailable','data'=>$clean],'social_enterprises',$now);check($offline['value']===0&&$offline['status']==='Source-reported progress'&&$offline['connection_status']==='Source check pending','Failed refresh must retain and label last accepted data.');
 check(impact_metrics()['market_access']['source']==='afritrace','AfriTrace is the sole market count.');
 foreach(['http://example.com/report','https://127.0.0.1/report','https://example.com:8443/report','https://user:pass@example.com/report','https://example.com/report?token=secret','https://example.com/report#fragment']as$url){$rejected=false;try{impact_endpoint($url);}catch(InvalidArgumentException $e){$rejected=true;}check($rejected,'Unsafe feed URL was accepted.');}
+$default=impact_connection_resolve('ubunifu',null,'must-not-leave-existing-setting');
+check($default===['url'=>'https://www.ubunifuinstitute.com/api/public/impact/waithaka/','token'=>'','default_public'=>true],'Unset Ubunifu connection uses exact anonymous public source and never forwards an unbound token');
+check(impact_connection_resolve('ubunifu','','unused')['url']===''&&impact_connection_resolve('ubunifu','','unused')['token']==='','An explicitly disabled connection is respected');
+check(impact_connection_resolve('ubunifu','https://example.org/approved','owner-bound-token')===['url'=>'https://example.org/approved','token'=>'owner-bound-token','default_public'=>false],'Existing owner configuration is preserved');
+check(impact_connection_resolve('afritrace',null,'unused')===['url'=>'','token'=>'','default_public'=>false],'The separate AfriTrace connection is not silently reconfigured');
 $sourceContracts=impact_source_exchange();
 check($sourceContracts['afritrace']['route']==='/api/public/impact/waithaka','AfriTrace candidate route matches the exact registered non-slash publisher route');
 check(array_keys($sourceContracts)===['ubunifu','afritrace']&&$sourceContracts['ubunifu']['metric_keys'][0]==='social_enterprises','Exactly two source-owned reporting contracts');

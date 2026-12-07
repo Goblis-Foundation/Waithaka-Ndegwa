@@ -44,4 +44,18 @@ foreach([
     $rejected=false;try{ubip_validate($kind,$data,$now);}catch(Throwable){$rejected=true;}
     chk($rejected,'Reject unsafe, private, stale, inconsistent or duplicate public data: '.$kind);
 }
+// Jikimu is a source-owned handoff, not another mirrored collection or personal allocation.
+function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+function asset($v):string{return '/assets/'.$v;}
+function url($v):string{return $v;}
+$collections=['programmes'=>['state'=>'available','items'=>[$g],'checked_at'=>$now],'cohorts'=>['state'=>'available','items'=>[],'checked_at'=>$now],'partners'=>['state'=>'unavailable','items'=>[],'checked_at'=>$now]];
+ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$html=ob_get_clean();
+chk(substr_count($html,'data-ubip-section=')===3,'Existing catalogue source boundaries remain independent');
+chk(substr_count($html,'data-jikimu-access-handoff')===1,'One separate public Jikimu handoff');
+chk(str_contains($html,'https://www.goblisfoundation.org/join-jikimu/')&&str_contains($html,'no fixed numerical quota')&&!str_contains($html,'1,000'),'Public access uses canonical Foundation pathway with no fixed quota');
+chk(!str_contains($html,'/uims/foundation-access.php'),'Public visitor cannot be directed to the protected issuer workspace');
+ob_start();require dirname(__DIR__).'/views/write/foundation_access.php';$private=ob_get_clean();
+chk(str_contains($private,'Waithaka Ndegwa’s separately approved Foundation allocation')&&str_contains($private,'Do not register the same learner twice')&&str_contains($private,'https://www.goblisfoundation.org/join-jikimu/'),'Separate personal and Jikimu authorities with single registration');
+chk(str_contains($private,'/uims/foundation-access.php')&&str_contains($private,'email-bound')&&str_contains($private,'seven days'),'Existing private issuer and secure pass rules remain intact');
+chk(!str_contains($private,'1,000')&&str_contains($private,'actual eligible learning expenditure'),'No fixed Jikimu cap or pre-purchased places in Writer handoff');
 echo "PASS: independent bounded public catalogue, privacy, source attribution, withdrawals, source failure and stale-state safeguards.\n";
