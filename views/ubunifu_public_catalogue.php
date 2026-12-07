@@ -6,16 +6,22 @@ $descriptions=['programmes'=>'Explore the Institute’s publicly documented lear
 <link rel="stylesheet" href="<?=e(asset('css/publishing-desk.css'))?>">
 <link rel="stylesheet" href="<?=e(asset('css/curated-opportunities.css'))?>">
 <section class="desk desk-public opportunity-compact-directory" data-ubunifu-public-catalogue>
-<header class="desk-hero opportunity-directory-hero"><div><p class="desk-kicker">Discover · Ubunifu Institute</p><h1>Explore programmes, cohorts and partnerships.</h1><p>Public information is synchronized from Ubunifu Institute. Participation, programme enquiries and institutional partnerships remain managed by the Institute.</p></div></header>
+<header class="desk-hero opportunity-directory-hero"><div><p class="desk-kicker">Discover · Ubunifu Institute</p><h1>Explore programmes, cohorts and partnerships.</h1><p>Find enterprise learning, published cohorts and institutional collaborations in one place. Programme details are synchronized from Ubunifu Institute; Jikimu supported access begins with Goblis Foundation.</p></div></header>
 <nav class="desk-tabs" aria-label="Discover"><a href="<?=e(url('/opportunities'))?>">Opportunities</a><a href="<?=e(url('/events'))?>">Ubunifu events</a><a href="<?=e(url('/ubunifu'))?>" aria-current="page">Ubunifu programmes, cohorts &amp; partners</a><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a></nav>
-<section aria-labelledby="jikimu-public-access" data-jikimu-access-handoff>
+<section aria-labelledby="jikimu-public-access" id="jikimu-access" class="jikimu-access" data-jikimu-access-handoff>
 <h2 id="jikimu-public-access">Jikimu Access · Goblis Foundation</h2>
-<div class="desk-list opportunity-directory-list"><article class="desk-card desk-feature-card opportunity-compact-card"><div class="opportunity-card-copy">
-<div class="desk-row"><span class="desk-tag">Goblis Foundation</span></div>
-<h3>Supported Foundation Course access</h3>
-<p>The revised Jikimu policy has no fixed numerical quota. Approved learners do not pay for their supported Foundation Course. Goblis Foundation reviews eligibility and Ubunifu Institute determines admission and delivery. Confirm current participation arrangements with the Foundation.</p>
-<a class="desk-text-link" href="https://www.goblisfoundation.org/join-jikimu/">Explore the Jikimu participation pathway →</a>
-</div></article></div>
+<div class="desk-card jikimu-intro">
+<div class="desk-row"><span class="desk-tag">Supported learning</span></div>
+<h3>Build the skills to turn an idea into a sustainable enterprise.</h3>
+<p>Jikimu connects eligible people with the Ubunifu Foundation Course. Start with a problem you want to solve, explore whether an enterprise can address it, and develop a practical approach to testing your idea, understanding customers and managing costs.</p>
+<p>Jikimu’s access policy has no fixed numerical quota. Approved learners do not pay for their supported Foundation Course. Goblis Foundation reviews eligibility and verifies actual eligible learning expenditure; Ubunifu Institute manages admission, learning, assessment and progression. Confirm current participation arrangements with the Foundation.</p>
+<?php $jikimuStatus=$jikimuStatus??['state'=>'unavailable','checked_at'=>null];$jikimuCopy=['accepting'=>'Ubunifu’s public source confirms that the Jikimu campaign is accepting approved access. Individual eligibility and admission still need review.','not_accepting'=>'Ubunifu’s public source confirms the revised access policy, but the campaign is not currently accepting access. Contact Goblis Foundation for the next step.','legacy'=>'The source still reports a fixed quota. The revised access arrangements are being reconciled; confirm availability with Goblis Foundation before proceeding.','unavailable'=>'Current access availability has not been verified. Please confirm arrangements with Goblis Foundation.'];?>
+<div class="jikimu-source-state" data-jikimu-state="<?=e(isset($jikimuCopy[$jikimuStatus['state']])?$jikimuStatus['state']:'unavailable')?>"><strong>Current source status</strong><p><?=e($jikimuCopy[$jikimuStatus['state']]??$jikimuCopy['unavailable'])?></p><?php if(!empty($jikimuStatus['checked_at'])):?><small>Ubunifu public status last checked <?=e((new DateTimeImmutable('@'.$jikimuStatus['checked_at']))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('j M Y, H:i'))?> EAT.</small><?php endif;?></div>
+<h3>How to take part</h3>
+<ol class="jikimu-steps"><li><strong>Start with Goblis Foundation.</strong><span>Describe your idea, circumstances and learning needs through its participation pathway.</span></li><li><strong>Complete eligibility and admission review.</strong><span>Follow the authorised referral and secure account activation instructions. If you already have an Ubunifu account, do not register a second time.</span></li><li><strong>Learn and put your ideas into practice.</strong><span>Complete the agreed learning activities and assessment. Further incubation, funding or market support is subject to separate decisions.</span></li></ol>
+<div class="jikimu-actions"><a class="button button-primary" href="https://www.goblisfoundation.org/join-jikimu/">Explore the Jikimu participation pathway</a><a class="desk-text-link" href="https://www.goblisfoundation.org/jikimu/">Read about Jikimu →</a></div>
+<p class="desk-note">This website provides information and the official handoff. It does not receive Jikimu applications, issue invitations, or approve access or funding.</p>
+</div>
 </section>
 <?php foreach(['programmes','cohorts','partners'] as $kind):$state=$collections[$kind];$items=$state['items'];?>
 <section aria-labelledby="ubip-<?=e($kind)?>" data-ubip-section="<?=e($kind)?>">

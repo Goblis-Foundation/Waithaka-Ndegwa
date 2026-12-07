@@ -19,6 +19,7 @@ if ($APP_INSTALLED && app_config('app_env')==='production') {
     try { preparation_stage('impact',static fn()=>impact_sync()); } catch (Throwable $e) { error_log('Impact reporting refresh unavailable.'); }
     try { preparation_stage('ubunifu_events',static fn()=>ubie_sync()); } catch (Throwable $e) { error_log('Public Ubunifu event refresh unavailable.'); }
     try { preparation_stage('ubunifu_catalogue',static fn()=>ubip_sync()); } catch (Throwable $e) { error_log('Public Ubunifu catalogue refresh unavailable.'); }
+    try { preparation_stage('jikimu_access',static fn()=>ubij_sync()); } catch (Throwable $e) { error_log('Public Jikimu status refresh unavailable.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
     try { preparation_stage('editorial',static fn()=>communications_cycle_work()); } catch(Throwable $e) { error_log('Editorial calendar or safe newsletter draft requires review: '.get_class($e)); }

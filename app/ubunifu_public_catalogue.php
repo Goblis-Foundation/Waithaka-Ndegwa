@@ -87,10 +87,57 @@ function ubip_public_state(string $kind,?array $snapshot=null,?int $now=null):ar
         return ['state'=>'available','checked_at'=>$success,'items'=>$data[$kind]];
     }catch(Throwable){return ['state'=>'unavailable','checked_at'=>null,'items'=>[]];}
 }
+
+// Jikimu is a separate source-owned status, not a fourth catalogue collection.
+// Discard source titles and all participant totals; persist only a fixed state and observation time.
+const UBIJ_ENDPOINT='https://www.ubunifuinstitute.com/api/jikimu-foundation-access.php';
+const UBIJ_STORAGE='ubunifu.public.jikimu-status.v1';
+function ubij_validate(array $data):string {
+    if(!ubie_keys($data,['ok','resource','access_provider','delivery_provider','capacity'])||$data['ok']!==true||$data['resource']!=='jikimu_foundation_access'||$data['access_provider']!=='Goblis Foundation · Jikimu'||$data['delivery_provider']!=='Ubunifu Institute'||!is_array($data['capacity']))throw new RuntimeException('Invalid Jikimu source');
+    $c=$data['capacity'];$fields=['campaign_code','title','total','reserved','activated','remaining','waitlisted','status','reservation_hours'];
+    $legacy=ubie_keys($c,$fields);
+    if(!$legacy&&!ubie_keys($c,array_merge($fields,['capacity_mode','accepting'])))throw new RuntimeException('Unexpected Jikimu status fields');
+    if($c['campaign_code']!=='JIKIMU-FOUNDATION-1000'||!is_string($c['title'])||strlen($c['title'])>500||!in_array($c['status'],['active','configured','paused','closed','unavailable'],true))throw new RuntimeException('Invalid campaign scope');
+    foreach(['reserved','activated','waitlisted','reservation_hours'] as $k)if(!is_int($c[$k])||$c[$k]<0)throw new RuntimeException('Invalid aggregate');
+    if($c['activated']>$c['reserved'])throw new RuntimeException('Inconsistent aggregate');
+    if($legacy){
+        if(!is_int($c['total'])||$c['total']<0||!is_int($c['remaining'])||$c['remaining']!==max(0,$c['total']-$c['reserved']))throw new RuntimeException('Invalid legacy status');
+        return 'legacy';
+    }
+    if(!is_bool($c['accepting'])||!in_array($c['capacity_mode'],['open','unavailable'],true)||$c['total']!==null||$c['remaining']!==null)throw new RuntimeException('Invalid open access status');
+    if($c['capacity_mode']==='unavailable')return 'unavailable';
+    return $c['status']==='active'&&$c['accepting']===true?'accepting':'not_accepting';
+}
+function ubij_fetch():array {
+    $body='';$ch=curl_init(UBIJ_ENDPOINT);if($ch===false)throw new RuntimeException('Jikimu status unavailable');
+    curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>10,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_HTTPHEADER=>['Accept: application/json','Cache-Control: no-cache'],CURLOPT_USERAGENT=>'Waithaka-Public-Jikimu/1.0',CURLOPT_WRITEFUNCTION=>static function($ch,string $part)use(&$body):int{if(strlen($body)+strlen($part)>16384)return 0;$body.=$part;return strlen($part);}]);
+    try{$ok=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$mime=(string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE);
+        if($ok===false||$http!==200||!preg_match('~^application/json(?:;|$)~i',$mime))throw new RuntimeException('Jikimu status unavailable');
+        $data=json_decode($body,true,16,JSON_THROW_ON_ERROR);if(!is_array($data))throw new RuntimeException('Invalid Jikimu source');return $data;
+    }finally{curl_close($ch);}
+}
+function ubij_sync(?callable $fetch=null,?int $now=null):array {
+    $fetch??='ubij_fetch';$now??=time();
+    try{return comm_lock('sync.'.UBIJ_STORAGE,static function()use($fetch,$now){
+        $old=comm_get(UBIJ_STORAGE);$at=$old['checked_at']??null;
+        if(is_int($at)&&$at<=$now&&$now-$at<900)return ['checked'=>0,'failed'=>($old['state']??null)==='unavailable'?1:0,'attention'=>($old['state']??null)==='legacy'?1:0];
+        try{$state=ubij_validate($fetch());}catch(Throwable){$state='unavailable';}
+        comm_put(UBIJ_STORAGE,['state'=>$state,'checked_at'=>$now]);
+        return ['checked'=>1,'failed'=>$state==='unavailable'?1:0,'attention'=>$state==='legacy'?1:0];
+    });}catch(Throwable){return ['checked'=>0,'failed'=>1,'attention'=>0];}
+}
+function ubij_public_state(?array $record=null,?int $now=null):array {
+    $now??=time();
+    try{$record??=comm_get(UBIJ_STORAGE);$at=$record['checked_at']??null;$state=$record['state']??null;
+        if(!is_int($at)||$at>$now+60||$at<$now-1800||!in_array($state,['accepting','not_accepting','legacy','unavailable'],true))throw new RuntimeException('No current status');
+        return ['state'=>$state,'checked_at'=>$at];
+    }catch(Throwable){return ['state'=>'unavailable','checked_at'=>null];}
+}
+
 function ubip_dispatch(string $path):bool {
     if($path!=='/ubunifu')return false;
     journeys_method(['GET','HEAD']);
     header('Cache-Control: private, no-store, max-age=0, must-revalidate');
     $collections=[];foreach(UBIP_NAMES as $kind=>$name)$collections[$kind]=ubip_public_state($kind);
-    render('ubunifu_public_catalogue',['page'=>'opportunities','collections'=>$collections,'seo'=>['title'=>'Ubunifu Institute programmes, cohorts and partners · Waithaka Ndegwa','description'=>'Discover source-published programmes, cohorts and public institutional partners at Ubunifu Institute.','canonical'=>url('/ubunifu'),'robots'=>'noindex,follow']]);return true;
+    render('ubunifu_public_catalogue',['page'=>'opportunities','collections'=>$collections,'jikimuStatus'=>ubij_public_state(),'seo'=>['title'=>'Ubunifu Institute programmes, cohorts and partners · Waithaka Ndegwa','description'=>'Explore Ubunifu Institute programmes, cohorts, partners and the Goblis Foundation Jikimu learning pathway.','canonical'=>url('/ubunifu'),'robots'=>'noindex,follow']]);return true;
 }
