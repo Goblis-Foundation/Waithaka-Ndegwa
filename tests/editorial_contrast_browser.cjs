@@ -43,6 +43,9 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     assert.equal(result.length,6,'All six affected editorial labels are represented');
     for(const label of result)assert.ok(contrast(label.color,label.background)>=4.5,label.text+' normal text contrast '+contrast(label.color,label.background));
     assert.equal(await page.locator('#ordinary').evaluate(el=>getComputedStyle(el).color),'rgb(47, 111, 62)','Ordinary eyebrow brand color unchanged');
+    const authorHeading=await page.locator('.article-footer .author-card h3').evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el.closest('.author-card')).backgroundColor}));
+    assert.equal(authorHeading.color,'rgb(255, 255, 255)','Author heading uses explicit white on the dark surface');
+    assert.ok(contrast(authorHeading.color,authorHeading.background)>=4.5,'Author heading contrast at both viewports '+JSON.stringify(authorHeading));
     const booking=await page.locator('#contact-booking-heading').evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el.closest('.contact-booking-card')).backgroundColor}));
     assert.ok(contrast(booking.color,booking.background)>=4.5,'Contact booking heading contrast '+JSON.stringify(booking));
     for(const id of ['goal-incubation-tab','goal-market-tab']){
