@@ -45,7 +45,7 @@ def detail(path):
 
 class Page(HTMLParser):
     def __init__(self,html):
-        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[];self.photo_review_required=False;self.credit_links=[];self.credit_ids=set();self.credit_external=[]
+        super().__init__(convert_charrefs=True);self.stack=[];self.canonical="";self.meta={};self.images=[];self.links=set();self.pages=set();self.paragraphs=[];self.p=None;self.title="";self.cards={};self.card=None;self.caption=False;self.text_parts=[];self.opportunity_statuses=[];self.primary_cta=[];self.official_links=[];self.photo_review_required=False;self.credit_links=[];self.credit_ids=set();self.credit_external=[];self.source_links=[];self.photo_ids=[];self.reviewed_photo_count=0
         self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);classes=set(a.get("class","").split());parent=self.stack[-1] if self.stack else {}
@@ -55,6 +55,7 @@ class Page(HTMLParser):
         if tag=="section" and "photo-credit-entry" in classes and a.get("id"):
             self.credit_ids.add(a["id"])
         if tag=="a" and credit:self.credit_links.append(a.get("href",""))
+        if tag=="a" and "data-editorial-photo-sources" in a:self.source_links.append(a.get("href",""))
         if tag=="a" and credit_entry:self.credit_external.append(a.get("href",""))
         cta=parent.get("cta",False) or "desk-cta" in classes
         if "data-opportunity-status" in a:self.opportunity_statuses.append(a["data-opportunity-status"])
@@ -68,6 +69,9 @@ class Page(HTMLParser):
         if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
         if tag=="meta" and (key:=a.get("property") or a.get("name")):self.meta[key]=a.get("content","")
         if tag=="img":
+            if "data-editorial-photo" in a:
+                self.reviewed_photo_count+=1
+                self.photo_ids.append(a.get("data-editorial-photo-id",""))
             if banner:self.images.append({"src":a.get("src",""),"alt":a.get("alt",""),"photo":"data-editorial-photo" in a,"srcset":a.get("srcset","")})
             if card and self.card is not None and not self.card["image"]:self.card["image"]=a.get("src","")
         if tag=="a":
@@ -98,7 +102,22 @@ def credit_policy_enabled(root):
 
 def credit_checks(page,anchors,require_credit=False):
     failures=[]
-    if require_credit and not page.credit_links:failures.append("Reviewed photograph missing public attribution")
+    # Historical releases used one visible credit link per image. New releases
+    # use a single accessible footer source index and exact IDs on each image.
+    # Both modes retain original author, source and licence entries.
+    if page.source_links:
+        if len(page.source_links)!=1 or page.credit_links:
+            failures.append("Photo attribution must use the single consolidated source index")
+        for link in page.source_links:
+            u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE+"/",link))
+            if (u.scheme,u.netloc,u.path)!=("https","www.waithakandegwa.com","/photo-credits") or u.query or u.fragment:
+                failures.append("Image source index is not the approved local destination")
+        if any(not re.fullmatch(r"[a-z0-9-]+",i) or "photo-"+i not in anchors for i in page.photo_ids):
+            failures.append("A reviewed image has no exact attribution entry")
+        if require_credit and not page.reviewed_photo_count:
+            failures.append("Reviewed photograph missing attribution identity")
+    elif (require_credit or page.reviewed_photo_count) and not page.credit_links:
+        failures.append("Reviewed photograph missing public attribution")
     for link in page.credit_links:
         u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE+"/",link))
         if (u.scheme,u.netloc,u.path)!=( "https","www.waithakandegwa.com","/photo-credits") or u.query or u.fragment not in anchors:

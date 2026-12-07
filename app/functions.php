@@ -516,6 +516,12 @@ function assign_tags(int $postId, array $tagNames): void {
     }
 }
 
+/** Next article in the same public date/id order as My Thoughts; never expose a private or future article. */
+function next_public_article(array $post): ?array {
+    $q=db()->prepare('SELECT p.slug,p.title FROM posts p WHERE '.editorial_public_where().' AND (p.published_at<? OR (p.published_at=? AND p.id<?)) ORDER BY p.published_at DESC,p.id DESC LIMIT 1');
+    $q->execute([$post['published_at'],$post['published_at'],(int)$post['id']]);
+    return $q->fetch()?:null;
+}
 function related_posts(array $post, int $limit=3): array {
     $sql='SELECT DISTINCT p.*,c.name category_name,c.slug category_slug FROM posts p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN post_tags pt ON pt.post_id=p.id WHERE '.editorial_public_where().' AND p.id<>? AND (p.category_id=? OR pt.tag_id IN (SELECT tag_id FROM post_tags WHERE post_id=?)) ORDER BY (p.category_id=? ) DESC,p.published_at DESC LIMIT '.max(1,min(6,$limit));
     $st=db()->prepare($sql);$st->execute([$post['id'],$post['category_id'],$post['id'],$post['category_id']]);return $st->fetchAll();

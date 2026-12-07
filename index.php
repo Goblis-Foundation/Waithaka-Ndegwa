@@ -60,7 +60,7 @@ if ($path === '/writing') { $pageNumber=archive_page_number($_GET['page']??null)
 if (preg_match('~^/writing/([a-z0-9-]+)$~',$path,$m)) { redirect(url('/my-thoughts/'.$m[1]), 301); }
 
 if ($path === '/my-thoughts') {
-    $pagination=archive_pagination(archive_page_number($_GET['page']??null),public_post_count(),24,'/my-thoughts');if($pagination===null)not_found();
+    $pagination=archive_pagination(archive_page_number($_GET['page']??null),public_post_count(),12,'/my-thoughts');if($pagination===null)not_found();
     render('writing',[
         'page'=>'thoughts','posts'=>latest_posts($pagination['per_page'],null,$pagination['offset']),'categories'=>categories(),'activeCategory'=>null,'pagination'=>$pagination,
         'seo'=>['title'=>'My Thoughts'.($pagination['page']>1?' · Page '.$pagination['page']:'').' · Africa, Development & a Global View · Waithaka Ndegwa','description'=>'Long-form personal views from Kenya and East Africa on social entrepreneurship, agribusiness, infrastructure, innovation and travel, written for readers across Africa and the wider world.','canonical'=>url($pagination['path'])]
@@ -70,7 +70,7 @@ if ($path === '/my-thoughts') {
 
 if (preg_match('~^/topic/([a-z0-9-]+)$~',$path,$m)) {
     $cat=category_by_slug($m[1]); if(!$cat) not_found();
-    $pagination=archive_pagination(archive_page_number($_GET['page']??null),public_post_count((int)$cat['id']),24,'/topic/'.$cat['slug']);if($pagination===null)not_found();
+    $pagination=archive_pagination(archive_page_number($_GET['page']??null),public_post_count((int)$cat['id']),12,'/topic/'.$cat['slug']);if($pagination===null)not_found();
     $regionalTopicIntro=(string)$cat['description'];
     render('writing',[
         'page'=>'thoughts','posts'=>latest_posts($pagination['per_page'],(int)$cat['id'],$pagination['offset']),'categories'=>categories(),'activeCategory'=>$cat,'pagination'=>$pagination,
@@ -102,7 +102,7 @@ if (preg_match('~^/my-thoughts/([a-z0-9-]+)$~',$path,$m)) {
         ['@type'=>'ListItem','position'=>3,'name'=>$post['title'],'item'=>$canonical],
     ]];
     render('post',[
-        'page'=>'post','post'=>$post,'articleContext'=>article_public_context($post),'related'=>related_posts($post,3),'schema'=>[$article,$breadcrumbs],
+        'page'=>'post','post'=>$post,'articleContext'=>article_public_context($post),'related'=>related_posts($post,3),'nextArticle'=>next_public_article($post),'schema'=>[$article,$breadcrumbs],
         'seo'=>['title'=>($post['seo_title'] ?: $post['title']).' · Waithaka Ndegwa','description'=>$post['seo_description'] ?: ($post['standfirst'] ?: excerpt($post['content_html'],160)),'canonical'=>$canonical,'image'=>$image,'type'=>'article']
     ]);
     exit;
@@ -430,7 +430,7 @@ $policies=[
 '/contribution-terms'=>['title'=>'Contribution terms','intro'=>'Contributions are a simple way to support the independent work behind this website.','html'=>'<h2>Voluntary contribution</h2><p>A contribution is voluntary. It is not a charitable donation, membership fee, investment, purchase of goods, or payment for a promised service or editorial outcome.</p><h2>No influence over views</h2><p>A contribution does not buy access, favourable coverage, endorsement, editorial control or influence over what I publish.</p><h2>Payment processing</h2><p>M-Pesa payments are processed through Safaricom, card payments through Pesapal, PayPal contributions through PayPal. Wise bank transfers use the receiving details published for each enabled currency and require receipt verification. Card contributions may be requested in KES, USD, EUR or GBP. Provider terms, currency conversion and card-issuer charges may also apply. Transaction references, amount, currency, method and status may be retained for reconciliation, fraud prevention and accounting.</p><h2>Anonymous contributions</h2><p>You may keep your contribution anonymous and names are optional. M-Pesa requires a phone number for STK Push, while Pesapal requires one transaction contact — either email or phone — to initiate card checkout. When anonymous is selected for card support, this website does not retain that contact as the contributor’s identity. Payment providers may still process information they require under their own terms. There is no public donor list.</p><h2>Refunds and errors</h2><p>If you believe a contribution was duplicated or made in error, contact me promptly with the transaction reference so the circumstances can be reviewed. Any refund remains subject to payment-provider capability, applicable charges and law.</p><h2>Tax treatment</h2><p>Contributions should not be assumed to qualify for charitable or tax-deductible treatment. Contributors are responsible for obtaining their own tax advice where relevant.</p>']
 ];
 $policies['/privacy']['html'].=fitness_privacy_notice();
-if($path==='/photo-credits')$policies[$path]=['title'=>'Photo credits','intro'=>'Photographic sources and reuse information for the images used in my writing and opportunity listings.','html'=>ep_credit_page()];
+if($path==='/photo-credits')$policies[$path]=['title'=>'Image sources','intro'=>'Original image sources and reuse information for third-party images used on this website.','html'=>ep_credit_page()];
 if(isset($policies[$path])){render('policy',['page'=>'policy','policy'=>$policies[$path],'seo'=>['title'=>$policies[$path]['title'].' · Waithaka Ndegwa','description'=>$policies[$path]['intro'],'canonical'=>url($path)]]);exit;}
 
 // Private writer routes

@@ -34,6 +34,7 @@ foreach($entries as$entry){
 $view=(string)file_get_contents(dirname(__DIR__).'/views/desk/index.php');$routes=(string)file_get_contents(dirname(__DIR__).'/app/publishing_desk_routes.php');
 $ok(!str_contains($view,'opportunity-path-grid')&&str_contains($view,'For Kenyan applicants'),'Remove duplicated navigation tiles while retaining Kenya-first access');
 $ok(str_contains($view,'/opportunities?browse=all')&&str_contains($routes,'ol_directory_page_size($kind,$landing)')&&ol_directory_page_size('opportunity',true)===12&&ol_directory_page_size('opportunity')===36,'Double landing and full catalogue limits without losing browse-all route');
+$ok(str_contains($view,'rel="next"')&&str_contains($view,'rel="prev"')&&str_contains($view,'archive_page_path(')&&!str_contains($view,'View the full opportunity directory')&&!str_contains($view,'opportunity-directory-more'),'Next/Previous preserves the actual directory pagination without switching catalogue modes');
 $ok(str_contains($view,'opportunity-compact-card')&&str_contains($view,'Opening date')&&str_contains($view,'Closing date'),'Compact opportunity cards expose both date labels');
 $ok(str_contains($view,"'research'=>'Research'")&&str_contains($view,"'scholarship'=>'Scholarships'"),'Category navigation includes research and scholarships');
 foreach($expectedTypes as$type=>$count)$ok($seen[$type]===$count,'Expected '.$count.' '.$type.' entries');

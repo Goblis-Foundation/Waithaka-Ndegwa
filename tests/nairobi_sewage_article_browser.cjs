@@ -46,10 +46,12 @@ const {createHash}=require('node:crypto');
    assert.ok(photo.w>0&&photo.h>0&&Math.abs(photo.w/photo.h-photo.nw/photo.nh)<0.02,'Complete uncropped header');assert.ok(photo.alt.length>25);
    const caption=page.locator('.article-featured figcaption');const credit=await caption.innerText();
    assert.ok(credit.includes(entry.caption),'Accurate documentary context retained');
-   const creditLink=caption.locator('.editorial-photo-credit a');
-   assert.equal(await creditLink.count(),1,'One compact local photo credit');
+   assert.equal(await page.locator('main .editorial-photo-credit').count(),0,'No inline photo credit blocks');
+   assert.equal(await image.getAttribute('data-editorial-photo-id'),entry.id,'Exact photograph source identity retained');
+   const creditLink=page.locator('footer.site-footer a[data-editorial-photo-sources]');
+   assert.equal(await creditLink.count(),1,'One consolidated source index in the footer');
+   assert.equal(await creditLink.getAttribute('href'),base+'/photo-credits');
    const creditUrl=base+'/photo-credits#photo-'+entry.id;
-   assert.equal(await creditLink.getAttribute('href'),creditUrl);
    assert.equal(await caption.locator('a[href="'+entry.source+'"],a[href="'+entry.license_url+'"]').count(),0,'No external credit links in the article header');
    const credits=await context.newPage();
    try{

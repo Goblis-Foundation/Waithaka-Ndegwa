@@ -42,13 +42,13 @@ function archive_document(array $response): DOMXPath {
 function archive_links(array $response,string $query): array {
     $links=[];foreach(archive_document($response)->query($query) as $node)$links[]=$node->getAttribute('href');return $links;
 }
-function archive_public_pages(string $path,array $expected,string $query): void {
-    $total=count($expected);$pages=(int)ceil($total/24);$all=[];
+function archive_public_pages(string $path,array $expected,string $query,int $perPage=24): void {
+    $total=count($expected);$pages=(int)ceil($total/$perPage);$all=[];
     for($page=1;$page<=$pages;$page++){
         $pagePath=$path.($page>1?'?page='.$page:'');$response=archive_request($pagePath);
         archive_check($response['status']===200,'Public archive renders '.$pagePath);
         $actual=archive_links($response,$query);
-        archive_check($actual===array_slice($expected,($page-1)*24,24),'Stable date/id order, correct scope and no duplicate or missing records on '.$pagePath);
+        archive_check($actual===array_slice($expected,($page-1)*$perPage,$perPage),'Stable date/id order, correct scope and no duplicate or missing records on '.$pagePath);
         $all=array_merge($all,$actual);$xpath=archive_document($response);
         archive_check($xpath->evaluate('string(//link[@rel="canonical"]/@href)')===$GLOBALS['base'].$pagePath,'Every archive page has its own canonical URL');
         $nav='//nav[@aria-label="Archive pages"]';
@@ -101,12 +101,17 @@ try {
     $articleQuery='//article[@data-thought-item]//*[self::h2 or self::h3]/a';
     $urls=static fn(array $slugs):array=>array_map(static fn(string $slug):string=>$base.'/my-thoughts/'.$slug,array_reverse($slugs));
     $global=db()->query('SELECT p.slug FROM posts p WHERE '.published_where().' ORDER BY p.published_at DESC,p.id DESC')->fetchAll(PDO::FETCH_COLUMN);
-    archive_public_pages('/my-thoughts',array_map(static fn(string $slug):string=>$base.'/my-thoughts/'.$slug,$global),$articleQuery);
-    archive_public_pages('/topic/'.$prefix.'-primary',$urls($primarySlugs),$articleQuery);
+    archive_public_pages('/my-thoughts',array_map(static fn(string $slug):string=>$base.'/my-thoughts/'.$slug,$global),$articleQuery,12);
+    archive_public_pages('/topic/'.$prefix.'-primary',$urls($primarySlugs),$articleQuery,12);
     archive_public_pages('/founders',$urls(array_slice($publicSlugs,0,65)),'//article[contains(concat(" ",normalize-space(@class)," ")," journey-story-card ")]//h3/a');
+    $r=archive_request('/my-thoughts/'.$prefix.'-post-69');$xp=archive_document($r);
+    archive_check($r['status']===200&&$xp->evaluate('string(//nav[@aria-label="Next article"]/a[@rel="next"]/@href)')===$base.'/my-thoughts/'.$prefix.'-post-68','Next article follows the same stable public order, including equal publication timestamps');
+    archive_check(str_contains($xp->evaluate('string(//nav[@aria-label="Next article"]/a)'),'Next article'),'Next article has an explicit accessible label');
+    archive_check($xp->query('//main//*[contains(concat(" ",normalize-space(@class)," ")," editorial-photo-credit ")]')->length===0,'No inline photo credit blocks');
+    archive_check($xp->query('//footer[contains(@class,"site-footer")]//a[@data-editorial-photo-sources]')->length===1,'One centralized source index remains accessible');
     archive_check(founders_public_story_count()===65,'Duplicate nominations and unpublished/unapproved stories do not inflate the founder count');
     $r=archive_request('/topic/'.$prefix.'-primary');
-    archive_check(str_contains($r['body'],'<strong>68</strong> published'),'The archive headline shows the total, including a due scheduled post, beyond the current24');
+    archive_check(str_contains($r['body'],'<strong>68</strong> published'),'The archive headline shows the total, including a due scheduled post, beyond the current12');
     archive_check(archive_request('/topic/'.$prefix.'-empty')['status']===200&&archive_request('/topic/'.$prefix.'-empty?page=2')['status']===404,'An empty topic has one valid empty page');
     // A one-article page has only the featured card, but filtering it still needs
     // the empty-result node consumed by site.js. Restore the fixture immediately.

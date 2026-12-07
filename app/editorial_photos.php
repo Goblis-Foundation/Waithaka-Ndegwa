@@ -63,7 +63,9 @@ function ep_photo(string $slug,string $scope): ?array {
     return $selected;
 }
 function ep_attrs(array $image,string $sizes='100vw'): string {
-    return 'src="'.e($image['url']).'" srcset="'.e($image['small_url']).' 640w, '.e($image['url']).' 1200w" sizes="'.e($sizes).'" width="1200" height="630" data-editorial-photo';
+    $id=$image['photo_id']??'';
+    if(!is_string($id)||!preg_match('/^[a-z0-9-]+$/D',$id))throw new RuntimeException('Missing reviewed photographic credit identity.');
+    return 'src="'.e($image['url']).'" srcset="'.e($image['small_url']).' 640w, '.e($image['url']).' 1200w" sizes="'.e($sizes).'" width="1200" height="630" data-editorial-photo data-editorial-photo-id="'.e($id).'"';
 }
 /** Public editorial pages stay uncluttered; detailed attribution is one local click away. */
 function ep_credit(array $image): string {
@@ -85,6 +87,7 @@ function ep_credit_entries(): array {
         }
         foreach(['file','credit','license','source','license_url']as$key)if(!is_string($p[$key]??null)||trim($p[$key])==='')throw new RuntimeException('Incomplete photographic attribution.');
         foreach(['source','license_url']as$key)if(parse_url($p[$key],PHP_URL_SCHEME)!=='https'||!parse_url($p[$key],PHP_URL_HOST))throw new RuntimeException('Invalid photographic attribution URL.');
+        $p['thumbnail']=url('/assets/images/'.$directory.'/'.$id.'-'.$catalog['revision'].'-small.jpg');
         $entries[$id]=$p;
     }
     return $entries;
@@ -93,7 +96,7 @@ function ep_credit_page(): string {
     $html='<p>Third-party photographs used on this website retain their original attribution and reuse terms. They are resized and fitted without cropping. Their use does not imply endorsement by the photographer or organisation shown. The original source provides any additional attribution notices and reuse information.</p>';
     foreach(ep_credit_entries()as$id=>$p){
         $title=preg_replace('/\\.(?:jpe?g|png|webp)$/i','',$p['file']);
-        $html.='<section id="photo-'.e($id).'" class="photo-credit-entry"><h2>'.e($title).'</h2><p>Photographer / source: '.e($p['credit']).'. <a href="'.e($p['source']).'" rel="noopener noreferrer">Original photograph</a> · <a href="'.e($p['license_url']).'" rel="noopener noreferrer">'.e($p['license']).'</a>.</p><p>Resized and fitted without cropping. '.e($p['caption']).'</p></section>';
+        $html.='<section id="photo-'.e($id).'" class="photo-credit-entry"><h2>'.e($title).'</h2><img src="'.e($p['thumbnail']).'" alt="'.e($p['alt']).'" width="320" height="168" loading="lazy" decoding="async"><p>Photographer / source: '.e($p['credit']).'. <a href="'.e($p['source']).'" rel="noopener noreferrer">Original photograph</a> · <a href="'.e($p['license_url']).'" rel="noopener noreferrer">'.e($p['license']).'</a>.</p><p>Resized and fitted without cropping. '.e($p['caption']).'</p></section>';
     }
     return $html;
 }

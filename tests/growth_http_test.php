@@ -109,6 +109,21 @@ try{
         $twitter=$xp->query('//meta[@name="twitter:image"]')->item(0)?->getAttribute('content')??'';
         growth_check($og===$twitter&&(str_contains($og,'/assets/images/social-default.png')||str_contains($og,'/assets/images/brand-lockup.webp')),'Approved metadata retained without visible hero artwork: '.$route);
         growth_check($xp->query('//form[contains(@class,"desk-filter")]')->length===1,'Search and filters remain available: '.$route);
+        growth_check(!str_contains($r['body'],'View the full opportunity directory')&&$xp->query('//main//*[contains(concat(" ",normalize-space(@class)," ")," editorial-photo-credit ")]')->length===0,'No browse-all pagination or inline photo credit blocks: '.$route);
+        growth_check($xp->query('//footer[contains(@class,"site-footer")]//a[@data-editorial-photo-sources]')->length===1,'Centralized image-source index is discoverable: '.$route);
+        $nav='//nav[contains(concat(" ",normalize-space(@class)," ")," desk-pagination ")]';
+        $next=$xp->evaluate('string('.$nav.'//a[@rel="next"]/@href)');
+        if($next!==''){
+            growth_check(str_contains($xp->evaluate('string('.$nav.'//a[@rel="next"])'),'Next')&&str_starts_with($next,$base.'/opportunities'),'Next link stays in the current opportunity directory: '.$route);
+            $nextPath=substr($next,strlen($base));parse_str((string)parse_url($nextPath,PHP_URL_QUERY),$nextQuery);parse_str((string)parse_url($route,PHP_URL_QUERY),$routeQuery);$routeQuery['page']='2';
+            growth_check($nextQuery==$routeQuery&&parse_url($nextPath,PHP_URL_PATH)===parse_url($route,PHP_URL_PATH),'Next preserves country/filter scope and advances to page 2: '.$route);
+            $r2=growth_request($nextPath);$d2=new DOMDocument();@$d2->loadHTML($r2['body']);$x2=new DOMXPath($d2);
+            $cards='//article[contains(@class,"opportunity-compact-card")]/div/h2/a';
+            $first=[];foreach($xp->query($cards)as$link)$first[]=$link->getAttribute('href');
+            $second=[];foreach($x2->query($cards)as$link)$second[]=$link->getAttribute('href');
+            growth_check($r2['status']===200&&$first&&$second&&!array_intersect($first,$second),'Next opens distinct opportunity listings: '.$route);
+            growth_check($x2->evaluate('string('.$nav.'//a[@rel="prev"]/@href)')===$base.$route,'Previous returns to the same initial filter: '.$route);
+        }
     }
     $r=growth_request('/?utm_source=instagram&utm_medium=social&utm_campaign=post-'.$post.'&token=PRIVATE_QUERY&email=PRIVATE_EMAIL');
     preg_match('~<script>\s*(.*?)</script>~s',$r['body'],$script);growth_check(isset($script[1])&&!str_contains($script[1],'PRIVATE_QUERY')&&!str_contains($script[1],'PRIVATE_EMAIL')&&str_contains($script[1],'utm_source=instagram'),'Only approved campaign identifiers reach the tag.');

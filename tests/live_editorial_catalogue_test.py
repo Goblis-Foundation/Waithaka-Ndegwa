@@ -40,6 +40,17 @@ class AcceptanceTests(unittest.TestCase):
         self.assertTrue(audit.credit_checks(audit.Page('<main>No credit</main>'),anchors,True))
         self.assertEqual(audit.credit_checks(audit.Page('<main>No photo</main>'),anchors,False),[])
         self.assertTrue(audit.credit_policy_enabled(ROOT))
+    def test_consolidated_photo_sources(self):
+        anchors={"photo-verified-example","photo-second"}
+        img='<img data-editorial-photo data-editorial-photo-id="verified-example">'
+        link='<footer><a data-editorial-photo-sources href="/photo-credits">Image sources</a></footer>'
+        self.assertEqual(audit.credit_checks(audit.Page(img+link),anchors,True),[])
+        self.assertEqual(audit.credit_checks(audit.Page(img+img.replace("verified-example","second")+link),anchors,False),[])
+        for markup in (img, img+link+link, img.replace("verified-example","unknown")+link,
+                       img.replace(' data-editorial-photo-id="verified-example"','')+link,
+                       img+link.replace("/photo-credits","https://elsewhere.example/photo-credits")):
+            self.assertTrue(audit.credit_checks(audit.Page(markup),anchors,True))
+        self.assertEqual(audit.credit_checks(audit.Page(link),anchors,False),[])
     def test_exact_lifecycle(self):
         for timestamp,state in [("2026-12-07T06:59:59+00:00","upcoming"),("2026-12-07T07:00:00+00:00","current"),("2027-01-05T21:59:00+00:00","closed"),("2027-05-01T00:00:00+00:00","archived")]:
             self.assertEqual(audit.scholarship_state(ENTRY,at(timestamp)),state)
