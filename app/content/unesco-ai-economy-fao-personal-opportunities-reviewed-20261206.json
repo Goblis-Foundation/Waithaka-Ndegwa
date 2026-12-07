@@ -31,7 +31,10 @@
       "africa_benefit_verified": true,
       "research_only_not_public": true,
       "next_action": "Check current nomination portal, PhD dates, independent research record, actual contribution to futures literacy and category-specific requirements; do not submit on user's behalf.",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "indexed_source_rechecked_at": "2026-12-07",
+      "indexed_source_readback": "7 December 2026: indexed UNESCO announcement published 23 November and updated 27 November confirms 31 March 2027 and the five USD25,000 early-career, three USD75,000 community and one USD150,000 frontier awards. Direct page retrieval and nomination route could not be inspected.",
+      "verification_hold": "Require current nomination route, exact category rules and editorial approval. Do not assume academic qualifications or merge institutional community awards into a personal award."
     },
     {
       "key": "waithaka:us:microsoft-ai-economy-institute-2026",
@@ -52,7 +55,10 @@
       "africa_benefit_verified": true,
       "research_only_not_public": true,
       "next_action": "Classify academic-institution applicant only, not general innovation grant; check scholarly eligibility and original Microsoft online form before any filing.",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "indexed_source_rechecked_at": "2026-12-07",
+      "indexed_source_readback": "7 December 2026: current indexed English Microsoft Research notice and 30 November Microsoft blog corroborate the 31 December 2026 18:00 Pacific deadline, USD75,000 single research gift and qualifying institutional affiliation/terminal degree requirement. The notice reports October 19 opening. The current portal and translated deadline conflict are not independently resolved.",
+      "verification_hold": "Hold for direct submission-route readback and editorial review; route to eligible affiliated researchers, not generic startups. No applicant qualifications inferred."
     },
     {
       "key": "waithaka:global:fao-leap-pig-expert-2026",
@@ -70,7 +76,10 @@
       "africa_benefit_verified": true,
       "research_only_not_public": true,
       "next_action": "Route to experienced livestock environmental assessors; do not present as grant or paid consultancy. Confirm current source-linked application.",
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "indexed_source_rechecked_at": "2026-12-07",
+      "indexed_source_readback": "7 December 2026: indexed FAO official announcement of 20 November confirms 31 December application deadline, up to eight qualified technical experts, January–December 2027 service and voluntary non-remunerated participation. Direct form could not be independently opened.",
+      "verification_hold": "Verify current form and technical expert scope. Classify as unpaid expert participation, never as a grant, paid job or consultancy."
     }
   ],
   "existing_not_duplicated": [
