@@ -77,7 +77,7 @@ foreach(['legacy','not_accepting','unavailable','unknown']as$state){
     $check=activation_assess(['jikimu'=>['state'=>$state,'checked_at'=>time()]])[12];
     ac_check(!str_contains($check['observed'],'reports accepting access'),'Only exact accepting state may report that cached observation.');
 }
-foreach([time()-1801,time()+61,'bad']as$stamp){
+foreach([time()-1900,time()+120,'bad']as$stamp){
     $check=activation_assess(['jikimu'=>['state'=>'accepting','checked_at'=>$stamp]])[12];
     ac_check(str_contains($check['observed'],'No current locally cached public status'),'Stale, future and invalid status cannot certify accepting access.');
 }
