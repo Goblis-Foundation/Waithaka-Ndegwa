@@ -1,6 +1,6 @@
 <fieldset class="booking-time-blocks"><legend>Travel and partial-day time off</legend>
 <p>Block time for a trip, appointment or other commitment. Each block keeps its own timezone, even if your host timezone changes. The meeting buffer above also applies around these blocks.</p>
-<p>These blocks affect new requests, approvals and rescheduling. Existing bookings are not moved or cancelled; review any conflicting bookings yourself. No location, travel estimate or calendar event is created.</p>
+<p>These blocks affect new requests, approvals and rescheduling. Existing bookings are not moved or cancelled; review the saved-block conflicts below. No location, travel estimate or calendar event is created.</p>
 <input type="hidden" name="travel_blocks_present" value="1">
 <input type="hidden" name="travel_blocks_revision" value="<?=e(!empty($error)&&is_string($_POST['travel_blocks_revision']??null)?$_POST['travel_blocks_revision']:booking_blocks_revision($cfg))?>">
 <?php
@@ -19,3 +19,14 @@ foreach($blockRows as$blockIndex=>$block):?>
 <datalist id="booking-block-timezones"><?php foreach(DateTimeZone::listIdentifiers()as$blockZone):?><option value="<?=e($blockZone)?>"></option><?php endforeach;?></datalist>
 <p>Save availability to add a block and reveal another blank row, up to 20 blocks. Clear both dates to remove a block. Each block can span up to 90 days.</p>
 </fieldset>
+
+<section aria-labelledby="saved-block-conflicts">
+<h3 id="saved-block-conflicts">Saved-block reservation review</h3>
+<p>This private check uses saved travel blocks, the saved meeting buffer and existing website reservations. Unsaved edits and external calendar events are not checked here. Saving a block does not move, cancel or notify anyone.</p>
+<?php try{$conflicts=isset($bookings)&&is_array($bookings)?booking_block_conflicts($cfg,$bookings,time()):null;}catch(RuntimeException){$conflicts=null;}?>
+<?php if($conflicts===null):?><p role="status">Reservation review is unavailable. Check the saved booking records separately.</p>
+<?php elseif(!$conflicts):?><p role="status">No conflicts found in the saved website reservation records.</p>
+<?php else:?><p role="status"><?=count($conflicts)?> existing <?=count($conflicts)===1?'reservation needs':'reservations need'?> review.</p>
+<?php foreach($conflicts as$conflict):?><article class="comm-row"><strong><?=e($cfg['types'][$conflict['type']]['name']??'Website meeting')?></strong><p><?=e((new DateTimeImmutable('@'.$conflict['start']))->setTimezone(comm_zone($cfg['timezone']))->format('D j M Y, H:i T'))?> – <?=e((new DateTimeImmutable('@'.$conflict['end']))->setTimezone(comm_zone($cfg['timezone']))->format('D j M Y, H:i T'))?> · <?=e($conflict['status'])?></p><p>Conflicting saved blocks: <?=e(implode(', ',$conflict['blocks']))?></p><a class="wbtn" href="<?=e(url('/write/booking-review?id='.$conflict['id']))?>">Review booking →</a></article><?php endforeach;?>
+<?php endif;?>
+</section>
