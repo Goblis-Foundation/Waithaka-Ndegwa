@@ -72,9 +72,9 @@ function article_group_archive(string $group,array $filters,?int $page): ?array 
     [$where,$params]=article_group_query($group,$filters,article_enterprise_ids());
     $from=' FROM posts p LEFT JOIN categories c ON c.id=p.category_id WHERE '.$where;
     $q=db()->prepare('SELECT COUNT(*)'.$from);$q->execute($params);
-    $pagination=archive_pagination($page,(int)$q->fetchColumn(),24,article_groups()[$group]['path'],array_filter($filters,static fn($value)=>$value!==''));
+    $pagination=archive_pagination($page,(int)$q->fetchColumn(),12,article_groups()[$group]['path'],array_filter($filters,static fn($value)=>$value!==''));
     if($pagination===null)return null;
-    $q=db()->prepare('SELECT p.*,c.name category_name,c.slug category_slug'.$from.' ORDER BY p.published_at DESC,p.id DESC LIMIT 24 OFFSET '.$pagination['offset']);$q->execute($params);
+    $q=db()->prepare('SELECT p.*,c.name category_name,c.slug category_slug'.$from.' ORDER BY p.published_at DESC,p.id DESC LIMIT 12 OFFSET '.$pagination['offset']);$q->execute($params);
     return ['posts'=>$q->fetchAll(),'pagination'=>$pagination];
 }
 function article_group_dispatch(string $path): bool {
