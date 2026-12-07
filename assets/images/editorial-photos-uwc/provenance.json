@@ -1,0 +1,26 @@
+{
+  "revision": "20261207-uwc-v1",
+  "visual_review": "The 1200x630 and 640x336 exact JPEG derivatives from source-review run 47767766991, artifact 16037076757, were inspected at both sizes and SHA-256 verified. Both Git blob hashes match reviewed bytes. Campus context only; no Malawi selection or placement is represented.",
+  "photos": [
+    {
+      "id": "uwc-east-africa-rafiki-hall-2018",
+      "source": "https://commons.wikimedia.org/wiki/File:Rafiki_Hall.jpg",
+      "credit": "Mwegelo",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "65b14f85df1f90cab5843cbc27bdb400890af584",
+      "files": [
+        {
+          "name": "uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1.jpg",
+          "bytes": 223342,
+          "sha256": "593cda013bcb6fd706df6250f5211de0faf3f84648e9c8ed9a50c50a451f3ef3"
+        },
+        {
+          "name": "uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1-small.jpg",
+          "bytes": 69912,
+          "sha256": "8709eccc761e83c4f70ba856d4aaa1c8e76a9f9fad9e7fd287df282a68803858"
+        }
+      ]
+    }
+  ]
+}
