@@ -28,7 +28,7 @@
       "official_url": "https://www.campusfrance.org/en/mopga-2027",
       "application_url": "https://campusfrance.smapply.io/prog/mopga_2027/",
       "source_verified_at": "2026-12-06",
-      "next_action": "Prioritize editorial review of this confirmed current portal before the 15 December deadline; verify host support, exact academic eligibility, benefits and costs, duplicate status, reviewed header and publication approval. No named individual application or qualification presumed.",
+      "next_action": "Prioritize editorial review before 15 December; verify direct current portal access, host support, exact academic eligibility, benefit and costs, duplicate status, reviewed header and publication approval. No personal application or qualification presumed.",
       "application_status": "not_submitted",
       "africa_benefit_verified": true,
       "research_only_not_public": true,
@@ -36,10 +36,10 @@
       "open_time": "06:00 CEST",
       "deadline_time": "23:59 CET",
       "deadline_eat": "2026-12-16 01:59 EAT",
-      "deadline_note": "Direct Campus France SMApply public portal readback on 7 December 2026 shows opening 15 September 2026 at 06:00 CEST and closing 15 December 2026 at 23:59 CET (16 December at 01:59 EAT); Apply link visible. No account entry or application submitted.",
+      "deadline_note": "Indexed official Campus France SMApply portal text, crawled on 7 December 2026, reports opening 15 September 2026 at 06:00 CEST and closing 15 December 2026 at 23:59 CET (16 December at 01:59 EAT). Direct URL retrieval was unavailable. No account entry, form verification or application submitted.",
       "indexed_source_rechecked_at": "2026-12-07",
-      "indexed_source_readback": "Official Campus France call and Kenya-specific Campus France announcement corroborate non-French nationality eligibility, doctorate, mobility conditions and 15 December deadline. Direct call pages were not retrievable by this check; the official application portal was retrievable.",
-      "verification_hold": "Research-only; verify exact host conditions, canonical public listing/duplicate status, subject-appropriate licensed photo and separate exact editorial approval before public release. No applicant-specific qualification is established.",
+      "indexed_source_readback": "Current indexed official Campus France call, official SMApply portal and Kenya-specific Campus France announcement corroborate eligibility, dates and fellowship terms. Direct URL retrieval of the call and application portal was unavailable; do not certify direct form acceptance.",
+      "verification_hold": "Research-only; confirm direct current application access, host support, canonical public listing/duplicate status, subject-appropriate licensed photo and exact editorial approval before public release. No applicant-specific qualification established.",
       "kenya_announcement_url": "https://www.kenya.campusfrance.org/mopga-2027-visiting-fellowship-program-for-early-career-researchers"
     },
     {
@@ -60,7 +60,11 @@
       "next_action": "Publish under academic partnerships/qualified faculty; not private founder grant or Ubunifu Ltd direct applicant.",
       "application_status": "not_submitted",
       "africa_benefit_verified": true,
-      "research_only_not_public": true
+      "research_only_not_public": true,
+      "indexed_source_rechecked_at": "2026-12-07",
+      "indexed_source_readback": "Official LMS MARM scheme and Round 8 announcement confirm four GBP4,000 department partnerships over two years, conditional on first-year report, and 18 January 2027 at 23:59 GMT. Application form documents not independently reviewed.",
+      "deadline_eat": "2027-01-19 02:59 EAT",
+      "verification_hold": "Academic departmental partnership, not general individual cash or a generic institutional grant. Review current Africa and Europe forms, academic counterpart and editorial routing before publication."
     },
     {
       "canonical_programme_id": "UK:LMS-MATHS-AFRICA-2027-JAN",
@@ -70,16 +74,19 @@
       "type": "academic_mathematics_activity_grant",
       "status": "OPEN_RECURRING_WINDOW",
       "deadline": "2027-01-22",
-      "benefit": "Up to GBP2,000 partial contribution for mathematical activity actually held in Africa",
-      "eligibility": "Non-PhD mathematician/researcher applicant anywhere in world, but funded activity must take place in Africa. Supports mathematics conferences, workshops and research collaborations. Doctoral students ineligible to apply. Only one grant per scheme/person/LMS fiscal year; no retrospective grants.",
+      "benefit": "Up to GBP2,000 (upper limit, not automatic) toward eligible Africa-based mathematical activity, travel, accommodation, subsistence and qualifying caring costs. Half may be claimed in advance; the remainder up to actual eligible expense follows satisfactory financial and academic reporting. Institutional payment only.",
+      "eligibility": "Mathematicians based anywhere may apply for activities taking place in Africa; current PhD students are ineligible, not researchers who already hold a doctorate. One award per scheme/person/LMS financial year. No retrospective awards. Payments are made only to a university or institution, not a personal bank account.",
       "eligible_region": "Kenya and other African locations for eligible mathematics events",
       "official_url": "https://www.lms.ac.uk/grants/mathematics-in-africa",
       "deadline_url": "https://www.lms.ac.uk/grants/calendar",
       "source_verified_at": "2026-12-06",
-      "next_action": "Route to qualified mathematical academics and organisers, not generic student internships or Ubunifu's business curriculum.",
+      "next_action": "Route to qualified mathematicians for Africa-based activity with an institutional payee; do not exclude doctorate holders or portray as generic personal funding.",
       "application_status": "not_submitted",
       "africa_benefit_verified": true,
-      "research_only_not_public": true
+      "research_only_not_public": true,
+      "indexed_source_rechecked_at": "2026-12-07",
+      "indexed_source_readback": "Official LMS scheme describes eligibility and institutional payment; its 2027 calendar confirms 22 January. Earliest activity start for this round is June. Scheme page does not specify an exact deadline time.",
+      "verification_hold": "Verify current form and exact deadline time if needed, academic and institutional recipient arrangements, canonical duplicates and separate editorial approval; not direct personal cash."
     }
   ],
   "urgent_holds": [
