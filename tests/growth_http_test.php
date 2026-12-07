@@ -73,6 +73,22 @@ try{
         growth_check($r['status']===200&&str_contains($r['body'],'No current published events.')&&!str_contains($r['body'],'Event information is temporarily unavailable.'),'Confirmed empty feed differs from unavailable feed');
         growth_check(!str_contains($r['body'],'googletagmanager.com')&&str_contains($r['body'],'noindex,follow'),'Empty directory retains noindex analytics boundary');
     }finally{comm_put(UBI_EVENTS_STORAGE,$oldEvents);}
+    // Disposable source fixtures only: no real public network fetch or enrolment.
+    $oldCatalogue=[];foreach(UBIP_NAMES as $kind=>$label)$oldCatalogue[$kind]=comm_get(ubip_storage($kind));
+    try{
+        foreach(UBIP_NAMES as $kind=>$label)comm_put(ubip_storage($kind),['state'=>'unavailable','attempted_at'=>time(),'accepted'=>null]);
+        $r=growth_request('/ubunifu');
+        growth_check($r['status']===200&&substr_count($r['body'],'Source information is temporarily unavailable.')===3,'Public catalogue has three explicit source-unavailable states');
+        growth_check(str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['body'],'noindex,follow')&&!str_contains($r['body'],'googletagmanager.com'),'Source mirror is non-indexed, untracked and uncached');
+        $now=time();
+        $fixture=['id'=>'foundation-course','title'=>'Foundation Course','url'=>UBIP_ORIGIN.'/courses/foundation'];
+        $feed=['schema'=>'ubunifu-public-programmes/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'count'=>1,'programmes'=>[$fixture]];
+        comm_put(ubip_storage('programmes'),['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubip_validate('programmes',$feed,$now)]);
+        $empty=['schema'=>'ubunifu-public-cohorts/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'count'=>0,'cohorts'=>[]];
+        comm_put(ubip_storage('cohorts'),['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubip_validate('cohorts',$empty,$now)]);
+        $r=growth_request('/ubunifu');
+        growth_check($r['status']===200&&str_contains($r['body'],UBIP_ORIGIN.'/courses/foundation')&&str_contains($r['body'],'No published cohorts returned by the source.')&&substr_count($r['body'],'Source information is temporarily unavailable.')===1,'Partial public source availability renders independently with canonical destination and confirmed empty distinction');
+    }finally{foreach($oldCatalogue as $kind=>$snapshot)comm_put(ubip_storage($kind),$snapshot);}
     foreach(['/newsletter'=>200,'/contact'=>200,'/contribute'=>200,'/search?q=PRIVATE_SEARCH'=>200,'/newsletter/preferences?token=PRIVATE_TOKEN'=>410,'/founders/follow-up?token=PRIVATE_TOKEN'=>410,'/newsletter/confirm?token=PRIVATE_TOKEN'=>410,'/write/login'=>200]as$route=>$expectedStatus){
         $r=growth_request($route);growth_check($r['status']===$expectedStatus,'Sensitive route returns its expected response: '.$route);
         growth_check(!str_contains($r['body'],'googletagmanager.com'),'Sensitive routes do not load the tag: '.$route);
