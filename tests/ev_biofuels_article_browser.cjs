@@ -52,7 +52,9 @@ const {createHash}=require('node:crypto');
     assert.ok(Math.abs(image.width/image.height-1200/630)<0.02,'Photo not stretched or cropped');
     assert.ok(image.alt.trim().length>0,'Meaningful image description');
     assert.equal(og,assignment.url,'Reviewed photograph used for sharing');
-    assert.ok(await page.locator('.article-featured figcaption .editorial-photo-credit').count(),'Source attribution retained');
+    assert.equal(await page.locator('.article-featured figcaption .editorial-photo-credit').count(),0,'No inline photo credits');
+    assert.ok(await page.locator('.article-featured img[data-editorial-photo-id]').count(),'Exact source identity retained');
+    assert.equal(await page.locator('footer.site-footer a[data-editorial-photo-sources]').count(),1,'Single centralized image sources link');
    }else{
     assert.equal(await hero.count(),0,'No generated image or unrelated placeholder');
     assert.equal(await page.locator('article[data-photo-review-required]').count(),1,'Outstanding photograph remains explicitly recorded');
