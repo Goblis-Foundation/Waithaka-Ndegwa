@@ -54,7 +54,7 @@ function opportunity_editorial_research(): array {
             $seen[$key]=true;$eligible[]=$item;
         }
         if($eligible===[])continue;
-        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$eligible];
+        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$eligible,'screening'=>opportunity_editorial_research_mixed_screening($j)];
     }
     return $batches;
 }
@@ -72,6 +72,35 @@ function opportunity_editorial_research_exclusions_only(array $data,string $file
             throw new RuntimeException('Invalid exclusion-only screening record: '.$file);
     }
     return $excluded;
+}
+/** Mixed-batch exclusions and duplicate cross-references are private screening evidence.
+ * Never merge these into selectable items or infer eligibility from a historical note.
+ * Distinct recorded screening entries are retained even when names/URLs repeat.
+ */
+function opportunity_editorial_research_mixed_screening(array $data): array {
+    $rows=[];
+    $groups=['excluded'=>'Excluded','exclusions'=>'Excluded','excluded_local_sources'=>'Excluded local source','existing_not_duplicated'=>'Existing programme / duplicate avoided'];
+    foreach($groups as$key=>$label){
+        $group=$data[$key]??[];
+        if(!is_array($group))continue;
+        foreach($group as$row){
+            if(is_string($row)&&trim($row)!=='')$row=['name'=>$row];
+            if(!is_array($row))continue;
+            $name=opportunity_editorial_research_text($row['name']??$row['title']??$row['canonical_programme_id']??$row['key']??'');
+            $reason=opportunity_editorial_research_text($row['reason']??$row['note']??$row['canonical_handling']??'');
+            if($name==='')$name=$reason!==''?'Recorded screening note':'Unnamed screening record';
+            $link='';
+            foreach(['official_url','url','source_url']as$field){
+                if(!is_string($row[$field]??null))continue;
+                try{$link=desk_url($row[$field]);if($link!=='')break;}catch(InvalidArgumentException){}
+            }
+            $rows[]=['group'=>$label,'name'=>$name,'reason'=>$reason,'status'=>opportunity_editorial_research_text($row['status']??''),
+                'deadline'=>opportunity_editorial_research_text($row['deadline']??$row['deadline_date']??''),
+                'programme'=>opportunity_editorial_research_text($row['canonical_programme_id']??''),
+                'source_file'=>opportunity_editorial_research_text($row['file']??''),'source_url'=>$link];
+        }
+    }
+    return $rows;
 }
 function opportunity_editorial_research_text(mixed $value): string {
     if(is_array($value))return implode("\n",array_filter($value,'is_string'));
