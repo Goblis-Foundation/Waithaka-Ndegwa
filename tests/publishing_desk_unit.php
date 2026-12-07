@@ -93,6 +93,20 @@ foreach($batches as$b)foreach($b['items']as$item){
 }
 check(count($specialistSeen)===4,'All four specialist programme identities are discoverable.');
 
+$specialistMixed=array_values(array_filter($batches,static fn($b)=>$b['file']==='unesco-ai-economy-fao-personal-opportunities-reviewed-20261206.json'))[0];
+check(count($specialistMixed['items'])===3&&count($specialistMixed['screening'])===5,'Mixed specialist batch retains its three selectable leads and all two exclusions plus three duplicate cross-references.');
+check(count(array_filter($specialistMixed['screening'],static fn($r)=>$r['group']==='Excluded'))===2,'Historical exclusions remain separately identified.');
+check(count(array_filter($specialistMixed['screening'],static fn($r)=>$r['group']==='Existing programme / duplicate avoided'))===3,'Canonical duplicate research remains visible without becoming selectable.');
+$moldovaMixed=array_values(array_filter($batches,static fn($b)=>$b['file']==='moldova-personal-opportunities-reviewed-20261205.json'))[0];
+check(count($moldovaMixed['screening'])>=3&&$moldovaMixed['screening'][0]['source_url']==='https://www.erasmusplus.md/en/students','Legacy url-based local exclusion source is retained safely.');
+$screeningFixture=opportunity_editorial_research_mixed_screening(['excluded'=>[['name'=>'Wrong scope','reason'=>'Not eligible','official_url'=>'javascript:alert(1)']], 'exclusions'=>[['name'=>'Wrong scope','reason'=>'Other round']], 'existing_not_duplicated'=>[['canonical_programme_id'=>'FIXTURE:OTHER','note'=>'Already reviewed','file'=>'fixture.json']]]);
+check(count($screeningFixture)===3&&$screeningFixture[0]['source_url']===''&&$screeningFixture[2]['programme']==='FIXTURE:OTHER','Retain distinct screening evidence, reject unsafe link, preserve duplicate identity.');
+foreach($screeningFixture as$screen)check(!isset($screen['ref'],$screen['africa_benefit_verified']),'Screening is evidence, not a selectable draft reference.');
+$screeningOnlyBatch=[['name'=>'Fixture','file'=>'fixture.json','items'=>[],'screening'=>$screeningFixture]];
+check(opportunity_editorial_research_programme_index($screeningOnlyBatch)===[]&&opportunity_editorial_research_deadline_queue($screeningOnlyBatch)===[],'Mixed screening metadata cannot enter eligibility, duplicate or date-review queues.');
+$researchView=(string)file_get_contents(dirname(__DIR__).'/views/write/opportunity_research.php');
+check(str_contains($researchView,'Screening history')&&str_contains($researchView,'source_conflict')&&str_contains($researchView,'deadline_note')&&str_contains($researchView,'No matching local record'),'Private research UI exposes screening history, conflict evidence and reconciliation status.');
+
 $chatFile='chat-shared-fellowships-personal-opportunities-reviewed-20261206.json';
 check(($counts[$chatFile]??0)===2,'Both chat-shared personal fellowship sources are discoverable.');
 $chatExpected=['US:ROBERTSON-GLOBAL-GOVERNANCE-LEADERSHIP-LAB-2027'=>'2027-01-08','AFRICA:ARUA-EARLY-CAREER-RESEARCH-FELLOWSHIP-COHORT-3-2027'=>'2027-02-15'];
