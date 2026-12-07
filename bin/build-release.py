@@ -96,7 +96,8 @@ def main() -> None:
         subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-maritime.py")], cwd=ROOT, check=True)
         subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-asia-egypt.py")], cwd=ROOT, check=True)
         subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-berkeley.py")], cwd=ROOT, check=True)
-        photo_paths = {"assets/images/" + directory + "/" + item.name for directory in ("editorial-photos","editorial-photos-supplement","editorial-photos-aurora-each","editorial-photos-choreomundus","editorial-photos-institutional","editorial-photos-ev","editorial-photos-north-america","editorial-photos-maritime","editorial-photos-asia-egypt","editorial-photos-berkeley") for item in (ROOT / "assets/images" / directory).iterdir()}
+        subprocess.run(["python3", "-B", str(ROOT / "bin/verify-editorial-photo-sector.py")], cwd=ROOT, check=True)
+        photo_paths = {"assets/images/" + directory + "/" + item.name for directory in ("editorial-photos","editorial-photos-supplement","editorial-photos-aurora-each","editorial-photos-choreomundus","editorial-photos-institutional","editorial-photos-ev","editorial-photos-north-america","editorial-photos-maritime","editorial-photos-asia-egypt","editorial-photos-berkeley","editorial-photos-sector") for item in (ROOT / "assets/images" / directory).iterdir()}
         if not photo_paths.issubset(set(paths)):
             raise RuntimeError("Verified photographic assets must be committed to the release source.")
         application = temporary / "application.zip"

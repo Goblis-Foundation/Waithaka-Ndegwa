@@ -1,0 +1,31 @@
+name: Sector opportunity photographic source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/sector-photo-preview-20261207.json'
+      - 'bin/review-sector-photos.py'
+      - '.github/workflows/sector-photo-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify exact source bytes, reuse rights and responsive previews
+        run: python3 -B bin/review-sector-photos.py --output "$RUNNER_TEMP/sector-photo-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sector-photo-preview-review
+          path: ${{ runner.temp }}/sector-photo-review/
+          if-no-files-found: error
+          retention-days: 30
