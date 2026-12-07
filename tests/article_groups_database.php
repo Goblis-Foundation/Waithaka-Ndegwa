@@ -37,7 +37,9 @@ $input['draft_version']=$saved['version'];$input['article_groups']=['personal-ex
 agb(ag_total('personal-experiences')===1&&ag_total('my-enterprise-journey')===1,'Explicit cross-listing preserves one article in each archive.');
 $insert=db()->prepare("INSERT INTO posts(user_id,category_id,title,slug,content_html,status,published_at,article_groups_json) VALUES(?,?,?,?,?,'published',?,?)");
 for($i=0;$i<25;$i++)$insert->execute([$actor,$topic,'Fixture page '.$i,'group-page-'.$i,'<p>Public fixture only.</p>',date('Y-m-d H:i:s',time()-7200),'["personal-experiences"]']);
-$page2=ag_archive('personal-experiences',[],2);agb(count($page2['posts'])===2&&$page2['pagination']['total']===26&&ag_archive('personal-experiences',[],3)===null,'Group pagination spans the full archive and rejects pages beyond it.');
+$page1=ag_archive('personal-experiences',[],1);$page2=ag_archive('personal-experiences',[],2);$page3=ag_archive('personal-experiences',[],3);
+$groupIds=array_merge(array_column($page1['posts'],'id'),array_column($page2['posts'],'id'),array_column($page3['posts'],'id'));
+agb(count($page1['posts'])===12&&count($page2['posts'])===12&&count($page3['posts'])===2&&$page2['pagination']['total']===26&&count(array_unique($groupIds))===26&&ag_archive('personal-experiences',[],4)===null,'Twelve-item group pagination spans the full archive without duplicates and rejects pages beyond it.');
 agb(ag_total('personal-experiences',['q'=>'Fixture page 24','topic'=>$slug])===1,'Search and topic filters apply across pages.');
 agb(ag_total('personal-experiences',['q'=>'%'])===0&&ag_total('personal-experiences',['q'=>"' OR 1=1 --"])===0,'Search treats wildcards and SQL fragments as literal text.');
 $insert->execute([$actor,$topic,'Legacy unclassified writing','legacy-group-fixture','<p>Reviewed legacy article.</p>',date('Y-m-d H:i:s',time()-7200),null]);
