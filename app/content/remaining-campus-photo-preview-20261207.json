@@ -1,0 +1,41 @@
+{
+  "revision": "20261207-campus-preview-v1",
+  "status": "source_review_pending_not_published",
+  "policy": "Exact public source title, upload minute, dimensions, author, reuse terms and programme context independently identified. API original digest and matching bytes must be captured; source rights and visual review must pass before assignment. No current eligibility or public publication inferred.",
+  "candidates": [
+    {
+      "id": "mbzuai-multiuse-hall-2023",
+      "file": "Multiuse Hall of MBZUAI.jpg",
+      "width": 5024,
+      "height": 3350,
+      "upload_minute": "2024-08-21T10:29",
+      "credit_expected": "NNegm",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Multiuse_Hall_of_MBZUAI.jpg",
+      "programme_source": "https://mbzuai.ac.ae/admissions/graduate-masters-admissions/",
+      "alt": "Multiuse hall at Mohamed bin Zayed University of Artificial Intelligence.",
+      "caption": "The multiuse hall of Mohamed bin Zayed University of Artificial Intelligence, photographed in February 2023. University context only; not a photograph of 2027 scholarship recipients.",
+      "candidate_opportunity": "mbzuai-graduate-scholarships-2027",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "ku-leuven-library-reading-room-2017",
+      "file": "KU Leuven Library.jpg",
+      "width": 5760,
+      "height": 3840,
+      "upload_minute": "2017-07-17T19:55",
+      "credit_expected": "Wentao Jiang",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:KU_Leuven_Library.jpg",
+      "programme_source": "https://www.kuleuven.be/scholarships/year/2027-2028/icp-connect-scholarship",
+      "alt": "Reading room of the KU Leuven University Library in Belgium.",
+      "caption": "The KU Leuven Central Library reading room, photographed on 23 April 2017. KU Leuven confirms a 2027–2028 ICP Connect scholarship route in Food Technology. Institutional context only; not a photograph of scholarship recipients or their teaching facilities.",
+      "candidate_opportunity": "vliruos-icp-connect-scholarships-2027-2028",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}
