@@ -1,0 +1,41 @@
+{
+  "revision": "20261207-enterprise-education-preview-v1",
+  "status": "source_review_pending_not_published",
+  "policy": "Pinned source descriptions, SHA-1, geometry, upload minute, authors and CC BY-SA 4.0 terms; visual and binary review must precede assignment. No live publication or eligibility inference.",
+  "candidates": [
+    {
+      "id": "edo-entrepreneurship-workshop-2017",
+      "file": "Entrepreneurship training Edojobs.jpg",
+      "width": 5184,
+      "height": 2364,
+      "sha1": "57266a0289c895db59d55cb1dfc5dd0b702968ef",
+      "upload_minute": "2021-10-29T06:30",
+      "credit_expected": "Preciousayara",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Entrepreneurship_training_Edojobs.jpg",
+      "alt": "Entrepreneurship training and group facilitation in Edo State, Nigeria.",
+      "caption": "Entrepreneurship training in Edo State in 2017. Historical context for Nigerian enterprise development; not a photograph of Young Africa Innovates or its participants.",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "uwc-east-africa-rafiki-hall-2018",
+      "file": "Rafiki Hall.jpg",
+      "width": 4594,
+      "height": 3142,
+      "sha1": "65b14f85df1f90cab5843cbc27bdb400890af584",
+      "upload_minute": "2021-04-30T09:05",
+      "credit_expected": "Mwegelo",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Rafiki_Hall.jpg",
+      "alt": "Rafiki Hall on the Moshi campus in Tanzania.",
+      "caption": "Rafiki Hall at the Moshi campus, photographed in 2018, now part of UWC East Africa. Context for the international school network; not a Malawi selection event or confirmation of any scholarship placement.",
+      "candidate_opportunity": "uwc-malawi-scholarships-2027",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}
