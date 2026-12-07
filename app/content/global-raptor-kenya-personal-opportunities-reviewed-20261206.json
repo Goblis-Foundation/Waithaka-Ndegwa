@@ -32,7 +32,10 @@
       "africa_benefit_verified": true,
       "source_verified_at": "2026-12-06",
       "research_only_not_public": true,
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "indexed_source_rechecked_at": "2026-12-07",
+      "indexed_source_readback": "7 December 2026: newly indexed official call and official 2025 awardee report agree on 31 December 2026 at 23:59 MST (1 January 2027 at 09:59 EAT). Direct page retrieval still exposes the older closed button, captured about three months earlier; the current application form could not be independently inspected.",
+      "verification_hold": "Current primary application form, correct priority species and host agreement remain unverified. Retain the open-announcement/older-page conflict, not an unconditional public open status."
     }
   ],
   "existing_not_duplicated": [
