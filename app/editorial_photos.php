@@ -21,7 +21,8 @@ function ep_catalogues(): array {
         'editorial-photos-berkeley'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-berkeley-20261206.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-sector'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-sector-20261207.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-uwc'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-uwc-20261207.json'),true,64,JSON_THROW_ON_ERROR),
-        'editorial-photos-campus'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-campus-20261207.json'),true,64,JSON_THROW_ON_ERROR)
+        'editorial-photos-campus'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-campus-20261207.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-policy'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-policy-20261207.json'),true,64,JSON_THROW_ON_ERROR)
     ];
 }
 /** Explicit contextual assignments retain the original immutable assets and source rights. */
