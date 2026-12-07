@@ -25,6 +25,7 @@ foreach($c['photos']as$p){
         $a=ep_photo($slug,$scope);ensure($a!==null&&!$a['illustration']&&$a['real_photo'],'Real asset unavailable: '.$slug);
         ensure(str_contains(ep_credit($a),e(url('/photo-credits#photo-'.$p['id'])))&&!str_contains(ep_credit($a),e($p['source']))&&!str_contains(ep_credit($a),e($p['license_url'])),'Compact local attribution link; no external credit links on editorial pages');
         ensure(str_contains(ep_attrs($a),'width="1200"')&&str_contains(ep_attrs($a),'640w'),'Responsive asset variants');
+        ensure(str_contains(ep_attrs($a),'data-editorial-photo-id="'.e($p['id']).'"'),'Exact source association retained in responsive image attributes');
         if($scope==='articles'){
             $r=abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/images/logo.png']);ensure($r['url']===$a['url'],'Article photo selected over logo');
             $r=abp_post_image(['slug'=>$slug,'featured_image'=>'/assets/images/previous.jpg','featured_image_caption'=>'AI-generated editorial composite']);ensure($r['url']===$a['url'],'Real photo selected over illustration');
@@ -102,6 +103,8 @@ foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbukt
     $photo=ep_photo($slug,'opportunities');
     ensure($photo!==null&&str_contains($photo['url'],$photoId)&&!$photo['illustration'],'Reviewed contextual photograph is available for '.$slug);
 }
+foreach(['post.php','partials_post_card.php','partials_inaugural_story.php','desk/index.php','desk/article.php']as$template)ensure(!str_contains((string)file_get_contents(dirname(__DIR__).'/views/'.$template),'ep_credit('),'Public editorial template omits inline attribution: '.$template);
+ensure(str_contains((string)file_get_contents(dirname(__DIR__).'/views/layout.php'),'data-editorial-photo-sources'),'Public footer keeps single image source index');
 $credits=ep_credit_entries();$creditPage=ep_credit_page();
 foreach($credits as$id=>$credit){
     ensure(substr_count($creditPage,'id="photo-'.e($id).'"')===1,'Exactly one local attribution destination per reviewed photo.');
