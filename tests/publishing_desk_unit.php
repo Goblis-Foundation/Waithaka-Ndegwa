@@ -82,6 +82,7 @@ foreach($batches as$b)foreach($b['items']as$item){
     [$file,$date,$status]=$specialistExpected[$id];
     check($b['file']===$file&&!isset($specialistSeen[$id]),'Specialist programme is preserved once: '.$id);
     $specialistSeen[$id]=true;
+    check(($item['indexed_source_rechecked_at']??'')==='2026-12-07'&&trim((string)($item['indexed_source_readback']??''))!==''&&trim((string)($item['verification_hold']??''))!=='','New indexed source evidence and direct-verification hold retained separately: '.$id);
     check(opportunity_editorial_research_review_date($item)===$date&&($item['status']??'')===$status,'Specialist review date and original source hold retained: '.$id);
     check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Specialist research is not a published or submitted application.');
     $selection=opportunity_editorial_research_selection(opportunity_editorial_research_ref($b['file'],$item));
