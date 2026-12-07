@@ -1,0 +1,57 @@
+{
+  "revision": "20261207-sector-v1",
+  "checked_on": "2026-12-07",
+  "photos": [
+    {
+      "id": "kenya-laboratory-team-2015",
+      "file": "Nlab.jpg",
+      "width": 2560,
+      "height": 1712,
+      "sha1": "012609a610866a3ef1f42725c5055d1309f95a6e",
+      "source": "https://commons.wikimedia.org/wiki/File:Nlab.jpg",
+      "credit": "DANKABSM",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "Laboratory work in Kenya, photographed on 21 April 2015. Context for health technology and laboratory services; not a photograph of a timbuktoo venture, grant recipient or programme activity.",
+      "alt": "A team working in a laboratory in Kenya.",
+      "opportunities": [
+        "undp-timbuktoo-healthtech-launchpad"
+      ],
+      "articles": []
+    },
+    {
+      "id": "nigeria-language-workshop-2025",
+      "file": "Visibilizing minority language in North Nigeria training workshop.jpg",
+      "width": 1280,
+      "height": 854,
+      "sha1": "58bb3b956c40ec491003cbd015c1abd1fe315706",
+      "source": "https://commons.wikimedia.org/wiki/File:Visibilizing_minority_language_in_North_Nigeria_training_workshop.jpg",
+      "credit": "Adamu mc",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "A minority-language documentation workshop in northern Nigeria, photographed on 21 July 2025. Context for digital cultural work, not a photograph of a timbuktoo creative-technology venture or its participants.",
+      "alt": "A workshop focused on representing minority languages in northern Nigeria.",
+      "opportunities": [
+        "undp-timbuktoo-creativetech-launchpad"
+      ],
+      "articles": []
+    },
+    {
+      "id": "lagos-developer-meetup-2019",
+      "file": "AWMD prep to hackathon meetup 5.jpg",
+      "width": 4160,
+      "height": 3120,
+      "sha1": "1ffa37dd577cb2e54abb91e3700128b5754543bd",
+      "source": "https://commons.wikimedia.org/wiki/File:AWMD_prep_to_hackathon_meetup_5.jpg",
+      "credit": "User:Oluphisayo",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "A developer meetup in Lagos, Nigeria, photographed on 8 June 2019. Illustrates collaborative digital skills development, not the USPF competition or its entrants.",
+      "alt": "Participants at a developer meetup at Lagos State University.",
+      "opportunities": [
+        "nigeria-uspf-changemaker-challenge-2026"
+      ],
+      "articles": []
+    }
+  ]
+}
