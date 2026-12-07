@@ -4,8 +4,10 @@ declare(strict_types=1);
  * raw payload retention, private worker state, or external destination traversal. */
 require_once __DIR__.'/observe_ubunifu_public_feeds.php';
 const UBI_EVENT_READBACK_URL='https://www.waithakandegwa.com/events';
-function ubir_fetch_receiver():array {
-    $body='';$oversize=false;$headers=[];$ch=curl_init(UBI_EVENT_READBACK_URL);
+const UBI_CATALOGUE_READBACK_URL='https://www.waithakandegwa.com/ubunifu';
+function ubir_fetch_receiver(string $route='/events'):array {
+    $url=match($route){'/events'=>UBI_EVENT_READBACK_URL,'/ubunifu'=>UBI_CATALOGUE_READBACK_URL,default=>throw new InvalidArgumentException('Unknown fixed receiving route')};
+    $body='';$oversize=false;$headers=[];$ch=curl_init($url);
     if($ch===false)return ['transport'=>'unavailable','http'=>null,'mime'=>'','body'=>'','headers'=>[]];
     curl_setopt_array($ch,[CURLOPT_HTTPGET=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,
         CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,

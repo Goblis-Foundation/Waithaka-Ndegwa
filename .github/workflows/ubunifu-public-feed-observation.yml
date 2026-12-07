@@ -8,6 +8,9 @@ on:
       - 'tests/ubunifu_public_feed_observer_unit.php'
       - 'deploy/aws/observe_ubunifu_event_readback.php'
       - 'tests/ubunifu_event_readback_unit.php'
+      - 'deploy/aws/observe_ubunifu_catalogue_readback.php'
+      - 'tests/ubunifu_catalogue_readback_unit.php'
+      - 'views/ubunifu_public_catalogue.php'
       - '.github/workflows/ubunifu-public-feed-observation.yml'
   workflow_dispatch:
   workflow_run:
@@ -36,6 +39,8 @@ jobs:
           php tests/ubunifu_public_feed_observer_unit.php
           php -l deploy/aws/observe_ubunifu_event_readback.php
           php tests/ubunifu_event_readback_unit.php
+          php -l deploy/aws/observe_ubunifu_catalogue_readback.php
+          php tests/ubunifu_catalogue_readback_unit.php
       - name: Observe the public source only, no application bootstrap or credentials
         env:
           UBUNIFU_PUBLIC_OBSERVATION_OUT: ${{ runner.temp }}/ubunifu-public-feed/status.json
@@ -48,6 +53,12 @@ jobs:
           UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
           UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
         run: php deploy/aws/observe_ubunifu_event_readback.php
+      - name: Compare public programmes, cohorts and partners with the current receiving catalogue
+        env:
+          UBUNIFU_CATALOGUE_READBACK_OUT: ${{ runner.temp }}/ubunifu-public-feed/catalogue-readback.json
+          UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
+          UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+        run: php deploy/aws/observe_ubunifu_catalogue_readback.php
       - uses: actions/upload-artifact@v4
         if: always()
         with:
