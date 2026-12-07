@@ -44,6 +44,36 @@ foreach([
     $rejected=false;try{ubip_validate($kind,$data,$now);}catch(Throwable){$rejected=true;}
     chk($rejected,'Reject unsafe, private, stale, inconsistent or duplicate public data: '.$kind);
 }
+
+// Accept only the canonical public campaign and retain status, never source counts.
+$cap=['campaign_code'=>'JIKIMU-FOUNDATION-1000','title'=>'Jikimu access','total'=>null,'reserved'=>1500,'activated'=>1200,'remaining'=>null,'waitlisted'=>25,'status'=>'active','reservation_hours'=>168,'capacity_mode'=>'open','accepting'=>true];
+$payload=['ok'=>true,'resource'=>'jikimu_foundation_access','access_provider'=>'Goblis Foundation · Jikimu','delivery_provider'=>'Ubunifu Institute','capacity'=>$cap];
+chk(ubij_validate($payload)==='accepting','Explicit open source accepts counts above historical cap');
+$legacy=$payload;unset($legacy['capacity']['capacity_mode'],$legacy['capacity']['accepting']);$legacy['capacity']['total']=1000;$legacy['capacity']['remaining']=0;
+chk(ubij_validate($legacy)==='legacy','Historical capacity is not a positive open-access status');
+$credit=$payload;unset($credit['capacity']['capacity_mode'],$credit['capacity']['accepting']);$credit['capacity']['unlimited']=true;
+chk(ubij_validate($credit)==='accepting','Explicit reviewed successor credit contract can report open access');
+$pendingCredit=$credit;$pendingCredit['capacity']['unlimited']=false;$pendingCredit['capacity']['total']=0;$pendingCredit['capacity']['remaining']=0;
+chk(ubij_validate($pendingCredit)==='not_accepting','Zero alone is not an approved unlimited allocation');
+foreach(['unlimited'=>'true','status'=>'paused','remaining'=>0] as $key=>$value){$bad=$credit;$bad['capacity'][$key]=$value;$rejected=false;try{ubij_validate($bad);}catch(Throwable){$rejected=true;}chk($rejected,'Reject inconsistent successor credit response');}
+foreach(['accepting'=>false,'status'=>'paused','capacity_mode'=>'unavailable'] as $key=>$value){
+    $modified=$payload;$modified['capacity'][$key]=$value;
+    chk(ubij_validate($modified)===($key==='capacity_mode'?'unavailable':'not_accepting'),'Non-accepting source is not promoted');
+}
+foreach(['campaign_code'=>'OTHER','remaining'=>999999,'total'=>0,'activated'=>1600,'reserved'=>true,'learner_email'=>'PRIVATE_FIXTURE@example.invalid'] as $key=>$value){
+    $modified=$payload;$modified['capacity'][$key]=$value;$rejected=false;
+    try{ubij_validate($modified);}catch(Throwable){$rejected=true;}chk($rejected,'Reject invalid Jikimu scope, synthetic limits or unexpected fields');
+}
+$store[UBIJ_STORAGE]=[];$j=ubij_sync(static fn()=>$payload,$now);
+chk($j===['checked'=>1,'failed'=>0,'attention'=>0]&&$store[UBIJ_STORAGE]===['state'=>'accepting','checked_at'=>$now],'Retain only fixed state and observation time');
+chk(ubij_public_state(null,$now)['state']==='accepting','Fresh positive readback');
+chk(ubij_sync(static function(){throw new LogicException('must not fetch');},$now+60)['checked']===0,'Bound refresh to fifteen minutes');
+$j=ubij_sync(static fn()=>$legacy,$now+900);
+chk($j['attention']===1&&ubij_public_state(null,$now+900)['state']==='legacy','Legacy state requires attention');
+chk(ubij_public_state(null,$now+2701)['state']==='unavailable','Stale status must not assert open access');
+ubij_sync(static function(){throw new RuntimeException('PRIVATE_FIXTURE');},$now+1800);
+chk($store[UBIJ_STORAGE]===['state'=>'unavailable','checked_at'=>$now+1800],'Transport failure discards prior positive state');
+
 // Jikimu is a source-owned handoff, not another mirrored collection or personal allocation.
 function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function asset($v):string{return '/assets/'.$v;}
@@ -54,8 +84,14 @@ chk(substr_count($html,'data-ubip-section=')===3,'Existing catalogue source boun
 chk(substr_count($html,'data-jikimu-access-handoff')===1,'One separate public Jikimu handoff');
 chk(str_contains($html,'https://www.goblisfoundation.org/join-jikimu/')&&str_contains($html,'no fixed numerical quota')&&!str_contains($html,'1,000'),'Public access uses canonical Foundation pathway with no fixed quota');
 chk(!str_contains($html,'/uims/foundation-access.php'),'Public visitor cannot be directed to the protected issuer workspace');
+chk(str_contains($html,'id="jikimu-access"')&&str_contains($html,'How to take part')&&str_contains($html,'do not register a second time')&&str_contains($html,'data-jikimu-state="unavailable"'),'Discoverable pathway remains honest without source status');
+$jikimuStatus=['state'=>'accepting','checked_at'=>$now];ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$positive=ob_get_clean();
+chk(str_contains($positive,'data-jikimu-state="accepting"')&&str_contains($positive,'Individual eligibility and admission still need review.')&&!str_contains($positive,'1,500'),'Source status never publishes progress counts or automatic eligibility');
+$jikimuStatus=['state'=>'legacy','checked_at'=>$now];ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$pending=ob_get_clean();
+chk(str_contains($pending,'data-jikimu-state="legacy"')&&str_contains($pending,'still reports a fixed quota')&&!str_contains($pending,'1,000'),'Reconciliation is visible without advertising a numeric quota');
 ob_start();require dirname(__DIR__).'/views/write/foundation_access.php';$private=ob_get_clean();
 chk(str_contains($private,'Waithaka Ndegwa’s separately approved Foundation allocation')&&str_contains($private,'Do not register the same learner twice')&&str_contains($private,'https://www.goblisfoundation.org/join-jikimu/'),'Separate personal and Jikimu authorities with single registration');
 chk(str_contains($private,'/uims/foundation-access.php')&&str_contains($private,'email-bound')&&str_contains($private,'seven days'),'Existing private issuer and secure pass rules remain intact');
 chk(!str_contains($private,'1,000')&&str_contains($private,'actual eligible learning expenditure'),'No fixed Jikimu cap or pre-purchased places in Writer handoff');
+chk(str_contains($private,'remains payable later')&&str_contains($private,'exact number of approved places')&&str_contains($private,'Only the Jikimu and Waithaka pathways'),'Separate uncapped pathways, deferred credit and exact approvals for other institutions');
 echo "PASS: independent bounded public catalogue, privacy, source attribution, withdrawals, source failure and stale-state safeguards.\n";
