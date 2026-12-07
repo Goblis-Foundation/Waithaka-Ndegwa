@@ -158,7 +158,7 @@ function opportunity_editorial_research_prefill(array $selection): array {
     // Historical research stays private. Do not treat a saved status, headline
     // deadline, or a host institution's award as verified direct eligibility.
     $notes=['Research source: '.$selection['file'],'Source review date: '.$selection['checked'],'Verify original call, applicant route, award and country eligibility before approval. Check exact round and duplicates; never treat research notes as official evidence.'];
-    foreach(['type','status','open_date','open_time','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_eat','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice','eligible_region','indexed_source_rechecked_at','indexed_source_readback']as$key){
+    foreach(['type','status','open_date','opening_date','open_time','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_eat','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice','eligible_region','indexed_source_rechecked_at','indexed_source_readback']as$key){
         $value=opportunity_editorial_research_text($item[$key]??'');if($value!=='')$notes[]=$key.': '.$value;
     }
     $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);
@@ -226,6 +226,48 @@ function opportunity_editorial_research_deadline_queue(array $batches,?DateTimeI
         $date=opportunity_editorial_research_review_date($item);
         if($date===null||$date<$first||$date>$last)continue;
         $rows[]=['date'=>$date,'title'=>opportunity_editorial_research_title($item),'batch'=>$b['name'],'status'=>opportunity_editorial_research_text($item['status']??''),'ref'=>opportunity_editorial_research_ref($b['file'],$item)];
+    }
+    usort($rows,static fn($a,$b)=>[$a['date'],$a['title'],$a['ref']]<=>[$b['date'],$b['title'],$b['ref']]);
+    return $rows;
+}
+
+/** Recorded opening dates are source-calendar hints, not inferred availability.
+ * Reject malformed or conflicting explicit aliases; never derive dates from a status label.
+ */
+function opportunity_editorial_research_opening_date(array $item): ?string {
+    $dates=[];
+    foreach(['open_date','opening_date']as$key){
+        $value=$item[$key]??null;
+        if($value===null||$value==='')continue;
+        if(!is_string($value)||preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$value)!==1)return null;
+        [$year,$month,$day]=array_map('intval',explode('-',$value));
+        if(!checkdate($month,$day,$year))return null;
+        $dates[$value]=true;
+    }
+    if(count($dates)!==1)return null;
+    $date=(string)array_key_first($dates);
+    $deadline=opportunity_editorial_research_review_date($item);
+    return $deadline!==null&&$deadline<$date?null:$date;
+}
+/** Separate opening-date watch: seven previous Nairobi dates through 30 future dates.
+ * The source dates remain unverified; do not turn an elapsed date into an open call.
+ * Unverified Africa eligibility and screening-only rows cannot enter this queue.
+ */
+function opportunity_editorial_research_opening_queue(array $batches,?DateTimeImmutable $today=null): array {
+    $zone=new DateTimeZone('Africa/Nairobi');
+    $today=($today??new DateTimeImmutable('now',$zone))->setTimezone($zone)->setTime(0,0);
+    $dateToday=$today->format('Y-m-d');
+    $first=$today->modify('-7 days')->format('Y-m-d');
+    $last=$today->modify('+30 days')->format('Y-m-d');
+    $rows=[];
+    foreach($batches as$b)foreach($b['items']as$item){
+        if(($item['africa_benefit_verified']??false)!==true)continue;
+        $date=opportunity_editorial_research_opening_date($item);
+        if($date===null||$date<$first||$date>$last)continue;
+        $rows[]=['date'=>$date,'title'=>opportunity_editorial_research_title($item),'batch'=>$b['name'],
+            'status'=>opportunity_editorial_research_text($item['status']??''),
+            'timing'=>$date<$dateToday?'Earlier recorded date':($date===$dateToday?'Recorded today':'Forthcoming recorded date'),
+            'ref'=>opportunity_editorial_research_ref($b['file'],$item)];
     }
     usort($rows,static fn($a,$b)=>[$a['date'],$a['title'],$a['ref']]<=>[$b['date'],$b['title'],$b['ref']]);
     return $rows;
