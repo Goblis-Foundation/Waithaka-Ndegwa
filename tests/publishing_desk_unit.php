@@ -87,7 +87,9 @@ foreach($batches as$b)foreach($b['items']as$item){
     $selection=opportunity_editorial_research_selection(opportunity_editorial_research_ref($b['file'],$item));
     $prefill=opportunity_editorial_research_prefill($selection);
     check($prefill['source_url']!==''&&$prefill['deadline_mode']==='unknown'&&$prefill['deadline']===''&&$prefill['deadline_date']===''&&$prefill['verified_on']==='','Recovered source cannot preapprove publication or invent a deadline.');
-    if($id==='FAO:LEAP-PIG-SUPPLYCHAIN-TAG-2026')check(str_contains($prefill['benefits'],'NO salary'),'Unpaid FAO advisory work cannot be represented as a paid award.');
+    if($id==='US:HAWKWATCH-GRRCG-2027')check(str_contains($prefill['verification_notes'],'deadline_note:')&&str_contains($prefill['verification_notes'],'old archived page snapshot'),'Archived-versus-current source discrepancy must remain visible to the reviewer.');
+    if($id==='US:MICROSOFT-AIEI-CALL4-2026')check(str_contains($prefill['verification_notes'],'source_conflict:')&&str_contains($prefill['verification_notes'],'deadline_time: 18:00 Pacific Time'),'Conflicting dates and stated source timezone are retained as unverified review notes.');
+    if($id==='FAO:LEAP-PIG-SUPPLYCHAIN-TAG-2026')check(str_contains($prefill['benefits'],'NO salary')&&str_contains($prefill['verification_notes'],'type: expert_roster'),'Unpaid FAO advisory work retains its original type and cannot be represented as a paid award.');
 }
 check(count($specialistSeen)===4,'All four specialist programme identities are discoverable.');
 
