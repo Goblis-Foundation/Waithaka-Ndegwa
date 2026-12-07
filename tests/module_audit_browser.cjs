@@ -24,7 +24,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.goto(host+'module-booking-blocks.html');
  ok(await page.getByLabel('Starts',{exact:true}).count()===2,'Existing travel block and one blank row render');
  ok(await page.getByLabel('Block timezone',{exact:true}).first().inputValue()==='Africa/Nairobi','Saved block timezone is preserved');
- ok(await page.getByLabel('Starts',{exact:true}).first().inputValue()==='2026-11-05T09:00','Saved instant displays in its selected zone');
+ ok(await page.getByLabel('Starts',{exact:true}).first().inputValue()==='2099-11-05T09:00','Saved instant displays in its selected zone');
+ ok(await page.getByRole('heading',{name:'Saved-block reservation review'}).count()===1,'Private saved conflict review rendered');
+ ok((await page.locator('main').innerText()).includes('1 existing reservation needs review'),'Buffered conflicting reservation is visible');
+ ok(await page.getByRole('link',{name:'Review booking →'}).count()===1,'Read-only review link is available');
+ ok(!(await page.locator('main').innerText()).includes('PRIVATE_FIXTURE_'),'Participant data not exposed in conflict summary');
  ok((await page.locator('main').innerText()).includes('Existing bookings are not moved or cancelled'),'Owner sees existing-booking limit');
  await page.goto(host+'module-search-reviews-empty.html');
  ok(await page.getByRole('button',{name:'Save review preferences'}).isVisible(),'Scheduled read setup is explicit');
