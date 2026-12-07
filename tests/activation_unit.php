@@ -23,7 +23,7 @@ function newsletter_sender():array{return ['from'=>'','name'=>'','reply_to'=>'',
 function email_transport_ready():bool{return false;}
 function impact_snapshot(string $name):array{return [];}
 function google_calendar_accounts(int $owner):array{return [];}
-function reconciliation_items():array{return array_fill(0,33,['id'=>'synthetic']);}
+function reconciliation_items():array{return array_fill(0,42,['id'=>'synthetic']);}
 function render_write(string $view,array $data):void{$GLOBALS['rendered_view']=$view;$GLOBALS['rendered_data']=$data;}
 require dirname(__DIR__).'/app/activity.php';
 require dirname(__DIR__).'/app/activation_centre.php';
@@ -59,7 +59,7 @@ ac_check(!str_contains(json_encode($oauthRows,JSON_THROW_ON_ERROR),'PRIVATE_MEMB
 $connectionRows=activation_connection_rows(['threads'=>'connected','signal'=>'assisted','google_health'=>'connected','samsung_health'=>'imported','unsafe'=>'SECRET_MUST_NOT_RENDER']);
 ac_check(count($connectionRows)===10&&!str_contains(json_encode($connectionRows),'SECRET_MUST_NOT_RENDER'),'Ten exact services expose only allowlisted labels and next steps.');
 $empty=activation_assess([]);
-ac_check(count($empty)===12&&array_column($empty,'issue')===[70,71,72,73,74,75,76,209,280,286,287,288],'All twelve acceptance gates must remain ordered and present.');
+ac_check(count($empty)===13&&array_column($empty,'issue')===[70,71,72,73,74,75,76,209,280,286,287,288,340],'All twelve historical gates and the Jikimu gate must remain ordered and present.');
 ac_check(str_contains($empty[7]['observed'],'does not inspect DNS')&&str_contains($empty[8]['observed'],'independent review')&&str_contains($empty[9]['observed'],'do not establish')&&str_contains($empty[10]['observed'],'do not certify'),'New acceptance rows distinguish recorded gaps from live evidence.');
 ac_check(str_contains($empty[4]['observed'],'incomplete')&&!str_contains($empty[4]['observed'],'0 approved'),'Unknown impact must remain unavailable, not numeric zero.');
 ac_check(str_contains($empty[2]['observed'],'incomplete')&&!str_contains($empty[2]['observed'],'0/3'),'Unknown merchant inventory is not zero confirmed providers.');
@@ -69,7 +69,19 @@ $facts=['services'=>['facebook_profile'=>'connected','linkedin'=>'connected','x'
  'sender'=>['from_valid'=>true,'reply_valid'=>true,'name_present'=>true,'postal_present'=>false,'transport_ready'=>true,'mail_address'=>$secret],
  'impact'=>['goblis_group'=>'approved_snapshot','ubunifu'=>'approved_snapshot','afritrace'=>'withdrawn','goblis_foundation'=>'approved_snapshot'],
  'calendars'=>['connected'=>7,'pending'=>1,'other'=>0],'delivery_worker'=>false];
+$facts['jikimu']=['state'=>'accepting','checked_at'=>time(),'private_record'=>$secret];
 $rows=activation_assess($facts);
+$access=$rows[12];
+ac_check($access['issue']===340&&str_contains($access['observed'],'locally cached public source reports accepting')&&str_contains($access['observed'],'still require verification'),'Accepting cached source cannot certify institutional activation.');
+foreach(['legacy','not_accepting','unavailable','unknown']as$state){
+    $check=activation_assess(['jikimu'=>['state'=>$state,'checked_at'=>time()]])[12];
+    ac_check(!str_contains($check['observed'],'reports accepting access'),'Only exact accepting state may report that cached observation.');
+}
+foreach([time()-1801,time()+61,'bad']as$stamp){
+    $check=activation_assess(['jikimu'=>['state'=>'accepting','checked_at'=>$stamp]])[12];
+    ac_check(str_contains($check['observed'],'No current locally cached public status'),'Stale, future and invalid status cannot certify accepting access.');
+}
+ac_check(!str_contains($access['observed'],$secret),'Jikimu cache output is allowlisted and never includes private source fields.');
 ac_check(str_contains($rows[0]['observed'],'saved')&&str_contains($rows[0]['observed'],'does not verify'),'Identity confirmation must not be described as WhatsApp activation.');
 ac_check(str_contains($rows[1]['observed'],'2/3')&&str_contains($rows[1]['observed'],'permissions'),'Social count is a saved-connection count, not delivery proof.');
 ac_check(str_contains($rows[2]['observed'],'1/3')&&str_contains($rows[2]['observed'],'settlement remains unverified'),'Live merchant credentials must not be settlement.');
@@ -78,12 +90,12 @@ ac_check(str_contains($rows[4]['observed'],'1/2')&&str_contains($rows[4]['observ
 ac_check(str_contains($rows[5]['observed'],'7 saved')&&str_contains($rows[5]['observed'],'1 awaiting'),'Calendar counts are evidence of saved connection states only.');
 ac_check(!str_contains(json_encode($rows,JSON_THROW_ON_ERROR),$secret),'No credentials, mail addresses or remote IDs may enter the output.');
 
-$activationRows=$rows;$activationOauthRows=$oauthRows;$activationObservedAt='2026-10-29T05:00:00+00:00';$activationWorker=false;$activationWorkAreas=33;
+$activationRows=$rows;$activationOauthRows=$oauthRows;$activationObservedAt='2026-10-29T05:00:00+00:00';$activationWorker=false;$activationWorkAreas=42;
 ob_start();include dirname(__DIR__).'/views/write/activation.php';$html=(string)ob_get_clean();
-ac_check(substr_count($html,'<h1')===1&&substr_count($html,'class="activation-card"')===12,'Accessible rendered workspace must have one H1 and twelve issue cards.');
+ac_check(substr_count($html,'<h1')===1&&substr_count($html,'class="activation-card"')===13,'Accessible rendered workspace must have one H1 and thirteen issue cards.');
 ac_check(str_contains($html,'issues/70')&&str_contains($html,'issues/76')&&str_contains($html,'/write/monthly-roundup'),'Issue and local setup links must be available.');
 ac_check(!str_contains($html,$secret),'Rendered view must not show supplied secret-like fields.');
-ac_check(str_contains($html,'Paused in config')&&str_contains($html,'33'),'Delivery configuration and complete preserved register remain separate.');
+ac_check(str_contains($html,'Paused in config')&&str_contains($html,'42'),'Delivery configuration and complete preserved register remain separate.');
 ac_check(str_contains($html,'Owner authorization queue')&&str_contains($html,'Confirm returned account')&&str_contains($html,'Authorize Instagram professional publishing'),'Activation renders sequential least-privilege authorization actions.');
 ac_check(!str_contains($html,'PRIVATE_MEMBER')&&!str_contains($html,'OTHER_OWNER'),'Rendered authorization queue never leaks provider identifiers.');
 
@@ -93,7 +105,7 @@ ac_check($handled&&http_response_code()===403&&str_contains($forbidden,'Owner ac
 http_response_code(200);$GLOBALS['fixture_owner']=42;
 ac_check(!activation_dispatch('/write/unrelated'),'Other routes remain unchanged.');
 $handled=activation_dispatch('/write/activation');
-ac_check($handled&&($GLOBALS['rendered_view']??'')==='activation'&&count($GLOBALS['rendered_data']['activationRows']??[])===12,'Owner can view read-only source-safe local activation status.');
+ac_check($handled&&($GLOBALS['rendered_view']??'')==='activation'&&count($GLOBALS['rendered_data']['activationRows']??[])===13,'Owner can view read-only source-safe local activation status.');
 ac_check(count($GLOBALS['rendered_data']['activationOauthRows']??[])===count(activation_oauth_services()),'Owner activation route includes the complete safe OAuth queue.');
 ac_check(!empty($GLOBALS['did_auth'])&&!empty($GLOBALS['did_private_headers']),'Protected route enforces authentication and private headers.');
 $writeTitle='Private workspace';$content='<main id="synthetic">Fixture</main>';
