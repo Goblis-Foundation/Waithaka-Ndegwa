@@ -101,7 +101,7 @@ $moldovaMixed=array_values(array_filter($batches,static fn($b)=>$b['file']==='mo
 check(count($moldovaMixed['screening'])>=3&&$moldovaMixed['screening'][0]['source_url']==='https://www.erasmusplus.md/en/students','Legacy url-based local exclusion source is retained safely.');
 $screeningFixture=opportunity_editorial_research_mixed_screening(['excluded'=>[['name'=>'Wrong scope','reason'=>'Not eligible','official_url'=>'javascript:alert(1)']], 'exclusions'=>[['name'=>'Wrong scope','reason'=>'Other round']], 'existing_not_duplicated'=>[['canonical_programme_id'=>'FIXTURE:OTHER','note'=>'Already reviewed','file'=>'fixture.json']]]);
 check(count($screeningFixture)===3&&$screeningFixture[0]['source_url']===''&&$screeningFixture[2]['programme']==='FIXTURE:OTHER','Retain distinct screening evidence, reject unsafe link, preserve duplicate identity.');
-foreach($screeningFixture as$screen)check(!isset($screen['ref'],$screen['africa_benefit_verified']),'Screening is evidence, not a selectable draft reference.');
+foreach($screeningFixture as$screen)check(!array_key_exists('ref',$screen)&&!array_key_exists('africa_benefit_verified',$screen),'Screening is evidence, not a selectable draft reference.');
 $screeningOnlyBatch=[['name'=>'Fixture','file'=>'fixture.json','items'=>[],'screening'=>$screeningFixture]];
 check(opportunity_editorial_research_programme_index($screeningOnlyBatch)===[]&&opportunity_editorial_research_deadline_queue($screeningOnlyBatch)===[],'Mixed screening metadata cannot enter eligibility, duplicate or date-review queues.');
 $researchView=(string)file_get_contents(dirname(__DIR__).'/views/write/opportunity_research.php');
