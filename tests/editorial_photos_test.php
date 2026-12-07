@@ -39,7 +39,10 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===40,'All eleven immutable photo catalogues must be verified');
+ensure($photoCount===41,'All twelve immutable photo catalogues must be verified');
+$uwc=ep_photo('uwc-malawi-scholarships-2027','opportunities');
+ensure($uwc!==null&&$uwc['photo_id']==='uwc-east-africa-rafiki-hall-2018'&&$uwc['real_photo']&&!$uwc['illustration']&&str_contains($uwc['caption'],'not a Malawi selection event'),'UWC campus context must not imply scholarship selection or placement.');
+ensure(ep_photo('young-africa-innovates-nigeria-cohort-2-2026','opportunities')===null,'Withhold the separately branded workshop photograph.');
 foreach(['undp-timbuktoo-healthtech-launchpad'=>'kenya-laboratory-team-2015','undp-timbuktoo-creativetech-launchpad'=>'nigeria-language-workshop-2025','nigeria-uspf-changemaker-challenge-2026'=>'lagos-developer-meetup-2019']as$slug=>$photoId){
     $photo=ep_photo($slug,'opportunities');
     ensure($photo!==null&&$photo['photo_id']===$photoId&&$photo['real_photo']&&!$photo['illustration']&&str_contains($photo['caption'],'not a photograph'),'Distinct reviewed sector context for '.$slug);
