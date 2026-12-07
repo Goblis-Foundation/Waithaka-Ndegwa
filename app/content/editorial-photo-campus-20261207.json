@@ -1,0 +1,40 @@
+{
+  "revision": "20261207-campus-v1",
+  "checked_on": "2026-12-07",
+  "photos": [
+    {
+      "id": "mbzuai-multiuse-hall-2023",
+      "file": "Multiuse Hall of MBZUAI.jpg",
+      "width": 5024,
+      "height": 3350,
+      "sha1": "293a0151ca747215f9681fc59fadd194a4f630d9",
+      "source": "https://commons.wikimedia.org/wiki/File:Multiuse_Hall_of_MBZUAI.jpg",
+      "credit": "NNegm",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "The multiuse hall of Mohamed bin Zayed University of Artificial Intelligence, photographed in February 2023. University context only; not a photograph of 2027 scholarship recipients.",
+      "alt": "Multiuse hall at Mohamed bin Zayed University of Artificial Intelligence.",
+      "opportunities": [
+        "mbzuai-graduate-scholarships-2027"
+      ],
+      "articles": []
+    },
+    {
+      "id": "ku-leuven-library-reading-room-2017",
+      "file": "KU Leuven Library.jpg",
+      "width": 5760,
+      "height": 3840,
+      "sha1": "8ac5fac3fe78ef03fcddf91b86ef79d7ba994e04",
+      "source": "https://commons.wikimedia.org/wiki/File:KU_Leuven_Library.jpg",
+      "credit": "Wentao Jiang",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "The KU Leuven Central Library reading room, photographed on 23 April 2017. KU Leuven confirms a 2027–2028 ICP Connect scholarship route in Food Technology. Institutional context only; not a photograph of scholarship recipients or their teaching facilities.",
+      "alt": "Reading room of the KU Leuven University Library in Belgium.",
+      "opportunities": [
+        "vliruos-icp-connect-scholarships-2027-2028"
+      ],
+      "articles": []
+    }
+  ]
+}

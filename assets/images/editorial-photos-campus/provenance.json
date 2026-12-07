@@ -1,0 +1,46 @@
+{
+  "revision": "20261207-campus-v1",
+  "visual_review": "All four exact 1200x630 and 640x336 JPEG derivatives from source-review run 47784209924, artifact 16042618451, were visually inspected and SHA-256 verified; committed Git blob hashes match the reviewed bytes. University context only; no scholarship recipients or placement are represented.",
+  "photos": [
+    {
+      "id": "mbzuai-multiuse-hall-2023",
+      "source": "https://commons.wikimedia.org/wiki/File:Multiuse_Hall_of_MBZUAI.jpg",
+      "credit": "NNegm",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "293a0151ca747215f9681fc59fadd194a4f630d9",
+      "files": [
+        {
+          "name": "mbzuai-multiuse-hall-2023-20261207-campus-v1.jpg",
+          "bytes": 134830,
+          "sha256": "f4a1aed7988def53cc6534665c7fbf0d74e99f66b888f4759e970ed82a7aefca"
+        },
+        {
+          "name": "mbzuai-multiuse-hall-2023-20261207-campus-v1-small.jpg",
+          "bytes": 43379,
+          "sha256": "51c70ff3054630623309d37c86af17c69e4ae709466d3a29fd071ef0ad49ad4d"
+        }
+      ]
+    },
+    {
+      "id": "ku-leuven-library-reading-room-2017",
+      "source": "https://commons.wikimedia.org/wiki/File:KU_Leuven_Library.jpg",
+      "credit": "Wentao Jiang",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_sha1": "8ac5fac3fe78ef03fcddf91b86ef79d7ba994e04",
+      "files": [
+        {
+          "name": "ku-leuven-library-reading-room-2017-20261207-campus-v1.jpg",
+          "bytes": 196795,
+          "sha256": "ee0d655ea498ffbb1c29a998ae209f11b5b0ba5581de3ac5157e04302922cfbe"
+        },
+        {
+          "name": "ku-leuven-library-reading-room-2017-20261207-campus-v1-small.jpg",
+          "bytes": 65872,
+          "sha256": "ddac4a80df3ba1136df388f74d7ba0e98d0d1ba8e8fc51c9d0ca690013918358"
+        }
+      ]
+    }
+  ]
+}

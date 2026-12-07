@@ -61,6 +61,7 @@ jobs:
           python3 -B bin/verify-editorial-photo-berkeley.py
           python3 -B bin/verify-editorial-photo-sector.py
           python3 -B bin/verify-editorial-photo-uwc.py
+          python3 -B bin/verify-editorial-photo-campus.py
           php tests/editorial_photos_test.php
       - uses: actions/upload-artifact@v4
         if: always()
@@ -79,5 +80,6 @@ jobs:
             assets/images/editorial-photos-berkeley/
             assets/images/editorial-photos-sector/
             assets/images/editorial-photos-uwc/
+            assets/images/editorial-photos-campus/
           if-no-files-found: ignore
           retention-days: 30
