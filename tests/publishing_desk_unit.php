@@ -126,6 +126,20 @@ check(count($screeningFixture)===3&&$screeningFixture[0]['source_url']===''&&$sc
 foreach($screeningFixture as$screen)check(!array_key_exists('ref',$screen)&&!array_key_exists('africa_benefit_verified',$screen),'Screening is evidence, not a selectable draft reference.');
 $screeningOnlyBatch=[['name'=>'Fixture','file'=>'fixture.json','items'=>[],'screening'=>$screeningFixture]];
 check(opportunity_editorial_research_programme_index($screeningOnlyBatch)===[]&&opportunity_editorial_research_deadline_queue($screeningOnlyBatch)===[],'Mixed screening metadata cannot enter eligibility, duplicate or date-review queues.');
+$europeScreen=array_values(array_filter($batches,static fn($b)=>$b['file']==='europe-africa-specialist-personal-opportunities-reviewed-20261206.json'))[0];
+$urgentRows=array_values(array_filter($europeScreen['screening'],static fn($r)=>$r['group']==='Verification hold'));
+check(count($europeScreen['items'])===3&&array_column($urgentRows,'programme')===['INT:IWMF-KIM-WALL-2027','INT:D-PRIZE-2026'],'Both historical urgent holds retained without adding selectable research.');
+$iceScreen=array_values(array_filter($batches,static fn($b)=>$b['file']==='iceland-personal-opportunities-reviewed-20261206.json'))[0];
+$iceDuplicates=array_values(array_filter($iceScreen['screening'],static fn($r)=>$r['group']==='Existing programme / duplicate avoided'));
+$iceUnverified=array_values(array_filter($iceScreen['screening'],static fn($r)=>$r['group']==='Africa eligibility not verified'));
+check(count($iceScreen['items'])===1&&count($iceDuplicates)===5&&count($iceUnverified)===1,'Iceland retains five cross-references and one unverified nomination route, with the original selectable count.');
+check($iceDuplicates[0]['source_file']==='app/content/estonia-personal-opportunities-reviewed-20261205.json'&&$iceDuplicates[0]['source_url']==='https://each.ut.ee/EACH/admission-requirements/'&&str_contains($iceDuplicates[0]['reason'],'first admission period'),'Historical aliases retain reference file, safe official link and next action.');
+check($iceUnverified[0]['programme']==='IS:GRO-LRT-PARTNER-NOMINATION-WATCH'&&$iceUnverified[0]['reason']!=='','Unverified nomination evidence remains visible without draft eligibility.');
+foreach(array_merge($urgentRows,$iceDuplicates,$iceUnverified)as$screen)check(!array_key_exists('ref',$screen)&&!array_key_exists('africa_benefit_verified',$screen),'Retained screening evidence never becomes a draft selection.');
+$aliasFixture=opportunity_editorial_research_mixed_screening(['existing_items_not_duplicated'=>[['key'=>'legacy-key','existing_file'=>'source.json','source_confirmed'=>'https://127.0.0.1/x','next_action'=>'Review original']], 'urgent_holds'=>[['canonical_programme_id'=>'FIXTURE:HOLD','name'=>'Unverified call','deadline'=>'2026-12-10']]], [['name'=>'Unknown eligibility','africa_benefit_verified'=>'pending','eligibility'=>'No established route']]);
+check(count($aliasFixture)===3&&$aliasFixture[0]['source_url']===''&&$aliasFixture[0]['source_file']==='source.json'&&$aliasFixture[2]['reason']==='No established route','Alias normalization rejects unsafe URL, preserves source references and unresolved eligibility.');
+check(opportunity_editorial_research_deadline_queue([['name'=>'Screening','file'=>'fixture.json','items'=>[],'screening'=>$aliasFixture]],new DateTimeImmutable('2026-12-07T00:00:00+03:00'))===[],'Even urgent screening dates never enter the selectable review queue.');
+
 $researchView=(string)file_get_contents(dirname(__DIR__).'/views/write/opportunity_research.php');
 check(str_contains($researchView,'Review recorded application route')&&str_contains($researchView,'availability requires independent verification')&&str_contains($researchView,"'open_date','open_time'"),'Private UI exposes opening dates and recorded application route, not live acceptance.');
 check(str_contains($researchView,'Screening history')&&str_contains($researchView,'source_conflict')&&str_contains($researchView,'deadline_note')&&str_contains($researchView,'No matching local record'),'Private research UI exposes screening history, conflict evidence and reconciliation status.');
