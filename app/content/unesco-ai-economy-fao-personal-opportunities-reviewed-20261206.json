@@ -1,0 +1,111 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-UNESCO-AI-FAO-SPECIALIST-20261206",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "UNESCO international / United States research / FAO worldwide",
+  "checked_at": "2026-12-06",
+  "publication_state": "private_research_not_live_not_public",
+  "controls": {
+    "no_application_submitted": true,
+    "no_mail_or_outreach": true,
+    "no_publication": true,
+    "no_assumed_phd_nationality_or_professional_qualifications": true,
+    "no_duplicate_prior_UNESCO_EQG_records": true,
+    "no_confusion_between_expert_volunteering_and_paid_fellowships": true,
+    "foreign_charity_direct_awards_not_personal": true
+  },
+  "items": [
+    {
+      "key": "waithaka:global:unesco-pmu-futures-research-2027",
+      "canonical_programme_id": "UNESCO:PMU-FUTURES-SCIENCE-2027",
+      "source_country": "UNESCO / international",
+      "name": "UNESCO–Prince Mohammad bin Fahd University 2027 Futures Studies Prize — researcher categories",
+      "type": "research_prize",
+      "status": "OPEN",
+      "deadline": "2027-03-31",
+      "benefit": "Five early-career researcher awards of USD25,000 each (2–5 years after PhD) and one frontier human-anticipatory-systems research award of USD150,000; a separately classified community futures-literacy award offers three USD75k prizes. Total USD500k across categories.",
+      "eligibility": "Kenyan and other international eligible researchers with real Futures Studies methods and completed research. Early-career category for PhD researchers 2–5 years since degree; frontier prize for original human anticipatory systems theory/methods with meaningful findings. Applicant's academic credentials and actual published/project evidence not verified; do not claim personally qualified.",
+      "countries": "Worldwide incl Kenya, subject to official category conditions and nominations",
+      "official_url": "https://www.unesco.org/en/articles/call-applications-unesco-prince-mohammad-bin-fahd-university-prize-best-scientific-advancement",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "research_only_not_public": true,
+      "next_action": "Check current nomination portal, PhD dates, independent research record, actual contribution to futures literacy and category-specific requirements; do not submit on user's behalf.",
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:us:microsoft-ai-economy-institute-2026",
+      "canonical_programme_id": "US:MICROSOFT-AIEI-CALL4-2026",
+      "source_country": "United States / worldwide researchers",
+      "name": "Microsoft AI Economy Institute 2026 Open Call 4 — AI and Jobs research",
+      "type": "research_grant",
+      "status": "OPEN_OFFICIAL_CURRENT_DEC31_WITH_LOCALE_CONFLICT",
+      "deadline": "2026-12-31",
+      "deadline_time": "18:00 Pacific Time",
+      "benefit": "USD75,000 research gift per selected proposal and one eligible workshop travel allowance up to USD20,000 for scholars outside United States/Canada/Mexico; structured Senior Fellow academic research and publication programme.",
+      "eligibility": "Researcher holding PhD or equivalent terminal professional degree and affiliated with accredited university or research institute, worldwide. Maximum two PIs per application. Proposals should study when AI augments vs displaces jobs and how organisational choices influence work and labour markets. A commercial founder without academic credentials or accredited host is not eligible.",
+      "countries": "Worldwide including accredited Kenyan university/research institutions",
+      "official_url": "https://www.microsoft.com/en-us/research/group/aiei/aiei-open-call-4/",
+      "cross_checked_news": "https://blogs.microsoft.com/on-the-issues/2026/11/30/beyond-adoption-how-organizations-shape-ais-effects-on-work/",
+      "source_conflict": "Current English Microsoft Institute and November 30 2026 news give 31 Dec 2026 18:00 Pacific; cached translated 2026 archive says Nov30 2026; follow current English official and verify live form deadline.",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "research_only_not_public": true,
+      "next_action": "Classify academic-institution applicant only, not general innovation grant; check scholarly eligibility and original Microsoft online form before any filing.",
+      "application_status": "not_submitted"
+    },
+    {
+      "key": "waithaka:global:fao-leap-pig-expert-2026",
+      "canonical_programme_id": "FAO:LEAP-PIG-SUPPLYCHAIN-TAG-2026",
+      "source_country": "UN FAO / worldwide technical experts",
+      "name": "FAO LEAP Environmental Performance of Pig Supply Chains — Technical Advisory Group",
+      "type": "expert_roster",
+      "status": "OPEN",
+      "deadline": "2026-12-31",
+      "benefit": "Up to eight experts working voluntarily on environmental life-cycle guidelines during January–December 2027, peer network, acknowledgement and possible co-authored technical output; NO salary, consultation fee or grant.",
+      "eligibility": "Documented expertise in livestock/pig production, life cycle assessments, emissions, manure/feed systems, data modelling, food supply chains or environmental footprint; participation voluntary and unpaid, requires 2027 technical time availability.",
+      "countries": "International experts including eligible Kenyan practitioners; applicant-specific relevant publications/experience mandatory",
+      "official_url": "https://www.fao.org/partnerships/leap/news-and-events/news/detail/call-for-experts--join-the-fao-leap-technical-advisory-group-to-revise-the-guidelines-on-environmental-performance-of-pig-supply-chains/en",
+      "source_verified_at": "2026-12-06",
+      "africa_benefit_verified": true,
+      "research_only_not_public": true,
+      "next_action": "Route to experienced livestock environmental assessors; do not present as grant or paid consultancy. Confirm current source-linked application.",
+      "application_status": "not_submitted"
+    }
+  ],
+  "existing_not_duplicated": [
+    {
+      "canonical_programme_id": "GLOBAL:UNESCO-EG-WOMEN-LIFE-SCI-2027",
+      "name": "UNESCO–Equatorial Guinea 2027 Young Women Scientists Fellowship",
+      "file": "app/content/international-bridges-personal-opportunities-reviewed-20261206.json",
+      "note": "Already in personal research with African govt nomination and 2 awards USD25k each; no new copy."
+    },
+    {
+      "canonical_programme_id": "GLOBAL:UNESCO-EG-LIFE-PRIZE-2027",
+      "name": "UNESCO–Equatorial Guinea Life Sciences 2027",
+      "file": "app/content/international-bridges-personal-opportunities-reviewed-20261206.json",
+      "note": "Already in existing individual portfolio, up to 3 laureates share USD300k; govt or UNESCO partner nomination only."
+    },
+    {
+      "canonical_programme_id": "CA:JACOBS-CIFAR-2028-30",
+      "name": "Jacobs CIFAR research fellowship",
+      "file": "app/content/canada-personal-opportunities-reviewed-20261206.json",
+      "note": "Already researched, no duplicate."
+    }
+  ],
+  "exclusions": [
+    {
+      "name": "UNESCO L'Oréal Women in Science 2027 International nominations",
+      "status": "CLOSED",
+      "deadline": "2026-06-30",
+      "official_url": "https://www.unesco.org/en/applications-and-nominations",
+      "reason": "Official 2027 nomination deadline occurred in June 2026, not an open new December fellowship."
+    },
+    {
+      "name": "FAO Global Agrifood Award is institutional event rather than personal research grant",
+      "status": "OTHER_CATALOGUE",
+      "official_url": "https://www.fao.org/fao-awards/en",
+      "reason": "Award for Innovation, Champion and Achievement can accept legitimate individuals but need FAO endorsement and documented innovation. Do not duplicate institutional reviewed record."
+    }
+  ]
+}
