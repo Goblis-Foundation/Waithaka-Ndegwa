@@ -134,6 +134,14 @@ function opportunity_editorial_research_url(array $item): string {
     }
     return '';
 }
+/** A source-supplied application route, not proof that the form is available. */
+function opportunity_editorial_research_apply_url(array $item): string {
+    foreach(['application_url','apply_url']as$key){
+        if(!is_string($item[$key]??null))continue;
+        try{$value=desk_url($item[$key]);if($value!=='')return $value;}catch(InvalidArgumentException){}
+    }
+    return '';
+}
 /** No inferred deadlines, award currency, countries or source-verification date. */
 function opportunity_editorial_research_prefill(array $selection): array {
     $item=$selection['item'];$title=opportunity_editorial_research_title($item);
@@ -145,16 +153,12 @@ function opportunity_editorial_research_prefill(array $selection): array {
         'benefits'=>opportunity_editorial_research_text($item['benefits']??$item['benefit']??$item['support']??$item['award_type']??''),
         'conditions'=>opportunity_editorial_research_text($item['conditions']??''),
         'steps'=>opportunity_editorial_research_text($item['steps']??''),
-        'source_url'=>opportunity_editorial_research_url($item),'apply_url'=>'','deadline_mode'=>'unknown','deadline'=>'','deadline_date'=>'','verified_on'=>''];
-    foreach(['application_url','apply_url']as$key){
-        if(!is_string($item[$key]??null))continue;
-        try{$fields['apply_url']=desk_url($item[$key]);if($fields['apply_url']!=='')break;}catch(InvalidArgumentException){}
-    }
+        'source_url'=>opportunity_editorial_research_url($item),'apply_url'=>opportunity_editorial_research_apply_url($item),'deadline_mode'=>'unknown','deadline'=>'','deadline_date'=>'','verified_on'=>''];
     if(is_string($item['type']??null)&&isset(desk_types()[$item['type']]))$fields['type']=$item['type'];
     // Historical research stays private. Do not treat a saved status, headline
     // deadline, or a host institution's award as verified direct eligibility.
     $notes=['Research source: '.$selection['file'],'Source review date: '.$selection['checked'],'Verify original call, applicant route, award and country eligibility before approval. Check exact round and duplicates; never treat research notes as official evidence.'];
-    foreach(['type','status','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice']as$key){
+    foreach(['type','status','open_date','open_time','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_eat','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice','eligible_region','indexed_source_rechecked_at','indexed_source_readback']as$key){
         $value=opportunity_editorial_research_text($item[$key]??'');if($value!=='')$notes[]=$key.': '.$value;
     }
     $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);
