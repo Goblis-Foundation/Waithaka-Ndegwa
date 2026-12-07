@@ -43,18 +43,18 @@ function opportunity_editorial_research(): array {
             $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)$j['publication_state'],'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>[],'excluded'=>$excluded];
             continue;
         }
-        $seen=[];$eligible=[];
+        $seen=[];$eligible=[];$unverified=[];
         foreach($items as$item){
             if(!is_array($item)||opportunity_editorial_research_title($item)==='')throw new RuntimeException('Invalid research record: '.$file);
             // Explicit Africa eligibility is mandatory, including for private draft selection.
             // Country-name matches, historical applications and European-only calls are not sufficient.
-            if(($item['africa_benefit_verified']??false)!==true)continue;
+            if(($item['africa_benefit_verified']??false)!==true){$unverified[]=$item;continue;}
             $key=opportunity_editorial_research_identity($item);
             if(isset($seen[$key]))throw new RuntimeException('Duplicate Africa-eligible research identity within batch: '.$file);
             $seen[$key]=true;$eligible[]=$item;
         }
         if($eligible===[])continue;
-        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$eligible,'screening'=>opportunity_editorial_research_mixed_screening($j)];
+        $batches[]=['name'=>$label,'file'=>$file,'state'=>(string)($j['publication_state']??'Research only'),'checked'=>(string)($j['checked_at']??$j['checked_on']??''),'items'=>$eligible,'screening'=>opportunity_editorial_research_mixed_screening($j,$unverified)];
     }
     return $batches;
 }
@@ -77,27 +77,27 @@ function opportunity_editorial_research_exclusions_only(array $data,string $file
  * Never merge these into selectable items or infer eligibility from a historical note.
  * Distinct recorded screening entries are retained even when names/URLs repeat.
  */
-function opportunity_editorial_research_mixed_screening(array $data): array {
+function opportunity_editorial_research_mixed_screening(array $data,array $unverified=[]): array {
     $rows=[];
-    $groups=['excluded'=>'Excluded','exclusions'=>'Excluded','excluded_local_sources'=>'Excluded local source','existing_not_duplicated'=>'Existing programme / duplicate avoided'];
+    $groups=['excluded'=>'Excluded','exclusions'=>'Excluded','excluded_local_sources'=>'Excluded local source','existing_not_duplicated'=>'Existing programme / duplicate avoided','existing_items_not_duplicated'=>'Existing programme / duplicate avoided','urgent_holds'=>'Verification hold','unverified_items'=>'Africa eligibility not verified'];
     foreach($groups as$key=>$label){
-        $group=$data[$key]??[];
+        $group=$key==='unverified_items'?$unverified:($data[$key]??[]);
         if(!is_array($group))continue;
         foreach($group as$row){
             if(is_string($row)&&trim($row)!=='')$row=['name'=>$row];
             if(!is_array($row))continue;
             $name=opportunity_editorial_research_text($row['name']??$row['title']??$row['canonical_programme_id']??$row['key']??'');
-            $reason=opportunity_editorial_research_text($row['reason']??$row['note']??$row['canonical_handling']??'');
+            $reason=opportunity_editorial_research_text($row['reason']??$row['note']??$row['canonical_handling']??$row['verification_hold']??$row['next_action']??$row['eligibility']??'');
             if($name==='')$name=$reason!==''?'Recorded screening note':'Unnamed screening record';
             $link='';
-            foreach(['official_url','url','source_url']as$field){
+            foreach(['official_url','url','source_url','source_confirmed']as$field){
                 if(!is_string($row[$field]??null))continue;
                 try{$link=desk_url($row[$field]);if($link!=='')break;}catch(InvalidArgumentException){}
             }
             $rows[]=['group'=>$label,'name'=>$name,'reason'=>$reason,'status'=>opportunity_editorial_research_text($row['status']??''),
                 'deadline'=>opportunity_editorial_research_text($row['deadline']??$row['deadline_date']??''),
                 'programme'=>opportunity_editorial_research_text($row['canonical_programme_id']??''),
-                'source_file'=>opportunity_editorial_research_text($row['file']??''),'source_url'=>$link];
+                'source_file'=>opportunity_editorial_research_text($row['file']??$row['existing_file']??''),'source_url'=>$link];
         }
     }
     return $rows;
@@ -134,6 +134,14 @@ function opportunity_editorial_research_url(array $item): string {
     }
     return '';
 }
+/** A source-supplied application route, not proof that the form is available. */
+function opportunity_editorial_research_apply_url(array $item): string {
+    foreach(['application_url','apply_url']as$key){
+        if(!is_string($item[$key]??null))continue;
+        try{$value=desk_url($item[$key]);if($value!=='')return $value;}catch(InvalidArgumentException){}
+    }
+    return '';
+}
 /** No inferred deadlines, award currency, countries or source-verification date. */
 function opportunity_editorial_research_prefill(array $selection): array {
     $item=$selection['item'];$title=opportunity_editorial_research_title($item);
@@ -145,16 +153,12 @@ function opportunity_editorial_research_prefill(array $selection): array {
         'benefits'=>opportunity_editorial_research_text($item['benefits']??$item['benefit']??$item['support']??$item['award_type']??''),
         'conditions'=>opportunity_editorial_research_text($item['conditions']??''),
         'steps'=>opportunity_editorial_research_text($item['steps']??''),
-        'source_url'=>opportunity_editorial_research_url($item),'apply_url'=>'','deadline_mode'=>'unknown','deadline'=>'','deadline_date'=>'','verified_on'=>''];
-    foreach(['application_url','apply_url']as$key){
-        if(!is_string($item[$key]??null))continue;
-        try{$fields['apply_url']=desk_url($item[$key]);if($fields['apply_url']!=='')break;}catch(InvalidArgumentException){}
-    }
+        'source_url'=>opportunity_editorial_research_url($item),'apply_url'=>opportunity_editorial_research_apply_url($item),'deadline_mode'=>'unknown','deadline'=>'','deadline_date'=>'','verified_on'=>''];
     if(is_string($item['type']??null)&&isset(desk_types()[$item['type']]))$fields['type']=$item['type'];
     // Historical research stays private. Do not treat a saved status, headline
     // deadline, or a host institution's award as verified direct eligibility.
     $notes=['Research source: '.$selection['file'],'Source review date: '.$selection['checked'],'Verify original call, applicant route, award and country eligibility before approval. Check exact round and duplicates; never treat research notes as official evidence.'];
-    foreach(['type','status','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice']as$key){
+    foreach(['type','status','open_date','open_time','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_eat','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice','eligible_region','indexed_source_rechecked_at','indexed_source_readback']as$key){
         $value=opportunity_editorial_research_text($item[$key]??'');if($value!=='')$notes[]=$key.': '.$value;
     }
     $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);
