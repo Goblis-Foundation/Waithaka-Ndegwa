@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {findArticleInArchive}=require('./editorial_archive_navigation.cjs');
 const {createHash}=require('node:crypto');
 (async()=>{
  const base='https://www.waithakandegwa.com';
@@ -80,10 +81,10 @@ const {createHash}=require('node:crypto');
    }
    results.push({width,status:response.status(),overflow,chapters:anchors.length,photo,bodyPhotos:0});
   }
-  await page.goto(base+'/my-thoughts',{waitUntil:'networkidle'});assert.ok(await page.locator('a[href$="/my-thoughts/'+manifest.slug+'"]').count()>0,'Archive entry');
+  const archive=await findArticleInArchive(page,base,manifest.slug);
   await page.goto(base+'/',{waitUntil:'networkidle'});assert.equal(await page.locator('a[href$="/my-thoughts/'+manifest.slug+'"]').count(),0);assert.equal(await page.locator('.inaugural-section,.featured-thought,.post-card,.article-group-discovery').count(),0);
   assert.deepEqual(errors,[]);
-  fs.writeFileSync(path.join(out,'acceptance.json'),JSON.stringify({passed:true,live:true,url:target,checkedAt:new Date().toISOString(),mediaMode:manifest.media_mode,assets:variants,originalPackageAssets:manifest.assets,results},null,2));
+  fs.writeFileSync(path.join(out,'acceptance.json'),JSON.stringify({passed:true,live:true,url:target,checkedAt:new Date().toISOString(),mediaMode:manifest.media_mode,assets:variants,originalPackageAssets:manifest.assets,archive,results},null,2));
   console.log('PASS: live sewage article with exact reviewed photograph header only; responsive uncropped display; source links; archive and article-free homepage.');
  }catch(error){fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:String(error),errors,results},null,2));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true}).catch(()=>{});throw error;}
  finally{await browser.close();}
