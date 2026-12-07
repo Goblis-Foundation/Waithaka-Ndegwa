@@ -39,3 +39,33 @@ function booking_blocks_busy(array $cfg): array {
         $busy[]=[$r['start'],$r['end']];
     }return $busy;
 }
+
+/** Reservation states are shared with the slot calculator; no provider action is performed. */
+function booking_reservation_active(mixed $state): bool {
+    return in_array($state,['requested','creating','confirmed','rescheduling','cancelling','review'],true);
+}
+
+/** Private review of saved blocks against existing website bookings, not external calendars. */
+function booking_block_conflicts(array $cfg,array $bookings,int $now): array {
+    $blocks=booking_blocks_busy($cfg);
+    if(!$blocks)return [];
+    $minutes=filter_var($cfg['buffer']??null,FILTER_VALIDATE_INT);
+    if($minutes===false||$minutes<0||$minutes>120)throw new RuntimeException('Booking buffer needs review.');
+    $buffer=$minutes*60;$out=[];$seen=[];
+    foreach($bookings as$b){
+        if(!is_array($b))throw new RuntimeException('Booking records need review.');
+        if(!booking_reservation_active($b['status']??null))continue;
+        $id=$b['id']??null;$start=$b['start']??null;$end=$b['end']??null;
+        if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)||isset($seen[$id])||!is_int($start)||!is_int($end)||$start<0||$end<=$start||$end>PHP_INT_MAX-7200)throw new RuntimeException('Booking records need review.');
+        $seen[$id]=true;
+        if($end<=$now)continue;
+        $hits=[];
+        foreach($blocks as$i=>[$a,$z]){
+            if($z<=$now)continue;
+            if(max($now,$start-$buffer)<$z&&$a<$end+$buffer)$hits[]=$i+1;
+        }
+        if($hits)$out[]=['id'=>$id,'type'=>is_string($b['type']??null)?$b['type']:'','status'=>$b['status'],'start'=>$start,'end'=>$end,'blocks'=>$hits];
+    }
+    usort($out,static fn($a,$b)=>[$a['start'],$a['id']]<=>[$b['start'],$b['id']]);
+    return $out;
+}
