@@ -1,0 +1,45 @@
+name: Transfer reviewed UWC JPEGs to continuation branch
+on:
+  push:
+    branches:
+      - continuation/20261207-live-readback-photo-review
+    paths:
+      - .github/workflows/temporary-uwc-photo-transfer-20261207.yml
+permissions:
+  contents: write
+  actions: read
+jobs:
+  transfer:
+    if: github.repository == 'Goblis-Foundation/Waithaka-Ndegwa' && github.ref == 'refs/heads/continuation/20261207-live-readback-photo-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: continuation/20261207-live-readback-photo-review
+      - uses: actions/download-artifact@v4
+        with:
+          name: enterprise-education-photo-preview-review
+          run-id: 47767766991
+          github-token: ${{ github.token }}
+          repository: Goblis-Foundation/Waithaka-Ndegwa
+          path: ${{ runner.temp }}/uwc-reviewed-source
+      - name: Transfer only the two exact visually reviewed public JPEGs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/uwc-reviewed-source"
+          printf '%s  %s\n' '593cda013bcb6fd706df6250f5211de0faf3f84648e9c8ed9a50c50a451f3ef3' 'uwc-east-africa-rafiki-hall-2018.jpg' '8709eccc761e83c4f70ba856d4aaa1c8e76a9f9fad9e7fd287df282a68803858' 'uwc-east-africa-rafiki-hall-2018-small.jpg' | sha256sum -c -
+          test "$(git hash-object uwc-east-africa-rafiki-hall-2018.jpg)" = 7c1b30f7d3f93cca4422d3f376e06a839fa63e60
+          test "$(git hash-object uwc-east-africa-rafiki-hall-2018-small.jpg)" = 6e35db75c996b849d21f70aff81747fa69833b02
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p assets/images/editorial-photos-uwc
+          test ! -e assets/images/editorial-photos-uwc/uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1.jpg
+          test ! -e assets/images/editorial-photos-uwc/uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1-small.jpg
+          cp "$RUNNER_TEMP/uwc-reviewed-source/uwc-east-africa-rafiki-hall-2018.jpg" assets/images/editorial-photos-uwc/uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1.jpg
+          cp "$RUNNER_TEMP/uwc-reviewed-source/uwc-east-africa-rafiki-hall-2018-small.jpg" assets/images/editorial-photos-uwc/uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1-small.jpg
+          git add assets/images/editorial-photos-uwc/uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1.jpg assets/images/editorial-photos-uwc/uwc-east-africa-rafiki-hall-2018-20261207-uwc-v1-small.jpg
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Transfer two hash-verified UWC editorial assets from exact preview artifact'
+          git push origin HEAD:refs/heads/continuation/20261207-live-readback-photo-review
