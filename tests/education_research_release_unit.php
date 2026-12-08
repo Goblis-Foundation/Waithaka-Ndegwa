@@ -6,7 +6,7 @@ $fail=[];$ok=function(bool $v,string $label)use(&$fail){if(!$v)$fail[]=$label;};
 $ok(($data['release']??'')==='education-research-opportunities-20261106','Release identity');
 $entries=$data['entries']??[];$ok(count($entries)===6,'Six education and research entries');
 $expectedTypes=['scholarship'=>4,'research'=>2];$seen=['scholarship'=>0,'research'=>0];$slugs=[];
-$allowed=['cscuk.fcdo.gov.uk','erasmus-plus.ec.europa.eu','mastercardfdn.org','training.aercafrica.org','aercafrica.org','www.twas.org'];
+$allowed=['cscuk.fcdo.gov.uk','erasmus-plus.ec.europa.eu','mastercardfdn.org','training.aercafrica.org','aercafrica.org','www.twas.org','portal.csccentralonline.org.uk'];
 foreach($entries as$entry){
     $slug=$entry['slug']??'';$ok(is_string($slug)&&preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)+$/D',$slug)===1,'Valid slug '.$slug);$ok(!isset($slugs[$slug]),'Unique slug '.$slug);$slugs[$slug]=true;
     foreach(['title','organisation','summary','support','deadline_label','countries','apply_url','deadline_mode','sectors']as$key)$ok(is_string($entry[$key]??null)&&trim($entry[$key])!=='',$slug.' has '.$key);

@@ -66,6 +66,32 @@ check(count($mk['items'])===1 && str_ends_with($mk['items'][0]['key'],':eurocult
 $recoveredResearch=['nordic-africa-personal-opportunities-reviewed-20261206.json'=>2,'africa-research-conservation-personal-opportunities-reviewed-20261206.json'=>3,'europe-africa-specialist-personal-opportunities-reviewed-20261206.json'=>3,'iceland-personal-opportunities-reviewed-20261206.json'=>1];$recoveredIds=[];$recoveredKeys=[];
 foreach($recoveredResearch as$file=>$expected){check(($counts[$file]??0)===$expected,'Recovered Nordic, European or African research is selectable only after affirmative Africa eligibility: '.$file);foreach($batches as$b)if($b['file']===$file)foreach($b['items']as$item){$id=opportunity_editorial_research_programme($item);$key=opportunity_editorial_research_identity($item);check($id!==null&&!isset($recoveredIds[$id])&&!isset($recoveredKeys[$key]),'Distinct recovered programme and research identity: '.$key);$recoveredIds[$id]=true;$recoveredKeys[$key]=true;check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted','Recovered evidence stays private and unsubmitted');}}
 check(count($recoveredIds)===9,'All newly recovered, affirmative-eligibility research records are discoverable.');
+$international=array_values(array_filter($batches,static fn($b)=>$b['file']==='international-personal-opportunities-reviewed-20261208.json'))[0];
+check(count($international['items'])===6&&count($international['screening'])===5,'Six new international personal opportunities and five screening records are retained privately.');
+$internationalById=array_column($international['items'],null,'canonical_programme_id');
+check(array_keys($internationalById)===['US:WENNER-GREN:WADSWORTH-AFRICAN-2027','GLOBAL:INTERNET-SOCIETY-FELLOWSHIP-2027','FR:FRANCE-EXCELLENCE-EIFFEL:2027','RO:AUF:EUGEN-IONESCU:2026-2027','US:WENNER-GREN:FEJOS-PUBLIC-MEDIA:2027','US:WENNER-GREN:ENGAGED-RESEARCH-GRANT:2027'],'New exact programme identities are unique and source-specific.');
+foreach($international['items']as$item)check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted'&&($item['indexed_source_rechecked_at']??'')==='2026-12-08','New international research remains explicitly Africa-eligible, private and unsubmitted.');
+$wadsworth=$internationalById['US:WENNER-GREN:WADSWORTH-AFRICAN-2027'];
+check($wadsworth['deadline']==='2026-12-15'&&str_contains($wadsworth['benefits'],'USD 20,000')&&str_contains($wadsworth['eligibility'],'citizens and residents of an African country'),'Wadsworth amount, deadline and African citizenship/residence rule retained.');
+$isoc=$internationalById['GLOBAL:INTERNET-SOCIETY-FELLOWSHIP-2027'];
+check($isoc['deadline']==='2026-12-18'&&str_contains($isoc['eligibility'],'before 22 November 2026')&&opportunity_editorial_research_apply_url($isoc)==='','Internet Society pre-enrolment gate is explicit and no unverified direct application URL is invented.');
+$eiffel=$internationalById['FR:FRANCE-EXCELLENCE-EIFFEL:2027'];
+check($eiffel['deadline']==='2027-01-06'&&str_contains($eiffel['benefits'],'Tuition fees are not covered by the Eiffel programme')&&str_contains($eiffel['steps'],'institution submits')&&str_contains($eiffel['steps'],'student cannot submit directly'),'Eiffel institution-only submission and tuition exclusion are explicit.');
+$auf=$internationalById['RO:AUF:EUGEN-IONESCU:2026-2027'];
+check($auf['deadline']==='2026-12-15'&&str_contains($auf['eligibility'],'French')&&str_contains($auf['countries'],'Kenya is not listed'),'AUF French dossier and OIF/AUF country restriction are explicit.');
+$fejos=$internationalById['US:WENNER-GREN:FEJOS-PUBLIC-MEDIA:2027'];
+check($fejos['deadline']==='2027-05-01'&&str_contains($fejos['benefits'],'USD 80,000')&&str_contains($fejos['eligibility'],'final post-production')&&$fejos['open_date']==='','Fejos remains forthcoming and final-post-production-only.');
+$engaged=$internationalById['US:WENNER-GREN:ENGAGED-RESEARCH-GRANT:2027'];
+check($engaged['deadline']==='2027-08-01'&&str_contains($engaged['benefits'],'USD 25,000')&&str_contains($engaged['eligibility'],'established community relationship')&&str_contains($engaged['eligibility'],'academic appointment in anthropology'),'Engaged Research Grant retains the partnership and academic eligibility rules.');
+
+$holds=array_values(array_filter($international['screening'],static fn($r)=>$r['group']==='Verification hold'));
+check(count($holds)===3&&count(array_filter($holds,static fn($r)=>$r['status']==='OFFICIAL_SEARCH_INDEX_AND_RENDERED_PAGE_CONFLICT'))===2,'SVRI and Harvard indexed/live-page conflicts remain held, not selectable.');
+check(count(array_filter($holds,static fn($r)=>str_contains($r['name'],'Hunt Fellowship')) )===1,'Hunt full proposals remain invitation-only after the Letter of Interest deadline.');
+check(count(array_filter($international['screening'],static fn($r)=>$r['group']==='Excluded'&&str_contains($r['name'],'Anthropology and Black Experiences')))===1,'US-citizen/permanent-resident-only Wenner-Gren programme is not mislisted as Africa-wide.');
+
+$existingCommonwealth=array_values(array_filter($international['screening'],static fn($r)=>$r['group']==='Existing programme / duplicate avoided'));
+check(count($existingCommonwealth)===1&&str_contains($existingCommonwealth[0]['name'],'Commonwealth Shared Scholarships'),'Existing Commonwealth public listing is rechecked without duplication.');
+
 $intakeExpected=['FR:MOPGA-2027-POSTDOC','UK:LMS-MARM-2026-27-R8','UK:LMS-MATHS-AFRICA-2027-JAN','IS:UNIVERSITY-ICELAND-MASTERS-TUITION-WAIVER-2027-28'];$intakeSeen=[];
 foreach($batches as$b)foreach($b['items']as$item){
     $id=opportunity_editorial_research_programme($item);
