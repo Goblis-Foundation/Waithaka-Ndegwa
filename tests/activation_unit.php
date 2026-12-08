@@ -59,7 +59,7 @@ ac_check(!str_contains(json_encode($oauthRows,JSON_THROW_ON_ERROR),'PRIVATE_MEMB
 $connectionRows=activation_connection_rows(['threads'=>'connected','signal'=>'assisted','google_health'=>'connected','samsung_health'=>'imported','unsafe'=>'SECRET_MUST_NOT_RENDER']);
 ac_check(count($connectionRows)===10&&!str_contains(json_encode($connectionRows),'SECRET_MUST_NOT_RENDER'),'Ten exact services expose only allowlisted labels and next steps.');
 $empty=activation_assess([]);
-ac_check(count($empty)===13&&array_column($empty,'issue')===[70,71,72,73,74,75,76,209,280,286,287,288,340],'All twelve historical gates and the Jikimu gate must remain ordered and present.');
+ac_check(count($empty)===14&&array_column($empty,'issue')===[70,71,72,73,74,75,76,209,280,286,287,288,340,353],'All thirteen existing gates and the personal application gate must remain ordered and present.');
 ac_check(str_contains($empty[7]['observed'],'does not inspect DNS')&&str_contains($empty[8]['observed'],'independent review')&&str_contains($empty[9]['observed'],'do not establish')&&str_contains($empty[10]['observed'],'do not certify'),'New acceptance rows distinguish recorded gaps from live evidence.');
 ac_check(str_contains($empty[4]['observed'],'incomplete')&&!str_contains($empty[4]['observed'],'0 approved'),'Unknown impact must remain unavailable, not numeric zero.');
 ac_check(str_contains($empty[2]['observed'],'incomplete')&&!str_contains($empty[2]['observed'],'0/3'),'Unknown merchant inventory is not zero confirmed providers.');
@@ -90,21 +90,21 @@ ac_check(str_contains($rows[4]['observed'],'1/2')&&str_contains($rows[4]['observ
 ac_check(str_contains($rows[5]['observed'],'7 saved')&&str_contains($rows[5]['observed'],'1 awaiting'),'Calendar counts are evidence of saved connection states only.');
 ac_check(!str_contains(json_encode($rows,JSON_THROW_ON_ERROR),$secret),'No credentials, mail addresses or remote IDs may enter the output.');
 
-$activationRows=$rows;$activationOauthRows=$oauthRows;$activationObservedAt='2026-10-29T05:00:00+00:00';$activationWorker=false;$activationWorkAreas=42;
+$activationRows=$rows;$activationOauthRows=$oauthRows;$activationObservedAt='2026-10-29T05:00:00+00:00';$activationWorker=false;$activationWorkAreas=43;
 $activationStreamInventory=reconciliation_stream_inventory(reconciliation_items(),reconciliation_issue_links(),array_column($rows,'issue'));
 ob_start();include dirname(__DIR__).'/views/write/activation.php';$html=(string)ob_get_clean();
-ac_check(substr_count($html,'<h1')===1&&substr_count($html,'class="activation-card"')===13,'Accessible rendered workspace must have one H1 and thirteen issue cards.');
+ac_check(substr_count($html,'<h1')===1&&substr_count($html,'class="activation-card"')===14,'Accessible rendered workspace must have one H1 and fourteen issue cards.');
 ac_check(str_contains($html,'issues/70')&&str_contains($html,'issues/76')&&str_contains($html,'/write/monthly-roundup'),'Issue and local setup links must be available.');
 ac_check(!str_contains($html,$secret),'Rendered view must not show supplied secret-like fields.');
-ac_check(str_contains($html,'Paused in config')&&str_contains($html,'42'),'Delivery configuration and complete preserved register remain separate.');
+ac_check(str_contains($html,'Paused in config')&&str_contains($html,'43'),'Delivery configuration and complete preserved register remain separate.');
 ac_check(str_contains($html,'Owner authorization queue')&&str_contains($html,'Confirm returned account')&&str_contains($html,'Authorize Instagram professional publishing'),'Activation renders sequential least-privilege authorization actions.');
 ac_check(!str_contains($html,'PRIVATE_MEMBER')&&!str_contains($html,'OTHER_OWNER'),'Rendered authorization queue never leaks provider identifiers.');
-ac_check(substr_count($html,'data-activation-work-area=')===42&&substr_count($html,'data-activation-stream=')===13&&str_contains($html,'34 work areas mapped')&&str_contains($html,'8 preserved without a separate issue'),'Activation renders the complete grouped historical inventory.');
+ac_check(substr_count($html,'data-activation-work-area=')===43&&substr_count($html,'data-activation-stream=')===14&&str_contains($html,'35 work areas mapped')&&str_contains($html,'8 preserved without a separate issue'),'Activation renders the complete grouped historical inventory.');
 foreach(reconciliation_items()as$item)ac_check(substr_count($html,'data-activation-work-area="'.$item['id'].'"')===1&&str_contains($html,'/write/reconciliation#'.$item['id']),'Every original work area appears once and links to its register evidence.');
 $validInventory=$activationStreamInventory;$activationStreamInventory=null;$activationWorkAreas=null;
 ob_start();include dirname(__DIR__).'/views/write/activation.php';$unavailableHtml=(string)ob_get_clean();
 ac_check(str_contains($unavailableHtml,'Work-area reconciliation is unavailable')&&!str_contains($unavailableHtml,'data-activation-work-area='),'Unavailable inventory cannot silently appear complete.');
-$activationStreamInventory=$validInventory;$activationWorkAreas=42;
+$activationStreamInventory=$validInventory;$activationWorkAreas=43;
 
 $GLOBALS['fixture_owner']=9;
 ob_start();$handled=activation_dispatch('/write/activation');$forbidden=ob_get_clean();
@@ -112,13 +112,14 @@ ac_check($handled&&http_response_code()===403&&str_contains($forbidden,'Owner ac
 http_response_code(200);$GLOBALS['fixture_owner']=42;
 ac_check(!activation_dispatch('/write/unrelated'),'Other routes remain unchanged.');
 $handled=activation_dispatch('/write/activation');
-ac_check($handled&&($GLOBALS['rendered_view']??'')==='activation'&&count($GLOBALS['rendered_data']['activationRows']??[])===13,'Owner can view read-only source-safe local activation status.');
+ac_check($handled&&($GLOBALS['rendered_view']??'')==='activation'&&count($GLOBALS['rendered_data']['activationRows']??[])===14,'Owner can view read-only source-safe local activation status.');
 ac_check(count($GLOBALS['rendered_data']['activationOauthRows']??[])===count(activation_oauth_services()),'Owner activation route includes the complete safe OAuth queue.');
-ac_check(($GLOBALS['rendered_data']['activationStreamInventory']['total']??null)===42&&($GLOBALS['rendered_data']['activationStreamInventory']['mapped']??null)===34,'Actual owner route reconciles all historical work areas against acceptance streams.');
+ac_check(($GLOBALS['rendered_data']['activationStreamInventory']['total']??null)===43&&($GLOBALS['rendered_data']['activationStreamInventory']['mapped']??null)===35,'Actual owner route reconciles all historical work areas against acceptance streams.');
 ac_check(!empty($GLOBALS['did_auth'])&&!empty($GLOBALS['did_private_headers']),'Protected route enforces authentication and private headers.');
 $writeTitle='Private workspace';$content='<main id="synthetic">Fixture</main>';
 $writerShellUser=['id'=>9,'name'=>'Other writer'];ob_start();include dirname(__DIR__).'/views/write/layout.php';$otherMenu=(string)ob_get_clean();
 ac_check(!str_contains($otherMenu,'href="https://www.example.org/write/activation"'),'Non-owner navigation must not link to an owner-only activation route.');
+ac_check(!str_contains($otherMenu,'href="https://www.example.org/write/applications"'),'Non-owner cannot discover the private application register in navigation.');
 $writerShellUser=['id'=>42,'name'=>'Configured owner'];ob_start();include dirname(__DIR__).'/views/write/layout.php';$ownerMenu=(string)ob_get_clean();
 ac_check(str_contains($ownerMenu,'href="https://www.example.org/write/activation"'),'Owner navigation must retain activation access.');
 echo "PASS: source-aware acceptance gates, sequential OAuth authorization queue, output privacy, rendered layout, no-drop count and owner-only GET boundaries.\n";
