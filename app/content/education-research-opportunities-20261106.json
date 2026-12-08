@@ -1,7 +1,7 @@
 {
   "release": "education-research-opportunities-20261106",
-  "checked_on": "2026-11-06",
-  "guidance_note": "This guide is an independent editorial summary based on the linked official sources checked on 6 November 2026. It is not an offer, endorsement or guarantee of eligibility. Applicants must confirm the current course, nationality, admission, funding and deadline rules with the organiser before applying.",
+  "checked_on": "2026-12-08",
+  "guidance_note": "This guide is an independent editorial summary based on the linked official sources rechecked on 8 December 2026. It is not an offer, endorsement or guarantee of eligibility. Applicants must confirm the current course, nationality, admission, funding and deadline rules with the organiser before applying.",
   "entries": [
     {
       "slug": "commonwealth-shared-scholarships-2027-2028",
@@ -10,14 +10,14 @@
       "type": "scholarship",
       "topic": "innovation",
       "sectors": "education, postgraduate study, development, public policy, science, technology",
-      "summary": "Fully funded one-year taught Master's scholarships in the UK for eligible Commonwealth-country applicants who could not otherwise afford the study. Kenya is on the current eligible-country list. Candidate applications open on 10 November 2026.",
+      "summary": "Fully funded one-year taught Master's scholarships in the UK for eligible Commonwealth-country applicants who could not otherwise afford the study. Kenya is on the current eligible-country list. Applications are open and close at 16:00 GMT on 8 December 2026.",
       "support": "Approved tuition fees, living-cost support and other scholarship components under the Commonwealth Shared Scholarship terms for selected one-year Master's courses",
-      "deadline_label": "Opens 10 Nov 2026; closes 8 Dec 2026 at 16:00 GMT",
+      "deadline_label": "Closes today, 8 Dec 2026 at 16:00 GMT (19:00 EAT)",
       "deadline_mode": "fixed",
       "deadline_iso": "2026-12-08T16:00:00+00:00",
       "deadline_date": "2026-12-08",
       "countries": "Kenya and other eligible Commonwealth countries including Botswana, Eswatini, Ghana, Lesotho, Malawi, Mauritius, Mozambique, Namibia, Nigeria, Rwanda, Sierra Leone, South Africa, Tanzania, The Gambia, Togo, Uganda and Zambia",
-      "apply_url": "https://cscuk.fcdo.gov.uk/shared/",
+      "apply_url": "https://portal.csccentralonline.org.uk/application",
       "benefits": [
         "Scholarship support for an approved full-time one-year taught Master's course at a participating UK university.",
         "A development-focused programme intended for applicants who could not otherwise afford UK postgraduate study."
@@ -31,15 +31,15 @@
         "Applicants must meet the CSC high-income-country study/work restriction and demonstrate that they cannot afford the UK study without the scholarship."
       ],
       "steps": [
-        "From 10 November, check the CSC list of approved 2027/28 courses and participating universities.",
-        "Apply for the university course and complete the CSC Central application before 16:00 GMT on 8 December 2026.",
+        "Check the CSC list of approved 2027/28 courses and participating universities; the candidate application portal is now open.",
+        "Apply for the approved university course and submit the complete CSC Central application, including all supporting documents and references, by 16:00 GMT on 8 December 2026.",
         "Prepare degree evidence, references and the development-focused statements required by the CSC and university."
       ],
-      "notice": "The 2027/28 candidate portal opens on 10 November 2026. Do not use older 2026/27 course lists as the definitive 2027/28 programme list.",
+      "notice": "The 2027/28 candidate portal is open and closes at 16:00 GMT on 8 December 2026. Do not use older 2026/27 course lists as the definitive 2027/28 programme list. The CSC does not accept late references or documents outside CSC Central.",
       "sources": [
         [
           "Official Commonwealth Shared Scholarships page",
-          "https://cscuk.fcdo.gov.uk/shared/"
+          "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships-applications/"
         ],
         [
           "Official university-bid and 2027/28 programme information",
@@ -47,7 +47,7 @@
         ]
       ],
       "guide": {
-        "context": "Commonwealth Shared Scholarships combine UK university participation with Commonwealth Scholarship Commission funding for selected development-focused Master's courses. For Kenyan applicants, the important point is that Kenya is explicitly included in the current eligible-country list, but eligibility is not enough on its own: the applicant also needs an approved course, university admission and a complete CSC application. The 2027/28 candidate window is short, so preparation before the portal opens is useful.",
+        "context": "Commonwealth Shared Scholarships combine UK university participation with Commonwealth Scholarship Commission funding for selected development-focused Master's courses. For Kenyan applicants, the important point is that Kenya is explicitly included in the current eligible-country list, but eligibility is not enough on its own: the applicant also needs an approved course, university admission and a complete CSC application. The candidate window closes at 16:00 GMT on 8 December 2026, and all references must be uploaded by then.",
         "fit": "This route is strongest for an applicant with a solid undergraduate record, a clear development problem they want to address after study, and a course choice that connects directly to that problem. It is less suitable for someone seeking an undergraduate degree, PhD, MBA outside the approved list, or a general UK scholarship without a development rationale. Applicants with previous extended study or work in a high-income country should read the restriction carefully before investing time.",
         "prepare": [
           "Identify two or three likely approved Master's areas and collect current transcripts and degree certificates.",
