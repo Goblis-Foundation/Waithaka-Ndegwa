@@ -22,6 +22,13 @@
 
 Commonwealth Shared Scholarships 2027/28 already has a canonical public listing. The official CSC page confirms it is open and closes **8 December 2026 at 16:00 GMT (19:00 EAT)**; Kenya is eligible. It is Master's-only and requires a separate approved-course university application. The direct CSC Central portal is retained. Do not create a duplicate or infer that anyone has submitted.
 
+## Additional forthcoming and conditional Wenner-Gren calls
+
+- **Fejos Fellowship in Public Media:** up to USD 80,000 for nine months; any nationality; anthropology doctorate; project must be in final post-production based on completed research. Annual deadline 1 May; portal opens two months beforehand, exact 2027 opening date not yet published.
+- **Engaged Research Grant:** up to USD 25,000, nonrenewable; all nationalities; eligible doctoral students and PhD holders with the specified anthropology affiliation; established community relationship and co-designed research required. Annual deadline 1 August; portal opens two months beforehand.
+- **Hunt Fellowship in Public Writing:** USD 80,000 for nine months and global eligibility, but the 15 October Letter of Interest deadline has passed. Only invited full-proposal applicants may proceed by 15 December; not an open call for new applicants.
+- **Anthropology and Black Experiences Fellowship:** excluded from the general Africa-wide feed because current eligibility requires U.S. citizenship or permanent residence.
+
 ## Held pending authoritative confirmation
 
 1. **SVRI Early Career Research Fellowships 2027:** the official indexed search result describes four awards and a 15 January 2027 deadline, but the retrievable official page still displays the 2026 award winners and no current application instructions. Keep private until the full 2027 call and ProposalCentral route are confirmed.
