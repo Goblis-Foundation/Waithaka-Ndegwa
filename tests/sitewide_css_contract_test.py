@@ -31,3 +31,12 @@ for invalid in (
     except RuntimeError: pass
     else: raise AssertionError("Unsafe or unversioned CSS destination accepted")
 print("PASS: Production verifier pins versioned first-party CSS and rejects stale or untrusted sources.")
+
+# The personal My Thoughts archive is intentionally two cards per desktop/tablet row,
+# while preserving a single readable column on narrow phones.
+writing=Path(__file__).resolve().parent.parent.joinpath("views/writing.php").read_text()
+refined=Path(__file__).resolve().parent.parent.joinpath("assets/css/layout-refinement.css").read_text()
+assert 'class="post-grid thought-reading-list"' in writing, "My Thoughts must use its dedicated archive grid"
+assert "body #main .thought-catalogue-layout .thought-reading-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))" in refined, "My Thoughts desktop archive must retain exactly two columns"
+assert "@media(max-width:620px){\n body #main .thought-catalogue-layout .thought-reading-list{grid-template-columns:minmax(0,1fr)}" in refined, "My Thoughts archive must collapse to one column on narrow screens"
+print("PASS: My Thoughts uses two cards per desktop/tablet row and one on narrow phones.")

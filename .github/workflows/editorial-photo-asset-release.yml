@@ -1,0 +1,88 @@
+name: Prepare reviewed journalism and innovation photo release PR
+on:
+  workflow_dispatch:
+    inputs:
+      source_review_run_id:
+        description: Exact successful source-review workflow run
+        required: true
+        default: '47998129815'
+      source_review_artifact_id:
+        description: Exact reviewed artifact ID
+        required: true
+        default: '16139942102'
+      source_review_artifact_sha256:
+        description: Exact GitHub artifact SHA-256
+        required: true
+        default: '99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8'
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+concurrency:
+  group: editorial-photo-context-release
+  cancel-in-progress: false
+jobs:
+  prepare-review-pr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Verify exact successful source artifact
+        uses: actions/github-script@v7
+        env:
+          RUN_ID: ${{ inputs.source_review_run_id }}
+          ARTIFACT_ID: ${{ inputs.source_review_artifact_id }}
+          ARTIFACT_SHA256: ${{ inputs.source_review_artifact_sha256 }}
+        with:
+          script: |
+            const runId=Number(process.env.RUN_ID), artifactId=Number(process.env.ARTIFACT_ID);
+            const run=await github.rest.actions.getWorkflowRun({owner:context.repo.owner,repo:context.repo.repo,run_id:runId});
+            if(run.data.conclusion!=='success'||run.data.head_sha!=='f39bc5a16d011b0aca5826111dbc1b2455fcc61b')core.setFailed('Source-review run is not the exact successful candidate revision.');
+            const list=await github.rest.actions.listWorkflowRunArtifacts({owner:context.repo.owner,repo:context.repo.repo,run_id:runId});
+            const artifact=list.data.artifacts.find(a=>a.id===artifactId);
+            if(!artifact||artifact.expired||artifact.name!=='journalism-innovation-final-photo-preview-review'||artifact.digest!=='sha256:'+process.env.ARTIFACT_SHA256)core.setFailed('Source-review artifact identity or digest mismatch.');
+      - name: Download exact reviewed source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: journalism-innovation-final-photo-preview-review
+          path: ${{ runner.temp }}/journalism-innovation-source-review
+          run-id: ${{ inputs.source_review_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package only visually accepted exact image bytes
+        run: |
+          python3 -B bin/package-editorial-photo-journalism-innovation.py \
+            --artifact-dir "$RUNNER_TEMP/journalism-innovation-source-review" \
+            --output-dir "$RUNNER_TEMP/journalism-innovation-release" \
+            --run-id "${{ inputs.source_review_run_id }}" \
+            --artifact-id "${{ inputs.source_review_artifact_id }}" \
+            --artifact-sha256 "${{ inputs.source_review_artifact_sha256 }}"
+      - name: Assemble isolated review branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BRANCH="release/editorial-photo-context-${GITHUB_RUN_ID}"
+          git switch -c "$BRANCH"
+          cp -a "$RUNNER_TEMP/journalism-innovation-release/." .
+          python3 -B bin/verify-editorial-photo-journalism-innovation.py
+          php tests/editorial_photos_test.php
+          php tests/photo_coverage_unit.php
+          git add app/editorial_photos.php app/content/editorial-photo-journalism-innovation-20261208.json assets/images/editorial-photos-journalism-innovation bin/verify-editorial-photo-journalism-innovation.py tests/editorial_photos_test.php
+          git diff --cached --check
+          git commit -m "Add two visually reviewed contextual opportunity photographs"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+      - name: Open protected review PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.branch.outputs.branch }}
+        run: |
+          gh pr create --base main --head "$BRANCH" \
+            --title "Add two reviewed contextual photographs for journalism and innovation opportunities" \
+            --body "Adds the exact source-verified Tanzania photojournalism and Nigerian technical-lab photographs after independent desktop/mobile review. Includes local attribution, original CC BY-SA 4.0 rights, immutable source/derivative hashes and source catalogue assignments. These are contextual images only, not programme participants, grantees or venues. Exact source-review run 47998129815 and artifact 16139942102 were checked against their immutable digest. The PR is not merged or deployed by this workflow; standard CI and independent live photo-coverage acceptance remain required."
+          gh workflow run editorial-photo-journalism-innovation-assets.yml --ref "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"

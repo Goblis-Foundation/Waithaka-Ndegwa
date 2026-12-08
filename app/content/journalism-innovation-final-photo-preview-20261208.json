@@ -1,0 +1,43 @@
+{
+  "revision": "20261208-final-journalism-digital-skills-preview-v2",
+  "status": "source_review_pending_not_published",
+  "policy": "Two new CC BY-SA 4.0 source candidates after technical rejection of prior alternatives. Verify exact source identity, original upload, dimensions, author, rights and source bytes, then visually inspect both fitted responsive derivatives. No assignment or public lifecycle change.",
+  "candidates": [
+    {
+      "id": "tanzania-photographers-at-work-2016",
+      "file": "Photographers at work.jpg",
+      "width": 5472,
+      "height": 3648,
+      "sha1": "",
+      "upload_minute": "2017-10-18T09:28",
+      "credit_expected": "Fredynjeje",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Photographers_at_work.jpg",
+      "programme_source": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+      "alt": "Journalists and photographers covering an event in Tanzania.",
+      "caption": "Journalists and photographers covering the announcement of East African Award nominees in Tanzania on 11 November 2016. Regional reporting context only; no Pulitzer Center grant or assignment is implied.",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "bida-poly-building-tech-lab-2021",
+      "file": "Bida.Poly Building Tech Lab 205.jpg",
+      "width": 6000,
+      "height": 4000,
+      "sha1": "f53f6b4e2cbf8531e3bae626fa05f80527f8e902",
+      "upload_minute": "2021-10-03T20:34",
+      "credit_expected": "OtuNwachinemere",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Bida.Poly_Building_Tech_Lab_205.jpg",
+      "programme_source": "https://www.undp.org/nigeria/press-releases/mastercard-foundation-and-undp-launch-applications-cohort-2-young-africa-innovates-yai-programme",
+      "alt": "Students carrying out practical work in a building technology laboratory at Federal Polytechnic Bida, Nigeria.",
+      "caption": "Students carrying out practical work in the building technology laboratory at Federal Polytechnic Bida, Niger State, photographed on 6 September 2021. Applied technical-learning context; not a Young Africa Innovates participant, venue or programme activity.",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}

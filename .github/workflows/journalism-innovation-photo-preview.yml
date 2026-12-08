@@ -1,0 +1,31 @@
+name: Journalism and innovation photographic source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/journalism-innovation-photo-preview-20261208.json'
+      - 'bin/review-journalism-innovation-photos.py'
+      - '.github/workflows/journalism-innovation-photo-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify source identity, rights and responsive preview bytes
+        run: python3 -B bin/review-journalism-innovation-photos.py --output "$RUNNER_TEMP/journalism-innovation-photo-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journalism-innovation-photo-preview-review
+          path: ${{ runner.temp }}/journalism-innovation-photo-review/
+          if-no-files-found: error
+          retention-days: 30

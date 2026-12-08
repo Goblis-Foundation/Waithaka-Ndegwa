@@ -1,0 +1,46 @@
+name: Final journalism and digital-skills photo source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/journalism-innovation-final-photo-preview-20261208.json'
+      - 'bin/review-journalism-innovation-final-photos.py'
+      - '.github/workflows/journalism-innovation-final-photo-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify source identity, rights and responsive preview bytes
+        run: python3 -B bin/review-journalism-innovation-final-photos.py --output "$RUNNER_TEMP/journalism-innovation-final-photo-review"
+      - name: Syntax-check protected asset packaging tools
+        run: python3 -m py_compile bin/package-editorial-photo-journalism-innovation.py bin/verify-editorial-photo-journalism-innovation.py
+      - name: Preflight the protected photo asset release without publishing
+        run: |
+          python3 -B bin/package-editorial-photo-journalism-innovation.py \
+            --artifact-dir "$RUNNER_TEMP/journalism-innovation-final-photo-review" \
+            --output-dir "$RUNNER_TEMP/journalism-innovation-release-preflight" \
+            --run-id 47998129815 \
+            --artifact-id 16139942102 \
+            --artifact-sha256 99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8
+          cp -a "$RUNNER_TEMP/journalism-innovation-release-preflight/." .
+          python3 -B bin/verify-editorial-photo-journalism-innovation.py
+          php tests/editorial_photos_test.php
+          php tests/photo_coverage_unit.php
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journalism-innovation-final-photo-preview-review
+          path: ${{ runner.temp }}/journalism-innovation-final-photo-review/
+          if-no-files-found: error
+          retention-days: 30

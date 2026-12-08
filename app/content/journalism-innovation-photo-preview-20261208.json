@@ -1,0 +1,42 @@
+{
+  "revision": "20261208-journalism-innovation-preview-v1",
+  "status": "source_review_pending_not_published",
+  "policy": "Verify the independently identified source upload minute, JPEG dimensions, author and license. Require matching original SHA-1 (independently pinned where available) and review of both fitted responsive previews before assignment. Neither candidate shows recipients or the listed programme. Do not change the opportunity lifecycle, eligibility or publication state.",
+  "candidates": [
+    {
+      "id": "uganda-journalism-training-2019",
+      "file": "Wiki-Meets Journalists 02.jpg",
+      "width": 6000,
+      "height": 4000,
+      "upload_minute": "2019-02-12T12:28",
+      "credit_expected": "Bukulu Steven",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Wiki-Meets_Journalists_02.jpg",
+      "programme_source": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+      "alt": "A practical journalism training workshop in Uganda.",
+      "caption": "A journalism training workshop in Uganda, photographed on 9 February 2019. Historical context for reporting skills, not a photograph of Pulitzer Center grant recipients or programme activity.",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "awka-innovation-workshop-2022",
+      "file": "John Onuigbo with team.jpg",
+      "width": 4032,
+      "height": 3024,
+      "sha1": "01149dcdf75ed8c1fc631b705b52d9d0917cf774",
+      "upload_minute": "2023-06-08T11:52",
+      "credit_expected": "Christbueze",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:John_Onuigbo_with_team.jpg",
+      "programme_source": "https://www.undp.org/nigeria/press-releases/mastercard-foundation-and-undp-launch-applications-cohort-2-young-africa-innovates-yai-programme",
+      "alt": "An innovation team at a workshop in Awka, Anambra State, Nigeria.",
+      "caption": "An innovation team at the National Innovation Workshop in Awka, Nigeria, photographed on 25 November 2022. Historical context for local innovation; no Young Africa Innovates participation, funding or endorsement is implied.",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}
