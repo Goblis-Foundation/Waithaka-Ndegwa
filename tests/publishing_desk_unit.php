@@ -85,7 +85,7 @@ $engaged=$internationalById['US:WENNER-GREN:ENGAGED-RESEARCH-GRANT:2027'];
 check($engaged['deadline']==='2027-08-01'&&str_contains($engaged['benefits'],'USD 25,000')&&str_contains($engaged['eligibility'],'established relationship'),'Engaged Research Grant retains the partnership and academic eligibility rules.');
 
 $holds=array_values(array_filter($international['screening'],static fn($r)=>$r['group']==='Verification hold'));
-check(count($holds)===2&&str_contains(implode(' ',array_column($holds,'reason')),'conflict'),'SVRI and Harvard indexed/live-page conflicts remain held, not selectable.');
+check(count($holds)===3&&str_contains(implode(' ',array_column($holds,'reason')),'conflict'),'SVRI and Harvard indexed/live-page conflicts remain held, not selectable.');
 check(count(array_filter($holds,static fn($r)=>str_contains($r['name'],'Hunt Fellowship')) )===1,'Hunt full proposals remain invitation-only after the Letter of Interest deadline.');
 check(count(array_filter($international['screening'],static fn($r)=>$r['group']==='Excluded'&&str_contains($r['name'],'Anthropology and Black Experiences')))===1,'US-citizen/permanent-resident-only Wenner-Gren programme is not mislisted as Africa-wide.');
 
