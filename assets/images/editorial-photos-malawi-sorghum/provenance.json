@@ -1,0 +1,33 @@
+{
+  "revision": "20261208-malawi-sorghum-v1",
+  "source_review": {
+    "run_id": 48004337479,
+    "head_sha": "af46e34f41a2d8992fad396e8d558267b8469083",
+    "artifact_id": 16142262980,
+    "artifact_sha256": "abc014e4daef05c070da039881e109046b901da10436d0e04675d11ce0ffe5d5",
+    "artifact_name": "opportunity-photo-context-review"
+  },
+  "visual_review_revision": "20261208-opportunity-photo-context-visual-review-v1",
+  "photos": [
+    {
+      "id": "malawi-local-sorghum-variety-2010",
+      "source": "https://commons.wikimedia.org/wiki/File:Local_Malawi_variety_of_sorghum.jpg",
+      "source_sha1": "a3240331259c2b5d1c58473168131550bb2a94fd",
+      "credit": "Swathi Sridharan",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "files": [
+        {
+          "name": "malawi-local-sorghum-variety-2010-20261208-malawi-sorghum-v1.jpg",
+          "bytes": 191873,
+          "sha256": "b08ad1686993d50bc210aa869942c74a8f18f998bf94963233e26b91b709fcca"
+        },
+        {
+          "name": "malawi-local-sorghum-variety-2010-20261208-malawi-sorghum-v1-small.jpg",
+          "bytes": 65490,
+          "sha256": "37dc3a8eeefe8dfa20fe1e3669a953d72a8fd29a305affc3f35132ee82102edb"
+        }
+      ]
+    }
+  ]
+}

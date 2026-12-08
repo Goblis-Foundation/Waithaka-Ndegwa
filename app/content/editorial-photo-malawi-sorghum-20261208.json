@@ -1,0 +1,22 @@
+{
+  "revision": "20261208-malawi-sorghum-v1",
+  "photos": [
+    {
+      "id": "malawi-local-sorghum-variety-2010",
+      "file": "Local Malawi variety of sorghum.jpg",
+      "width": 5184,
+      "height": 3456,
+      "sha1": "a3240331259c2b5d1c58473168131550bb2a94fd",
+      "source": "https://commons.wikimedia.org/wiki/File:Local_Malawi_variety_of_sorghum.jpg",
+      "credit": "Swathi Sridharan",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "caption": "A local variety of sorghum grown in Malawi, photographed on 27 April 2010. Crop-diversity and seed-systems context; not a photograph of a DRSH grant recipient or funded trial.",
+      "alt": "A local variety of sorghum grown in Malawi.",
+      "opportunities": [
+        "malawi-drsh-flexible-seed-grants"
+      ],
+      "articles": []
+    }
+  ]
+}
