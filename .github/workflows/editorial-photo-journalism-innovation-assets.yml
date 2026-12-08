@@ -5,15 +5,15 @@ on:
       - 'app/editorial_photos.php'
       - 'app/content/editorial-photo-journalism-innovation-20261208.json'
       - 'assets/images/editorial-photos-journalism-innovation/**'
-      - 'bin/verify-editorial-photo-journalism-innovation.py'
       - 'tests/editorial_photos_test.php'
-      - '.github/workflows/editorial-photo-journalism-innovation-assets.yml'
+  workflow_dispatch:
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
   assets:
+    if: ${{ github.event_name == 'workflow_dispatch' || hashFiles('app/content/editorial-photo-journalism-innovation-20261208.json') != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
