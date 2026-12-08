@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("audit",ROOT/"deploy/aws/audit_live_editorial_catalogue.py")
@@ -245,12 +246,21 @@ class AcceptanceTests(unittest.TestCase):
             self.assertEqual(substitute["photo_kind"],"custom_unclassified")
             self.assertFalse(audit.photographic_coverage([substitute])["photographic_coverage_complete"])
     def test_immutable_photo_acceptance(self):
-        expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64}
-        row={"path":"/opportunities/a-b","header":{"src":expected["url"]},"photo_kind":"verified_photo","image_sha256":"a"*64}
-        self.assertFalse(audit.photo_assignment_failures(row,expected))
-        self.assertTrue(audit.photo_assignment_failures(dict(row,image_sha256="b"*64),expected))
-        self.assertTrue(audit.photo_assignment_failures(dict(row,photo_kind="custom_unclassified"),expected))
-        self.assertTrue(audit.photo_assignment_failures(dict(row,header={"src":"https://www.waithakandegwa.com/incorrect.jpg"}),expected))
+        small_raw=(b"\\xff\\xd8\\xff\\xc0\\x00\\x11\\x08"+(336).to_bytes(2,"big")+(640).to_bytes(2,"big")+
+                   b"\\x03\\x01\\x11\\x00\\x02\\x11\\x00\\x03\\x11\\x00\\xff\\xd9")
+        expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64,
+                  "small_url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a-small.jpg",
+                  "small_sha256":hashlib.sha256(small_raw).hexdigest()}
+        row={"path":"/opportunities/a-b","header":{"src":expected["url"],"srcset":expected["small_url"]+" 640w, "+expected["url"]+" 1200w"},
+             "photo_kind":"verified_photo","image_sha256":"a"*64,"image_dimensions":(1200,630)}
+        with patch.object(audit,"get",return_value=(200,small_raw,"image/jpeg")):
+            self.assertFalse(audit.photo_assignment_failures(row,expected))
+            self.assertTrue(audit.photo_assignment_failures(dict(row,image_sha256="b"*64),expected))
+            self.assertTrue(audit.photo_assignment_failures(dict(row,photo_kind="custom_unclassified"),expected))
+            self.assertTrue(audit.photo_assignment_failures(dict(row,header={"src":"https://www.waithakandegwa.com/incorrect.jpg"}),expected))
+            self.assertTrue(audit.photo_assignment_failures(dict(row,header={"src":expected["url"],"srcset":expected["url"]+" 1200w"}),expected))
+        with patch.object(audit,"get",return_value=(200,small_raw+b"tamper","image/jpeg")):
+            self.assertTrue(any("mobile photo bytes" in x for x in audit.photo_assignment_failures(row,expected)))
     def test_preserved_alias_and_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);manifest=root/"app/content/europe-scholarship-publication-20261205.json";manifest.parent.mkdir(parents=True)
