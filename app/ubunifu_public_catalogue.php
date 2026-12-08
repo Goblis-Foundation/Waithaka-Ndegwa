@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/foundation_access_intake.php';
 /** Source-attributed public discovery only. No participant or relationship records. */
 const UBIP_ORIGIN='https://www.ubunifuinstitute.com';
 const UBIP_NAMES=['cohorts'=>'Published cohorts','partners'=>'Public institutional partners','programmes'=>'Programmes and pathways'];
@@ -142,6 +143,7 @@ function ubij_public_state(?array $record=null,?int $now=null):array {
 }
 
 function ubip_dispatch(string $path):bool {
+    if(wfa_public_dispatch($path))return true;
     if($path!=='/ubunifu')return false;
     journeys_method(['GET','HEAD']);
     header('Cache-Control: private, no-store, max-age=0, must-revalidate');

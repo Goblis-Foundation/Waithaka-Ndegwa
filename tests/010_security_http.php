@@ -13,7 +13,7 @@ $CONFIG=['app_key'=>'local-test-key-not-for-production-use','base_url'=>$base,'d
     'user'=>getenv('WK_TEST_DB_USER')?:'wk_test','pass'=>getenv('WK_TEST_DB_PASS')?:'','charset'=>'utf8mb4'
 ]];
 $APP_INSTALLED=true;date_default_timezone_set('Africa/Nairobi');
-$checks=0;$userId=0;$postId=0;$releaseId=0;$email='http-security-'.bin2hex(random_bytes(6)).'@example.test';$password=bin2hex(random_bytes(16));
+$checks=0;$userId=0;$postId=0;$releaseId=0;$wfaFixtureKey='';$email='http-security-'.bin2hex(random_bytes(6)).'@example.test';$password=bin2hex(random_bytes(16));
 $cookie=tempnam(sys_get_temp_dir(),'wk-test-cookie-');
 function http_check(bool $condition,string $message):void{global $checks;$checks++;if(!$condition)throw new RuntimeException($message);}
 function request_local(string $path,?array $post=null,bool $cookies=true):array{
@@ -47,6 +47,20 @@ try{
     $r=request_local('/contribute/recent-support',null,false);$feed=json_decode($r['body'],true);http_check($r['status']===200&&isset($feed['supporters'])&&str_contains($r['headers']['cache-control']??'','no-store'),'Public support feed is read-only JSON without caching.');
     $r=request_local('/contribute/recent-support',[],false);http_check($r['status']===405,'Public support feed rejects writes.');
     $r=request_local('/write/foundation-access',null,false);http_check($r['status']===302,'Foundation handoff requires sign-in.');
+    $r=request_local('/ubunifu/access',[],false);http_check($r['status']===419,'Public access intake must reject missing CSRF.');
+    $r=request_local('/ubunifu/access');http_check($r['status']===200&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Access request form uses private no-store and noindex headers.');
+    http_check(!str_contains($r['body'],'googletagmanager.com')&&!str_contains($r['body'],'application/ld+json'),'Private access form excludes analytics and public structured data.');
+    $fixture=['csrf'=>response_csrf($r),'name'=>'Synthetic applicant','email'=>$email,'location'=>'Kenya','title'=>'Local fixture idea '.bin2hex(random_bytes(5)),'problem'=>'Private fixture problem','solution'=>'PRIVATE_INNOVATION_FIXTURE','evidence'=>'','learning'=>'Private fixture learning','privacy_ack'=>'1','website'=>''];
+    $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'");$beforeKeys=$q->fetchAll(PDO::FETCH_COLUMN);$beforeMail=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
+    $r=request_local('/ubunifu/access',$fixture);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/ubunifu/access'),'Valid access request saves and redirects without an identity or token in the URL.');
+    $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'");$added=array_values(array_diff($q->fetchAll(PDO::FETCH_COLUMN),$beforeKeys));http_check(count($added)===1,'Exactly one private access request was stored.');$wfaFixtureKey=$added[0];
+    $q=db()->prepare('SELECT is_secret,setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$row=$q->fetch();http_check((int)$row['is_secret']===1&&!str_contains($row['setting_value'],'PRIVATE_INNOVATION_FIXTURE'),'Private innovation data is encrypted in the saved record.');
+    $r=request_local('/ubunifu/access');http_check($r['status']===200&&str_contains($r['body'],'Request recorded for private review.')&&!str_contains($r['body'],'PRIVATE_INNOVATION_FIXTURE'),'Receipt reveals only the private reference and no applicant content.');
+    $r=request_local('/ubunifu/access',$fixture);http_check($r['status']===302,'Exact form replay safely redirects.');
+    $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'");http_check(count(array_diff($q->fetchAll(PDO::FETCH_COLUMN),$beforeKeys))===1,'Exact replay does not create a second saved record.');
+    http_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Access intake does not create email outbox entries.');
+    $r=request_local('/write/foundation-access',['id'=>substr($wfaFixtureKey,strlen('communication.foundation.intake.'))],false);http_check($r['status']===302,'Unauthenticated review POST cannot change a request.');
+
     $r=request_local('/write/preview/'.$postId,null,false);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/write/login'),'Unauthenticated preview must redirect to login.');
     http_check(!str_contains($r['body'],'PRIVATE_PREVIEW_MARKER'),'Anonymous preview leaked private content.');
     $r=request_local('/write/login',['email'=>$email,'password'=>$password],false);http_check($r['status']===419,'Missing CSRF token must fail before login.');
@@ -58,6 +72,9 @@ try{
     $r=request_local('/write/communication?tab=content');http_check($r['status']===302,'Workspace requires sign-in.');
     $r=request_local('/write/login',['csrf'=>$csrf,'email'=>$email,'password'=>$password]);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/write/communication?tab=content'),'Valid login resumes the intended safe workspace.');
     $r=request_local('/write/foundation-access');http_check($r['status']===403,'Ordinary writer cannot access owner Foundation handoff.');
+    $r=request_local('/write/foundation-access',['csrf'=>$csrf,'id'=>substr($wfaFixtureKey,strlen('communication.foundation.intake.')),'version'=>'1','decision'=>'approved_for_referral','funding'=>'waiver','notes'=>'Must be denied']);http_check($r['status']===403,'Ordinary writer cannot approve a Foundation access request.');
+    $q=db()->prepare('SELECT setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$current=json_decode(decrypt_secret((string)$q->fetchColumn()),true,32,JSON_THROW_ON_ERROR);http_check($current['state']==='submitted'&&$current['version']===1&&$current['review_history']===[],'Unauthorized owner actions leave the original request unchanged.');
+
     $r=request_local('/write/preview/'.$postId);http_check($r['status']===200&&str_contains($r['body'],'PRIVATE_PREVIEW_MARKER'),'Authenticated preview must show private saved draft.');
     http_check(str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Preview must be private, no-store and noindex.');
     http_check(!str_contains($r['body'],'PRIVATE_PLAN_DO_NOT_RENDER')&&!str_contains($r['body'],'googletagmanager.com')&&!str_contains($r['body'],'application/ld+json'),'Preview must exclude private planning notes, analytics and public structured data.');
@@ -84,6 +101,7 @@ try{
     $r=request_local('/write/preview/'.$postId);http_check($r['status']===302,'Private preview must require login after logout.');
     echo "PASS: {$checks} HTTP security and shared-layout assertions\n";
 }finally{
+    if($wfaFixtureKey!=='')db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$wfaFixtureKey]);
     if($releaseId)db()->prepare('DELETE FROM media_releases WHERE id=?')->execute([$releaseId]);
     if($postId)db()->prepare('DELETE FROM posts WHERE id=?')->execute([$postId]);
     db()->prepare('DELETE FROM login_attempts WHERE email=?')->execute([$email]);
