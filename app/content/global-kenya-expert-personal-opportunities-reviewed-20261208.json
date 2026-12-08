@@ -1,0 +1,123 @@
+{
+  "schema": "waithaka-personal-opportunity-review/v1",
+  "batch_id": "WN-GLOBAL-KENYA-PERSONAL-20261208",
+  "owner": "Waithaka Ndegwa",
+  "source_country": "Kenya — international personal opportunities",
+  "source_country_iso": "KE",
+  "checked_at": "2026-12-08",
+  "publication_state": "private_research_not_live_not_public",
+  "items": [
+    {
+      "key": "waithaka:global:french-african-young-leaders-2027",
+      "name": "French-African Foundation — Young Leaders 2027",
+      "type": "LEADERSHIP_FELLOWSHIP_AND_EXCHANGE",
+      "status": "OPEN_TO_2026_12_16_1500_GMT",
+      "deadline": "2026-12-16",
+      "benefit": "Two-week leadership and exchange programme, including one week in France and one week in an African country, with cohort development and a cross-regional professional network. No cash grant is stated.",
+      "eligibility": "Applicants must be African or French nationals, aged 28–40, have at least five years of professional experience and be fluent in English, with a strong leadership and impact record and a commitment to building bridges between France and African countries. The owner's age has not been verified; treat as conditional.",
+      "countries": "African countries, including Kenya, and France",
+      "official_url": "https://french-african.org/en/young-leaders/",
+      "application_url": "https://french-african.org/en/young-leaders/",
+      "next_action": "Confirm the age requirement and five-year professional-experience threshold. If eligible, prepare a concise leadership and impact record and a credible France–Africa collaboration vision before 16 December 2026 at 15:00 GMT (18:00 EAT). No application has been submitted.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-08",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://french-african.org/en/young-leaders/"
+      ],
+      "canonical_programme_id": "GLOBAL:FRENCH-AFRICAN-FOUNDATION-YOUNG-LEADERS-2027",
+      "canonical_key": "waithaka:global:french-african-young-leaders-2027",
+      "canonical_handling": "New 2027 cohort; age and experience eligibility must be confirmed before owner application."
+    },
+    {
+      "key": "waithaka:global:ned-reagan-fascell-democracy-fellowship-2027-28",
+      "name": "National Endowment for Democracy — Reagan-Fascell Democracy Fellowship 2027–2028",
+      "type": "INDIVIDUAL_DEMOCRACY_PRACTITIONER_OR_SCHOLAR_FELLOWSHIP",
+      "status": "OPEN_TO_2027_01_05_ELIGIBILITY_HOLD",
+      "deadline": "2027-01-05",
+      "benefit": "Five-month fellowship in Washington, DC, with financial support for travel, living expenses and basic health insurance. This is an individual fellowship, not an organisational grant.",
+      "eligibility": "The practitioner track is for democracy activists, journalists and civil-society leaders with substantial practical experience promoting democracy and human rights in developing or aspiring democracies. The scholar track requires a PhD, publications and a defined research proposal. Country and personal experience eligibility must be confirmed; this is not a general entrepreneurship fellowship.",
+      "countries": "Eligible developing and aspiring democracies, subject to the current programme country criteria",
+      "official_url": "https://www.ned.org/fellowships/reagan-fascell-democracy-fellows-program/",
+      "application_url": "https://www.nedfellowships.org/",
+      "next_action": "Proceed only if substantial democracy or human-rights practice can be documented under the practitioner track, or the PhD and publication requirements are met under the scholar track. Otherwise exclude as low fit. No application or recommendation request has been made.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-08",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://www.ned.org/fellowships/reagan-fascell-democracy-fellows-program/",
+        "https://www.nedfellowships.org/"
+      ],
+      "canonical_programme_id": "GLOBAL:NED-REAGAN-FASCELL-DEMOCRACY-FELLOWSHIP-2027-28",
+      "canonical_key": "waithaka:global:ned-reagan-fascell-democracy-fellowship-2027-28",
+      "canonical_handling": "New 2027–2028 fellowship cycle; retain eligibility hold until the practitioner's democracy/human-rights record or scholar credentials are evidenced."
+    },
+    {
+      "key": "waithaka:kenya:stipendium-hungaricum-2027-28",
+      "name": "Stipendium Hungaricum — 2027/28 Scholarships for Kenyan Applicants",
+      "type": "GOVERNMENT_SCHOLARSHIP_BACHELORS_MASTERS_DOCTORAL_AND_EXCHANGE",
+      "status": "UPCOMING_2027_28_CALL_OPENING_SOON_DEADLINE_NOT_PUBLISHED",
+      "deadline": null,
+      "benefit": "Tuition support with stipend, accommodation contribution and medical insurance under the annual call terms. The 2027/28 financial terms have not yet been published, and the stipend may not cover all living costs.",
+      "eligibility": "Kenya is an official sending partner through the Ministry of Education. The programme supports full-degree bachelor's, master's, one-tier master's and doctoral study, as well as partial studies at different levels. Applicants must meet the current call, university, academic and language requirements and obtain the required Kenyan sending-partner nomination. The 2027/28 application window and deadline have not yet been announced.",
+      "countries": "Kenya to Hungary",
+      "official_url": "https://stipendiumhungaricum.hu/partners/www.education.go.ke/",
+      "application_url": "https://stipendiumhungaricum.hu/partners/www.education.go.ke/",
+      "next_action": "Monitor the 2027/28 call and the Kenya Ministry of Education nomination notice. Once published, verify eligible courses, academic and language requirements, scholarship values and the local nomination deadline. Do not submit while the 2027/28 portal is closed.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-08",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_open",
+      "sources": [
+        "https://stipendiumhungaricum.hu/partners/www.education.go.ke/",
+        "https://stipendiumhungaricum.hu/news/page/2/"
+      ],
+      "canonical_programme_id": "KE:STIPENDIUM-HUNGARICUM-2027-28",
+      "canonical_key": "waithaka:kenya:stipendium-hungaricum-2027-28",
+      "canonical_handling": "Upcoming annual scholarship cycle; no 2027/28 deadline or award values published yet."
+    },
+    {
+      "key": "waithaka:global:kenia-innovation-academy-expert-roster-2026",
+      "name": "Kenya National Innovation Agency — Innovation Academy Expert Roster 2026",
+      "type": "INDIVIDUAL_EXPERT_ROSTER_AND_POTENTIAL_CONSULTANCY_ASSIGNMENTS",
+      "status": "OPEN_TO_2026_12_16_1700_EAT",
+      "deadline": "2026-12-16",
+      "clarification_deadline": "2026-12-08T17:00:00+03:00",
+      "benefit": "Prequalification for possible paid training, facilitation, research or advisory assignments. Roster inclusion does not guarantee a contract, employment or payment.",
+      "eligibility": "The individual expert route requires an appropriate relevant academic qualification and demonstrable professional experience. The institutional route requires at least three relevant assignments in the previous five years and verifiable client references; Ubunifu Institute's recent incorporation does not by itself establish that institutional track record. Separate applications are required for each category. The clarification deadline is 8 December 2026 at 17:00 EAT and the EOI deadline is 16 December 2026 at 17:00 EAT.",
+      "countries": "Kenya",
+      "official_url": "https://kenia.go.ke/eoi/innovation-academy",
+      "application_url": "https://eoi.kenia.go.ke/login",
+      "next_action": "Verify the relevant academic qualification and evidence of innovation, entrepreneurship, training, facilitation, research or advisory work. The clarification window closes today, 8 December, at 17:00 EAT; the full EOI closes 16 December at 17:00 EAT. No clarification request or EOI has been sent.",
+      "africa_benefit_verified": true,
+      "source_verified_at": "2026-12-08",
+      "publication_status": "private_research_not_live",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "sources": [
+        "https://kenia.go.ke/eoi/innovation-academy",
+        "https://eoi.kenia.go.ke/login"
+      ],
+      "canonical_programme_id": "GLOBAL:KENIA-INNOVATION-ACADEMY-EXPERT-ROSTER-2026",
+      "canonical_key": "waithaka:global:kenia-innovation-academy-expert-roster-2026",
+      "canonical_handling": "Same 2026 roster already in the personal research queue; this entry updates the source verification, individual-versus-institution eligibility and clarification deadline. Do not create a second application."
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Elevate Africa Fellowship 2027",
+      "reason": "The owner already submitted an application on 6 December 2026 and received a submission confirmation. It is not a new personal application; do not create a duplicate or initiate follow-up.",
+      "official_url": "https://www.weelevateafrica.org/fellowship.html"
+    },
+    {
+      "name": "Commonwealth Shared Scholarships 2027/28",
+      "reason": "Already present in the existing personal opportunity research. The deadline is 8 December 2026 at 16:00 GMT (19:00 EAT); do not create a duplicate. The owner's submission status is not established by this research.",
+      "official_url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships/"
+    }
+  ]
+}
