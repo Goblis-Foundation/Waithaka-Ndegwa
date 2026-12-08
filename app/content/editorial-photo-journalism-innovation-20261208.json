@@ -1,0 +1,39 @@
+{
+  "revision": "20261208-journalism-innovation-v1",
+  "photos": [
+    {
+      "id": "tanzania-photographers-at-work-2016",
+      "file": "Photographers at work.jpg",
+      "width": 5472,
+      "height": 3648,
+      "sha1": "e51a720632c2208718d6c0b0ffc79ef53a748ca9",
+      "source": "https://commons.wikimedia.org/wiki/File:Photographers_at_work.jpg",
+      "credit": "Fredynjeje",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "Journalists and photographers covering the announcement of East African Award nominees in Tanzania on 11 November 2016. Regional reporting context only; no Pulitzer Center grant or assignment is implied.",
+      "alt": "Journalists and photographers covering an event in Tanzania.",
+      "opportunities": [
+        "pulitzer-africa-reporting"
+      ],
+      "articles": []
+    },
+    {
+      "id": "bida-poly-building-tech-lab-2021",
+      "file": "Bida.Poly Building Tech Lab 205.jpg",
+      "width": 6000,
+      "height": 4000,
+      "sha1": "f53f6b4e2cbf8531e3bae626fa05f80527f8e902",
+      "source": "https://commons.wikimedia.org/wiki/File:Bida.Poly_Building_Tech_Lab_205.jpg",
+      "credit": "OtuNwachinemere",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "Students carrying out practical work in the building technology laboratory at Federal Polytechnic Bida, Niger State, photographed on 6 September 2021. Applied technical-learning context; not a Young Africa Innovates participant, venue or programme activity.",
+      "alt": "Students carrying out practical work in a building technology laboratory at Federal Polytechnic Bida, Nigeria.",
+      "opportunities": [
+        "young-africa-innovates-nigeria-cohort-2-2026"
+      ],
+      "articles": []
+    }
+  ]
+}

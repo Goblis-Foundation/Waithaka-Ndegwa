@@ -1,0 +1,52 @@
+{
+  "revision": "20261208-journalism-innovation-v1",
+  "source_review": {
+    "run_id": 47998129815,
+    "artifact_id": 16139942102,
+    "artifact_sha256": "99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8",
+    "head_sha": "f39bc5a16d011b0aca5826111dbc1b2455fcc61b"
+  },
+  "visual_review_revision": "20261208-journalism-innovation-visual-v1",
+  "photos": [
+    {
+      "id": "tanzania-photographers-at-work-2016",
+      "source": "https://commons.wikimedia.org/wiki/File:Photographers_at_work.jpg",
+      "source_sha1": "e51a720632c2208718d6c0b0ffc79ef53a748ca9",
+      "credit": "Fredynjeje",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "tanzania-photographers-at-work-2016-20261208-journalism-innovation-v1.jpg",
+          "bytes": 118547,
+          "sha256": "dd589ff840dd0cfb87dd161eb2e39aa52e0006fd104951a3a4da0b5c0a7c2ba7"
+        },
+        {
+          "name": "tanzania-photographers-at-work-2016-20261208-journalism-innovation-v1-small.jpg",
+          "bytes": 47731,
+          "sha256": "274159c29e5e1ccce49b53ea42e0923af6be6bd83f2df42f52a47c6cacee6803"
+        }
+      ]
+    },
+    {
+      "id": "bida-poly-building-tech-lab-2021",
+      "source": "https://commons.wikimedia.org/wiki/File:Bida.Poly_Building_Tech_Lab_205.jpg",
+      "source_sha1": "f53f6b4e2cbf8531e3bae626fa05f80527f8e902",
+      "credit": "OtuNwachinemere",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "bida-poly-building-tech-lab-2021-20261208-journalism-innovation-v1.jpg",
+          "bytes": 129748,
+          "sha256": "95c506ca440031988de22cafd64912c320d08ec1585c2530807efd5778d64775"
+        },
+        {
+          "name": "bida-poly-building-tech-lab-2021-20261208-journalism-innovation-v1-small.jpg",
+          "bytes": 47308,
+          "sha256": "56f1a1e8b1f8eaf174c232e72d5f81e547b7e07fe4f6c4c3ceb03caa9227d25a"
+        }
+      ]
+    }
+  ]
+}
