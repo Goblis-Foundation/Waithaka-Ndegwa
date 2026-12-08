@@ -14,8 +14,8 @@ spec.loader.exec_module(review)
 # CC BY or CC BY-SA. Keep its exact legal URI in the source evidence.
 
 EXPECTED={
-    "nigeria-cameraman-2024":"pulitzer-africa-reporting",
-    "ghana-students-computer-2024":"young-africa-innovates-nigeria-cohort-2-2026",
+    "tanzania-photographers-at-work-2016":"pulitzer-africa-reporting",
+    "bida-poly-building-tech-lab-2021":"young-africa-innovates-nigeria-cohort-2-2026",
 }
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
