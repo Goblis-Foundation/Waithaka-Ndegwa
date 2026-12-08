@@ -21,6 +21,7 @@ function activation_definitions(): array {
         287=>['title'=>'Recovery and operational assurance','path'=>'/write/operations','action'=>'Review operational evidence','next'=>'Obtain current backup, restore-rehearsal, alert-receipt, expired-grant and cost evidence. Any isolated restore or externally delivered test requires its own authorization and controlled cleanup.'],
         288=>['title'=>'Remaining requested capabilities','path'=>'/write/connections','action'=>'Review available connections','next'=>'Reconcile unsupported or missing network, analytics, productivity, travel and original-content capabilities. Verify entitlement, consent and cost before further implementation; assisted handling is not an automated provider operation.'],
         340=>['title'=>'Jikimu & Waithaka institutional course access','path'=>'/write/foundation-access','action'=>'Review Foundation Course access','next'=>'Verify uncapped source-owned Jikimu access and Waithaka private innovation review, sponsored or direct-waiver referral, no Waithaka invoice, free learner access, one-account handoff and actual course activation. Other integrated organisations retain their reviewed places and deposit arrangements. Separate source deployment, public status, approved sponsorship/waiver, Jikimu credit, private learner evidence and verified financial settlement.'],
+        353=>['title'=>'Personal applications and outcomes','path'=>'/write/applications','action'=>'Review personal submission evidence','next'=>'Record only actual individual applications with source and submission evidence. Keep institutional proposals and opportunity research separate. Confirm genuine outcomes and actual receipts independently.'],
 
     ];
 }
@@ -137,7 +138,8 @@ function activation_assess(array $facts): array {
         286=>'Research and editorial workspaces exist. Saved records do not establish current availability, individual eligibility or publication.',
         287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt.',
         288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.',
-        340=>$jikimuText
+        340=>$jikimuText,
+        353=>'Private application records require owner-entered submission and outcome evidence. This local acceptance overview does not inspect or infer personal mailbox, portal, award or settlement activity.'
     ];
     $rows=[];
     foreach(activation_definitions()as $number=>$definition) {
