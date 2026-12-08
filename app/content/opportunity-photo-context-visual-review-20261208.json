@@ -1,0 +1,61 @@
+{
+  "revision": "20261208-opportunity-photo-context-visual-review-v1",
+  "source_review": {
+    "run_id": 48004337479,
+    "head_sha": "af46e34f41a2d8992fad396e8d558267b8469083",
+    "artifact_id": 16142262980,
+    "artifact_sha256": "abc014e4daef05c070da039881e109046b901da10436d0e04675d11ce0ffe5d5",
+    "artifact_name": "opportunity-photo-context-review"
+  },
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "malawi-local-sorghum-variety-2010",
+      "scope": "opportunities",
+      "slug": "malawi-drsh-flexible-seed-grants",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "a3240331259c2b5d1c58473168131550bb2a94fd",
+      "caption": "A local variety of sorghum grown in Malawi, photographed on 27 April 2010. Crop-diversity and seed-systems context; not a photograph of a DRSH grant recipient or funded trial.",
+      "alt": "A local variety of sorghum grown in Malawi.",
+      "files": [
+        {
+          "name": "malawi-local-sorghum-variety-2010.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "b08ad1686993d50bc210aa869942c74a8f18f998bf94963233e26b91b709fcca"
+        },
+        {
+          "name": "malawi-local-sorghum-variety-2010-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "37dc3a8eeefe8dfa20fe1e3669a953d72a8fd29a305affc3f35132ee82102edb"
+        }
+      ],
+      "reason": "Desktop and mobile variants clearly show the Malawi sorghum crop, with no unrelated branding. The crop and context match the seed-systems subject; caption disclaims grant-recipient and funded-trial status."
+    },
+    {
+      "id": "nairobi-skyline-uhuru-park-2009",
+      "scope": "opportunities",
+      "slug": "undp-ieee-genai-for-good-cities-2026",
+      "visual_review": "rejected",
+      "source_sha1": "8da6ca6bc8abe64f78cde35e37d0f4ff193637b6",
+      "caption": "Nairobi's central business district viewed from Uhuru Park, photographed on 25 March 2009.",
+      "files": [
+        {
+          "name": "nairobi-skyline-uhuru-park-2009.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "8147d272b79059f40c61fe06cffa384243c7d6d7c9d2717cb7083d92f0b21ade"
+        },
+        {
+          "name": "nairobi-skyline-uhuru-park-2009-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "07d08bd3baec1a54cf436e5a8da36fa4a6ca466053e6b693808bdb27cfff17df"
+        }
+      ],
+      "reason": "The photograph is authentic and rights are documented, but it depicts Nairobi in 2009 and is too dated to represent current city-scale GenAI and digital-infrastructure work in 2026. Do not use as a current technology/city header."
+    }
+  ],
+  "coverage_effect": "none until a separate immutable asset release and live catalogue verification"
+}
