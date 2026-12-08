@@ -1,0 +1,41 @@
+{
+  "revision": "20261208-opportunity-photo-replacement-preview-v1",
+  "status": "source_review_pending_not_published",
+  "policy": "Separate replacement review after earlier candidates were rejected. Indexed Commons metadata is a research lead, not live rights or visual acceptance. Retain earlier review and rejection records. Source-check exact upload, creator, licence, byte identity and responsive previews. No public assignment or publication until separate visual and release acceptance.",
+  "candidates": [
+    {
+      "id": "nairobi-kicc-skyline-december-2025",
+      "file": "Nairobi city skyline at dawn 2025.jpg",
+      "width": 4096,
+      "height": 3072,
+      "sha1": "185c9afadf755f1878440c2fe1e91388b21de9df",
+      "upload_minute": "2026-02-03T09:16",
+      "credit_expected": "Clinton Nyabuto",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Nairobi_city_skyline_at_dawn_2025.jpg",
+      "alt": "Nairobi skyline viewed from the KICC building at dawn.",
+      "caption": "Nairobi skyline viewed from the KICC building on 12 December 2025. Contextual urban photograph, not an image of an UNDP–IEEE GenAI for Good project or deployment.",
+      "candidate_opportunity": "undp-ieee-genai-for-good-cities-2026",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "nairobi-civil-society-wiki-human-rights-2024",
+      "file": "Participant in Wiki for Human Rights Campaign in Kenya 2024 meetup.jpg",
+      "width": 6048,
+      "height": 4024,
+      "sha1": "",
+      "upload_minute": "2024-08-07T06:30",
+      "credit_expected": "Cmwaura",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Participant_in_Wiki_for_Human_Rights_Campaign_in_Kenya_2024_meetup.jpg",
+      "alt": "A participant at a Wikimedia and civil society human rights meetup in Nairobi.",
+      "caption": "Wikimedia community and civil society human rights meetup in Nairobi, 24 May 2024. Contextual photograph; no affiliation with the AU ECOSOCC book call is implied.",
+      "candidate_opportunity": "au-ecosocc-civil-society-democratic-resilience-book-2026",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}
