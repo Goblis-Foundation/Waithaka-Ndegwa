@@ -39,7 +39,7 @@ function wpa_submission(array $in,int $actor,int $owner):array {
     if(($in['personal_ack']??null)!=='1')throw new InvalidArgumentException('Confirm this is an actual submission in your individual capacity.');
     $v=wpa_identity($in);
     $date=wpa_date($in['submitted_on']??null,'Submission date',true,true);
-    $reference=wpa_text($in['reference']??null,'Submission reference',160);
+    $reference=wpa_text($in['reference']??'','Submission reference',160,false);
     $proof=wpa_text($in['submission_evidence']??null,'Submission receipt or evidence reference',1000);
     $requested=wpa_money($in,'requested');$review=wpa_date($in['next_review']??'','Next review date',false);
     $next=wpa_text($in['next_action']??'','Next action',1000,false);
