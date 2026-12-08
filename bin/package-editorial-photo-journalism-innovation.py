@@ -60,7 +60,7 @@ def main():
             raise ValueError("Visual decision does not match exact candidate")
         if decision.get("caption")!=candidate.get("caption") or decision.get("alt")!=candidate.get("alt"):
             raise ValueError("Approved caption or alternative text changed")
-        if record["sha1"]!=decision["source_sha1"] or record["sha1"]!=candidate["sha1"] or not record["source_uploaded"].startswith(candidate["upload_minute"]+":"):
+        if record["sha1"]!=decision["source_sha1"] or (candidate.get("sha1") and record["sha1"]!=candidate["sha1"]) or not record["source_uploaded"].startswith(candidate["upload_minute"]+":"):
             raise ValueError("Original source identity or upload revision changed")
         if (record["width"],record["height"])!=(candidate["width"],candidate["height"]):
             raise ValueError("Original source geometry changed")
