@@ -7,7 +7,6 @@ on:
       - 'assets/images/editorial-photos-journalism-innovation/**'
       - 'tests/editorial_photos_test.php'
   workflow_dispatch:
-  workflow_dispatch:
 permissions:
   contents: read
   actions: read
