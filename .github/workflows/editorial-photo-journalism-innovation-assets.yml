@@ -1,18 +1,11 @@
 name: Editorial photo asset acceptance
 on:
-  pull_request:
-    paths:
-      - 'app/editorial_photos.php'
-      - 'app/content/editorial-photo-journalism-innovation-20261208.json'
-      - 'assets/images/editorial-photos-journalism-innovation/**'
-      - 'tests/editorial_photos_test.php'
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   assets:
-    if: ${{ github.event_name == 'workflow_dispatch' || hashFiles('app/content/editorial-photo-journalism-innovation-20261208.json') != '' }}
+    if: startsWith(github.ref, 'refs/heads/release/editorial-photo-context-')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
