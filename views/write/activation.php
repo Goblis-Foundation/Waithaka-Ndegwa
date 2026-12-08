@@ -1,5 +1,6 @@
 <link rel="stylesheet" href="<?=asset('css/activation.css')?>">
 <main class="write-main activation-main" aria-labelledby="activation-title">
+  <?php $streamInventory=$activationStreamInventory??null;?>
   <header class="activation-header">
     <div><p class="writer-kicker">Release control · owner workspace</p><h1 id="activation-title">Activation & launch readiness</h1>
       <p>Complete the last connection, delivery and evidence gates without losing what is already deployed. This overview reads saved configuration and identifies recorded requirements; it never authorizes a provider, charges a contributor, sends mail or publishes a post.</p>
@@ -41,6 +42,9 @@
   </section>
   <section class="activation-section" aria-labelledby="activation-gates-title">
     <div class="activation-section-heading"><div><h2 id="activation-gates-title">Implementation and acceptance gates</h2><p>Each row states what the system can currently establish and the next verifiable action. These <?=count($activationRows)?> acceptance streams remain tracked until their separate criteria are evidenced. Historical requirements are not a new live provider check. A GitHub issue closure alone does not establish activation.</p></div></div>
+    <?php if($streamInventory!==null):?>
+      <p class="activation-stamp" data-activation-stream-summary><?=intval($streamInventory['mapped'])?> work areas mapped to <?=count($streamInventory['groups'])?> streams; <?=count($streamInventory['unlinked'])?> preserved without a separate issue. These are register counts, not a count of completed tasks.</p>
+    <?php else:?><p role="status">Work-area reconciliation is unavailable. Review the full implementation register; complete mapping is not established.</p><?php endif;?>
     <div class="activation-grid">
       <?php foreach($activationRows as $gate):?>
         <article class="activation-card" aria-labelledby="activation-issue-<?=intval($gate['issue'])?>">
@@ -48,12 +52,24 @@
           <h3 id="activation-issue-<?=intval($gate['issue'])?>"><?=e($gate['title'])?></h3>
           <dl><div><dt>Local evidence or recorded requirement</dt><dd><?=e($gate['observed'])?></dd></div>
               <div><dt>To make this live</dt><dd><?=e($gate['next'])?></dd></div></dl>
+          <?php if($streamInventory!==null):$linkedRows=$streamInventory['groups'][$gate['issue']];?>
+          <details class="activation-work-areas" data-activation-stream="<?=intval($gate['issue'])?>">
+            <summary>Related work areas (<?=count($linkedRows)?>)</summary>
+            <ul><?php foreach($linkedRows as$row):?><li data-activation-work-area="<?=e($row['id'])?>"><a href="<?=e(url('/write/reconciliation').'#'.$row['id'])?>"><?=e($row['area'])?></a><span><?=e($row['state'])?></span></li><?php endforeach;?></ul>
+          </details>
+          <?php endif;?>
           <div class="activation-actions"><a class="wbtn primary" href="<?=url($gate['path'])?>"><?=e($gate['action'])?></a>
             <a class="wbtn" href="https://github.com/Goblis-Foundation/Waithaka-Ndegwa/issues/<?=intval($gate['issue'])?>" target="_blank" rel="noopener noreferrer">Acceptance details #<?=intval($gate['issue'])?></a></div>
         </article>
       <?php endforeach;?>
     </div>
   </section>
+  <?php if($streamInventory!==null):?>
+  <section class="activation-section" aria-labelledby="activation-preserved-title">
+    <div class="activation-section-heading"><div><h2 id="activation-preserved-title">Preserved work areas without a separate issue</h2><p>These requirements remain in the full register, including existing regressions and device or consent boundaries. Absence of a separate issue is not proof of completion.</p></div></div>
+    <details class="activation-work-areas" data-activation-unlinked><summary>Review preserved work areas (<?=count($streamInventory['unlinked'])?>)</summary><ul><?php foreach($streamInventory['unlinked']as$row):?><li data-activation-work-area="<?=e($row['id'])?>"><a href="<?=e(url('/write/reconciliation').'#'.$row['id'])?>"><?=e($row['area'])?></a><span><?=e($row['state'])?></span></li><?php endforeach;?></ul></details>
+  </section>
+  <?php endif;?>
   <section class="activation-section" aria-labelledby="activation-connections-title">
     <div class="activation-section-heading"><h2 id="activation-connections-title">Community & activity connections</h2><p>Open the next setup step for each requested service. These are saved-state checks, not a live account test or evidence that a post was sent. Activity reports and weekly, monthly and annual targets stay private.</p></div>
     <div class="activation-connection-grid">

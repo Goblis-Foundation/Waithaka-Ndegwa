@@ -242,8 +242,12 @@ function activation_dispatch(string $path): bool {
     if($owner<1||!$user||(int)$user['id']!==$owner){http_response_code(403);echo 'Owner access required.';return true;}
     if(($_SERVER['REQUEST_METHOD']??'GET')==='HEAD')return true;
     $facts=activation_local_facts();$rows=activation_assess($facts);$connections=activation_connection_rows(activation_connection_inventory());$oauth=activation_oauth_rows($owner);
+    $inventory=null;
+    try {
+        $inventory=reconciliation_stream_inventory(reconciliation_items(),reconciliation_issue_links(),array_column($rows,'issue'));
+    }catch(Throwable){/* A malformed or unavailable register is not a successful reconciliation. */}
     render_write('activation',['writeTitle'=>'Activation & launch readiness','activationRows'=>$rows,
         'activationObservedAt'=>$facts['observed_at'],'activationWorker'=>$facts['delivery_worker'],
-        'activationConnections'=>$connections,'activationOauthRows'=>$oauth,'activationWorkAreas'=>function_exists('reconciliation_items')?count(reconciliation_items()):null]);
+        'activationConnections'=>$connections,'activationOauthRows'=>$oauth,'activationWorkAreas'=>$inventory['total']??null,'activationStreamInventory'=>$inventory]);
     return true;
 }

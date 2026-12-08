@@ -68,6 +68,27 @@ rc(str_contains($rows['communications-cycle-20261028']['detail'],'two retained G
 rc(str_contains($rows['sitewide-flow']['detail'],'independently of Goal 2030')&&!str_contains($rows['sitewide-flow']['detail'],'Goblis Group progress toward 30'),'Enterprise stories remain independent of retired commitments.');
 rc(str_contains($rows['impact']['gate'],'HTTP 503')&&str_contains($rows['impact']['gate'],'availability is not activation')&&reconciliation_followup($rows['impact']),'Dated unavailable source evidence does not close activation.');
 rc(str_contains($rows['goal-navigation']['detail'],'two Goal 2030 pillars')&&str_contains($rows['goal-navigation']['source'],'docs/GOAL2030-TWO-PILLARS-20261206.md'),'Current governing decision is linked without changing the navigation anchor.');
+$inventory=reconciliation_stream_inventory($items,reconciliation_issue_links(),$tracked);
+rc($inventory['total']===42&&$inventory['mapped']===34&&count($inventory['unlinked'])===8&&array_keys($inventory['groups'])===$tracked,'All 42 work areas are reconciled once across 13 streams and preserved unlinked rows.');
+$inventoryIds=array_column($inventory['unlinked'],'id');
+foreach($inventory['groups']as$issue=>$group)foreach($group as$row){$inventoryIds[]=$row['id'];rc(reconciliation_issue_links()[$row['id']]===$issue,'Mapped work area belongs to its exact issue.');}
+sort($inventoryIds);$sortedIds=$ids;sort($sortedIds);
+rc($inventoryIds===$sortedIds,'No dropped, duplicated, or invented historical work area.');
+rc(array_column($inventory['unlinked'],'id')===['module-integrity','brand','goal-navigation','footer','search-ui','speaking','location','consent'],'All eight preserved work areas without a separate issue remain visible.');
+foreach([
+    [array_merge($items,[$items[0]]),reconciliation_issue_links(),$tracked],
+    [$items,reconciliation_issue_links()+['not-in-register'=>70],$tracked],
+    [$items,array_replace(reconciliation_issue_links(),['writer-login'=>999]),$tracked],
+    [$items,reconciliation_issue_links(),array_merge($tracked,[70])],
+    [$items,reconciliation_issue_links(),array_merge($tracked,[999])],
+    [[],reconciliation_issue_links(),$tracked],
+]as[$badItems,$badLinks,$badStreams]){
+    $rejected=false;try{reconciliation_stream_inventory($badItems,$badLinks,$badStreams);}catch(RuntimeException){$rejected=true;}
+    rc($rejected,'Invalid, orphan, duplicate, empty or unknown reconciliation inventory fails closed.');
+}
+rc(str_contains($rows['editorial-photographs-20261206']['detail'],'47914843656')&&str_contains($rows['editorial-photographs-20261206']['detail'],'11 opportunity headers remain')&&reconciliation_followup($rows['editorial-photographs-20261206']),'Exact live catalogue supersedes candidate projection without closing photo coverage.');
+rc(str_contains($rows['additional-capabilities-20261206']['detail'],'47910131055')&&str_contains($rows['additional-capabilities-20261206']['detail'],'Automatic itinerary ingestion')&&reconciliation_followup($rows['additional-capabilities-20261206']),'Travel conflict deployment remains separate from automatic routing.');
+rc(str_contains($rows['impact']['detail'],'47914843847')&&str_contains($rows['jikimu-open-access-20261207']['detail'],'47914843655')&&reconciliation_followup($rows['impact'])&&reconciliation_followup($rows['jikimu-open-access-20261207']),'New dated unavailable source receipts preserve both separate gates.');
 $registerView=file_get_contents(dirname(__DIR__).'/views/write/reconciliation.php');
 rc(str_contains($registerView,'count(array_unique($issueLinks))')||str_contains($registerView,'count(array_unique('),'Register stream count follows the actual tracked issue inventory.');
 echo 'PASS: '.$n." email branding, invitation removal, shared forms, footer and reconciliation assertions.\n";
