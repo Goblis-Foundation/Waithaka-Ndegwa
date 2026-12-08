@@ -105,6 +105,56 @@
       "research_only_not_public": true,
       "application_status": "not_submitted",
       "next_action": "Confirm the candidate's institution is on the AUF member list and located in an eligible jurisdiction; secure Romanian host acceptance before treating this as ready to publish."
+    },
+    {
+      "key": "wennergren:fejos-public-media:2027",
+      "canonical_programme_id": "US:WENNER-GREN:FEJOS-PUBLIC-MEDIA:2027",
+      "name": "Fejos Fellowship in Public Media — 2027 award cycle",
+      "organisation": "Wenner-Gren Foundation",
+      "type": "fellowship",
+      "status": "UPCOMING_PORTAL_OPENS_TWO_MONTHS_BEFORE_DEADLINE",
+      "open_date": "",
+      "deadline": "2027-05-01",
+      "deadline_note": "Annual deadline is 1 May for fellowships beginning between January and December of the following year. The application portal opens two months before the deadline; the exact 2027 opening date has not yet been published.",
+      "summary": "Support for the final post-production stage of a film, video, audio or other public-media project based on anthropological research already completed by the applicant.",
+      "benefits": "Up to USD 80,000 for a nine-month stipend; a maximum of four awards annually. No institutional overhead or additional production budget is included.",
+      "eligibility": "Doctorates in anthropology; applicants of any nationality or institutional affiliation may apply. Applicants should be no more than ten years beyond their PhD, with allowances for caregiving. The project must be based on the applicant's completed anthropological research and be in its final post-production stage. Pilot research, extended fieldwork, filming or recording are not covered; limited final data collection may take no more than one month.",
+      "countries": "Worldwide, including African scholars, subject to doctoral and project-stage eligibility.",
+      "official_url": "https://wennergren.org/program/fejos-postdoctoral-fellowship/",
+      "application_url": "",
+      "steps": "Prepare a completed research-based film, video, audio or other public-media project in its final post-production stage. Prepare work samples, relevant bibliography and permissions. Monitor the official page for the portal opening two months before 1 May 2027; do not assume the portal is already open.",
+      "indexed_source_rechecked_at": "2026-12-08",
+      "indexed_source_readback": "Official Wenner-Gren page confirms up to USD 80,000 for a nine-month stipend, up to four awards annually, global nationality eligibility, anthropology doctorate, final post-production requirement, 1 May deadline and portal opening two months beforehand.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Global_anthropology_fellowship_open_to_African_scholars;doctoral_and_final_postproduction_requirements",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Retain as forthcoming, not open. Recheck the exact 2027 portal opening date and current application guide before publishing."
+    },
+    {
+      "key": "wennergren:engaged-research-grant:2027",
+      "canonical_programme_id": "US:WENNER-GREN:ENGAGED-RESEARCH-GRANT:2027",
+      "name": "Wenner-Gren Engaged Research Grant — 2027 round",
+      "organisation": "Wenner-Gren Foundation",
+      "type": "grant",
+      "status": "UPCOMING_PORTAL_OPENS_TWO_MONTHS_BEFORE_DEADLINE",
+      "open_date": "",
+      "deadline": "2027-08-01",
+      "deadline_note": "Annual deadline is 1 August for projects beginning no earlier than 1 April of the following year. The portal opens two months before the deadline; exact 2027 opening date is not yet published.",
+      "summary": "Research partnership grant for projects built on an established relationship with a community and co-designed from research questions through data gathering, skill sharing, scholarly communication and public mobilisation.",
+      "benefits": "Up to USD 25,000; nonrenewable. The programme does not cover institutional overhead or grant-administration fees. The duration may cover distinct research phases where justified.",
+      "eligibility": "Open to applicants of all nationalities. Eligible applicants include doctoral students in anthropology or a related field with an anthropology affiliation through their advisor or previous degree; PhD holders in anthropology; and PhD holders in related fields who have an academic appointment in anthropology. Projects must grow from an established community relationship and show why partnership adds value.",
+      "countries": "Worldwide, including African researchers and community-research partnerships, subject to academic affiliation and project eligibility.",
+      "official_url": "https://wennergren.org/program/engaged-research-grant/",
+      "application_url": "",
+      "steps": "Prepare a co-designed project with an established community partner, including shared research questions, methods, skills transfer and public communication. Check the official page for the portal opening two months before 1 August 2027; confirm exact opening date and eligible budget lines before applying.",
+      "indexed_source_rechecked_at": "2026-12-08",
+      "indexed_source_readback": "Official Wenner-Gren page confirms maximum USD 25,000, nonrenewable award, all-nationality eligibility, academic eligibility routes, established community partnership requirement, 1 August deadline and portal opening two months beforehand.",
+      "africa_benefit_verified": true,
+      "africa_benefit_type": "Global_research_grant_open_to_eligible_African_researchers_and_community_partnerships",
+      "research_only_not_public": true,
+      "application_status": "not_submitted",
+      "next_action": "Retain as forthcoming. Confirm the applicant's academic affiliation and document the established community partnership before public publication."
     }
   ],
   "existing_not_duplicated": [
@@ -139,6 +189,23 @@
       "reason": "An official indexed result describes a 2027/28 call and 14 December 2026 deadline, but the currently retrievable official application page still says the 2026/27 cycle is closed and states that non-Harvard doctoral candidates are not considered. The current 2027/28 eligibility and application window are therefore not sufficiently confirmed. Do not publish as open or imply that external doctoral applicants qualify.",
       "official_url": "https://hutchinscenter.fas.harvard.edu/apply",
       "next_action": "Wait for the official 2027/28 application page to update and reconcile doctoral-candidate restrictions, postdoctoral eligibility, stipend, letters deadline and SlideRoom route."
+    },
+    {
+      "name": "Hunt Fellowship in Public Writing — 2027 full-proposal stage",
+      "canonical_programme_id": "US:WENNER-GREN:HUNT-PUBLIC-WRITING:2027",
+      "status": "INVITED_FULL_PROPOSAL_ONLY_LETTER_OF_INTEREST_CLOSED",
+      "deadline": "2026-12-15",
+      "reason": "The programme is global and provides USD 80,000 for nine months, but it has a two-stage process. The Letter of Interest deadline was 15 October 2026; only applicants invited to the second stage may submit a full proposal by 15 December. No new Letter of Interest is accepted now. Keep out of open-call listings.",
+      "official_url": "https://wennergren.org/program/hunt-fellowship/",
+      "next_action": "Retain only for a candidate who can evidence a timely Letter of Interest and an invitation to submit the full proposal."
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Wenner-Gren Fellowship in Anthropology and Black Experiences — 2027",
+      "status": "EXCLUDED_FROM_GENERAL_AFRICA_ELIGIBILITY",
+      "reason": "The current official eligibility rules require applicants to be U.S. citizens or U.S. permanent residents. The programme is not open generally to African citizens or residents in African countries. Do not publish in the Africa-wide opportunity feed; only reconsider for an explicitly verified U.S.-citizen or permanent-resident audience.",
+      "official_url": "https://wennergren.org/program/fellowship-in-anthropology-and-black-experiences/"
     }
   ]
 }
