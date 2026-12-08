@@ -39,3 +39,24 @@ Source #966 run 47898368711 reached native container after the exact reviewed sc
 Remaining photographic opportunity paths from exact catalogue 47914843656: au-ecosocc-civil-society-democratic-resilience-book-2026, cyprusaid-university-limassol-scholarships-2026-2027, front-line-protection, malawi-drsh-flexible-seed-grants, mo-ibrahim-leadership-fellowship-uneca-2027, prince-claus-relief, pulitzer-africa-reporting, thrive-fellowship-summer-2027, unaoc-generation-dialogue-young-peacebuilders-2027, undp-ieee-genai-for-good-cities-2026, young-africa-innovates-nigeria-cohort-2-2026. The prior rejected Edojobs image remains unassigned. Do not use unrelated institutional branding, fabricated documentary photos or unreviewed rights to inflate coverage.
 
 No production mailbox, payment, provider consent, DNS, social post, new learner or restore operation was initiated by this audit. Retain the original 42-area register and all source evidence; additional findings must be mapped without removing old gates.
+
+
+## 8 December 2026 follow-on — after the 42-area / 13-stream snapshot
+
+This addendum preserves the preceding historical audit as a dated snapshot. The mainline now contains the private personal applications and outcomes register (#353), including owner-only actual-submission evidence, versioned shortlist/award/decline history, and separate evidenced award receipts. The live implementation register therefore carries **43 work areas across 14 acceptance streams**; no historical work-area ID was removed.
+
+### Photographic releases
+
+- PR #354 merged the Tanzania journalism and Nigerian technical-learning contextual photographs.
+- PR #361 merged the Malawi sorghum crop photograph, with source credit and CC BY-SA 2.0 attribution retained in the local photo-credit index.
+- The production deployment run 48056235516 passed on application revision `ea14ee497b5ec98c9542efa6e743e2850e79612d`.
+- The prior exact public baseline remains 68/79 verified and 11 opportunity headers outstanding. Three of those previous gaps now have merged asset assignments, but no new coverage total is asserted until strict live verification confirms each exact public route, desktop image hash, mobile image hash, dimensions and source credit.
+- PR #362 merged the strict post-deployment live catalogue audit. The next successful production deployment must trigger that read-only audit. All previous rejected candidates remain rejected.
+
+### New personal opportunity research
+
+The 8 December research batch is maintained separately in the owner-only individual opportunity research queue. It adds Wadsworth African, Internet Society (conditional on pre-fellowship enrolment), Eiffel 2027 (French-institution nomination) and Eugen Ionescu (AUF/OIF institution and French-dossier restrictions). SVRI 2027 and Harvard Du Bois 2027/28 remain non-selectable verification holds because their indexed notices conflict with currently retrievable official pages. The Commonwealth Shared 2027/28 listing already exists publicly and is rechecked for its 8 December 16:00 GMT deadline; no duplicate was created. No new public listing or personal application is inferred by this research update.
+
+### Acceptance boundaries
+
+The Ubunifu source-integrity failure, Jikimu and Waithaka access activation, actual sponsor/waiver reconciliation, DNS sender inventory, live payment settlement, provider social identities, Goal 2030 source receipts, physical-device accessibility and isolated restore/alert evidence remain open. Do not infer completion from source code, a connected account label, or a successful unrelated deployment.
