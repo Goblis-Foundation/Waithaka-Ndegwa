@@ -246,8 +246,8 @@ class AcceptanceTests(unittest.TestCase):
             self.assertEqual(substitute["photo_kind"],"custom_unclassified")
             self.assertFalse(audit.photographic_coverage([substitute])["photographic_coverage_complete"])
     def test_immutable_photo_acceptance(self):
-        small_raw=(b"\\xff\\xd8\\xff\\xc0\\x00\\x11\\x08"+(336).to_bytes(2,"big")+(640).to_bytes(2,"big")+
-                   b"\\x03\\x01\\x11\\x00\\x02\\x11\\x00\\x03\\x11\\x00\\xff\\xd9")
+        small_raw=bytes([0xFF,0xD8,0xFF,0xC0,0x00,0x11,0x08,0x01,0x50,0x02,0x80,
+                          0x03,0x01,0x11,0x00,0x02,0x11,0x00,0x03,0x11,0x00,0xFF,0xD9])
         expected={"url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a.jpg","sha256":"a"*64,
                   "small_url":"https://www.waithakandegwa.com/assets/images/editorial-photos-supplement/a-small.jpg",
                   "small_sha256":hashlib.sha256(small_raw).hexdigest()}
