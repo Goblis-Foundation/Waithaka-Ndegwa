@@ -1,0 +1,32 @@
+{
+  "revision": "20261208-opportunity-photo-context-visual-rejections-v1",
+  "public_assignment": false,
+  "source_review_run": 48001788202,
+  "source_review_artifact": 16141292496,
+  "decisions": [
+    {
+      "id": "ghana-youth-association-meeting-2022",
+      "candidate_opportunity": "au-ecosocc-civil-society-democratic-resilience-book-2026",
+      "visual_review": "rejected",
+      "reason": "Both 1200x630 and 640x336 previews visibly include a prominent Infinix HOT 6 phone watermark. Do not use as a professional editorial header."
+    },
+    {
+      "id": "kaduna-interfaith-peace-dialogue-2022",
+      "candidate_opportunity": "unaoc-generation-dialogue-young-peacebuilders-2027",
+      "visual_review": "rejected",
+      "reason": "The Commons source description identifies a Home + Habitat in Africa image theme, not the claimed interfaith peace dialogue. The preview shows an informal group meal/selfie, not an evidenced peace dialogue. Reject mismatch."
+    },
+    {
+      "id": "malawi-local-sorghum-variety-2010",
+      "candidate_opportunity": "malawi-drsh-flexible-seed-grants",
+      "source_review": "failed",
+      "reason": "The source uses a valid CC BY-SA 2.0 licence, but the shared allowlist omitted this licence version. Candidate-only allowlist correction required; no licence bypass."
+    },
+    {
+      "id": "nairobi-cbd-skyline-uhuru-park-2020",
+      "candidate_opportunity": "undp-ieee-genai-for-good-cities-2026",
+      "source_review": "failed",
+      "reason": "The current Commons file is a 4 December 2026 upload with attribution-permission ticket pending, not the claimed 2020 image; do not use while permission is unresolved."
+    }
+  ]
+}
