@@ -249,6 +249,7 @@ def inspect(path,scholarship=None,credit_anchors=None):
             try:
                 status,body,mime=get(img["src"])
                 row["image_http"]=status;row["image_mime"]=mime;row["image_sha256"]=hashlib.sha256(body).hexdigest() if status==200 and body else ""
+                row["image_dimensions"]=jpeg_dimensions(body) if status==200 and body else None
                 if status!=200 or not mime.startswith("image/") or not body:row["failures"].append("Header image unavailable")
             except Exception as e:row["failures"].append("Image retrieval: "+str(e)[:180])
         row["photo_kind"]="verified_photo" if img["photo"] else ("generated_illustration" if re.search(r"/assets/(?:article|editorial)-banner\.php",img["src"]) else "custom_unclassified")
@@ -296,7 +297,7 @@ def inspect_scope_hold(path,discovered):
 
 def photo_assignments(root):
     expected={};by_id={}
-    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each"),("editorial-photo-choreomundus-20261206.json","editorial-photos-choreomundus"),("editorial-photo-institutional-20261206.json","editorial-photos-institutional"),("editorial-photo-ev-20261206.json","editorial-photos-ev"),("editorial-photo-north-america-20261206.json","editorial-photos-north-america"),("editorial-photo-maritime-20261206.json","editorial-photos-maritime"),("editorial-photo-asia-egypt-20261206.json","editorial-photos-asia-egypt"),("editorial-photo-berkeley-20261206.json","editorial-photos-berkeley"),("editorial-photo-sector-20261207.json","editorial-photos-sector"),("editorial-photo-uwc-20261207.json","editorial-photos-uwc"),("editorial-photo-campus-20261207.json","editorial-photos-campus"),("editorial-photo-policy-20261207.json","editorial-photos-policy")):
+    for filename,directory in (("editorial-photo-catalogue-20261205.json","editorial-photos"),("editorial-photo-supplement-20261205.json","editorial-photos-supplement"),("editorial-photo-aurora-each-20261205.json","editorial-photos-aurora-each"),("editorial-photo-choreomundus-20261206.json","editorial-photos-choreomundus"),("editorial-photo-institutional-20261206.json","editorial-photos-institutional"),("editorial-photo-ev-20261206.json","editorial-photos-ev"),("editorial-photo-north-america-20261206.json","editorial-photos-north-america"),("editorial-photo-maritime-20261206.json","editorial-photos-maritime"),("editorial-photo-asia-egypt-20261206.json","editorial-photos-asia-egypt"),("editorial-photo-berkeley-20261206.json","editorial-photos-berkeley"),("editorial-photo-sector-20261207.json","editorial-photos-sector"),("editorial-photo-uwc-20261207.json","editorial-photos-uwc"),("editorial-photo-campus-20261207.json","editorial-photos-campus"),("editorial-photo-policy-20261207.json","editorial-photos-policy"),("editorial-photo-journalism-innovation-20261208.json","editorial-photos-journalism-innovation"),("editorial-photo-malawi-sorghum-20261208.json","editorial-photos-malawi-sorghum")):
         path=root/"app/content"/filename
         if not path.is_file():
             if directory=="editorial-photos":raise ValueError("Base photo catalogue missing")
@@ -308,8 +309,12 @@ def photo_assignments(root):
         for p in catalogue["photos"]:
             basename=p["id"]+"-"+catalogue["revision"]+".jpg"
             variant=[x for x in records[p["id"]]["files"] if x["name"]==basename]
-            if len(variant)!=1 or not re.fullmatch(r"[a-f0-9]{64}",variant[0]["sha256"]):raise ValueError("Missing immutable photo proof")
-            entry={"url":BASE+"/assets/images/"+directory+"/"+basename,"sha256":variant[0]["sha256"]}
+            smallname=p["id"]+"-"+catalogue["revision"]+"-small.jpg"
+            small=[x for x in records[p["id"]]["files"] if x["name"]==smallname]
+            if len(variant)!=1 or len(small)!=1 or not re.fullmatch(r"[a-f0-9]{64}",variant[0]["sha256"]) or not re.fullmatch(r"[a-f0-9]{64}",small[0]["sha256"]):
+                raise ValueError("Missing immutable desktop/mobile photo proof")
+            entry={"url":BASE+"/assets/images/"+directory+"/"+basename,"sha256":variant[0]["sha256"],
+                   "small_url":BASE+"/assets/images/"+directory+"/"+smallname,"small_sha256":small[0]["sha256"]}
             if p["id"] in by_id:raise ValueError("Duplicate photo identity")
             by_id[p["id"]]=entry
             for key,prefix in (("articles","/my-thoughts/"),("opportunities","/opportunities/")):
@@ -367,6 +372,33 @@ def classify_owner_photo(row,expected):
         return
     row["photo_kind"]="verified_owner_photo"
 
+def jpeg_dimensions(raw):
+    """Read JPEG SOF dimensions without third-party imaging dependencies."""
+    if not isinstance(raw,(bytes,bytearray)) or not raw.startswith(b"\xff\xd8"):
+        return None
+    i=2
+    sof={0xC0,0xC1,0xC2,0xC3,0xC5,0xC6,0xC7,0xC9,0xCA,0xCB,0xCD,0xCE,0xCF}
+    while i<len(raw):
+        if raw[i]!=0xFF:
+            i+=1
+            continue
+        while i<len(raw) and raw[i]==0xFF:
+            i+=1
+        if i>=len(raw):return None
+        marker=raw[i];i+=1
+        if marker in (0xD8,0xD9,0x01) or 0xD0<=marker<=0xD7:
+            continue
+        if i+2>len(raw):return None
+        length=int.from_bytes(raw[i:i+2],"big")
+        if length<2 or i+length>len(raw):return None
+        if marker in sof:
+            if length<7:return None
+            height=int.from_bytes(raw[i+3:i+5],"big")
+            width=int.from_bytes(raw[i+5:i+7],"big")
+            return (width,height)
+        i+=length
+    return None
+
 def photo_assignment_failures(row,expected):
     if row.get("header",{}).get("src")!=expected["url"]:
         # Keep an explicitly retained custom article image pending independent provenance review.
@@ -374,6 +406,25 @@ def photo_assignment_failures(row,expected):
     failures=[]
     if row.get("photo_kind")!="verified_photo":failures.append("Reviewed photo marker missing")
     if row.get("image_sha256")!=expected["sha256"]:failures.append("Served photo bytes differ from the accepted immutable asset")
+    if row.get("image_dimensions")!=(1200,630):failures.append("Served desktop photo dimensions differ from the reviewed 1200x630 asset")
+    variants={}
+    for candidate in row.get("header",{}).get("srcset","").split(","):
+        parts=candidate.strip().split()
+        if len(parts)==2:variants[parts[0]]=parts[1]
+    if variants.get(expected.get("small_url",""))!="640w" or variants.get(expected["url"])!="1200w":
+        failures.append("Responsive source set does not use the exact reviewed 640w and 1200w assets")
+        return failures
+    try:
+        status,body,mime=get(expected["small_url"])
+        row["small_image_http"]=status
+        row["small_image_mime"]=mime
+        row["small_image_sha256"]=hashlib.sha256(body).hexdigest() if status==200 and body else ""
+        row["small_image_dimensions"]=jpeg_dimensions(body) if status==200 and body else None
+        if status!=200 or not mime.startswith("image/jpeg"):failures.append("Reviewed mobile photo unavailable or wrong media type")
+        if row["small_image_sha256"]!=expected.get("small_sha256"):failures.append("Served mobile photo bytes differ from the accepted immutable asset")
+        if row["small_image_dimensions"]!=(640,336):failures.append("Served mobile photo dimensions differ from the reviewed 640x336 asset")
+    except Exception as exc:
+        failures.append("Mobile photo retrieval: "+str(exc)[:160])
     return failures
 
 def photographic_coverage(rows):
