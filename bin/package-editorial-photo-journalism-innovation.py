@@ -64,9 +64,11 @@ def main():
             raise ValueError("Original source identity or upload revision changed")
         if (record["width"],record["height"])!=(candidate["width"],candidate["height"]):
             raise ValueError("Original source geometry changed")
-        for key in ("source","credit","license","license_url"):
+        for key in ("source","license","license_url"):
             if record.get(key)!=candidate.get(key):
                 raise ValueError("Source attribution or rights changed: "+key)
+        if record.get("credit")!=candidate.get("credit_expected"):
+            raise ValueError("Source author differs from the reviewed manifest")
         if record["license"]!="CC BY-SA 4.0" or record["opportunities"] or record["articles"] or record["publication_status"]!="not_published":
             raise ValueError("Source-review artifact contains an unapproved licence or assignment")
         decision_files={f["name"]:f for f in decision["files"]}
