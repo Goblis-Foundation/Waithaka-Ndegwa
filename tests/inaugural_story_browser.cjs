@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {findArticleInArchive}=require('./editorial_archive_navigation.cjs');
 (async()=>{
  const live=process.env.STORY_LIVE==='1';
  const base=live?'https://www.waithakandegwa.com':'http://127.0.0.1:8125';
@@ -14,7 +15,7 @@ const path=require('node:path');
  await context.route('**/*',guard);
  const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
  const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- const results=[];
+ const results=[];let archive=null;
  try{
   for(const width of [360,390,768,1024,1440]){
    await page.setViewportSize({width,height:1000});
@@ -90,11 +91,10 @@ const path=require('node:path');
   if(live){
    await page.goto(base+'/');
    assert.equal(await page.locator('.inaugural-section,.featured-thought,.post-card,.article-group-discovery').count(),0,'Homepage stays article-free');
-   await page.goto(base+'/my-thoughts');
-   assert.ok(await page.locator('a[href$="/my-thoughts/impact-driven-inspiration"]').count()>0,'Original article remains in My Thoughts');
+   archive=await findArticleInArchive(page,base,'impact-driven-inspiration');
   }
   assert.deepEqual(errors,[],'No page JavaScript errors');
-  fs.writeFileSync(path.join(out,'acceptance.json'),JSON.stringify({passed:true,live,checkedAt:new Date().toISOString(),results},null,2));
+  fs.writeFileSync(path.join(out,'acceptance.json'),JSON.stringify({passed:true,live,checkedAt:new Date().toISOString(),archive,results},null,2));
   console.log('PASS: eight original chapters, five visible uncropped original photos, desktop/mobile navigation, no-script reading and '+(live?'live homepage/archive preservation':'isolated production-template rendering')+'.');
  }catch(error){fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:String(error),results,errors},null,2));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true}).catch(()=>{});throw error;}
  finally{await browser.close();}

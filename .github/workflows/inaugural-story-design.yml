@@ -1,7 +1,7 @@
 name: Inaugural article design checks
 on:
   pull_request:
-    paths: ['app/inaugural_story.php', 'views/post.php', 'views/partials_inaugural_story.php', 'assets/css/inaugural-story.css', 'assets/js/inaugural-story.js', 'tests/inaugural_story*', '.github/workflows/inaugural-story-design.yml']
+    paths: ['app/inaugural_story.php', 'views/post.php', 'views/partials_inaugural_story.php', 'assets/css/inaugural-story.css', 'assets/js/inaugural-story.js', 'tests/inaugural_story*', 'tests/editorial_archive_navigation*', '.github/workflows/inaugural-story-design.yml']
   workflow_run:
     workflows: ['Deploy production']
     types: [completed]
@@ -30,6 +30,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Validate bounded archive navigation with synthetic fixtures
+        run: node --test tests/editorial_archive_navigation_test.cjs
       - name: Check content preservation and original images
         run: php tests/inaugural_story_test.php
       - name: Prepare browser and real template fixtures

@@ -10,6 +10,7 @@ on:
       - 'bin/build-release.py'
       - 'views/post.php'
       - 'tests/nairobi_sewage_article*'
+      - 'tests/editorial_archive_navigation*'
       - '.platform/hooks/postdeploy/36_nairobi_sewage_article.sh'
       - '.github/workflows/nairobi-sewage-article.yml'
   workflow_run:

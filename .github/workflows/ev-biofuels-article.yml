@@ -8,6 +8,7 @@ on:
       - 'bin/publish-ev-biofuels-article.php'
       - '.platform/hooks/postdeploy/35_ev_biofuels_article.sh'
       - 'tests/ev_biofuels*'
+      - 'tests/editorial_archive_navigation*'
       - '.github/workflows/ev-biofuels-article.yml'
   workflow_run:
     workflows: ['Deploy production']
