@@ -1,0 +1,43 @@
+{
+  "revision": "20261208-final-journalism-digital-skills-preview-v1",
+  "status": "source_review_pending_not_published",
+  "policy": "Final source review candidates after visual rejection of unrelated programme branding and inadequate composition in earlier candidates. Pin source identity, exact upload, original dimensions, author, reuse rights and original bytes; inspect both fitted derivatives. No image assignment or public lifecycle change is permitted by this preview.",
+  "candidates": [
+    {
+      "id": "nigeria-cameraman-2024",
+      "file": "A cameraman.jpg",
+      "width": 7008,
+      "height": 4672,
+      "sha1": "878bd5487161023adc59f9ea7a2976a7cfda56ea",
+      "upload_minute": "2024-04-23T02:35",
+      "credit_expected": "Yemi festus",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:A_cameraman.jpg",
+      "programme_source": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+      "alt": "A cameraman preparing production equipment in Nigeria.",
+      "caption": "A Nigerian cameraman preparing a production setup, photographed on 15 January 2024. Context for journalism and independent reporting; not a Pulitzer Center grantee, assignment or funded project.",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "ghana-students-computer-2024",
+      "file": "Students using a computer.jpg",
+      "width": 6036,
+      "height": 4020,
+      "sha1": "",
+      "upload_minute": "2024-06-30T23:39",
+      "credit_expected": "Kwameghana(Bright Kwame Ayisi)",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Students_using_a_computer.jpg",
+      "programme_source": "https://www.undp.org/nigeria/press-releases/mastercard-foundation-and-undp-launch-applications-cohort-2-young-africa-innovates-yai-programme",
+      "alt": "Students using a school computer in Ghana.",
+      "caption": "Students using a school computer in Ghana, photographed on 13 June 2024. West African digital-skills context only; not a Young Africa Innovates participant, venue or programme activity.",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}
