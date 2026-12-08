@@ -8,8 +8,10 @@ on:
       - 'bin/verify-editorial-photo-journalism-innovation.py'
       - 'tests/editorial_photos_test.php'
       - '.github/workflows/editorial-photo-journalism-innovation-assets.yml'
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   assets:
     runs-on: ubuntu-24.04
