@@ -61,5 +61,6 @@
   ],
   "asset_release_requested": true,
   "asset_release_request_id": "photo-context-20261208-01",
-  "asset_release_requested_at": "2026-12-08"
+  "asset_release_requested_at": "2026-12-08",
+  "asset_release_workflow": "Protected source-verified asset packaging is triggered only by this exact reviewed visual-decision record or an explicit workflow dispatch. This marker does not assign or publish images."
 }
