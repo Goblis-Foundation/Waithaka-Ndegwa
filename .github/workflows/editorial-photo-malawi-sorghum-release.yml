@@ -8,6 +8,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/editorial-photo-malawi-sorghum-release.yml'
       - 'app/content/opportunity-photo-context-visual-review-20261208.json'
       - 'bin/package-editorial-photo-malawi-sorghum.py'
   workflow_dispatch:
