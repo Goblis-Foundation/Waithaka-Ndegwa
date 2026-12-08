@@ -80,6 +80,8 @@ jobs:
           php tests/photo_coverage_unit.php
           git add app/editorial_photos.php app/content/editorial-photo-journalism-innovation-20261208.json assets/images/editorial-photos-journalism-innovation bin/verify-editorial-photo-journalism-innovation.py tests/editorial_photos_test.php
           git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Add two visually reviewed contextual opportunity photographs"
           git push origin "HEAD:refs/heads/$BRANCH"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
