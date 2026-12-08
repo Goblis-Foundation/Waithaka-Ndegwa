@@ -1,0 +1,40 @@
+{
+  "revision": "20261208-opportunity-photo-context-preview-v2",
+  "status": "source_review_pending_not_published",
+  "policy": "Only two remaining candidates after four evidence-led rejections. Malawi source is CC BY-SA 2.0, an expressly supported licence, not a waiver. Nairobi candidate is the older independently identified 2009 CC BY 2.0 photo, not the 4 December 2026 file with permission pending. Verify exact upload, author, rights, source bytes and responsive variants; visual review follows. No public assignment.",
+  "candidates": [
+    {
+      "id": "malawi-local-sorghum-variety-2010",
+      "file": "Local Malawi variety of sorghum.jpg",
+      "width": 5184,
+      "height": 3456,
+      "sha1": "",
+      "upload_minute": "2010-11-30T10:05",
+      "credit_expected": "Swathi Sridharan",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Local_Malawi_variety_of_sorghum.jpg",
+      "alt": "A local variety of sorghum grown in Malawi.",
+      "caption": "A local variety of sorghum grown in Malawi, photographed on 27 April 2010. Crop-diversity and seed-systems context; not a photograph of a DRSH grant recipient or funded trial.",
+      "candidate_opportunity": "malawi-drsh-flexible-seed-grants",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "nairobi-skyline-uhuru-park-2009",
+      "file": "Nairobi's skyline from Uhuru Park.jpg",
+      "width": 3216,
+      "height": 2136,
+      "upload_minute": "2013-11-12T03:43",
+      "credit_expected": "Jorge Láscar",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Nairobi%27s_skyline_from_Uhuru_Park.jpg",
+      "alt": "Nairobi's central business district viewed from Uhuru Park.",
+      "caption": "Nairobi's central business district viewed from Uhuru Park, photographed on 25 March 2009. Historical urban context; not a photograph of an UNDP-IEEE GenAI for Good project or deployment.",
+      "candidate_opportunity": "undp-ieee-genai-for-good-cities-2026",
+      "opportunities": [],
+      "articles": []
+    }
+  ]
+}
