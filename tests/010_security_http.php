@@ -46,6 +46,7 @@ try{
 
     $r=request_local('/contribute/recent-support',null,false);$feed=json_decode($r['body'],true);http_check($r['status']===200&&isset($feed['supporters'])&&str_contains($r['headers']['cache-control']??'','no-store'),'Public support feed is read-only JSON without caching.');
     $r=request_local('/contribute/recent-support',[],false);http_check($r['status']===405,'Public support feed rejects writes.');
+    $r=request_local('/write/applications',null,false);http_check($r['status']===302,'Personal application records require sign-in.');
     $r=request_local('/write/foundation-access',null,false);http_check($r['status']===302,'Foundation handoff requires sign-in.');
     $r=request_local('/ubunifu/access',[],false);http_check($r['status']===419,'Public access intake must reject missing CSRF.');
     $r=request_local('/ubunifu/access');http_check($r['status']===200&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Access request form uses private no-store and noindex headers.');
@@ -71,6 +72,8 @@ try{
     http_check(!preg_match('/name="trust_device"[^>]*checked/',$r['body']),'Shared-device choice survives rejection.');
     $r=request_local('/write/communication?tab=content');http_check($r['status']===302,'Workspace requires sign-in.');
     $r=request_local('/write/login',['csrf'=>$csrf,'email'=>$email,'password'=>$password]);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/write/communication?tab=content'),'Valid login resumes the intended safe workspace.');
+    $r=request_local('/write/applications');http_check($r['status']===403,'Ordinary writer cannot inspect personal application records.');
+    $r=request_local('/write/applications',['csrf'=>$csrf,'action'=>'record_submission']);http_check($r['status']===403,'Ordinary writer cannot create private personal application records.');
     $r=request_local('/write/foundation-access');http_check($r['status']===403,'Ordinary writer cannot access owner Foundation handoff.');
     $r=request_local('/write/foundation-access',['csrf'=>$csrf,'id'=>substr($wfaFixtureKey,strlen('communication.foundation.intake.')),'version'=>'1','decision'=>'approved_for_referral','funding'=>'waiver','notes'=>'Must be denied']);http_check($r['status']===403,'Ordinary writer cannot approve a Foundation access request.');
     $q=db()->prepare('SELECT setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$current=json_decode(decrypt_secret((string)$q->fetchColumn()),true,32,JSON_THROW_ON_ERROR);http_check($current['state']==='submitted'&&$current['version']===1&&$current['review_history']===[],'Unauthorized owner actions leave the original request unchanged.');
