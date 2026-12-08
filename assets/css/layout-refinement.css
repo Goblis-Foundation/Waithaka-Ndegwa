@@ -192,7 +192,30 @@ body .ux-breadcrumbs { padding-block: 18px 12px; }
   body .site-header .header-actions a.header-book-button { display: none !important; }
   body .site-header .header-actions a.header-support-link,
   body .site-header .header-actions a.icon-button { display: none !important; }
-  body .site-header .header-actions { min-width: 0; }
+  /* Keep the two visible header items inside the actual viewport even when
+     WebKit intrinsic sizing in a form or a replaced image expands a parent. */
+  body .site-header .header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    width: min(calc(100% - (var(--page-gutter) * 2)), calc(100vw - (var(--page-gutter) * 2)));
+    margin-inline: var(--page-gutter);
+    gap: 10px;
+  }
+  body .site-header .brand.brand-approved,
+  body .site-header .brand.brand-approved picture {
+    min-width: 0;
+    max-width: 100%;
+  }
+  body .site-header .header-actions {
+    grid-column: 2;
+    min-width: 0;
+    margin-left: 0;
+    justify-self: end;
+  }
+  body .site-header .main-nav.open {
+    right: auto;
+    width: min(calc(100% - (var(--page-gutter) * 2)), calc(100vw - (var(--page-gutter) * 2)));
+  }
   body .site-header .main-nav.open a.nav-mobile-book { display: block; }
 }
 @media (max-width: 360px) {
