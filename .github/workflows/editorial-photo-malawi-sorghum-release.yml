@@ -1,0 +1,90 @@
+name: Package reviewed Malawi opportunity photo
+on:
+  pull_request:
+    paths:
+      - 'app/content/opportunity-photo-context-visual-review-20261208.json'
+      - 'bin/package-editorial-photo-malawi-sorghum.py'
+      - '.github/workflows/editorial-photo-malawi-sorghum-release.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/content/opportunity-photo-context-visual-review-20261208.json'
+      - 'bin/package-editorial-photo-malawi-sorghum.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: malawi-sorghum-reviewed-photo-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify immutable source review
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const args={owner:context.repo.owner,repo:context.repo.repo};
+            const run=await github.rest.actions.getWorkflowRun({...args,run_id:48004337479});
+            const artifact=await github.rest.actions.listWorkflowRunArtifacts({...args,run_id:48004337479});
+            if(run.data.head_sha!=='af46e34f41a2d8992fad396e8d558267b8469083'||run.data.conclusion!=='success')throw Error('Source run changed');
+            const a=artifact.data.artifacts.find(x=>x.id===16142262980);
+            if(!a||a.expired||a.name!=='opportunity-photo-context-review'||a.digest!=='sha256:abc014e4daef05c070da039881e109046b901da10436d0e04675d11ce0ffe5d5')throw Error('Source artifact changed');
+      - uses: actions/download-artifact@v4
+        with:
+          name: opportunity-photo-context-review
+          run-id: 48004337479
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/source-review
+      - name: Assemble exact accepted derivatives only
+        run: |
+          python3 -B bin/package-editorial-photo-malawi-sorghum.py --artifact-dir "$RUNNER_TEMP/source-review" --output-dir "$RUNNER_TEMP/malawi-release"
+          cp -a "$RUNNER_TEMP/malawi-release/." .
+          php tests/editorial_photos_test.php
+          php tests/photo_coverage_unit.php
+          git diff --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-malawi-photo-release
+          path: ${{ runner.temp }}/malawi-release
+          if-no-files-found: error
+  isolate:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewed-malawi-photo-release
+          path: ${{ runner.temp }}/malawi-release
+      - name: Prepare isolated review branch, never main
+        run: |
+          set -euo pipefail
+          branch="release/editorial-photo-malawi-sorghum-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          cp -a "$RUNNER_TEMP/malawi-release/." .
+          git add app/editorial_photos.php app/content/editorial-photo-malawi-sorghum-20261208.json assets/images/editorial-photos-malawi-sorghum tests/editorial_photos_test.php
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add exact reviewed contextual Malawi sorghum photograph"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Review branch: $branch. A separate protected PR is required." >> "$GITHUB_STEP_SUMMARY"
