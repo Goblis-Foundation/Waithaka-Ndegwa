@@ -1,0 +1,76 @@
+{
+  "revision": "20261208-journalism-innovation-visual-rejection-v2",
+  "source_review_run": 47989115131,
+  "source_review_artifact": 16136295893,
+  "artifact_sha256": "7c948090c5a1bf3653867cd5c16b07fc79a93afcd6005a323ef83c7fa0356500",
+  "source_candidate_commit": "93edeb61ea2dabd3dd309d13d26c421388b2068f",
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "uganda-journalism-training-2019",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "source_sha1": "ae757053d6c132c367e3385139ca08334e7284f6",
+      "responsive_sha256": [
+        "03880956d4a87e025a10aa2a47f3d7c57508702ce5b5e218e96ae0cd96f17ece",
+        "fb1c68c2c3f644e103fd390734473f41e571d4938901ed5eb2e7de3854933d5e"
+      ],
+      "visual_review": "rejected",
+      "reason": "Prominent Wikimedia event backdrop and visible unrelated event clothing. Both 1200x630 and 640x336 versions inspected; source rights pass but editorial context would be misleading.",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "awka-innovation-workshop-2022",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "source_sha1": "01149dcdf75ed8c1fc631b705b52d9d0917cf774",
+      "responsive_sha256": [
+        "f6478b6221c8e192b017df124735815d0e27d8090cbb87ce89914c339d17a4d7",
+        "d666173773d417755b425eaddf956127fd5e4dbe1bc9ea1cacf185be8c96b6db"
+      ],
+      "visual_review": "rejected",
+      "reason": "Prominent unrelated organisation logos across the backdrop and branded team shirts. Both responsive versions inspected; this could falsely imply a Young Africa Innovates cohort or partnership.",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "madagascar-journalist-working-2017",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "source_sha1": "77bf74518ca7e6030cab272e2771da9c0aec5793",
+      "responsive_sha256": [
+        "242d057b90b6544feed8d61a144497da4d5082110a7d64f232bdab2ac5339c7c",
+        "febe1b0b417bb40b7cb86b06dba42012f98e76fa0a8e4f48a41486ab448007ce"
+      ],
+      "visual_review": "rejected",
+      "reason": "Prominent SAFIDIKO MALAGASY signage across the background; unrelated brand dominates the scene. Both responsive sizes inspected.",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "madagascar-journalist-recording-2017",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "source_sha1": "2769fc47f63a41dbc36f13f6d075b59353f2bdab",
+      "responsive_sha256": [
+        "9a62e3b8dde2743e3840a4fd8426a79f3afbd24e9854c3e83a3a468a10c8ae15",
+        "27052e726686c71d8a472f2fce75995e5b0df21912d87aa02868f8523e4d3fe0"
+      ],
+      "visual_review": "rejected",
+      "reason": "Strong backlighting, dark subject silhouettes and weak subject legibility in the 640x336 version; does not meet the requested banner presentation standard.",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "jos-innovation-hub-2025",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "source_sha1": "1ea3440d2d88315feca9945766867b428d7c9df7",
+      "responsive_sha256": [
+        "82758b0fe2130e19791a8e2cead8b88ca019cae3b0efac40f77f9d0461d82aa0",
+        "4638a3ccf721c3856f52e00cf9f1ac301f5e8ca1fc127cedf382634002a27254"
+      ],
+      "visual_review": "rejected",
+      "reason": "Large Jos Innovation Hub sign would associate the Nigeria YAI listing with an unrelated local facility. Both responsive versions inspected.",
+      "opportunities": [],
+      "articles": []
+    }
+  ],
+  "coverage_effect": "none; all 11 outstanding headers remain until separate accepted and deployed image releases"
+}

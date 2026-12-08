@@ -1,18 +1,24 @@
 # Final journalism and digital-skills photo review — 8 December 2026
 
-## Visual acceptance
+The previous three alternatives were visually reviewed in both responsive variants and rejected:
+- Journalist at work 1: prominent SAFIDIKO MALAGASY signage across the background.
+- Journalist at work 2: strong backlighting, dark silhouettes and weak subject legibility at the mobile derivative.
+- Jos Innovation Hub: unrelated facility signage would imply an association with the YAI opportunity.
 
-The exact source-review run 47998129815, head f39bc5a16d011b0aca5826111dbc1b2455fcc61b, artifact 16139942102 (SHA-256 99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8) passed original upload, source identity, author, rights and source-byte checks for both candidates. The original and both responsive derivatives were inspected at desktop and mobile sizes. All four derivative hashes match the artifact.
+No candidate was assigned publicly; 11 unresolved headers remain.
 
-- Pulitzer Africa reporting: Photographers at work in Tanzania, 11 November 2016. Clean documentary image of journalists and camera operators; no unrelated programme branding. Caption disclaims Pulitzer Center funding or assignment.
-- Young Africa Innovates Nigeria: Federal Polytechnic Bida building technology laboratory, 6 September 2021. Students and technical equipment are visible; no unrelated logos or branding. Caption disclaims YAI participation, venue or programme activity.
+This final source review proposes:
+1. A cameraman setting up production in Nigeria (Yemi festus, 15 January 2024, CC BY-SA 4.0, exact source SHA-1 pinned). Context only; no Pulitzer Center association.
+2. Students using a school computer in Ghana (Kwameghana/Bright Kwame Ayisi, 13 June 2024, CC0 1.0). Context only; no YAI association.
 
-Both sources are CC BY-SA 4.0. This is contextual imagery only, not documentary evidence of either named programme. Exact visual decisions and hashes are in the journalism-innovation-final-photo-visual-review-20261208.json file.
+Both candidates are subject to original-byte, author, upload revision, licence and 1200×630 / 640×336 preview review. Their visual suitability is pending. No public assignment, no cropping out brand identity, no change to eligibility, lifecycle or photo coverage. Preserve all rejected source records.
 
-## Rejected candidates preserved
 
-The Uganda journalism workshop, Awka workshop, Madagascar journalism images, and Jos Innovation Hub were rejected for unrelated branding or weak mobile presentation. The first cameraman/Ghana computer candidate attempt failed source/renderer acceptance and created no assets. Rejection records remain in the related manifests. No rejected image is assigned or counted.
+## Final candidate source-check attempt
+The 8 December candidate run 47997663579 failed closed before visual acceptance: `A cameraman.jpg` reported an original byte geometry inconsistent with the file-page dimensions, and the Ghanaian computer photograph's CC0 metadata did not match the helper's canonical license URL. No derivatives were assigned. These source attempts are retained in `journalism-innovation-final-photo-rejections-20261208.json`.
 
-## Release boundary
+Replacement sources now under review: a Tanzania photojournalism scene and a Nigerian polytechnic building-technology lab. Both are CC BY-SA 4.0. Exact original upload, source digest and responsive preview checks must pass before visual acceptance. Neither implies a Pulitzer Center assignment or YAI participation.
 
-The visually accepted source bytes are not yet public assets. A manual workflow can package only the exact reviewed artifact into a separate pull request. That PR must pass catalogue, attribution, byte-integrity and production acceptance before public coverage changes. No image is published or counted from preview evidence alone.
+
+## Complete rejection evidence retained
+The earlier preview manifests, exact source-review scripts, and two read-only review workflows are retained alongside the final accepted candidate set. The visual rejection ledger contains five exact source/derivative records: Uganda event workshop, Awka event workshop, Madagascar journalist working, Madagascar journalist recording, and Jos Innovation Hub. Their exact source SHA-1 and four/six responsive derivative hashes and rejection reasons are preserved. The first final candidate attempt also records the Nigerian cameraman geometry mismatch and Ghana CC0 metadata mismatch; no public assets were produced from those attempts.

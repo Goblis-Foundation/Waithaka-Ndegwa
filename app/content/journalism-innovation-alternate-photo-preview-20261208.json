@@ -1,0 +1,60 @@
+{
+  "revision": "20261208-journalism-innovation-alternate-preview-v1",
+  "status": "source_review_pending_not_published",
+  "policy": "Independent alternate sources after visual rejection of branded workshop previews. Two competing journalism photographs are alternatives, not two public assignments. Exact original-source identity and rights must pass, then visually inspect both fitted derivatives. No unrelated programme branding, fabricated beneficiary status or public assignment.",
+  "candidates": [
+    {
+      "id": "madagascar-journalist-working-2017",
+      "file": "Journalist at work 1.jpg",
+      "width": 2304,
+      "height": 1536,
+      "upload_minute": "2017-10-17T12:21",
+      "credit_expected": "Aizawaiza, Ricard andrianamanana",
+      "source": "https://commons.wikimedia.org/wiki/File:Journalist_at_work_1.jpg",
+      "programme_source": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+      "alt": "A journalist at work in Antananarivo, Madagascar.",
+      "caption": "A journalist at work in Antananarivo, Madagascar, photographed on 29 March 2017. Context for reporting in Africa; not a photograph of Pulitzer Center grantees or funded work.",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "articles": [],
+      "opportunities": []
+    },
+    {
+      "id": "madagascar-journalist-recording-2017",
+      "file": "Journalist at work 2.jpg",
+      "width": 2304,
+      "height": 1536,
+      "sha1": "2769fc47f63a41dbc36f13f6d075b59353f2bdab",
+      "upload_minute": "2017-10-17T12:21",
+      "credit_expected": "Aizawaiza, Ricard andrianamanana",
+      "source": "https://commons.wikimedia.org/wiki/File:Journalist_at_work_2.jpg",
+      "programme_source": "https://pulitzercenter.org/grants-fellowships/opportunities-journalists/global-reporting-grants",
+      "alt": "A journalist recording in Madagascar.",
+      "caption": "A journalist recording in Madagascar on 29 March 2017. Historical reporting context only; no Pulitzer Center funding or participation is implied.",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "articles": [],
+      "opportunities": []
+    },
+    {
+      "id": "jos-innovation-hub-2025",
+      "file": "Jos Innovation Hub.jpg",
+      "width": 2976,
+      "height": 2326,
+      "sha1": "1ea3440d2d88315feca9945766867b428d7c9df7",
+      "upload_minute": "2025-05-22T16:30",
+      "credit_expected": "Mahuta",
+      "source": "https://commons.wikimedia.org/wiki/File:Jos_Innovation_Hub.jpg",
+      "programme_source": "https://www.undp.org/nigeria/press-releases/mastercard-foundation-and-undp-launch-applications-cohort-2-young-africa-innovates-yai-programme",
+      "alt": "Jos Innovation Hub in Nigeria.",
+      "caption": "Jos Innovation Hub, photographed on 21 May 2025. Nigerian innovation infrastructure context, not the Young Africa Innovates cohort or a confirmed programme venue.",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "articles": [],
+      "opportunities": []
+    }
+  ]
+}
