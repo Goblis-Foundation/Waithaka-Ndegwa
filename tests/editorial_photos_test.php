@@ -40,7 +40,7 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===45,'All fourteen immutable photo catalogues must be verified');
+ensure($photoCount===47,'All fifteen immutable photo catalogues must be verified');
 foreach(['ilo-safe-labour-migration-writing-competitions-2026'=>'ilo-geneva-headquarters-2012','aerc-industrial-policy-growth-africa-research-2026'=>'industrial-policy-research-panel-2013']as$slug=>$id){
     $image=ep_photo($slug,'opportunities');
     ensure($image!==null&&$image['photo_id']===$id&&$image['real_photo']&&!$image['illustration']&&str_contains($image['caption'],'not a photograph of'),'Archival institutional context does not represent the current opportunity: '.$slug);
@@ -53,7 +53,12 @@ foreach(['mbzuai-graduate-scholarships-2027'=>'mbzuai-multiuse-hall-2023','vliru
 }
 $uwc=ep_photo('uwc-malawi-scholarships-2027','opportunities');
 ensure($uwc!==null&&$uwc['photo_id']==='uwc-east-africa-rafiki-hall-2018'&&$uwc['real_photo']&&!$uwc['illustration']&&str_contains($uwc['caption'],'not a Malawi selection event'),'UWC campus context must not imply scholarship selection or placement.');
-ensure(ep_photo('young-africa-innovates-nigeria-cohort-2-2026','opportunities')===null,'Withhold the separately branded workshop photograph.');
+$yai=ep_photo('young-africa-innovates-nigeria-cohort-2-2026','opportunities');
+ensure($yai!==null&&$yai['photo_id']==='bida-poly-building-tech-lab-2021'&&$yai['real_photo']&&!$yai['illustration']&&str_contains($yai['caption'],'not a Young Africa Innovates participant'),'YAI receives only the reviewed contextual Nigerian technical-lab photo.');
+ensure(str_contains(ep_credit($yai),'/photo-credits#photo-bida-poly-building-tech-lab-2021'),'YAI image uses the local source-credit index.');
+$pulitzer=ep_photo('pulitzer-africa-reporting','opportunities');
+ensure($pulitzer!==null&&$pulitzer['photo_id']==='tanzania-photographers-at-work-2016'&&$pulitzer['real_photo']&&!$pulitzer['illustration']&&str_contains($pulitzer['caption'],'no Pulitzer Center grant'),'Pulitzer listing receives only the reviewed contextual photojournalism image.');
+ensure(str_contains(ep_credit($pulitzer),'/photo-credits#photo-tanzania-photographers-at-work-2016'),'Pulitzer image uses the local source-credit index.');
 foreach(['undp-timbuktoo-healthtech-launchpad'=>'kenya-laboratory-team-2015','undp-timbuktoo-creativetech-launchpad'=>'nigeria-language-workshop-2025','nigeria-uspf-changemaker-challenge-2026'=>'lagos-developer-meetup-2019']as$slug=>$photoId){
     $photo=ep_photo($slug,'opportunities');
     ensure($photo!==null&&$photo['photo_id']===$photoId&&$photo['real_photo']&&!$photo['illustration']&&str_contains($photo['caption'],'not a photograph'),'Distinct reviewed sector context for '.$slug);
