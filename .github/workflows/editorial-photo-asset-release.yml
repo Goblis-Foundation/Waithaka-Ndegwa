@@ -85,3 +85,4 @@ jobs:
             --title "Add two reviewed contextual photographs for journalism and innovation opportunities" \
             --body "Adds the exact source-verified Tanzania photojournalism and Nigerian technical-lab photographs after independent desktop/mobile review. Includes local attribution, original CC BY-SA 4.0 rights, immutable source/derivative hashes and source catalogue assignments. These are contextual images only, not programme participants, grantees or venues. Exact source-review run 47998129815 and artifact 16139942102 were checked against their immutable digest. The PR is not merged or deployed by this workflow; standard CI and independent live photo-coverage acceptance remain required."
           gh workflow run editorial-photo-journalism-innovation-assets.yml --ref "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
