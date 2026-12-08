@@ -1,5 +1,9 @@
 name: Prepare reviewed journalism and innovation photo release PR
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/content/journalism-innovation-final-photo-visual-review-20261208.json'
   workflow_dispatch:
     inputs:
       source_review_run_id:
@@ -33,9 +37,9 @@ jobs:
       - name: Verify exact successful source artifact
         uses: actions/github-script@v7
         env:
-          RUN_ID: ${{ inputs.source_review_run_id }}
-          ARTIFACT_ID: ${{ inputs.source_review_artifact_id }}
-          ARTIFACT_SHA256: ${{ inputs.source_review_artifact_sha256 }}
+          RUN_ID: ${{ github.event.inputs.source_review_run_id || '47998129815' }}
+          ARTIFACT_ID: ${{ github.event.inputs.source_review_artifact_id || '16139942102' }}
+          ARTIFACT_SHA256: ${{ github.event.inputs.source_review_artifact_sha256 || '99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8' }}
         with:
           script: |
             const runId=Number(process.env.RUN_ID), artifactId=Number(process.env.ARTIFACT_ID);
@@ -49,16 +53,19 @@ jobs:
         with:
           name: journalism-innovation-final-photo-preview-review
           path: ${{ runner.temp }}/journalism-innovation-source-review
-          run-id: ${{ inputs.source_review_run_id }}
+          run-id: ${{ github.event.inputs.source_review_run_id || '47998129815' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Package only visually accepted exact image bytes
         run: |
+          RUN_ID="${{ github.event.inputs.source_review_run_id || '47998129815' }}"
+          ARTIFACT_ID="${{ github.event.inputs.source_review_artifact_id || '16139942102' }}"
+          ARTIFACT_SHA256="${{ github.event.inputs.source_review_artifact_sha256 || '99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8' }}"
           python3 -B bin/package-editorial-photo-journalism-innovation.py \
             --artifact-dir "$RUNNER_TEMP/journalism-innovation-source-review" \
             --output-dir "$RUNNER_TEMP/journalism-innovation-release" \
-            --run-id "${{ inputs.source_review_run_id }}" \
-            --artifact-id "${{ inputs.source_review_artifact_id }}" \
-            --artifact-sha256 "${{ inputs.source_review_artifact_sha256 }}"
+            --run-id "$RUN_ID" \
+            --artifact-id "$ARTIFACT_ID" \
+            --artifact-sha256 "$ARTIFACT_SHA256"
       - name: Assemble isolated review branch
         id: branch
         env:
