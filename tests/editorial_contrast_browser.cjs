@@ -100,6 +100,40 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     });
     assert.ok(supportFit.width<=width+2&&supportFit.outside.length===0&&supportFit.radios,'Contribution controls fit without masking overflow: '+JSON.stringify(supportFit));
     console.log('PASS '+engine+' '+width+'px: selected booking date contrast and contained contribution radio/fieldset controls');
+    // Retain the complete public header on the contribution journey, including
+    // the intrinsic logo dimensions and all compact-navigation alternatives.
+    if(width===390){
+      const header='<header class="site-header" data-site-header><div class="container header-inner"><a class="brand brand-approved" href="/" aria-label="Waithaka Ndegwa home"><picture><img width="720" height="160" alt="Waithaka Ndegwa"></picture></a><nav id="site-main-nav" class="main-nav" data-main-nav aria-label="Main navigation"><a href="/">Home</a><a class="nav-mobile-search" href="/search">Search</a><a href="/opportunities">Opportunities</a><a class="nav-mobile-book" href="/book">Book time</a><a class="nav-mobile-support" href="/contribute">Support the writing</a></nav><div class="header-actions"><a class="icon-button" href="/search" aria-label="Search My Thoughts">Search</a><a class="header-support-link" href="/contribute">Support</a><a class="support-button header-book-button" href="/book">Book time</a><button type="button" class="menu-button" data-menu aria-controls="site-main-nav" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="menu-label">Menu</span></button></div></div></header>';
+      const supportPage=forms.replace('<body>','<body class="page-contribute">'+header);
+      await page.setContent(supportPage.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
+      // Use a local non-production image with the real lockup's intrinsic aspect
+      // ratio, so replaced-element sizing is exercised without network access.
+      await page.locator('.brand-approved img').evaluate(img=>{img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="160"><rect width="720" height="160" fill="white"/></svg>');});
+      await page.locator('.brand-approved img').evaluate(img=>img.decode());
+      for(const mobileWidth of [320,360,390,440]){
+        await page.setViewportSize({width:mobileWidth,height:900});
+        const headerFit=await page.evaluate(()=>{
+          const box=document.querySelector('.header-inner').getBoundingClientRect();
+          const menu=document.querySelector('[data-menu]').getBoundingClientRect();
+          const brand=document.querySelector('.brand-approved').getBoundingClientRect();
+          const content=document.querySelector('.support-layout').getBoundingClientRect();
+          return {box:{left:box.left,right:box.right},menu:{left:menu.left,right:menu.right,width:menu.width,height:menu.height},brandRight:brand.right,content:{left:content.left,right:content.right},documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)};
+        });
+        assert.ok(headerFit.box.left>=0&&headerFit.box.right<=mobileWidth+1&&headerFit.menu.right<=headerFit.box.right+1&&headerFit.menu.left>=headerFit.brandRight-1&&headerFit.menu.width>=44&&headerFit.menu.height>=44&&headerFit.documentWidth<=mobileWidth+2,'Compact contribution header fits '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
+        assert.ok(Math.abs(headerFit.box.left-headerFit.content.left)<=2&&Math.abs(headerFit.box.right-headerFit.content.right)<=2,'Header and support content share the same edges');
+        await page.locator('[data-main-nav]').evaluate(nav=>nav.classList.add('open'));
+        await page.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','true'));
+        const nav=page.locator('[data-main-nav]');
+        for(const selector of ['.nav-mobile-search','.nav-mobile-book','.nav-mobile-support'])assert.ok(await nav.locator(selector).isVisible(),'Compact menu preserves '+selector);
+        const navFit=await nav.boundingBox();
+        assert.ok(navFit&&navFit.x>=0&&navFit.x+navFit.width<=mobileWidth+1,'Expanded menu remains inside viewport');
+        await nav.evaluate(el=>el.classList.remove('open'));
+        await page.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','false'));
+      }
+      console.log('PASS '+engine+': compact contribution header and open menu at 320, 360, 390 and 440px');
+      await page.setViewportSize({width,height:900});
+    }
+
    }finally{await context.close();}
   }
  }finally{await browser.close();}
