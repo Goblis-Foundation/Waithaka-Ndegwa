@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline acceptance-rule tests; no requests or public writes."""
 import datetime as dt
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -175,6 +176,37 @@ class AcceptanceTests(unittest.TestCase):
     def test_berkeley_photo_assignment(self):
         expected=audit.photo_assignments(ROOT)
         self.assertEqual(expected["/opportunities/cega-african-research-fellowship-2027-2028"]["sha256"],"ef73443d55d74306c53b6f924ec8344fae393863067cccca9799a99c59781e61")
+
+    def test_8_december_contextual_photos_and_responsive_public_acceptance(self):
+        expected=audit.photo_assignments(ROOT)
+        pinned={
+            "/opportunities/pulitzer-africa-reporting":("tanzania-photographers-at-work-2016","dd589ff840dd0cfb87dd161eb2e39aa52e0006fd104951a3a4da0b5c0a7c2ba7","274159c29e5e1ccce49b53ea42e0923af6be6bd83f2df42f52a47c6cacee6803","editorial-photos-journalism-innovation"),
+            "/opportunities/young-africa-innovates-nigeria-cohort-2-2026":("bida-poly-building-tech-lab-2021","95c506ca440031988de22cafd64912c320d08ec1585c2530807efd5778d64775","56f1a1e8b1f8eaf174c232e72d5f81e547b7e07fe4f6c4c3ceb03caa9227d25a","editorial-photos-journalism-innovation"),
+            "/opportunities/malawi-drsh-flexible-seed-grants":("malawi-local-sorghum-variety-2010","b08ad1686993d50bc210aa869942c74a8f18f998bf94963233e26b91b709fcca","37dc3a8eeefe8dfa20fe1e3669a953d72a8fd29a305affc3f35132ee82102edb","editorial-photos-malawi-sorghum")
+        }
+        for route,(photo_id,full_hash,small_hash,directory) in pinned.items():
+            entry=expected[route]
+            self.assertIn(photo_id+"-",entry["url"])
+            self.assertEqual(entry["sha256"],full_hash)
+            self.assertEqual(entry["small_sha256"],small_hash)
+            self.assertIn(directory+"/",entry["url"])
+            self.assertIn(photo_id+"-",entry["small_url"])
+            full=ROOT/"assets/images"/directory/entry["url"].rsplit("/",1)[-1]
+            small=ROOT/"assets/images"/directory/entry["small_url"].rsplit("/",1)[-1]
+            full_bytes=full.read_bytes();small_bytes=small.read_bytes()
+            self.assertEqual(hashlib.sha256(full_bytes).hexdigest(),full_hash)
+            self.assertEqual(hashlib.sha256(small_bytes).hexdigest(),small_hash)
+            self.assertEqual(audit.jpeg_dimensions(full_bytes),(1200,630))
+            self.assertEqual(audit.jpeg_dimensions(small_bytes),(640,336))
+            row={"path":route,"header":{"src":entry["url"],"srcset":entry["small_url"]+" 640w, "+entry["url"]+" 1200w"},
+                 "photo_kind":"verified_photo","image_sha256":full_hash,"image_dimensions":(1200,630)}
+            with patch.object(audit,"get",return_value=(200,small_bytes,"image/jpeg")):
+                self.assertEqual(audit.photo_assignment_failures(row,entry),[])
+            bad=dict(row,header={"src":entry["url"],"srcset":entry["url"]+" 1200w"})
+            self.assertTrue(any("Responsive source set" in x for x in audit.photo_assignment_failures(bad,entry)))
+            with patch.object(audit,"get",return_value=(200,small_bytes+b"tamper","image/jpeg")):
+                self.assertTrue(any("mobile photo bytes" in x for x in audit.photo_assignment_failures(row,entry)))
+
     def test_asia_egypt_photo_assignments(self):
         expected=audit.photo_assignments(ROOT)
         self.assertEqual(expected["/opportunities/ait-scholarships-january-2027"]["sha256"],"b2225e84638e0d3fecd47a3955e7d2f99f83de05bba8c1813f83cfc0dd62d718")
