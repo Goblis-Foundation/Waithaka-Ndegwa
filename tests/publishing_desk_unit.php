@@ -351,6 +351,37 @@ check($reviewQueue[0]['ref']===opportunity_editorial_research_ref('fixture.json'
 $usQueue=opportunity_editorial_research_deadline_queue($batches,new DateTimeImmutable('2026-12-06T00:00:00+03:00'));
 check(in_array('2026-12-15',array_column($usQueue,'date'),true),'Near-term US priority dates surfaced for source verification.');
 
+// Opening dates remain source-calendar hints and do not change lifecycle.
+check(opportunity_editorial_research_opening_date(['open_date'=>'2026-12-15','opening_date'=>'2026-12-15'])==='2026-12-15','Matching opening aliases accepted.');
+check(opportunity_editorial_research_opening_date(['open_date'=>'2026-12-15','opening_date'=>'2026-12-16'])===null,'Conflicting opening aliases rejected.');
+check(opportunity_editorial_research_opening_date(['open_date'=>'2027-02-29'])===null,'Invalid opening date rejected.');
+check(opportunity_editorial_research_opening_date(['open_date'=>'2026-12-15','opening_date'=>'15 December 2026'])===null,'Malformed explicit opening alias rejected.');
+check(opportunity_editorial_research_opening_date(['open_date'=>'2026-12-15','deadline'=>'2026-12-14'])===null,'Opening after an explicit closing date rejected.');
+check(opportunity_editorial_research_opening_date(['status'=>'OPENS_2026-12-15'])===null,'Never derive an opening date from a status label.');
+$openingFixtures=[['file'=>'opening-fixture.json','name'=>'Fixture','items'=>[
+    ['name'=>'Future boundary','africa_benefit_verified'=>true,'opening_date'=>'2027-01-05'],
+    ['name'=>'Recent boundary','africa_benefit_verified'=>true,'open_date'=>'2026-11-29','status'=>'verification_hold'],
+    ['name'=>'Today','africa_benefit_verified'=>true,'open_date'=>'2026-12-06','status'=>'ANNOUNCED'],
+    ['name'=>'Too early','africa_benefit_verified'=>true,'open_date'=>'2026-11-28'],
+    ['name'=>'Too late','africa_benefit_verified'=>true,'open_date'=>'2027-01-06'],
+    ['name'=>'Unverified','africa_benefit_verified'=>'pending','open_date'=>'2026-12-06'],
+    ['name'=>'Only status','africa_benefit_verified'=>true,'status'=>'OPENS_2026-12-06'],
+    ['name'=>'Conflicting','africa_benefit_verified'=>true,'open_date'=>'2026-12-06','opening_date'=>'2026-12-07'],
+    ['name'=>'Same day','africa_benefit_verified'=>true,'open_date'=>'2026-12-06','deadline'=>'2026-12-06'],
+],'screening'=>[['name'=>'Not a selectable source','open_date'=>'2026-12-06','africa_benefit_verified'=>true]]]];
+$openingBefore=$openingFixtures;
+$openingQueue=opportunity_editorial_research_opening_queue($openingFixtures,new DateTimeImmutable('2026-12-05T22:00:00Z'));
+check(array_column($openingQueue,'title')===['Recent boundary','Same day','Today','Future boundary'],'Nairobi opening watch inclusive past and future bounds; only eligible explicit dates.');
+check(array_column($openingQueue,'timing')===['Earlier recorded date','Recorded today','Recorded today','Forthcoming recorded date'],'Opening labels are temporal only, not lifecycle statuses.');
+check($openingQueue[0]['status']==='verification_hold'&&$openingQueue[2]['status']==='ANNOUNCED'&&$openingBefore===$openingFixtures,'Hold and announced status retained with no mutation.');
+check($openingQueue[0]['ref']===opportunity_editorial_research_ref('opening-fixture.json',$openingFixtures[0]['items'][1]),'Opening watch points to exact source evidence.');
+check(opportunity_editorial_research_opening_queue($screeningOnlyBatch)===[],'Screening records never enter the opening watch.');
+$actualOpening=opportunity_editorial_research_opening_queue($batches,new DateTimeImmutable('2026-12-07T00:00:00+03:00'));
+$iceOpening=array_values(array_filter($actualOpening,static fn($r)=>$r['ref']===opportunity_editorial_research_ref($iceScreen['file'],$iceScreen['items'][0])));
+check(count($iceOpening)===1&&$iceOpening[0]['date']==='2026-12-15'&&$iceOpening[0]['status']==='ANNOUNCED_OPENS_2026-12-15','Iceland upcoming intake discoverable without promoting it to open.');
+check(str_contains($researchView,'Opening dates to verify')&&str_contains($researchView,'not confirmation that applications are open'),'Owner interface distinguishes opening hints from verified availability.');
+
+
 
 $changed=$post;$changed['content_html'].='<p>Changed</p>';check(count(desk_publish_errors($r,$changed))>0,'Changing text invalidates approval.');
 $r2=$r;$r2['creatives']['square']=['asset'=>1,'sha256'=>'different'];check(desk_digest($r2,$post)!==$r['owner_approval'],'Changing creative invalidates approval.');
