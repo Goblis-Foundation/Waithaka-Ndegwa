@@ -6,15 +6,13 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("review",ROOT/"bin/review-aurora-each-photos.py")
 review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
 EXPECTED={
- "ghana-youth-association-meeting-2022":"au-ecosocc-civil-society-democratic-resilience-book-2026",
- "kaduna-interfaith-peace-dialogue-2022":"unaoc-generation-dialogue-young-peacebuilders-2027",
  "malawi-local-sorghum-variety-2010":"malawi-drsh-flexible-seed-grants",
- "nairobi-cbd-skyline-uhuru-park-2020":"undp-ieee-genai-for-good-cities-2026",
+ "nairobi-skyline-uhuru-park-2009":"undp-ieee-genai-for-good-cities-2026",
 }
 def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument("--output",type=Path,required=True);args=ap.parse_args();args.output.mkdir(parents=True,exist_ok=True)
  manifest=json.loads((ROOT/"app/content/opportunity-photo-context-preview-20261208.json").read_text())
- if manifest["revision"]!="20261208-opportunity-photo-context-preview-v1" or manifest["status"]!="source_review_pending_not_published":raise ValueError("Unexpected review scope")
+ if manifest["revision"]!="20261208-opportunity-photo-context-preview-v2" or manifest["status"]!="source_review_pending_not_published":raise ValueError("Unexpected review scope")
  candidates=manifest["candidates"]
  if len(candidates)!=len(EXPECTED) or {x["id"]:x["candidate_opportunity"] for x in candidates}!=EXPECTED:raise ValueError("Candidate inventory changed")
  report={"public_assignment":False,"visual_review":"pending","records":[],"failures":[]}
