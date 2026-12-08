@@ -12,7 +12,7 @@ review=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 # CC0 is an explicit public-domain dedication and is not interchangeable with
 # CC BY or CC BY-SA. Keep its exact legal URI in the source evidence.
-review.ALLOWED["CC0"]="https://creativecommons.org/publicdomain/zero/1.0/"
+
 EXPECTED={
     "nigeria-cameraman-2024":"pulitzer-africa-reporting",
     "ghana-students-computer-2024":"young-africa-innovates-nigeria-cohort-2-2026",
@@ -23,7 +23,7 @@ def main():
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((ROOT/"app/content/journalism-innovation-final-photo-preview-20261208.json").read_text())
-    if manifest["revision"]!="20261208-final-journalism-digital-skills-preview-v1" or manifest["status"]!="source_review_pending_not_published":
+    if manifest["revision"]!="20261208-final-journalism-digital-skills-preview-v2" or manifest["status"]!="source_review_pending_not_published":
         raise ValueError("Unexpected review scope")
     candidates=manifest["candidates"]
     if len(candidates)!=len(EXPECTED) or {c["id"]:c["candidate_opportunity"] for c in candidates}!=EXPECTED:

@@ -1,0 +1,23 @@
+{
+  "revision": "20261208-journalism-innovation-final-photo-rejections-v1",
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "nigeria-cameraman-2024",
+      "candidate_opportunity": "pulitzer-africa-reporting",
+      "status": "source_preview_failed",
+      "reason": "Original JPEG byte dimensions do not match the Wikimedia page geometry required by the renderer; no responsive derivative was created. Do not guess or rotate the source.",
+      "opportunities": [],
+      "articles": []
+    },
+    {
+      "id": "ghana-students-computer-2024",
+      "candidate_opportunity": "young-africa-innovates-nigeria-cohort-2-2026",
+      "status": "source_preview_failed",
+      "reason": "Commons CC0 source metadata did not match the preview helper's exact canonical license URL; no derivative or assignment was created. No license bypass applied.",
+      "opportunities": [],
+      "articles": []
+    }
+  ],
+  "coverage_effect": "none; eleven headers remain unresolved"
+}
