@@ -37,6 +37,8 @@ def main():
         raise ValueError("Unexpected source manifest revision")
     if visual.get("revision")!="20261208-journalism-innovation-visual-v1" or visual.get("status")!="accepted_for_contextual_assignment_pending_asset_release" or visual.get("public_assignment") is not False:
         raise ValueError("Visual acceptance or publication gate changed")
+    if visual.get("asset_release_requested") is not True or visual.get("asset_release_request_id")!="photo-context-20261208-01":
+        raise ValueError("Exact owner-directed asset release request is missing")
     source=visual["source_review"]
     if source!={"run_id":EXPECTED_RUN,"head_sha":EXPECTED_HEAD,"artifact_id":EXPECTED_ARTIFACT,"artifact_sha256":EXPECTED_DIGEST,"artifact_name":"journalism-innovation-final-photo-preview-review"}:
         raise ValueError("Visual review is not bound to the exact source-review artifact")
