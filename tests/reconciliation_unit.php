@@ -88,6 +88,9 @@ foreach([
     rc($rejected,'Invalid, orphan, duplicate, empty or unknown reconciliation inventory fails closed.');
 }
 rc(str_contains($rows['editorial-photographs-20261206']['detail'],'47914843656')&&str_contains($rows['editorial-photographs-20261206']['detail'],'11 opportunity headers remain')&&reconciliation_followup($rows['editorial-photographs-20261206']),'Exact live catalogue supersedes candidate projection without closing photo coverage.');
+rc(str_contains($rows['editorial-photographs-20261206']['detail'],'#354')&&str_contains($rows['editorial-photographs-20261206']['detail'],'#361')&&str_contains($rows['editorial-photographs-20261206']['detail'],'#362')&&str_contains($rows['editorial-photographs-20261206']['detail'],'48056235516')&&reconciliation_followup($rows['editorial-photographs-20261206']),'Three source-reviewed assets and strict live acceptance are recorded without advancing the unverified coverage count.');
+rc(str_contains($rows['editorial-photographs-20261206']['gate'],'1200x630/640x336')&&str_contains($rows['editorial-photographs-20261206']['gate'],'remaining eight historical candidates'),'Responsive live audit and remaining photo candidates remain explicit.');
+
 rc(str_contains($rows['additional-capabilities-20261206']['detail'],'47910131055')&&str_contains($rows['additional-capabilities-20261206']['detail'],'Automatic itinerary ingestion')&&reconciliation_followup($rows['additional-capabilities-20261206']),'Travel conflict deployment remains separate from automatic routing.');
 rc(str_contains($rows['impact']['detail'],'47914843847')&&str_contains($rows['jikimu-open-access-20261207']['detail'],'47914843655')&&reconciliation_followup($rows['impact'])&&reconciliation_followup($rows['jikimu-open-access-20261207']),'New dated unavailable source receipts preserve both separate gates.');
 $registerView=file_get_contents(dirname(__DIR__).'/views/write/reconciliation.php');
