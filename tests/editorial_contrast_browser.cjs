@@ -104,7 +104,9 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
     // the intrinsic logo dimensions and all compact-navigation alternatives.
     if(width===390){
       const header='<header class="site-header" data-site-header><div class="container header-inner"><a class="brand brand-approved" href="/" aria-label="Waithaka Ndegwa home"><picture><img width="720" height="160" alt="Waithaka Ndegwa"></picture></a><nav id="site-main-nav" class="main-nav" data-main-nav aria-label="Main navigation"><a href="/">Home</a><a class="nav-mobile-search" href="/search">Search</a><a href="/opportunities">Opportunities</a><a class="nav-mobile-book" href="/book">Book time</a><a class="nav-mobile-support" href="/contribute">Support the writing</a></nav><div class="header-actions"><a class="icon-button" href="/search" aria-label="Search My Thoughts">Search</a><a class="header-support-link" href="/contribute">Support</a><a class="support-button header-book-button" href="/book">Book time</a><button type="button" class="menu-button" data-menu aria-controls="site-main-nav" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="menu-label">Menu</span></button></div></div></header>';
-      const supportPage=forms.replace('<body>','<body class="page-contribute">'+header);
+      // Do not combine an unrelated booking calendar with the Support route.
+      const supportSection=forms.slice(forms.indexOf('<section class="section surface support-main">'),forms.indexOf('</main>'));
+      const supportPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Support fixture</title></head><body class="page-contribute">'+header+'<main id="main">'+supportSection+'</main></body></html>';
       await page.setContent(supportPage.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
       // Use a local non-production image with the real lockup's intrinsic aspect
       // ratio, so replaced-element sizing is exercised without network access.
@@ -117,10 +119,10 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
           const menu=document.querySelector('[data-menu]').getBoundingClientRect();
           const brand=document.querySelector('.brand-approved').getBoundingClientRect();
           const content=document.querySelector('.support-layout').getBoundingClientRect();
-          return {box:{left:box.left,right:box.right},menu:{left:menu.left,right:menu.right,width:menu.width,height:menu.height},brandRight:brand.right,content:{left:content.left,right:content.right},documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)};
+          return {box:{left:box.left,right:box.right},menu:{left:menu.left,right:menu.right,width:menu.width,height:menu.height},brandRight:brand.right,content:{left:content.left,right:content.right},documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),overflowElements:[...document.body.querySelectorAll('*')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&r.left>=0;}).slice(0,12).map(el=>({tag:el.tagName,cls:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}))};
         });
         assert.ok(headerFit.box.left>=0&&headerFit.box.right<=mobileWidth+1&&headerFit.menu.right<=headerFit.box.right+1&&headerFit.menu.left>=headerFit.brandRight-1&&headerFit.menu.width>=44&&headerFit.menu.height>=44&&headerFit.documentWidth<=mobileWidth+2,'Compact contribution header fits '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
-        assert.ok(Math.abs(headerFit.box.left-headerFit.content.left)<=2&&Math.abs(headerFit.box.right-headerFit.content.right)<=2,'Header and support content share the same edges');
+        assert.ok(Math.abs(headerFit.box.left-headerFit.content.left)<=2&&Math.abs(headerFit.box.right-headerFit.content.right)<=2,'Header and support content share the same edges '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
         await page.locator('[data-main-nav]').evaluate(nav=>nav.classList.add('open'));
         await page.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','true'));
         const nav=page.locator('[data-main-nav]');
