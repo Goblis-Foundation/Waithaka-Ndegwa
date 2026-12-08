@@ -79,7 +79,7 @@ try{
     $q=db()->prepare('SELECT setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$current=json_decode(decrypt_secret((string)$q->fetchColumn()),true,32,JSON_THROW_ON_ERROR);http_check($current['state']==='submitted'&&$current['version']===1&&$current['review_history']===[],'Unauthorized owner actions leave the original request unchanged.');
     // Exercise the actual owner-only personal applications route with a disposable user.
     $q=db()->prepare('SELECT setting_value,is_secret FROM settings WHERE setting_key=?');$q->execute(['communication.config']);$oldCommConfigRow=$q->fetch()?:null;$commConfigCaptured=true;
-    $ownerConfig=comm_config();$ownerConfig['owner']=$userId;comm_put('config',$ownerConfig);
+    set_setting('communication.config',json_encode(['owner'=>$userId],JSON_THROW_ON_ERROR),true);
     $r=request_local('/write/applications');http_check($r['status']===200&&str_contains($r['body'],'Personal applications and outcomes')&&str_contains($r['headers']['cache-control']??'','no-store'),'Configured owner can open the private personal applications register.');
     $applicationCsrf=response_csrf($r);$beforePersonalKeys=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.personal.application.%'")->fetchAll(PDO::FETCH_COLUMN);
     $application=['csrf'=>$applicationCsrf,'action'=>'record_submission','title'=>'HTTP fixture personal scholarship','provider'=>'Fixture university','round'=>'2027','official_source'=>'https://example.test/official-scholarships','submitted_on'=>date('Y-m-d'),'reference'=>'HTTP-APP-'.bin2hex(random_bytes(4)),'submission_evidence'=>'Disposable HTTP submission receipt fixture','requested_amount'=>'1000','requested_currency'=>'USD','personal_ack'=>'1'];
