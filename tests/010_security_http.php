@@ -13,7 +13,7 @@ $CONFIG=['app_key'=>'local-test-key-not-for-production-use','base_url'=>$base,'d
     'user'=>getenv('WK_TEST_DB_USER')?:'wk_test','pass'=>getenv('WK_TEST_DB_PASS')?:'','charset'=>'utf8mb4'
 ]];
 $APP_INSTALLED=true;date_default_timezone_set('Africa/Nairobi');
-$checks=0;$userId=0;$postId=0;$releaseId=0;$wfaFixtureKey='';$email='http-security-'.bin2hex(random_bytes(6)).'@example.test';$password=bin2hex(random_bytes(16));
+$checks=0;$userId=0;$postId=0;$releaseId=0;$wfaFixtureKey='';$wpaFixtureKey='';$oldCommConfigRow=null;$email='http-security-'.bin2hex(random_bytes(6)).'@example.test';$password=bin2hex(random_bytes(16));
 $cookie=tempnam(sys_get_temp_dir(),'wk-test-cookie-');
 function http_check(bool $condition,string $message):void{global $checks;$checks++;if(!$condition)throw new RuntimeException($message);}
 function request_local(string $path,?array $post=null,bool $cookies=true):array{
@@ -77,6 +77,24 @@ try{
     $r=request_local('/write/foundation-access');http_check($r['status']===403,'Ordinary writer cannot access owner Foundation handoff.');
     $r=request_local('/write/foundation-access',['csrf'=>$csrf,'id'=>substr($wfaFixtureKey,strlen('communication.foundation.intake.')),'version'=>'1','decision'=>'approved_for_referral','funding'=>'waiver','notes'=>'Must be denied']);http_check($r['status']===403,'Ordinary writer cannot approve a Foundation access request.');
     $q=db()->prepare('SELECT setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$current=json_decode(decrypt_secret((string)$q->fetchColumn()),true,32,JSON_THROW_ON_ERROR);http_check($current['state']==='submitted'&&$current['version']===1&&$current['review_history']===[],'Unauthorized owner actions leave the original request unchanged.');
+    // Exercise the actual owner-only personal applications route with a disposable user.
+    $q=db()->prepare('SELECT setting_value,is_secret FROM settings WHERE setting_key=?');$q->execute(['communication.config']);$oldCommConfigRow=$q->fetch()?:null;
+    $ownerConfig=comm_config();$ownerConfig['owner']=$userId;comm_put('config',$ownerConfig);
+    $r=request_local('/write/applications');http_check($r['status']===200&&str_contains($r['body'],'Personal applications and outcomes')&&str_contains($r['headers']['cache-control']??'','no-store'),'Configured owner can open the private personal applications register.');
+    $applicationCsrf=response_csrf($r);$beforePersonal=(int)db()->query("SELECT COUNT(*) FROM settings WHERE setting_key LIKE 'communication.personal.application.%'")->fetchColumn();
+    $application=['csrf'=>$applicationCsrf,'action'=>'record_submission','title'=>'HTTP fixture personal scholarship','provider'=>'Fixture university','round'=>'2027','official_source'=>'https://example.test/official-scholarships','submitted_on'=>date('Y-m-d'),'reference'=>'HTTP-APP-'.bin2hex(random_bytes(4)),'submission_evidence'=>'Disposable HTTP submission receipt fixture','requested_amount'=>'1000','requested_currency'=>'USD','personal_ack'=>'1'];
+    $r=request_local('/write/applications',$application);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/write/applications'),'Owner can record an actual individual submission with evidence.');
+    $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.personal.application.%' ORDER BY setting_key");$personalKeys=$q->fetchAll(PDO::FETCH_COLUMN);http_check(count($personalKeys)===$beforePersonal+1,'Exactly one private personal application record was created.');$wpaFixtureKey=end($personalKeys);
+    $q=db()->prepare('SELECT is_secret,setting_value FROM settings WHERE setting_key=?');$q->execute([$wpaFixtureKey]);$personalRow=$q->fetch();http_check((int)$personalRow['is_secret']===1&&!str_contains($personalRow['setting_value'],'HTTP fixture personal scholarship'),'Personal application details are encrypted at rest.');
+    $r=request_local('/write/applications');http_check($r['status']===200&&str_contains($r['body'],'HTTP fixture personal scholarship')&&str_contains($r['body'],'Submitted'),'Owner can read the saved application without publishing it.');
+    $applicationCsrf=response_csrf($r);$applicationId=substr($wpaFixtureKey,strlen('communication.personal.application.'));
+    $outcome=['csrf'=>$applicationCsrf,'action'=>'record_outcome','id'=>$applicationId,'version'=>'1','status'=>'shortlisted','outcome_date'=>date('Y-m-d'),'outcome_evidence'=>'Disposable HTTP shortlist evidence'];
+    $r=request_local('/write/applications',$outcome);http_check($r['status']===302,'Owner can record an evidenced shortlist outcome.');
+    $r=request_local('/write/applications');http_check($r['status']===200&&str_contains($r['body'],'Shortlisted'),'Shortlist outcome is visible in the private owner register.');
+    if($oldCommConfigRow){$q=db()->prepare('UPDATE settings SET setting_value=?,is_secret=? WHERE setting_key=?');$q->execute([$oldCommConfigRow['setting_value'],$oldCommConfigRow['is_secret'],'communication.config']);}
+    else db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.config']);
+    $oldCommConfigRow=null;
+
 
     $r=request_local('/write/preview/'.$postId);http_check($r['status']===200&&str_contains($r['body'],'PRIVATE_PREVIEW_MARKER'),'Authenticated preview must show private saved draft.');
     http_check(str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Preview must be private, no-store and noindex.');
@@ -104,6 +122,9 @@ try{
     $r=request_local('/write/preview/'.$postId);http_check($r['status']===302,'Private preview must require login after logout.');
     echo "PASS: {$checks} HTTP security and shared-layout assertions\n";
 }finally{
+    if($wpaFixtureKey!=='')db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$wpaFixtureKey]);
+    if($oldCommConfigRow){$q=db()->prepare('UPDATE settings SET setting_value=?,is_secret=? WHERE setting_key=?');$q->execute([$oldCommConfigRow['setting_value'],$oldCommConfigRow['is_secret'],'communication.config']);}
+    else db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.config']);
     if($wfaFixtureKey!=='')db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$wfaFixtureKey]);
     if($releaseId)db()->prepare('DELETE FROM media_releases WHERE id=?')->execute([$releaseId]);
     if($postId)db()->prepare('DELETE FROM posts WHERE id=?')->execute([$postId]);
