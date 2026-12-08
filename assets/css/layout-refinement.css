@@ -198,7 +198,7 @@ body .ux-breadcrumbs { padding-block: 18px 12px; }
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
     width: min(calc(100% - (var(--page-gutter) * 2)), calc(100vw - (var(--page-gutter) * 2)));
-    margin-inline: var(--page-gutter);
+    margin-inline: auto;
     gap: 10px;
   }
   body .site-header .brand.brand-approved,
@@ -221,6 +221,22 @@ body .ux-breadcrumbs { padding-block: 18px 12px; }
 @media (max-width: 360px) {
   body .site-header .brand.brand-approved img { width: 178px !important; }
   body .site-header .menu-button { min-width: 62px; }
+}
+/* On the smallest handsets, keep nested giving controls within the same
+   content gutter instead of letting their native minimum size determine the page. */
+@media (max-width: 360px) {
+  body #main .support-main .support-form-card { padding: 14px; }
+  body #main .support-main :is(.support-identity,.support-public-choice,.payment-detail,.currency-picker) {
+    min-width: 0;
+    max-width: 100%;
+    padding: 12px;
+  }
+  body #main .support-main .support-context h2 { font-size: clamp(1.8rem, 8vw, 2.5rem); overflow-wrap: anywhere; }
+  body #main .support-main :is(.payment-contact-row,.support-field) > :is(input,select,textarea) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 @media print {
   .public-explore-strip { display: none; }
