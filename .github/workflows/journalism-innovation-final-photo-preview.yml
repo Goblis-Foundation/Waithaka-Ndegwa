@@ -22,6 +22,8 @@ jobs:
           coverage: none
       - name: Verify source identity, rights and responsive preview bytes
         run: python3 -B bin/review-journalism-innovation-final-photos.py --output "$RUNNER_TEMP/journalism-innovation-final-photo-review"
+      - name: Syntax-check protected asset packaging tools
+        run: python3 -m py_compile bin/package-editorial-photo-journalism-innovation.py bin/verify-editorial-photo-journalism-innovation.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
