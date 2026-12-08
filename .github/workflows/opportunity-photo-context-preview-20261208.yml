@@ -1,0 +1,31 @@
+name: Remaining opportunity contextual photo source review
+on:
+  pull_request:
+    paths:
+      - 'app/content/opportunity-photo-context-preview-20261208.json'
+      - 'bin/review-opportunity-photo-context-20261208.py'
+      - '.github/workflows/opportunity-photo-context-preview-20261208.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify exact source, rights and responsive previews
+        run: python3 -B bin/review-opportunity-photo-context-20261208.py --output "$RUNNER_TEMP/opportunity-photo-context-review"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opportunity-photo-context-review
+          path: ${{ runner.temp }}/opportunity-photo-context-review/
+          if-no-files-found: error
+          retention-days: 30
