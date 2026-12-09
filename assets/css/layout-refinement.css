@@ -232,6 +232,23 @@ body .ux-breadcrumbs { padding-block: 18px 12px; }
     padding: 12px;
   }
   body #main .support-main .support-context h2 { font-size: clamp(1.8rem, 8vw, 2.5rem); overflow-wrap: anywhere; }
+  /* Native select/fieldset minimum sizes and unbroken inline text must not
+     enlarge the document on WebKit even if the control's border box fits. */
+  body #main .support-main :is(.support-identity,.support-public-choice,.support-type-options,.support-name-grid,.support-field,.payment-detail-head,.payment-contact-row,.card-logos,.bank-rail-logos,.support-method-summary>div,.field,form) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  body #main .support-main fieldset { inline-size: 100%; min-inline-size: 0; }
+  body #main .support-main :is(legend,.support-details-ack>span,.payment-detail-head>*,.support-method-summary>div>span) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body #main .support-main :is(.support-name-grid,.support-type-options,.payment-contact-row) {
+    grid-template-columns: minmax(0,1fr);
+  }
   body #main .support-main :is(.payment-contact-row,.support-field) > :is(input,select,textarea) {
     width: 100%;
     min-width: 0;
