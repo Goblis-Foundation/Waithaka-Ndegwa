@@ -60,3 +60,26 @@ The 8 December research batch is maintained separately in the owner-only individ
 ### Acceptance boundaries
 
 The Ubunifu source-integrity failure, Jikimu and Waithaka access activation, actual sponsor/waiver reconciliation, DNS sender inventory, live payment settlement, provider social identities, Goal 2030 source receipts, physical-device accessibility and isolated restore/alert evidence remain open. Do not infer completion from source code, a connected account label, or a successful unrelated deployment.
+
+## 9 December 2026 production continuation — verified releases and remaining gates
+
+### Public website navigation
+PR #378 is merged in production release bafa7d199d19e047a995521b37081d86721f555d. The independent public presentation/browser acceptance passed with zero failures. External HTTP(S) links to other hosts open in a new tab with both noopener and noreferrer; internal links, including the configured waithakandegwa.com and waithakandegwa.co.ke aliases, remain in the current tab. The rule covers opportunity applications, article references, public pages, authenticated Writer pages and private previews. Form targets and mailto actions remain unchanged.
+
+### Photographic catalogue
+Live editorial acceptance run 48391488989 confirms 74 source-reviewed and two owner-approved photographs across 79 pages, leaving three photo-review-required routes: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. PR #379 packages the one accepted ADEF/AU contextual photograph with exact original source, creator, CC BY-SA 4.0 licence, caption, provenance and responsive SHA-256. It is not counted as live until merged, deployed and independently verified. The Puck Building/Thrive image was rejected because current association with the named fellowship could not be established. Africa Hall/UNECA was rejected for low resolution and softness.
+
+### Individual opportunity research and publication
+Live editorial acceptance run 48391488989 verifies 21 of 21 reviewed individual-opportunity targets, 13 of 13 transfer targets and 9 of 9 scholarship targets. Fourteen articles and 65 opportunities were observed; article and opportunity archives passed on pages 1 and 2. Ten held routes returned 404 and were not publicly discoverable. These results verify the reviewed batches only; remaining private research candidates still require current official source, eligibility, exact round/date, conditions/fees, deduplication, editorial approval and live readback. No application was submitted and no private research record was auto-published.
+
+### Goal 2030 public feeds
+Status-only observer run 48391489014 confirms all five public contracts returned HTTP 200 and validated snapshots: 5 partners, 4 programmes, 0 events, 0 general events and 0 published cohorts. The receiving site returned HTTP 200, matched the exact release and confirmed public parity. The event receiver confirmed an empty first page. No private data was retained. Private worker delivery receipts, persistence, correction/withdrawal handling and source-owner approval of genuine monthly impact aggregates remain unverified.
+
+### Mail authentication and recovery
+The authoritative SPF observer remains read-only. Run 48277042554 confirmed the legacy apex SPF RRset across four authoritative nameservers and preserved MX, Google verification and Microsoft verification TXT values. The sender inventory is still unconfirmed; no DNS write is authorised or claimed. Daily 06:00 EAT review is active. The recovery inventory run 48277560825 observed Elastic Beanstalk Green/Info, RDS automated-backup retention of 14 days and the provider-reported latest restorable point. Restore-window and automated/manual snapshot queries returned AccessDenied; Cost Explorer was not called. No restore, IAM widening or budget mutation occurred. The Monday 06:15 EAT read-only inventory is active.
+
+### Jikimu and institutional access
+The latest Jikimu observer remains source_scope_unavailable and the Foundation programme handoff is not verified. Ubunifu source PR #1009 remains blocked by the UIMS foundation-plan AccessDenied/configuration-drift gate. Preserve the uncapped Jikimu/Waithaka deferred-settlement rules: sponsored consumption is deducted from the sponsor allocation or a direct waiver is applied; Waithaka receives no access invoice. No sponsor debit, waiver, learner record, invoice or source activation is certified.
+
+### Still open
+Newsletter delivery and suppression/bounce proof; payment settlement and recurring billing readback; personal social identities and external account consent; Google/Microsoft calendar and productivity grants; physical-device accessibility/performance acceptance; actual isolated backup restore, measured RPO/RTO and alert-delivery receipt; private Goal 2030 worker receipts; remaining opportunity/photo research and publication approvals. No external mailbox send, social post, payment, DNS mutation, provider consent, learner creation or restore operation was performed by this continuation.
