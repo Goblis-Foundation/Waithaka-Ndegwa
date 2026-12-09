@@ -500,9 +500,13 @@ function render_writer_preview(array $post): void {
     $post['category_name'] = $category['name'] ?? null; $post['category_slug'] = $category['slug'] ?? null;
     $post['published_at'] = $post['published_at'] ?: date('Y-m-d H:i:s');
     $related = [];
+    ob_start();
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Private preview · '.e($post['title']).'</title><link rel="stylesheet" href="'.e(asset('css/site.css')).'"><style>[data-reveal]{opacity:1;transform:none}</style></head><body><p class="container">Private saved preview · <a href="'.e(url('/write/edit/'.$post['id'])).'">Return to editor</a></p><main>';
     require __DIR__.'/../views/post.php';
     echo '</main></body></html>';
+    $html=(string)ob_get_clean();
+    require_once __DIR__.'/public_presentation.php';
+    echo wn_external_links_new_tab($html);
 }
 
 function assign_tags(int $postId, array $tagNames): void {
@@ -533,12 +537,14 @@ function render(string $view, array $data=[]): void {
     $viewFile=__DIR__.'/../views/'.$view.'.php'; if(!file_exists($viewFile))throw new RuntimeException('View not found: '.$view);
     ob_start(); require $viewFile; $content=ob_get_clean();
     require_once __DIR__.'/public_presentation.php';
-    if(!wn_public_navigation_required(!empty($privatePage),path_only())){require __DIR__.'/../views/layout.php';return;}
-    ob_start(); require __DIR__.'/../views/layout.php';
-    echo wn_public_same_tab((string)ob_get_clean());
+    ob_start(); require __DIR__.'/../views/layout.php'; $html=(string)ob_get_clean();
+    echo wn_external_links_new_tab($html);
 }
 function render_write(string $view, array $data=[]): void {
-    extract($data, EXTR_SKIP); $viewFile=__DIR__.'/../views/write/'.$view.'.php'; ob_start();require $viewFile;$content=ob_get_clean();require __DIR__.'/../views/write/layout.php';
+    extract($data, EXTR_SKIP); $viewFile=__DIR__.'/../views/write/'.$view.'.php'; ob_start();require $viewFile;$content=ob_get_clean();
+    ob_start();require __DIR__.'/../views/write/layout.php';$html=(string)ob_get_clean();
+    require_once __DIR__.'/public_presentation.php';
+    echo wn_external_links_new_tab($html);
 }
 
 /** Language describes actual content; country tags are not fabricated for one English URL. */
