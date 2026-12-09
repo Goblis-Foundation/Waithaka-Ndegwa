@@ -28,7 +28,7 @@ class AuditTests(unittest.TestCase):
         self.assertTrue(any("Internal link unexpectedly opens another context" in x for x in findings))
         self.assertTrue(any("External link does not open in a new tab" in x for x in findings))
         self.assertTrue(any("lacks noopener/noreferrer" in x for x in findings))
-        good=fixture('<a href="/about">Internal</a><a href="https://funding.example.org/apply" target="_blank" rel="noopener noreferrer">External</a>')
+        good=fixture('<a href="/about">Internal</a><a href="https://www.waithakandegwa.co.ke/contact">Approved site alias</a><a href="https://funding.example.org/apply" target="_blank" rel="noopener noreferrer">External</a>')
         self.assertFalse(any("link" in x.lower() or "target" in x.lower() for x in a.document_findings("/opportunities",good)))
         missing_noreferrer=fixture('<a href="https://funding.example.org/apply" target="_blank" rel="noopener">External</a>')
         self.assertTrue(any("lacks noopener/noreferrer" in x for x in a.document_findings("/opportunities",missing_noreferrer)))
