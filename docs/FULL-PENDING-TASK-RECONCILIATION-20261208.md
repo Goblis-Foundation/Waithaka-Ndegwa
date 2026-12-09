@@ -39,3 +39,47 @@ Source #966 run 47898368711 reached native container after the exact reviewed sc
 Remaining photographic opportunity paths from exact catalogue 47914843656: au-ecosocc-civil-society-democratic-resilience-book-2026, cyprusaid-university-limassol-scholarships-2026-2027, front-line-protection, malawi-drsh-flexible-seed-grants, mo-ibrahim-leadership-fellowship-uneca-2027, prince-claus-relief, pulitzer-africa-reporting, thrive-fellowship-summer-2027, unaoc-generation-dialogue-young-peacebuilders-2027, undp-ieee-genai-for-good-cities-2026, young-africa-innovates-nigeria-cohort-2-2026. The prior rejected Edojobs image remains unassigned. Do not use unrelated institutional branding, fabricated documentary photos or unreviewed rights to inflate coverage.
 
 No production mailbox, payment, provider consent, DNS, social post, new learner or restore operation was initiated by this audit. Retain the original 42-area register and all source evidence; additional findings must be mapped without removing old gates.
+
+
+## 8 December 2026 follow-on — after the 42-area / 13-stream snapshot
+
+This addendum preserves the preceding historical audit as a dated snapshot. The mainline now contains the private personal applications and outcomes register (#353), including owner-only actual-submission evidence, versioned shortlist/award/decline history, and separate evidenced award receipts. The live implementation register therefore carries **43 work areas across 14 acceptance streams**; no historical work-area ID was removed.
+
+### Photographic releases
+
+- PR #354 merged the Tanzania journalism and Nigerian technical-learning contextual photographs.
+- PR #361 merged the Malawi sorghum crop photograph, with source credit and CC BY-SA 2.0 attribution retained in the local photo-credit index.
+- The production deployment run 48056235516 passed on application revision `ea14ee497b5ec98c9542efa6e743e2850e79612d`.
+- The prior exact public baseline remains 68/79 verified and 11 opportunity headers outstanding. Three of those previous gaps now have merged asset assignments, but no new coverage total is asserted until strict live verification confirms each exact public route, desktop image hash, mobile image hash, dimensions and source credit.
+- PR #362 merged the strict post-deployment live catalogue audit. The next successful production deployment must trigger that read-only audit. All previous rejected candidates remain rejected.
+
+### New personal opportunity research
+
+The 8 December research batch is maintained separately in the owner-only individual opportunity research queue. It adds Wadsworth African, Internet Society (conditional on pre-fellowship enrolment), Eiffel 2027 (French-institution nomination) and Eugen Ionescu (AUF/OIF institution and French-dossier restrictions). SVRI 2027 and Harvard Du Bois 2027/28 remain non-selectable verification holds because their indexed notices conflict with currently retrievable official pages. The Commonwealth Shared 2027/28 listing already exists publicly and is rechecked for its 8 December 16:00 GMT deadline; no duplicate was created. No new public listing or personal application is inferred by this research update.
+
+### Acceptance boundaries
+
+The Ubunifu source-integrity failure, Jikimu and Waithaka access activation, actual sponsor/waiver reconciliation, DNS sender inventory, live payment settlement, provider social identities, Goal 2030 source receipts, physical-device accessibility and isolated restore/alert evidence remain open. Do not infer completion from source code, a connected account label, or a successful unrelated deployment.
+
+## 9 December 2026 production continuation — verified releases and remaining gates
+
+### Public website navigation
+PR #378 is merged in production release bafa7d199d19e047a995521b37081d86721f555d. The independent public presentation/browser acceptance passed with zero failures. External HTTP(S) links to other hosts open in a new tab with both noopener and noreferrer; internal links, including the configured waithakandegwa.com and waithakandegwa.co.ke aliases, remain in the current tab. The rule covers opportunity applications, article references, public pages, authenticated Writer pages and private previews. Form targets and mailto actions remain unchanged.
+
+### Photographic catalogue
+Live editorial acceptance run 48391488989 confirms 74 source-reviewed and two owner-approved photographs across 79 pages, leaving three photo-review-required routes: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. PR #379 packages the one accepted ADEF/AU contextual photograph with exact original source, creator, CC BY-SA 4.0 licence, caption, provenance and responsive SHA-256. It is not counted as live until merged, deployed and independently verified. The Puck Building/Thrive image was rejected because current association with the named fellowship could not be established. Africa Hall/UNECA was rejected for low resolution and softness.
+
+### Individual opportunity research and publication
+Live editorial acceptance run 48391488989 verifies 21 of 21 reviewed individual-opportunity targets, 13 of 13 transfer targets and 9 of 9 scholarship targets. Fourteen articles and 65 opportunities were observed; article and opportunity archives passed on pages 1 and 2. Ten held routes returned 404 and were not publicly discoverable. These results verify the reviewed batches only; remaining private research candidates still require current official source, eligibility, exact round/date, conditions/fees, deduplication, editorial approval and live readback. No application was submitted and no private research record was auto-published.
+
+### Goal 2030 public feeds
+Status-only observer run 48391489014 confirms all five public contracts returned HTTP 200 and validated snapshots: 5 partners, 4 programmes, 0 events, 0 general events and 0 published cohorts. The receiving site returned HTTP 200, matched the exact release and confirmed public parity. The event receiver confirmed an empty first page. No private data was retained. Private worker delivery receipts, persistence, correction/withdrawal handling and source-owner approval of genuine monthly impact aggregates remain unverified.
+
+### Mail authentication and recovery
+The authoritative SPF observer remains read-only. Run 48277042554 confirmed the legacy apex SPF RRset across four authoritative nameservers and preserved MX, Google verification and Microsoft verification TXT values. The sender inventory is still unconfirmed; no DNS write is authorised or claimed. Daily 06:00 EAT review is active. The recovery inventory run 48277560825 observed Elastic Beanstalk Green/Info, RDS automated-backup retention of 14 days and the provider-reported latest restorable point. Restore-window and automated/manual snapshot queries returned AccessDenied; Cost Explorer was not called. No restore, IAM widening or budget mutation occurred. The Monday 06:15 EAT read-only inventory is active.
+
+### Jikimu and institutional access
+The latest Jikimu observer remains source_scope_unavailable and the Foundation programme handoff is not verified. Ubunifu source PR #1009 remains blocked by the UIMS foundation-plan AccessDenied/configuration-drift gate. Preserve the uncapped Jikimu/Waithaka deferred-settlement rules: sponsored consumption is deducted from the sponsor allocation or a direct waiver is applied; Waithaka receives no access invoice. No sponsor debit, waiver, learner record, invoice or source activation is certified.
+
+### Still open
+Newsletter delivery and suppression/bounce proof; payment settlement and recurring billing readback; personal social identities and external account consent; Google/Microsoft calendar and productivity grants; physical-device accessibility/performance acceptance; actual isolated backup restore, measured RPO/RTO and alert-delivery receipt; private Goal 2030 worker receipts; remaining opportunity/photo research and publication approvals. No external mailbox send, social post, payment, DNS mutation, provider consent, learner creation or restore operation was performed by this continuation.

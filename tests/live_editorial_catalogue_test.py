@@ -154,6 +154,29 @@ class AcceptanceTests(unittest.TestCase):
             self.assertRegex(image["sha256"],r"^[a-f0-9]{64}$")
         self.assertEqual(len(manifest["assignments"]),21)
         self.assertEqual(expected["/opportunities/beit-trust-postgraduate-scholarships-2027-2028"],expected["/opportunities/mastercard-cambridge-scholars-2027-2028"])
+    def test_9_december_contextual_photo_assignments(self):
+        root=Path(__file__).resolve().parents[1]
+        expected=audit.photo_assignments(root)
+        manifest=json.loads((root/"app/content/editorial-photo-context-assignments-20261209b.json").read_text())
+        self.assertEqual(manifest["revision"],"20261209-context-v1")
+        self.assertEqual(len(manifest["assignments"]),1)
+        pinned={
+            "/opportunities/au-ecosocc-civil-society-democratic-resilience-book-2026":("adef-meeting-african-union-2016","834e2695ee6de5dea367fb61d4372fa12413e946bfc8e72d1bdf619d681525f9","118d0c73f1b187df7212c45cbce420404f1f2b1565203092d81dc1b146235633","editorial-photos-au-ecosocc"),
+        }
+        for route,(photo_id,full_hash,small_hash,directory) in pinned.items():
+            entry=expected[route]
+            self.assertIn(photo_id+"-",entry["url"])
+            self.assertEqual(entry["sha256"],full_hash)
+            self.assertEqual(entry["small_sha256"],small_hash)
+            self.assertIn(directory+"/",entry["url"])
+            self.assertIn(photo_id+"-",entry["small_url"])
+            full=root/"assets/images"/directory/entry["url"].rsplit("/",1)[-1]
+            small=root/"assets/images"/directory/entry["small_url"].rsplit("/",1)[-1]
+            self.assertEqual(hashlib.sha256(full.read_bytes()).hexdigest(),full_hash)
+            self.assertEqual(hashlib.sha256(small.read_bytes()).hexdigest(),small_hash)
+        self.assertNotIn("/opportunities/thrive-fellowship-summer-2027",expected)
+        self.assertNotIn("/opportunities/mo-ibrahim-leadership-fellowship-uneca-2027",expected)
+
         self.assertEqual(expected["/opportunities/jj-wbgsp-2027-developing-country-scholarships"],expected["/opportunities/cega-african-research-fellowship-2027-2028"])
         self.assertEqual(expected["/opportunities/ecowyert-zimbabwe-regional-trade-training"],expected["/opportunities/ecowyert-south-africa-regional-trade-training"])
         self.assertEqual(expected["/opportunities/commonwealth-shared-scholarships-2027-2028"],expected["/opportunities/mastercard-cambridge-scholars-2027-2028"])

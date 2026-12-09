@@ -1,0 +1,12 @@
+{
+  "revision": "20261209-context-v1",
+  "policy": "One exact source- and visually reviewed contextual opportunity photograph. The Puck Building candidate was rejected because current association with the named fellowship could not be verified; Africa Hall at UNECA was rejected for low resolution and softness. Both remain unassigned.",
+  "assignments": [
+    {
+      "scope": "opportunities",
+      "slug": "au-ecosocc-civil-society-democratic-resilience-book-2026",
+      "photo_id": "adef-meeting-african-union-2016",
+      "caption": "An ADEF meeting at the African Union headquarters in Addis Ababa on 24 June 2016. Civil-society and institutional context only; not an AU ECOSOCC book-call event, contributor meeting or participant photograph."
+    }
+  ]
+}
