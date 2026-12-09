@@ -109,7 +109,4 @@ def main():
     print("PASS: four exact source/visual decisions, eight immutable responsive JPEGs, local attribution and strict live audit pins; separate protected asset PR and production readback required.")
 
 if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--artifact-dir",type=Path,required=True)
-    parser.add_argument("--output-dir",type=Path,required=True)
     main()
