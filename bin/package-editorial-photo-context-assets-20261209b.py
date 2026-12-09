@@ -7,7 +7,6 @@ ROOT=Path(__file__).resolve().parents[1]
 SOURCE={"run_id":48359832986,"head_sha":"b1d2660970eb537faa421970f0828f1bc460d8b5","artifact_id":16312337322,"artifact_sha256":"bdea7e9c25fb9006d10d8452562498f0cf0c45b95611a0f62e055117821c5453"}
 REV="20261209-opportunity-context-v1"
 RECORDS=[
- {"id":"puck-building-new-york-2010","slug":"thrive-fellowship-summer-2027","directory":"editorial-photos-thrive","catalogue":"editorial-photo-thrive-20261209.json","file":"Puck Building.jpg","width":2185,"height":1658,"sha1":"c56f60db1603654044247369c130f5e550d3c5e2","source_uploaded":"2010-10-26T22:36:09Z","source":"https://commons.wikimedia.org/wiki/File:Puck_Building.jpg","credit":"Beyond My Ken","license":"CC BY-SA 4.0","license_url":"https://creativecommons.org/licenses/by-sa/4.0/","caption":"The Puck Building at 295 Lafayette Street in Nolita, Manhattan, photographed on 26 October 2010. SEC filings list 295 Lafayette Street as Thrive Capital Management's principal business address; this is location context only, not a photograph of the Summer Fellowship, its fellows or participants.","alt":"The Puck Building at 295 Lafayette Street in Nolita, Manhattan, New York City.","full_name":"puck-building-new-york-2010.jpg","small_name":"puck-building-new-york-2010-small.jpg","full_hash":"370dd5de13319f65e8e02cc91c394576ebe60bcf22b2577b8372a48a69afe2b8","small_hash":"3cd4e9806ebc15915cc554e61516cf416256a1d18baed749447a698c1a03c034","full_bytes":178564,"small_bytes":59303},
  {"id":"adef-meeting-african-union-2016","slug":"au-ecosocc-civil-society-democratic-resilience-book-2026","directory":"editorial-photos-au-ecosocc","catalogue":"editorial-photo-au-ecosocc-20261209.json","file":"ADEF at the African Union Addis.jpg","width":3574,"height":2801,"sha1":"4ba3c74c5f6ce1e5cacacee76eb686ac20c917fc","source_uploaded":"2024-02-08T14:43:28Z","source":"https://commons.wikimedia.org/wiki/File:ADEF_at_the_African_Union_Addis.jpg","credit":"Blommetjie1","license":"CC BY-SA 4.0","license_url":"https://creativecommons.org/licenses/by-sa/4.0/","caption":"An ADEF meeting at the African Union headquarters in Addis Ababa on 24 June 2016. Civil-society and institutional context only; not an AU ECOSOCC book-call event, contributor meeting or participant photograph.","alt":"A meeting of ADEF at the African Union headquarters in Addis Ababa, Ethiopia.","full_name":"adef-meeting-african-union-2016.jpg","small_name":"adef-meeting-african-union-2016-small.jpg","full_hash":"834e2695ee6de5dea367fb61d4372fa12413e946bfc8e72d1bdf619d681525f9","small_hash":"118d0c73f1b187df7212c45cbce420404f1f2b1565203092d81dc1b146235633","full_bytes":131929,"small_bytes":46561},
 ]
 
@@ -42,10 +41,15 @@ def main():
     decisions={x["id"]:x for x in visual["decisions"]}
     reviewed={x["id"]:x for x in report["records"]}
     expected={x["id"] for x in RECORDS}
-    need(set(candidates)==set(decisions)==set(reviewed)==expected|{"africa-hall-uneca-workshop-2006"},"Candidate, visual-decision or source-review inventory changed")
-    rejected=decisions["africa-hall-uneca-workshop-2006"]
-    need(rejected["visual_review"]=="rejected" and rejected["slug"]=="mo-ibrahim-leadership-fellowship-uneca-2027","Rejected UNECA image must remain explicitly rejected")
-    need(not reviewed["africa-hall-uneca-workshop-2006"]["opportunities"] and not reviewed["africa-hall-uneca-workshop-2006"]["articles"] and reviewed["africa-hall-uneca-workshop-2006"]["publication_status"]=="not_published","Rejected UNECA image has been assigned or published")
+    all_candidates={"puck-building-new-york-2010","adef-meeting-african-union-2016","africa-hall-uneca-workshop-2006"}
+    need(set(candidates)==set(decisions)==set(reviewed)==all_candidates and expected=={"adef-meeting-african-union-2016"},"Candidate, visual-decision or source-review inventory changed")
+    rejected={
+        "puck-building-new-york-2010":("rejected_context_not_currently_associated","thrive-fellowship-summer-2027"),
+        "africa-hall-uneca-workshop-2006":("rejected_low_resolution_dark_historical","mo-ibrahim-leadership-fellowship-uneca-2027"),
+    }
+    for ident,(status,slug) in rejected.items():
+        need(decisions[ident]["visual_review"]==status and decisions[ident]["slug"]==slug,"Rejected contextual image status changed: "+ident)
+        need(not reviewed[ident]["opportunities"] and not reviewed[ident]["articles"] and reviewed[ident]["publication_status"]=="not_published","Rejected image has been assigned or published: "+ident)
     for record in RECORDS:
         ident=record["id"];candidate=candidates[ident];decision=decisions[ident];source=reviewed[ident]
         need(decision["visual_review"]=="accepted_contextual_pending_asset_release" and decision["scope"]=="opportunities" and decision["slug"]==record["slug"],"Visual acceptance changed for "+ident)
@@ -79,15 +83,14 @@ def main():
 
     write(ROOT/"app/content/editorial-photo-context-assignments-20261209b.json",{
         "revision":"20261209-context-v1",
-        "policy":"Two exact source- and visually reviewed contextual opportunity photographs. Captions distinguish each historical location/event from the named opportunity, its cohort and recipients. The separate UNECA candidate was rejected and remains unassigned.",
+        "policy":"One exact source- and visually reviewed contextual opportunity photograph. The Puck Building candidate was rejected because current association with the named fellowship could not be verified; Africa Hall at UNECA was rejected for low resolution and softness. Both remain unassigned.",
         "assignments":[
-            {"scope":"opportunities","slug":"thrive-fellowship-summer-2027","photo_id":"puck-building-new-york-2010","caption":RECORDS[0]["caption"]},
-            {"scope":"opportunities","slug":"au-ecosocc-civil-society-democratic-resilience-book-2026","photo_id":"adef-meeting-african-union-2016","caption":RECORDS[1]["caption"]},
+            {"scope":"opportunities","slug":"au-ecosocc-civil-society-democratic-resilience-book-2026","photo_id":"adef-meeting-african-union-2016","caption":RECORDS[0]["caption"]},
         ],
     })
     runtime=ROOT/"app/editorial_photos.php"
     catalogue_anchor="        'editorial-photos-usip-youth'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-usip-youth-20261209.json'),true,64,JSON_THROW_ON_ERROR),"
-    replace_once(runtime,catalogue_anchor,catalogue_anchor+"\n        'editorial-photos-thrive'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-thrive-20261209.json'),true,64,JSON_THROW_ON_ERROR),\n        'editorial-photos-au-ecosocc'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-au-ecosocc-20261209.json'),true,64,JSON_THROW_ON_ERROR),")
+    replace_once(runtime,catalogue_anchor,catalogue_anchor+"\n        'editorial-photos-au-ecosocc'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-au-ecosocc-20261209.json'),true,64,JSON_THROW_ON_ERROR),")
     old_context="""function ep_context_assignments(): array {
     static $assignments=null;
     if($assignments!==null)return $assignments;
@@ -123,20 +126,18 @@ def main():
     replace_once(runtime,old_context,new_context)
 
     unit=ROOT/"tests/editorial_photos_test.php"
-    replace_once(unit,"ensure($photoCount===53,'All twenty-one immutable photo catalogues must be verified');","ensure($photoCount===55,'All twenty-three immutable photo catalogues must be verified');")
+    replace_once(unit,"ensure($photoCount===53,'All twenty-one immutable photo catalogues must be verified');","ensure($photoCount===54,'All twenty-two immutable photo catalogues must be verified');")
     replace_once(unit,"ensure(ep_photo('au-ecosocc-civil-society-democratic-resilience-book-2026','opportunities')===null,'Rejected unrelated branded photo remains unassigned');",
-        """$thrive=ep_photo('thrive-fellowship-summer-2027','opportunities');
-ensure($thrive!==null&&$thrive['photo_id']==='puck-building-new-york-2010'&&$thrive['license']==='CC BY-SA 4.0'&&str_contains($thrive['caption'],'location context only')&&str_contains($thrive['caption'],'not a photograph of the Summer Fellowship'),'Reviewed Thrive address context only; no fellowship or participant claim.');
-ensure(str_contains(ep_credit($thrive),'/photo-credits#photo-puck-building-new-york-2010'),'Puck Building attribution retained in local index.');
-$au=ep_photo('au-ecosocc-civil-society-democratic-resilience-book-2026','opportunities');
+        """$au=ep_photo('au-ecosocc-civil-society-democratic-resilience-book-2026','opportunities');
 ensure($au!==null&&$au['photo_id']==='adef-meeting-african-union-2016'&&$au['license']==='CC BY-SA 4.0'&&str_contains($au['caption'],'not an AU ECOSOCC book-call event'),'ADEF is institutional context, not an ECOSOCC event or participant photo.');
 ensure(str_contains(ep_credit($au),'/photo-credits#photo-adef-meeting-african-union-2016'),'ADEF attribution retained in local index.');
+ensure(ep_photo('thrive-fellowship-summer-2027','opportunities')===null,'Rejected Puck Building image remains unassigned.');
 ensure(ep_photo('mo-ibrahim-leadership-fellowship-uneca-2027','opportunities')===null,'Rejected low-resolution UNECA photo remains unassigned.');""")
-    replace_once(unit,"ensure($contextCount===21,'All twenty-one reviewed contextual assignments are retained.');","ensure($contextCount===23,'All twenty-three reviewed contextual assignments are retained.');")
+    replace_once(unit,"ensure($contextCount===21,'All twenty-one reviewed contextual assignments are retained.');","ensure($contextCount===22,'All twenty-two reviewed contextual assignments are retained.');")
 
     audit=ROOT/"deploy/aws/audit_live_editorial_catalogue.py"
     replace_once(audit,'("editorial-photo-usip-youth-20261209.json","editorial-photos-usip-youth")):',
-        '("editorial-photo-usip-youth-20261209.json","editorial-photos-usip-youth"),("editorial-photo-thrive-20261209.json","editorial-photos-thrive"),("editorial-photo-au-ecosocc-20261209.json","editorial-photos-au-ecosocc")):')
+        '("editorial-photo-usip-youth-20261209.json","editorial-photos-usip-youth"),("editorial-photo-au-ecosocc-20261209.json","editorial-photos-au-ecosocc")):')
     old_context_audit="""    context=root/"app/content/editorial-photo-context-assignments-20261206.json"
     if context.is_file():
         data=json.loads(context.read_text())
@@ -175,9 +176,8 @@ ensure(ep_photo('mo-ibrahim-leadership-fellowship-uneca-2027','opportunities')==
         expected=audit.photo_assignments(root)
         manifest=json.loads((root/"app/content/editorial-photo-context-assignments-20261209b.json").read_text())
         self.assertEqual(manifest["revision"],"20261209-context-v1")
-        self.assertEqual(len(manifest["assignments"]),2)
+        self.assertEqual(len(manifest["assignments"]),1)
         pinned={
-            "/opportunities/thrive-fellowship-summer-2027":("puck-building-new-york-2010","370dd5de13319f65e8e02cc91c394576ebe60bcf22b2577b8372a48a69afe2b8","3cd4e9806ebc15915cc554e61516cf416256a1d18baed749447a698c1a03c034","editorial-photos-thrive"),
             "/opportunities/au-ecosocc-civil-society-democratic-resilience-book-2026":("adef-meeting-african-union-2016","834e2695ee6de5dea367fb61d4372fa12413e946bfc8e72d1bdf619d681525f9","118d0c73f1b187df7212c45cbce420404f1f2b1565203092d81dc1b146235633","editorial-photos-au-ecosocc"),
         }
         for route,(photo_id,full_hash,small_hash,directory) in pinned.items():
@@ -191,43 +191,41 @@ ensure(ep_photo('mo-ibrahim-leadership-fellowship-uneca-2027','opportunities')==
             small=root/"assets/images"/directory/entry["small_url"].rsplit("/",1)[-1]
             self.assertEqual(hashlib.sha256(full.read_bytes()).hexdigest(),full_hash)
             self.assertEqual(hashlib.sha256(small.read_bytes()).hexdigest(),small_hash)
+        self.assertNotIn("/opportunities/thrive-fellowship-summer-2027",expected)
         self.assertNotIn("/opportunities/mo-ibrahim-leadership-fellowship-uneca-2027",expected)
 """
     replace_once(live,anchor,extra)
 
     register=ROOT/"app/reconciliation_register.php"
     old_phrase="This supersedes the earlier projection as an observation, not completion. Production #342 consolidated repeated visible credits into the existing local image source index; original reuse rights and exact identity remain preserved."
-    new_phrase=old_phrase+" The 9 December source/visual review (run 48359832986; artifact 16312337322) accepted two additional contextual assets: the Puck Building address context for Thrive Capital and the ADEF meeting at the African Union for AU ECOSOCC. Their exact desktop/mobile derivatives are pinned by SHA-256 and are packaged in a protected candidate release. Africa Hall at UNECA was rejected for low resolution and softness; the Mo Ibrahim/UNECA route remains photo-review-required. No new coverage total is claimed until the exact production catalogue readback verifies both routes, both responsive files, dimensions and attribution."
+    new_phrase=old_phrase+" The 9 December source/visual review (run 48359832986; artifact 16312337322) accepted one contextual asset: the ADEF meeting at the African Union for the AU ECOSOCC book-call listing. The exact desktop/mobile derivatives are pinned by SHA-256 and are packaged in a protected candidate release. The Puck Building image was rejected because the current association with Thrive Capital could not be verified; Africa Hall at UNECA was rejected for low resolution and softness. Thrive and Mo Ibrahim/UNECA remain photo-review-required. The exact live baseline is 74 source-reviewed and two owner-approved photographs across 79 pages, with three photo-review-required routes. No coverage increase is claimed until the exact production catalogue readback verifies the ADEF route, both responsive files, dimensions and attribution."
     replace_once(register,old_phrase,new_phrase)
     old_gate="Individually match subject, original source, reuse rights, truthful caption, image variants and exact asset digest. Preserve owner-approved personal photographs. Resolve every current missing or unclassified header and independently verify mobile/desktop presentation; text-only fallback is an explicit unresolved state, not completed coverage."
-    new_gate=old_gate+" The two 9 December accepted contextual photographs are not counted as live coverage until post-deployment exact-route and responsive-hash verification passes; the rejected UNECA image must remain unassigned."
+    new_gate=old_gate+" The single 9 December accepted ADEF contextual photograph is not counted as live coverage until post-deployment exact-route and responsive-hash verification passes; the rejected Puck Building and UNECA images must remain unassigned."
     replace_once(register,old_gate,new_gate)
 
     doc=ROOT/"docs/FULL-PENDING-TASK-RECONCILIATION-20261208.md"
     with doc.open("a",encoding="utf-8") as stream:
-        stream.write("\n\n## 9 December 2026 follow-on — additional contextual photography\n\nThe exact source review run 48359832986 and visual-review artifact 16312337322 accepted two contextual photographs for separate opportunity headers: the Puck Building in Nolita, used only as location/address context for the Thrive Capital fellowship listing, and an ADEF meeting at the African Union headquarters, used only as civil-society/institutional context for the AU ECOSOCC book-call listing. Both preserve original Commons source identity, creator, CC BY-SA 4.0 licence, truthful non-recipient captions, and exact 1200x630 / 640x336 responsive JPEG hashes. The Puck Building caption does not imply the image depicts the fellowship or its participants; the ADEF caption does not imply the 2016 meeting was an ECOSOCC event or the 2026 book call.\n\nAfrica Hall at UNECA was rejected. The original 800x600 source is dark and visibly soft when resized; do not upscale it or use it for the Mo Ibrahim Leadership Fellowship. That route remains unresolved and photo-review-required.\n\nThe packaged assets are candidate code only until merged and deployed. The prior exact public baseline remains 68 source-reviewed photographs plus two owner-approved photographs across 79 pages, with 11 outstanding gaps. Do not claim a revised coverage count until the strict live catalogue audit verifies both exact public routes, both responsive image hashes and dimensions, and local attribution after deployment.\n")
+        stream.write("\n\n## 9 December 2026 follow-on — additional contextual photography\n\nThe exact source review run 48359832986 and visual-review artifact 16312337322 accepted one contextual photograph: an ADEF meeting at the African Union headquarters, Addis Ababa, 24 June 2016, for the AU ECOSOCC civil-society / democratic-resilience book-call listing. It is historical institutional context only, not the book call, an ECOSOCC event or its contributors. The original Commons source, creator, CC BY-SA 4.0 licence, truthful caption, and exact 1200x630 / 640x336 responsive JPEG hashes are pinned.\n\nThe Puck Building candidate for Thrive Capital was rejected because the source and SEC filing do not establish a current visual association with the named fellowship; it remains unassigned. Africa Hall at UNECA was rejected because the original 800x600 source is dark and visibly soft after resizing; do not upscale it or use it for the Mo Ibrahim Leadership Fellowship. Both routes remain unresolved and photo-review-required.\n\nThe exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three outstanding routes: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. The ADEF asset is candidate code only until merged and deployed. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both responsive image hashes and dimensions, and local attribution after deployment.\n")
 
     note=ROOT/"docs/EDITORIAL-IMAGE-GAP-CONTINUATION-20261209B.md"
     note.write_text("""# Editorial image-gap continuation — 9 December 2026
 
-## Exact source and visual review
-
 The reviewed Commons batch is tied to source-review run 48359832986, commit b1d2660970eb537faa421970f0828f1bc460d8b5, artifact 16312337322, and ZIP SHA-256 bdea7e9c25fb9006d10d8452562498f0cf0c45b95611a0f62e055117821c5453.
 
-Two candidates passed source and visual review:
+## Accepted contextual photo
 
-- **Thrive Capital Summer Fellowship 2027** — Puck Building, 295 Lafayette Street, Nolita, Manhattan. The SEC filing corroborates the address, but the photograph is location context only. The caption expressly states that it is not a photograph of the fellowship, fellows or participants.
-- **AU ECOSOCC civil-society / democratic-resilience book call** — ADEF meeting at the African Union headquarters, Addis Ababa, 24 June 2016. It is historical institutional context only, not the book call, an ECOSOCC event or its contributors.
+- **AU ECOSOCC civil-society / democratic-resilience book call** — ADEF meeting at the African Union headquarters, Addis Ababa, 24 June 2016. It is historical institutional context only, not the book call, an ECOSOCC event or its contributors. The original Commons source, creator, CC BY-SA 4.0 licence, truthful caption, and exact 1200x630 / 640x336 responsive JPEG hashes are pinned.
 
-Both have exact source SHA-1, creator, original CC BY-SA 4.0 licence, responsive 1200x630 and 640x336 derivatives, exact SHA-256 digests, and local credit-index destinations.
+## Rejections retained
 
-## Rejection retained
-
-Africa Hall at UNECA was rejected. The original 800x600 source is dark and visibly soft after resizing; do not upscale it or use it for the Mo Ibrahim Leadership Fellowship. That route remains unresolved and photo-review-required.
+- **Thrive Capital Summer Fellowship 2027** — Puck Building candidate rejected because the source and SEC filing do not establish a current visual association with the named fellowship. Keep it unassigned; do not infer the fellowship is pictured at that building.
+- **Mo Ibrahim Leadership Fellowship / UNECA** — Africa Hall candidate rejected because the original 800x600 source is dark and visibly soft after resizing. Do not upscale or publish it.
 
 ## Release boundary
 
-The packaged assets are private candidate code until merged and deployed. The prior exact public baseline remains 68 source-reviewed photographs plus two owner-approved photographs across 79 pages, with 11 outstanding gaps. Do not claim a revised coverage count until the strict live catalogue audit verifies both exact routes, both desktop/mobile files, hashes, dimensions and attribution after deployment.
+The ADEF asset is private candidate code until merged and deployed. The exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three gaps: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both desktop/mobile files, hashes, dimensions and local attribution after deployment.
+
 """,encoding="utf-8")
     print("PASS: two exact source- and visually reviewed contextual photos packaged; UNECA rejection preserved; no production coverage count asserted.")
 
