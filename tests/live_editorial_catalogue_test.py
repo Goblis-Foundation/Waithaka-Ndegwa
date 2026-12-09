@@ -183,7 +183,8 @@ class AcceptanceTests(unittest.TestCase):
         pinned={
             "/opportunities/pulitzer-africa-reporting":("tanzania-photographers-at-work-2016","dd589ff840dd0cfb87dd161eb2e39aa52e0006fd104951a3a4da0b5c0a7c2ba7","274159c29e5e1ccce49b53ea42e0923af6be6bd83f2df42f52a47c6cacee6803","editorial-photos-journalism-innovation"),
             "/opportunities/young-africa-innovates-nigeria-cohort-2-2026":("bida-poly-building-tech-lab-2021","95c506ca440031988de22cafd64912c320d08ec1585c2530807efd5778d64775","56f1a1e8b1f8eaf174c232e72d5f81e547b7e07fe4f6c4c3ceb03caa9227d25a","editorial-photos-journalism-innovation"),
-            "/opportunities/malawi-drsh-flexible-seed-grants":("malawi-local-sorghum-variety-2010","b08ad1686993d50bc210aa869942c74a8f18f998bf94963233e26b91b709fcca","37dc3a8eeefe8dfa20fe1e3669a953d72a8fd29a305affc3f35132ee82102edb","editorial-photos-malawi-sorghum")
+            "/opportunities/malawi-drsh-flexible-seed-grants":("malawi-local-sorghum-variety-2010","b08ad1686993d50bc210aa869942c74a8f18f998bf94963233e26b91b709fcca","37dc3a8eeefe8dfa20fe1e3669a953d72a8fd29a305affc3f35132ee82102edb","editorial-photos-malawi-sorghum"),
+            "/opportunities/undp-ieee-genai-for-good-cities-2026":("nairobi-kicc-skyline-december-2025","3b508dc36de81fce4271d23b5729e229e34c575fd14731a391fce836e92e2d61","59592964e25888e9eb4d9d4bb16e06fa7d2cc41f0e09784482f48b30f971a27d","editorial-photos-nairobi-city-context")
         }
         for route,(photo_id,full_hash,small_hash,directory) in pinned.items():
             entry=expected[route]

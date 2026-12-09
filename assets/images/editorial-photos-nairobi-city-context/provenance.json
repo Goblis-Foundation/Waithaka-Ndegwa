@@ -1,0 +1,33 @@
+{
+  "revision": "20261209-nairobi-city-context-v1",
+  "source_review": {
+    "run_id": 48098158283,
+    "head_sha": "e61600d670458ee65c79b86438dc76a1ab668c8e",
+    "artifact_id": 16184831746,
+    "artifact_sha256": "205e25734f9e48a350f58618eff31d99f42ea4c5d7f62ba64a8887c6de6bf3a6",
+    "artifact_name": "opportunity-photo-replacements"
+  },
+  "visual_review_revision": "20261209-opportunity-photo-replacement-visual-review-v1",
+  "photos": [
+    {
+      "id": "nairobi-kicc-skyline-december-2025",
+      "source": "https://commons.wikimedia.org/wiki/File:Nairobi_city_skyline_at_dawn_2025.jpg",
+      "source_sha1": "185c9afadf755f1878440c2fe1e91388b21de9df",
+      "credit": "Clinton Nyabuto",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "nairobi-kicc-skyline-december-2025-20261209-nairobi-city-context-v1.jpg",
+          "bytes": 85903,
+          "sha256": "3b508dc36de81fce4271d23b5729e229e34c575fd14731a391fce836e92e2d61"
+        },
+        {
+          "name": "nairobi-kicc-skyline-december-2025-20261209-nairobi-city-context-v1-small.jpg",
+          "bytes": 27323,
+          "sha256": "59592964e25888e9eb4d9d4bb16e06fa7d2cc41f0e09784482f48b30f971a27d"
+        }
+      ]
+    }
+  ]
+}
