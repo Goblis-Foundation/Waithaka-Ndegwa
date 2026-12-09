@@ -44,7 +44,7 @@
       "type": "fellowship",
       "status": "OPEN_REPORTED_OFFICIAL_PORTAL_NOT_READABLE",
       "deadline": "2026-12-14",
-      "deadline_note": "Multiple dated 2027 listings quote 14 Dec 2026 at 23:59 EAT; exact 2027 primary hosted Submit.com form could not be independently opened. Recheck original application brochure for age, employer, costs and timezone; AWF's official 2025 announcement establishes prior fellowship, not necessarily current round criteria.",
+      "deadline_note": "Secondary sources checked 9 December continue to report 14 December 2026 at 11:59 p.m. EAT. The primary Submit.com application form remains unreadable in this review, so retain the existing source-status hold; do not describe the exact cutoff or award package as independently verified until the original 2027 brochure and portal are read back.",
       "benefit": "Six fellow places, 10-month GIS/conservation leadership training, mentorship, organisational capstone and Nairobi workshop 13–20 June 2027. No dependable personal stipend amount established; do not present as a cash fellowship.",
       "eligibility": "National of AND working in an eligible country: Cameroon, Democratic Republic of Congo, Ethiopia, Kenya, Rwanda, Senegal, Sierra Leone, South Africa, Tanzania, Tunisia or Uganda. At least two years hands-on GIS conservation/natural resource experience, employment or formal organisational attachment, employer support letter and organisational capstone project; age condition requires current brochure verification.",
       "countries": "Kenya and ten other specified African countries; citizenship and current employment both checked.",
@@ -53,8 +53,13 @@
       "source_verified_at": "2026-12-06",
       "africa_benefit_verified": true,
       "research_only_not_public": true,
-      "next_action": "Prioritise portal authentication of 2027 brochure; verify actual GIS professional experience, employer support, capstone, costs and possible age restrictions before listing as independently confirmed award. No generic personal eligibility assumed.",
-      "application_status": "not_submitted"
+      "next_action": "Read the original 2027 application form and brochure directly before changing the source-status hold. Verify the country and nationality rules, two years' GIS experience, employer support, capstone, exact deadline and timezone, age conditions and covered costs. No personal eligibility is assumed and no application is submitted.",
+      "application_status": "not_submitted",
+      "secondary_source_checked_at": "2026-12-09",
+      "corroborating_sources": [
+        "https://ceger.org/opportunities/calls/awf-geospatial-leaders-fellowship-2027/",
+        "https://africaextended.com/things-that-matter/career/awf-geospatial-leaders-fellowship-2027/"
+      ]
     },
     {
       "key": "waithaka:usa:tdarfac-applied-conservation-2027",
