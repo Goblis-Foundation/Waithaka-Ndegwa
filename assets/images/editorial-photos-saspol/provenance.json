@@ -1,0 +1,33 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "source_review": {
+    "run_id": 48278797193,
+    "head_sha": "41eff266fb379254edbb401892570abd1aa40ed5",
+    "artifact_id": 16270559098,
+    "artifact_sha256": "574cc1f3b84840a79160210e2ded5d69918ec49363462d46da42358484625f5e",
+    "artifact_name": "opportunity-photo-context-review-20261209"
+  },
+  "visual_review_revision": "20261209-opportunity-photo-context-visual-review-v1",
+  "photos": [
+    {
+      "id": "saspol-caves-ladakh-2021",
+      "source": "https://commons.wikimedia.org/wiki/File:Saspol_Caves_03.jpg",
+      "source_sha1": "9d65e58d5c2069d1ec75dc31d80ac4cce4cde40f",
+      "credit": "Deepank Ranka",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "saspol-caves-ladakh-2021-20261209-opportunity-context-v1.jpg",
+          "bytes": 151346,
+          "sha256": "c47047dd20160918c524fe03f6031901f6ec758a8d39bf1f9a445d1eebce3b29"
+        },
+        {
+          "name": "saspol-caves-ladakh-2021-20261209-opportunity-context-v1-small.jpg",
+          "bytes": 54239,
+          "sha256": "62525ee15f21126169405143026fe116e74d06baa64e76362ff11ecaecf5047e"
+        }
+      ]
+    }
+  ]
+}

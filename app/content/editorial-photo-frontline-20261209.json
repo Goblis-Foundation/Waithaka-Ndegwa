@@ -1,0 +1,22 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "photos": [
+    {
+      "id": "drissa-traore-human-rights-conference-2021",
+      "file": "Drissa Traor\u00e9 - 2021 (51649641189).jpg",
+      "width": 6048,
+      "height": 4024,
+      "sha1": "80c36d73d06dc8702d623ac05f43fe158bd720fc",
+      "source": "https://commons.wikimedia.org/wiki/File:Drissa_Traor%C3%A9_-_2021_%2851649641189%29.jpg",
+      "credit": "Wayamo Foundation",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "caption": "Drissa Traor\u00e9, Secretary General of the International Federation for Human Rights, at a conference on international crimes in West Africa in Dakar, Senegal, on 26 October 2021. Human-rights advocacy context; not a Front Line Defenders grantee or protection recipient.",
+      "alt": "Drissa Traor\u00e9 speaking at a human-rights conference in Dakar, Senegal.",
+      "opportunities": [
+        "front-line-protection"
+      ],
+      "articles": []
+    }
+  ]
+}

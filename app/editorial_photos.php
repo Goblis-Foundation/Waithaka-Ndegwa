@@ -26,6 +26,10 @@ function ep_catalogues(): array {
         'editorial-photos-journalism-innovation'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-journalism-innovation-20261208.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-malawi-sorghum'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-malawi-sorghum-20261208.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-nairobi-city-context'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-nairobi-city-context-20261209.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-limassol'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-limassol-20261209.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-frontline'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-frontline-20261209.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-saspol'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-saspol-20261209.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-usip-youth'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-usip-youth-20261209.json'),true,64,JSON_THROW_ON_ERROR),
     ];
 }
 /** Explicit contextual assignments retain the original immutable assets and source rights. */

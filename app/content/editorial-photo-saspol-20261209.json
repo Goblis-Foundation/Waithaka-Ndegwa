@@ -1,0 +1,22 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "photos": [
+    {
+      "id": "saspol-caves-ladakh-2021",
+      "file": "Saspol Caves 03.jpg",
+      "width": 4240,
+      "height": 2832,
+      "sha1": "9d65e58d5c2069d1ec75dc31d80ac4cce4cde40f",
+      "source": "https://commons.wikimedia.org/wiki/File:Saspol_Caves_03.jpg",
+      "credit": "Deepank Ranka",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "The Saspol cave temples in Ladakh, India, photographed on 8 August 2021. Conservation work at the site received Prince Claus Fund support in 2015; this is historical cultural-heritage context, not a current relief-grant recipient.",
+      "alt": "Ancient painted cave temples at Saspol in Ladakh, India.",
+      "opportunities": [
+        "prince-claus-relief"
+      ],
+      "articles": []
+    }
+  ]
+}
