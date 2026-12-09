@@ -8,7 +8,7 @@ All external website links, including opportunity application links, official fu
 
 - Absolute HTTP and HTTPS links to a different host open with `target="_blank"`.
 - Every external new-tab link carries both `rel="noopener noreferrer"`. Existing relationship tokens such as `sponsored`, `nofollow` and `ugc` are retained; `opener` is removed.
-- Same-site absolute links (including the canonical `www` and apex aliases), relative paths and fragment links remain in the current tab.
+- Same-site absolute links (including every hostname in the configured `allowed_hosts` list, currently the `www` and apex forms of `waithakandegwa.com` and `waithakandegwa.co.ke`), relative paths and fragment links remain in the current tab.
 - Internal links are not allowed to force a new tab, even if an old content record or template included `target="_blank"`.
 - `mailto:` and other non-HTTP actions are not treated as browser destinations and do not receive a new-tab target.
 - A `base[target]` attribute is removed so it cannot silently force all relative links into a new context.
