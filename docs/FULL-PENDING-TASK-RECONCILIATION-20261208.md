@@ -41,10 +41,22 @@ Remaining photographic opportunity paths from exact catalogue 47914843656: au-ec
 No production mailbox, payment, provider consent, DNS, social post, new learner or restore operation was initiated by this audit. Retain the original 42-area register and all source evidence; additional findings must be mapped without removing old gates.
 
 
-## 9 December 2026 follow-on — additional contextual photography
+## 8 December 2026 follow-on — after the 42-area / 13-stream snapshot
 
-The exact source review run 48359832986 and visual-review artifact 16312337322 accepted one contextual photograph: an ADEF meeting at the African Union headquarters, Addis Ababa, 24 June 2016, for the AU ECOSOCC civil-society / democratic-resilience book-call listing. It is historical institutional context only, not the book call, an ECOSOCC event or its contributors. The original Commons source, creator, CC BY-SA 4.0 licence, truthful caption, and exact 1200x630 / 640x336 responsive JPEG hashes are pinned.
+This addendum preserves the preceding historical audit as a dated snapshot. The mainline now contains the private personal applications and outcomes register (#353), including owner-only actual-submission evidence, versioned shortlist/award/decline history, and separate evidenced award receipts. The live implementation register therefore carries **43 work areas across 14 acceptance streams**; no historical work-area ID was removed.
 
-The Puck Building candidate for Thrive Capital was rejected because the source and SEC filing do not establish a current visual association with the named fellowship; it remains unassigned. Africa Hall at UNECA was rejected because the original 800x600 source is dark and visibly soft after resizing; do not upscale it or use it for the Mo Ibrahim Leadership Fellowship. Both routes remain unresolved and photo-review-required.
+### Photographic releases
 
-The exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three outstanding routes: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. The ADEF asset is candidate code only until merged and deployed. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both responsive image hashes and dimensions, and local attribution after deployment.
+- PR #354 merged the Tanzania journalism and Nigerian technical-learning contextual photographs.
+- PR #361 merged the Malawi sorghum crop photograph, with source credit and CC BY-SA 2.0 attribution retained in the local photo-credit index.
+- The production deployment run 48056235516 passed on application revision `ea14ee497b5ec98c9542efa6e743e2850e79612d`.
+- The prior exact public baseline remains 68/79 verified and 11 opportunity headers outstanding. Three of those previous gaps now have merged asset assignments, but no new coverage total is asserted until strict live verification confirms each exact public route, desktop image hash, mobile image hash, dimensions and source credit.
+- PR #362 merged the strict post-deployment live catalogue audit. The next successful production deployment must trigger that read-only audit. All previous rejected candidates remain rejected.
+
+### New personal opportunity research
+
+The 8 December research batch is maintained separately in the owner-only individual opportunity research queue. It adds Wadsworth African, Internet Society (conditional on pre-fellowship enrolment), Eiffel 2027 (French-institution nomination) and Eugen Ionescu (AUF/OIF institution and French-dossier restrictions). SVRI 2027 and Harvard Du Bois 2027/28 remain non-selectable verification holds because their indexed notices conflict with currently retrievable official pages. The Commonwealth Shared 2027/28 listing already exists publicly and is rechecked for its 8 December 16:00 GMT deadline; no duplicate was created. No new public listing or personal application is inferred by this research update.
+
+### Acceptance boundaries
+
+The Ubunifu source-integrity failure, Jikimu and Waithaka access activation, actual sponsor/waiver reconciliation, DNS sender inventory, live payment settlement, provider social identities, Goal 2030 source receipts, physical-device accessibility and isolated restore/alert evidence remain open. Do not infer completion from source code, a connected account label, or a successful unrelated deployment.
