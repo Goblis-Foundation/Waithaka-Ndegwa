@@ -1,0 +1,92 @@
+name: Package reviewed Nairobi contextual opportunity photo
+on:
+  pull_request:
+    paths:
+      - 'app/content/opportunity-photo-replacement-visual-review-20261209.json'
+      - 'bin/package-editorial-photo-nairobi-city-context.py'
+      - '.github/workflows/editorial-photo-nairobi-city-context-release.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/editorial-photo-nairobi-city-context-release.yml'
+      - 'app/content/opportunity-photo-replacement-visual-review-20261209.json'
+      - 'bin/package-editorial-photo-nairobi-city-context.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nairobi-city-reviewed-photo-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify immutable source review
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const args={owner:context.repo.owner,repo:context.repo.repo};
+            const run=await github.rest.actions.getWorkflowRun({...args,run_id:48098158283});
+            const artifact=await github.rest.actions.listWorkflowRunArtifacts({...args,run_id:48098158283});
+            if(run.data.head_sha!=='e61600d670458ee65c79b86438dc76a1ab668c8e'||run.data.conclusion!=='success')throw Error('Source run changed');
+            const a=artifact.data.artifacts.find(x=>x.id===16184831746);
+            if(!a||a.expired||a.name!=='opportunity-photo-replacements'||a.digest!=='sha256:205e25734f9e48a350f58618eff31d99f42ea4c5d7f62ba64a8887c6de6bf3a6')throw Error('Source artifact changed');
+      - uses: actions/download-artifact@v4
+        with:
+          name: opportunity-photo-replacements
+          run-id: 48098158283
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/source-review
+      - name: Assemble exact accepted derivatives only
+        run: |
+          python3 -B bin/package-editorial-photo-nairobi-city-context.py --artifact-dir "$RUNNER_TEMP/source-review" --output-dir "$RUNNER_TEMP/nairobi-city-release"
+          cp -a "$RUNNER_TEMP/nairobi-city-release/." .
+          php tests/editorial_photos_test.php
+          php tests/photo_coverage_unit.php
+          python3 -B tests/live_editorial_catalogue_test.py
+          git diff --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-nairobi-city-photo-release
+          path: ${{ runner.temp }}/nairobi-city-release
+          if-no-files-found: error
+  isolate:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewed-nairobi-city-photo-release
+          path: ${{ runner.temp }}/nairobi-city-release
+      - name: Prepare isolated review branch, never main
+        run: |
+          set -euo pipefail
+          branch="release/editorial-photo-nairobi-city-context-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          cp -a "$RUNNER_TEMP/nairobi-city-release/." .
+          git add app/editorial_photos.php app/content/editorial-photo-nairobi-city-context-20261209.json assets/images/editorial-photos-nairobi-city-context tests/editorial_photos_test.php deploy/aws/audit_live_editorial_catalogue.py tests/live_editorial_catalogue_test.py
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add exact reviewed contextual Nairobi city photograph"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Review branch: $branch. A separate protected PR is required." >> "$GITHUB_STEP_SUMMARY"
