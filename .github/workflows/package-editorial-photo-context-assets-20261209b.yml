@@ -10,19 +10,29 @@ permissions:
   contents: write
 jobs:
   package:
-    if: ${{ !hashFiles('app/content/editorial-photo-au-ecosocc-20261209.json') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: true
+      - name: Check whether the exact package is already committed
+        id: package_state
+        run: |
+          set -euo pipefail
+          if [ -f app/content/editorial-photo-au-ecosocc-20261209.json ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: shivammathur/setup-php@v2
+        if: steps.package_state.outputs.skip != 'true'
         with:
           php-version: '8.4'
           extensions: gd
           coverage: none
       - name: Download the exact reviewed source artifact
+        if: steps.package_state.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -37,18 +47,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/opportunity-photo-context-review"
           unzip -q "$RUNNER_TEMP/opportunity-photo-context-review.zip" -d "$RUNNER_TEMP/opportunity-photo-context-review"
       - name: Package only source- and visually accepted images
+        if: steps.package_state.outputs.skip != 'true'
         run: |
           set -euo pipefail
           python3 -B bin/package-editorial-photo-context-assets-20261209b.py \
             --artifact-dir "$RUNNER_TEMP/opportunity-photo-context-review" \
             --artifact-zip "$RUNNER_TEMP/opportunity-photo-context-review.zip"
       - name: Verify PHP photo selection and exact live-catalogue pins
+        if: steps.package_state.outputs.skip != 'true'
         run: |
           set -euo pipefail
           php -l app/editorial_photos.php
           php tests/editorial_photos_test.php
           python3 -B tests/live_editorial_catalogue_test.py
       - name: Commit the verified local assets to this candidate branch
+        if: steps.package_state.outputs.skip != 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -70,3 +83,6 @@ jobs:
           fi
           git commit -m "Package two source-reviewed contextual opportunity photos"
           git push origin HEAD:feat/opportunity-photo-context-assets-20261209f
+      - name: Report previously committed package
+        if: steps.package_state.outputs.skip == 'true'
+        run: echo "Exact ADEF package is already committed; no duplicate assets were created."
