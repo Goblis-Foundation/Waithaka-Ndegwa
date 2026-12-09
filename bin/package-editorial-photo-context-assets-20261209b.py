@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package only the two exact, visually accepted contextual photos; no production publishing."""
+"""Package only the exact visually accepted contextual photo; no production publishing."""
 import argparse, hashlib, json, shutil, subprocess
 from pathlib import Path
 
@@ -227,7 +227,7 @@ The reviewed Commons batch is tied to source-review run 48359832986, commit b1d2
 The ADEF asset is private candidate code until merged and deployed. The exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three gaps: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both desktop/mobile files, hashes, dimensions and local attribution after deployment.
 
 """,encoding="utf-8")
-    print("PASS: two exact source- and visually reviewed contextual photos packaged; UNECA rejection preserved; no production coverage count asserted.")
+    print("PASS: one exact source- and visually reviewed contextual photo packaged; Puck Building and UNECA rejections preserved; no production coverage count asserted.")
 
 if __name__=="__main__":
     main()
