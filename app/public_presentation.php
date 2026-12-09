@@ -34,7 +34,7 @@ REGEX;
         $tag=strtolower($match['tag']??'');
         if(!in_array($tag,['a','area','base'],true))return $match[0];
         $href=null;$rels=[];
-        if(preg_match_all($attributes,$match[0],$found,PREG_SET_ORDER)){
+        if(preg_match_all($attributes,$match[0],$found,PREG_SET_ORDER|PREG_UNMATCHED_AS_NULL)){
             foreach($found as $attribute){
                 $name=strtolower($attribute['name']??'');
                 $value=null;
