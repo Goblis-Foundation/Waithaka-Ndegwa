@@ -53,9 +53,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add \
-            assets/images/editorial-photos-thrive \
             assets/images/editorial-photos-au-ecosocc \
-            app/content/editorial-photo-thrive-20261209.json \
             app/content/editorial-photo-au-ecosocc-20261209.json \
             app/content/editorial-photo-context-assignments-20261209b.json \
             app/editorial_photos.php \
