@@ -19,7 +19,11 @@ function wn_navigation_external_href(string $href): bool {
     $host=strtolower(rtrim((string)$parts['host'],'.'));
     $baseHost=strtolower(rtrim((string)($base['host']??'www.waithakandegwa.com'),'.'));
     $normalise=static fn(string $value):string=>preg_replace('/^www\./i','',strtolower(rtrim($value,'.')))??strtolower(rtrim($value,'.'));
-    return $normalise($host)!==$normalise($baseHost);
+    $allowed=function_exists('app_config')?app_config('allowed_hosts',[]):[];
+    if(!is_array($allowed))$allowed=[];
+    $internal=[$normalise($baseHost)];
+    foreach($allowed as$candidate)if(is_string($candidate)&&trim($candidate)!=='')$internal[]=$normalise($candidate);
+    return !in_array($normalise($host),array_unique($internal),true);
 }
 
 /** Apply the external-link policy to rendered HTML without rewriting content. */
