@@ -192,12 +192,68 @@ body .ux-breadcrumbs { padding-block: 18px 12px; }
   body .site-header .header-actions a.header-book-button { display: none !important; }
   body .site-header .header-actions a.header-support-link,
   body .site-header .header-actions a.icon-button { display: none !important; }
-  body .site-header .header-actions { min-width: 0; }
+  /* Keep the two visible header items inside the actual viewport even when
+     WebKit intrinsic sizing in a form or a replaced image expands a parent. */
+  body .site-header .header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    width: min(calc(100% - (var(--page-gutter) * 2)), calc(100vw - (var(--page-gutter) * 2)));
+    margin-inline: auto;
+    gap: 10px;
+  }
+  body .site-header .brand.brand-approved,
+  body .site-header .brand.brand-approved picture {
+    min-width: 0;
+    max-width: 100%;
+  }
+  body .site-header .header-actions {
+    grid-column: 2;
+    min-width: 0;
+    margin-left: 0;
+    justify-self: end;
+  }
+  body .site-header .main-nav.open {
+    right: auto;
+    width: min(calc(100% - (var(--page-gutter) * 2)), calc(100vw - (var(--page-gutter) * 2)));
+  }
   body .site-header .main-nav.open a.nav-mobile-book { display: block; }
 }
 @media (max-width: 360px) {
   body .site-header .brand.brand-approved img { width: 178px !important; }
   body .site-header .menu-button { min-width: 62px; }
+}
+/* On the smallest handsets, keep nested giving controls within the same
+   content gutter instead of letting their native minimum size determine the page. */
+@media (max-width: 360px) {
+  body #main .support-main .support-form-card { padding: 14px; }
+  body #main .support-main :is(.support-identity,.support-public-choice,.payment-detail,.currency-picker) {
+    min-width: 0;
+    max-width: 100%;
+    padding: 12px;
+  }
+  body #main .support-main .support-context h2 { font-size: clamp(1.8rem, 8vw, 2.5rem); overflow-wrap: anywhere; }
+  /* Native select/fieldset minimum sizes and unbroken inline text must not
+     enlarge the document on WebKit even if the control's border box fits. */
+  body #main .support-main :is(.support-identity,.support-public-choice,.support-type-options,.support-name-grid,.support-field,.payment-detail-head,.payment-contact-row,.card-logos,.bank-rail-logos,.support-method-summary>div,.field,form) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  body #main .support-main fieldset { inline-size: 100%; min-inline-size: 0; }
+  body #main .support-main :is(legend,.support-details-ack>span,.payment-detail-head>*,.support-method-summary>div>span) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body #main .support-main :is(.support-name-grid,.support-type-options,.payment-contact-row) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  body #main .support-main :is(.payment-contact-row,.support-field) > :is(input,select,textarea) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 @media print {
   .public-explore-strip { display: none; }
