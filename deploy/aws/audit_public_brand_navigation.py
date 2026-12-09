@@ -34,9 +34,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def local_url(value,base=BASE+"/"):
     try:
         u=urllib.parse.urlsplit(urllib.parse.urljoin(base,value))
-        if (u.scheme,u.netloc)!=("https",ROOT.netloc) or u.username or u.password or "%" in u.path or "\\" in u.path:
+        allowed_hosts={ROOT.netloc,"waithakandegwa.com","www.waithakandegwa.com","waithakandegwa.co.ke","www.waithakandegwa.co.ke"}
+        if u.scheme!="https" or u.netloc not in allowed_hosts or u.username or u.password or "%" in u.path or "\\" in u.path:
             return None
-        return u
+        return u._replace(netloc=ROOT.netloc)
     except ValueError:return None
 
 def public_route(value,base=BASE+"/"):
