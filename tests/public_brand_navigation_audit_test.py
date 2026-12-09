@@ -19,9 +19,19 @@ class AuditTests(unittest.TestCase):
     def test_bad_banner_and_links(self):
         p=fixture('<header class="desk-hero"><a href="/about" target="_blank"><img class="editorial-directory-art" src="/assets/images/kenya-campus.jpg" alt="Strathmore"></a><p>People · Ideas · Impact</p></header>')
         failures=a.document_findings("/opportunities",p)
-        self.assertTrue(any("Forced new browser context" in x for x in failures))
+        self.assertTrue(any("Internal link unexpectedly opens another context" in x for x in failures))
         self.assertTrue(any("Retired slogan" in x for x in failures))
         self.assertTrue(any("Unnecessary decorative directory" in x for x in failures))
+    def test_external_link_policy(self):
+        bad=fixture('<a href="/about" target="_blank">Internal</a><a href="https://funding.example.org/apply">External</a>')
+        findings=a.document_findings("/opportunities",bad)
+        self.assertTrue(any("Internal link unexpectedly opens another context" in x for x in findings))
+        self.assertTrue(any("External link does not open in a new tab" in x for x in findings))
+        self.assertTrue(any("lacks noopener/noreferrer" in x for x in findings))
+        good=fixture('<a href="/about">Internal</a><a href="https://funding.example.org/apply" target="_blank" rel="noopener noreferrer">External</a>')
+        self.assertFalse(any("link" in x.lower() or "target" in x.lower() for x in a.document_findings("/opportunities",good)))
+        missing_noreferrer=fixture('<a href="https://funding.example.org/apply" target="_blank" rel="noopener">External</a>')
+        self.assertTrue(any("lacks noopener/noreferrer" in x for x in a.document_findings("/opportunities",missing_noreferrer)))
     def test_compact_directory_and_retired_figure(self):
         p=fixture('<header class="desk-hero opportunity-directory-hero"><h2>Find your next opportunity.</h2><p>Browse and search.</p></header><a href="/about" rel="noopener">Read</a><article><img src="/assets/images/relevant-listing.jpg" alt="Relevant individual opportunity"></article><script>const s="People · Ideas · Impact";</script>')
         for route in ("/opportunities","/opportunities?browse=all","/opportunities/country/kenya","/opportunities/country/malawi"):
