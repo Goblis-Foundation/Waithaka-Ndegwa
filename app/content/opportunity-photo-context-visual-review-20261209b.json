@@ -1,0 +1,87 @@
+{
+  "revision": "20261209-opportunity-photo-context-visual-review-v2",
+  "source_review": {
+    "run_id": 48330523488,
+    "head_sha": "313705e054a09043db49cdf7735df8c42799030e",
+    "artifact_id": 16297874237,
+    "artifact_sha256": "32d25b862bf0c0b454103ec3766371c57e1b6dd996dbcd8acf1b1f2caf59d630",
+    "artifact_name": "opportunity-photo-context-review-20261209b"
+  },
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "puck-building-new-york-2010",
+      "scope": "opportunities",
+      "slug": "thrive-fellowship-summer-2027",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "c56f60db1603654044247369c130f5e550d3c5e2",
+      "caption": "The Puck Building at 295 Lafayette Street in Nolita, Manhattan, photographed on 26 October 2010. SEC filings list 295 Lafayette Street as Thrive Capital Management's principal business address; this is location context only, not a photograph of the Summer Fellowship, its fellows or participants.",
+      "alt": "The Puck Building at 295 Lafayette Street in Nolita, Manhattan, New York City.",
+      "files": [
+        {
+          "name": "puck-building-new-york-2010.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "370dd5de13319f65e8e02cc91c394576ebe60bcf22b2577b8372a48a69afe2b8"
+        },
+        {
+          "name": "puck-building-new-york-2010-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "3cd4e9806ebc15915cc554e61516cf416256a1d18baed749447a698c1a03c034"
+        }
+      ],
+      "reason": "Both responsive derivatives show the complete Puck Building frontage with a clear New York streetscape, without unrelated overlays or branding. The original Commons source is a CC BY-SA 4.0 photograph by Beyond My Ken. SEC filing evidence confirms Thrive Capital Management lists 295 Lafayette Street, 7th Floor as its principal business address. The caption explicitly identifies this only as address/location context; it does not imply the image depicts the office floor or any fellowship participant.",
+      "corroborating_location_source": "https://www.sec.gov/Archives/edgar/data/1765681/000101297526000767/0001012975-26-000767-index.htm"
+    },
+    {
+      "id": "adef-meeting-african-union-2016",
+      "scope": "opportunities",
+      "slug": "au-ecosocc-civil-society-democratic-resilience-book-2026",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "4ba3c74c5f6ce1e5cacacee76eb686ac20c917fc",
+      "caption": "An ADEF meeting at the African Union headquarters in Addis Ababa on 24 June 2016. Civil-society and institutional context only; not an AU ECOSOCC book-call event, contributor meeting or participant photograph.",
+      "alt": "A meeting of ADEF at the African Union headquarters in Addis Ababa, Ethiopia.",
+      "files": [
+        {
+          "name": "adef-meeting-african-union-2016.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "834e2695ee6de5dea367fb61d4372fa12413e946bfc8e72d1bdf619d681525f9"
+        },
+        {
+          "name": "adef-meeting-african-union-2016-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "118d0c73f1b187df7212c45cbce420404f1f2b1565203092d81dc1b146235633"
+        }
+      ],
+      "reason": "Both responsive derivatives clearly show a civil-society group meeting at the African Union headquarters with no dominant watermark, unrelated branding or misleading crop. The original source identifies the ADEF meeting and date; the caption explicitly distinguishes it from AU ECOSOCC and the named book call."
+    },
+    {
+      "id": "africa-hall-uneca-workshop-2006",
+      "scope": "opportunities",
+      "slug": "mo-ibrahim-leadership-fellowship-uneca-2027",
+      "visual_review": "rejected",
+      "source_sha1": "4de2de5fd02cd174a9975d42c66250d5591fde66",
+      "caption": "An EFOSSNET FOSS Policy workshop inside Africa Hall at UNECA in Addis Ababa on 21 July 2006. Historical venue and policy-conference context only; not a Mo Ibrahim Leadership Fellow or a photograph of the 2027 fellowship cohort.",
+      "alt": "A policy workshop inside Africa Hall at the United Nations Economic Commission for Africa in Addis Ababa.",
+      "files": [
+        {
+          "name": "africa-hall-uneca-workshop-2006.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "c50db7498e6674ef49705919448264819dab2fc00e7bbe1df37dbe0e016126d7"
+        },
+        {
+          "name": "africa-hall-uneca-workshop-2006-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "42e1e516dcc07d14470341d29a485c931090cb4a5df464f615dcfab3d9ba9ed7"
+        }
+      ],
+      "reason": "Rejected after direct inspection of both responsive derivatives. The 800×600 source is dark and too low-resolution for a polished 1200×630 photographic header; the resized banner is visibly soft and does not meet the required quality. Do not publish or upscale to force a fit. Keep the Mo Ibrahim/UNECA route photo-review-required."
+    }
+  ],
+  "coverage_effect": "No live coverage change until separate protected asset release and exact production readback. The UNECA route remains unresolved."
+}
