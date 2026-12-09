@@ -34,10 +34,25 @@ function growth_request(string $path,?array $post=null,bool $multipart=false):ar
     global$base,$cookie;$headers=[];$c=curl_init($base.$path);curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>20,CURLOPT_PROXY=>'',CURLOPT_PROTOCOLS=>CURLPROTO_HTTP,CURLOPT_COOKIEFILE=>$cookie,CURLOPT_COOKIEJAR=>$cookie,CURLOPT_HEADERFUNCTION=>static function($handle,$line)use(&$headers){$pair=explode(':',$line,2);if(count($pair)===2)$headers[strtolower(trim($pair[0]))]=trim($pair[1]);return strlen($line);}]);
     if($post!==null)curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$multipart?$post:http_build_query($post)]);$body=curl_exec($c);$status=(int)curl_getinfo($c,CURLINFO_RESPONSE_CODE);curl_close($c);if($body===false)throw new RuntimeException('Local HTTP fixture failed.');return compact('headers','body','status');
 }
-function growth_csrf(array $response):string{if(!preg_match('/name="csrf"\s+value="([a-f0-9]{64})"/',$response['body'],$match))throw new RuntimeException('Missing CSRF field.');return $match[1];}
+function growth_csrf(array $response):string{if(!preg_match('/name="csrf"\\s+value="([a-f0-9]{64})"/',$response['body'],$match))throw new RuntimeException('Missing CSRF field.');return $match[1];}
+function growth_navigation_failures(DOMXPath $xpath):array{
+    $baseHost=(string)parse_url(base_url(),PHP_URL_HOST);
+    $normalise=static fn(string $host):string=>preg_replace('/^www\\./i','',strtolower(rtrim($host,'.')))??strtolower(rtrim($host,'.'));
+    $baseHost=$normalise($baseHost);$allowed=app_config('allowed_hosts',[]);if(!is_array($allowed))$allowed=[];$internal=array_unique(array_merge([$baseHost],array_map($normalise,array_values(array_filter($allowed,'is_string')))));$failures=[];
+    if($xpath->query('//base[@target]')->length)$failures[]='base target is forbidden';
+    foreach($xpath->query('//a[@href]|//area[@href]')as$link){
+        $href=html_entity_decode($link->getAttribute('href'),ENT_QUOTES|ENT_HTML5,'UTF-8');
+        $candidate=str_starts_with($href,'//')?'https:'.$href:$href;$parts=parse_url($candidate);
+        $external=is_array($parts)&&in_array(strtolower((string)($parts['scheme']??'')),['http','https'],true)&&!empty($parts['host'])&&!in_array($normalise((string)$parts['host']),$internal,true);
+        $target=strtolower(trim($link->getAttribute('target')));$rel=preg_split('/\\s+/',strtolower(trim($link->getAttribute('rel'))))?:[];
+        if($external&&($target!=='_blank'||!in_array('noopener',$rel,true)||!in_array('noreferrer',$rel,true)||in_array('opener',$rel,true)))$failures[]='external link lacks safe new-tab attributes: '.$href;
+        if(!$external&&!in_array($target,['','_self'],true))$failures[]='internal link unexpectedly opens another context: '.$href;
+    }
+    return $failures;
+}
 $password=bin2hex(random_bytes(18));$email=$prefix.'@example.invalid';
 db()->prepare('INSERT INTO users(name,email,password_hash)VALUES(?,?,?)')->execute(['Growth HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$user=(int)db()->lastInsertId();
-db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,status,published_at,writer_note,source_notes)VALUES(?,?,?,?,?,'published',DATE_SUB(NOW(),INTERVAL 1 DAY),?,?)")->execute([$user,'A public test article',$prefix,'A test introduction.','<h2>Question</h2><p>First section.</p><h2>Experiment</h2><p>Second section.</p><h2>Decision</h2><p>Third section.</p>','PRIVATE_WRITER_NOTE','PRIVATE_SOURCE_NOTES']);$post=(int)db()->lastInsertId();
+db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,status,published_at,writer_note,source_notes)VALUES(?,?,?,?,?,'published',DATE_SUB(NOW(),INTERVAL 1 DAY),?,?)")->execute([$user,'A public test article',$prefix,'A test introduction.','<h2>Question</h2><p>First section.</p><p><a href="https://source.example.org/reference">External source</a></p><h2>Experiment</h2><p>Second section.</p><h2>Decision</h2><p>Third section.</p>','PRIVATE_WRITER_NOTE','PRIVATE_SOURCE_NOTES']);$post=(int)db()->lastInsertId();
 $prior=db()->query("SELECT setting_key,setting_value FROM settings WHERE setting_key IN ('google.ga4','google.analytics_enabled')")->fetchAll(PDO::FETCH_KEY_PAIR);
 try{
     db()->exec("UPDATE settings SET setting_value='G-RN0YXC2WCH' WHERE setting_key='google.ga4'");db()->exec("UPDATE settings SET setting_value='1' WHERE setting_key='google.analytics_enabled'");
@@ -47,6 +62,7 @@ try{
         growth_check(preg_match('~<head>\s*<!-- Google tag \(gtag\.js\)~',$r['body'])===1,'The shared tag starts immediately after head: '.$route);
         growth_check(!str_contains($r['body'],'G-WCKVHN823V'),'The old property does not appear: '.$route);
         growth_check(!str_contains($r['body'],'PRIVATE_WRITER_NOTE')&&!str_contains($r['body'],'PRIVATE_SOURCE_NOTES'),'Private editorial notes are excluded: '.$route);
+        if($route==='/my-thoughts/'.$prefix){$articleDom=new DOMDocument();@$articleDom->loadHTML($r['body']);$articleXp=new DOMXPath($articleDom);$articleLink=$articleXp->query('//a[@href="https://source.example.org/reference"]')->item(0);$articleRel=preg_split('/\\s+/',strtolower($articleLink instanceof DOMElement?$articleLink->getAttribute('rel'):''))?:[];growth_check($articleLink instanceof DOMElement&&$articleLink->getAttribute('target')==='_blank'&&in_array('noopener',$articleRel,true)&&in_array('noreferrer',$articleRel,true),'External article references open in a protected new tab.');}
     }
     // The public events page intentionally remains unindexed while the source cannot be confirmed.
     // Do not weaken the common noindex/analytics policy merely to make the new route pass.
@@ -96,7 +112,7 @@ try{
     foreach(['/founders/submit','/founders/follow-up/request','/newsletter','/newsletter/preferences/request','/opportunities/submit','/opportunities/suggest','/promote']as$route){
         $r=growth_request($route);growth_check($r['status']===200,'Public form remains reachable: '.$route);
         $dom=new DOMDocument();@$dom->loadHTML($r['body']);$xp=new DOMXPath($dom);
-        growth_check($xp->query('//a[@target]|//area[@target]|//base[@target]')->length===0,'Privacy-protected public form uses same-tab navigation: '.$route);
+        $navigationFailures=growth_navigation_failures($xp);growth_check($navigationFailures===[],'Privacy-protected public form follows the external-link policy: '.$route.' '.implode('; ',$navigationFailures));
         growth_check(str_contains($r['headers']['cache-control']??'','no-store')&&!str_contains($r['body'],'googletagmanager.com'),'Public form keeps no-store and analytics privacy: '.$route);
     }
     foreach(['/opportunities','/opportunities?browse=all','/opportunities?type=scholarship','/opportunities/country/kenya','/opportunities/country/malawi']as$route){
@@ -244,7 +260,7 @@ try{
     foreach(['/','/about'] as $goalRoute){$r=growth_request($goalRoute);growth_check($r['status']===200&&str_contains($r['body'],'goals-2030')&&str_contains($r['body'],'30,000')&&str_contains($r['body'],'2,030')&&str_contains($r['body'],'Awaiting source data'),'Goals distinguish targets and unavailable progress: '.$goalRoute);$dom=new DOMDocument();@$dom->loadHTML($r['body']);$xp=new DOMXPath($dom);growth_check($xp->query('//*[@data-goal-tab]')->length===2&&$xp->query('//*[@data-goal-panel]')->length===2&&$xp->query('//*[@id="goal-ventures"]')->length===0,'Only incubation and markets remain: '.$goalRoute);growth_check(!str_contains($r['body'],'30 successful startups')&&!str_contains($r['body'],'2,030 permanent staff')&&!str_contains($r['body'],'Build ventures'),'Retired Goal 2030 claims absent: '.$goalRoute);}
     foreach(['/','/about'] as $logoRoute){
         $r=growth_request($logoRoute);$document=new DOMDocument();@$document->loadHTML($r['body']);$xpath=new DOMXPath($document);
-        foreach(impact_organisations()as$org){$nodes=$xpath->query('//div[contains(@class,"impact-groups")]//a[@href="'.$org['url'].'"]');growth_check($nodes->length===1,'Each organisation has one website link under the introduction.');$node=$nodes->item(0);growth_check(!$node->hasAttribute('target')&&str_contains($node->getAttribute('rel'),'noopener')&&$node->getElementsByTagName('img')->length===1,'Organisation logo links preserve source and safe relationship in the same tab.');}
+        foreach(impact_organisations()as$org){$nodes=$xpath->query('//div[contains(@class,"impact-groups")]//a[@href="'.$org['url'].'"]');growth_check($nodes->length===1,'Each organisation has one website link under the introduction.');$node=$nodes->item(0);$orgRel=preg_split('/\\s+/',strtolower($node->getAttribute('rel')))?:[];growth_check($node->getAttribute('target')==='_blank'&&in_array('noopener',$orgRel,true)&&in_array('noreferrer',$orgRel,true)&&!in_array('opener',$orgRel,true)&&$node->getElementsByTagName('img')->length===1,'External organisation logo links open in protected new tabs while preserving their source image.');}
     }
     $r=growth_request('/');growth_check(!str_contains($r['body'],'Writer sign in')&&!preg_match('~<footer\\b[^>]*>.*?href=[\"\\\'](?:[^\"\\\']*/)?write/login[\"\\\']~s',$r['body']),'Public footer omits the Writer sign-in link.');
     $r=growth_request('/write/campaigns/'.$post);growth_check($r['status']===200&&str_contains($r['headers']['cache-control']??'','no-store')&&!str_contains($r['body'],'googletagmanager.com'),'Campaign plans render privately without analytics.');$csrf=growth_csrf($r);
@@ -264,7 +280,8 @@ try{
     $cookie=$secondaryCookie;$r=growth_request('/write/account');growth_check($r['status']===302,'Password rotation invalidates the other Writer session.');$cookie=$primaryCookie;
     $login=growth_request('/write/login');$r=growth_request('/write/login',['csrf'=>growth_csrf($login),'email'=>$email,'password'=>$password]);growth_check(str_ends_with($r['headers']['location']??'','/write/login'),'Old password no longer authenticates.');
     $login=growth_request('/write/login');$r=growth_request('/write/login',['csrf'=>growth_csrf($login),'email'=>$email,'password'=>$newPassword]);growth_check(str_ends_with($r['headers']['location']??'','/write'),'New password authenticates.');
-    $r=growth_request('/write/account');growth_check($r['status']===200,'The refreshed session works after password rotation.');
+    $r=growth_request('/write/account');growth_check($r['status']===200,'The refreshed session works after password rotation.');$accountDom=new DOMDocument();@$accountDom->loadHTML($r['body']);$accountXp=new DOMXPath($accountDom);$accountNavigationFailures=growth_navigation_failures($accountXp);growth_check($accountNavigationFailures===[],'Authenticated Writer pages follow the external-link policy: '.implode('; ',$accountNavigationFailures));
+    $preview=growth_request('/write/preview/'.$post);$previewDom=new DOMDocument();@$previewDom->loadHTML($preview['body']);$previewXp=new DOMXPath($previewDom);$previewLink=$previewXp->query('//a[@href="https://source.example.org/reference"]')->item(0);$previewRel=preg_split('/\\s+/',strtolower($previewLink instanceof DOMElement?$previewLink->getAttribute('rel'):''))?:[];growth_check($preview['status']===200&&$previewLink instanceof DOMElement&&$previewLink->getAttribute('target')==='_blank'&&in_array('noopener',$previewRel,true)&&in_array('noreferrer',$previewRel,true),'Private article previews also open external references in a protected new tab.');
     echo "Growth and Google tag HTTP checks passed: $checks\n";
 }finally{
     if(isset($secondaryCookie)&&is_file($secondaryCookie))unlink($secondaryCookie);

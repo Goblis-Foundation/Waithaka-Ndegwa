@@ -34,9 +34,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def local_url(value,base=BASE+"/"):
     try:
         u=urllib.parse.urlsplit(urllib.parse.urljoin(base,value))
-        if (u.scheme,u.netloc)!=("https",ROOT.netloc) or u.username or u.password or "%" in u.path or "\\" in u.path:
+        allowed_hosts={ROOT.netloc,"waithakandegwa.com","www.waithakandegwa.com","waithakandegwa.co.ke","www.waithakandegwa.co.ke"}
+        if u.scheme!="https" or u.netloc not in allowed_hosts or u.username or u.password or "%" in u.path or "\\" in u.path:
             return None
-        return u
+        return u._replace(netloc=ROOT.netloc)
     except ValueError:return None
 
 def public_route(value,base=BASE+"/"):
@@ -80,7 +81,7 @@ class Document(HTMLParser):
     VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
     def __init__(self,html):
         super().__init__(convert_charrefs=True)
-        self.stack=[];self.links=[];self.images=[];self.targets=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.directory_blocks=0;self.hero=[];self.feed(html)
+        self.stack=[];self.links=[];self.images=[];self.targets=[];self.navigation=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.directory_blocks=0;self.hero=[];self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);parent=self.stack[-1] if self.stack else {}
         hidden=parent.get("hidden",False) or tag in {"script","style","template","textarea"} or "hidden" in a
@@ -89,8 +90,10 @@ class Document(HTMLParser):
         if "data-directory-banner" in a or "editorial-directory-figure" in classes:self.directory_blocks+=1
         editorial=parent.get("editorial",False) or "data-article-banner" in a or "data-editorial-banner" in a or "article-featured" in classes or "editorial-banner" in classes
         in_anchor=parent.get("anchor",False) or tag=="a"
-        if tag in {"a","base","area"} and "target" in a and a["target"] not in ("","_self",None):
-            self.targets.append({"tag":tag,"href":a.get("href",""),"target":a.get("target")})
+        if tag in {"a","base","area"}:
+            self.navigation.append({"tag":tag,"href":a.get("href",""),"target":a.get("target"),"rel":a.get("rel","")})
+            if "target" in a and a["target"] not in ("","_self",None):
+                self.targets.append({"tag":tag,"href":a.get("href",""),"target":a.get("target")})
         if tag=="a" and a.get("href"):self.links.append(a["href"])
         if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
         if tag=="meta":
@@ -120,7 +123,23 @@ def document_findings(path,p):
     canonical=public_route(p.canonical) if p.canonical else None
     if canonical is None:findings.append("Missing or invalid public canonical")
     if p.meta.get("og:site_name")!="Waithaka Ndegwa":findings.append("Incorrect social site identity")
-    if p.targets:findings.append("Forced new browser context: "+str(len(p.targets))+" link(s)")
+    for link in p.navigation:
+        tag=link["tag"];target=(link.get("target") or "").strip().lower()
+        if tag=="base":
+            if target:findings.append("Base target must not force a browser context")
+            continue
+        href=link.get("href","")
+        parsed=urllib.parse.urlsplit(urllib.parse.urljoin(BASE+"/",href))
+        host=(parsed.hostname or "").lower().removeprefix("www.")
+        internal_hosts={"waithakandegwa.com","waithakandegwa.co.ke",(ROOT.hostname or "").lower().removeprefix("www.")}
+        external=parsed.scheme.lower() in {"http","https"} and bool(host) and host not in internal_hosts
+        if external:
+            rel={token.lower() for token in (link.get("rel") or "").split()}
+            if target!="_blank":findings.append("External link does not open in a new tab: "+href[:180])
+            if not {"noopener","noreferrer"}<=rel:findings.append("External new-tab link lacks noopener/noreferrer: "+href[:180])
+            if "opener" in rel:findings.append("External new-tab link retains unsafe opener relationship: "+href[:180])
+        elif target not in {"","_self"}:
+            findings.append("Internal link unexpectedly opens another context: "+href[:180])
     visible=" ".join(" ".join(p.words+p.labels).split())
     if SLOGAN.search(visible):findings.append("Retired slogan in public presentation")
     if RETIRED_GOAL.search(visible) or any(RETIRED_GOAL.search(str(p.meta.get(k,""))) for k in ("description","og:description","og:title","twitter:description","twitter:title")):

@@ -17,12 +17,14 @@ const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/oppor
      await page.waitForLoadState('load',{timeout:10000}).catch(()=>{});
      result={...result,...await page.evaluate(()=>{
       const main=document.querySelector('main');const hero=document.querySelector('.desk-hero');const meta=n=>document.querySelector(n)?.content||'';
-      const body=document.body.innerText;const forced=[...document.querySelectorAll('a[target],area[target],base[target]')].filter(x=>!['','_self'].includes(x.getAttribute('target')));
-      return {title:document.title,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),forcedTabs:forced.length,main:!!main,slogan:/people\s*[·•|.]\s*ideas\s*[·•|.]\s*impact/i.test(body),directory:hero?{images:hero.querySelectorAll('img,picture,figure,[data-directory-banner],.editorial-directory-art,.editorial-directory-figure').length,children:hero.children.length,caption:/no programme, provider or award affiliation is implied|Practical learning in Kenya, Kisumu, 2013/i.test(body),og:meta('meta[property="og:image"]'),twitter:meta('meta[name="twitter:image"]'),compact:hero.classList.contains('opportunity-directory-hero')}:null};
+      const body=document.body.innerText;const hostKey=h=>h.toLowerCase().replace(/^www\./,'');const internalHosts=new Set([hostKey(location.hostname),'waithakandegwa.com','waithakandegwa.co.ke']);const linkFailures=[];let externalLinks=0;
+      for(const a of document.querySelectorAll('a[href],area[href]')){let u;try{u=new URL(a.getAttribute('href'),location.href)}catch{linkFailures.push('Invalid link URL');continue;}const external=['http:','https:'].includes(u.protocol)&&!internalHosts.has(hostKey(u.hostname));const target=(a.getAttribute('target')||'').toLowerCase();const rel=(a.getAttribute('rel')||'').toLowerCase().split(/\s+/);if(external){externalLinks++;if(target!=='_blank'||!rel.includes('noopener')||!rel.includes('noreferrer')||rel.includes('opener'))linkFailures.push('Unsafe external link: '+u.href);}else if(!['','_self'].includes(target))linkFailures.push('Internal link opens another context: '+u.href);}
+      if(document.querySelector('base[target]'))linkFailures.push('Base target present');
+      return {title:document.title,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),externalLinks,linkFailures,main:!!main,slogan:/people\s*[·•|.]\s*ideas\s*[·•|.]\s*impact/i.test(body),directory:hero?{images:hero.querySelectorAll('img,picture,figure,[data-directory-banner],.editorial-directory-art,.editorial-directory-figure').length,children:hero.children.length,caption:/no programme, provider or award affiliation is implied|Practical learning in Kenya, Kisumu, 2013/i.test(body),og:meta('meta[property="og:image"]'),twitter:meta('meta[name="twitter:image"]'),compact:hero.classList.contains('opportunity-directory-hero')}:null};
      })};
      if(!result.main||!result.title)result.findings.push('Missing main or page title');
      if(result.overflow>2)result.findings.push('Horizontal overflow');
-     if(result.forcedTabs)result.findings.push('Forced new tabs after scripts');
+     if(result.linkFailures.length)result.findings.push(...result.linkFailures);
      if(result.slogan)result.findings.push('Retired slogan');
      if(route==='/my-thoughts'){
       const grid=await page.locator('.thought-reading-list').evaluate(el=>{
