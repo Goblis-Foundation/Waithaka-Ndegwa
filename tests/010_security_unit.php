@@ -119,7 +119,7 @@ $navigation=<<<'HTML'
 HTML;
 $normal=wn_external_links_new_tab($navigation);
 check(str_contains($normal,'<base href="/">')&&!preg_match('/<base[^>]*target=/i',$normal),'Base target cannot force every link into a new context.');
-check(str_contains($normal,'href="/local?x=1&amp;y=2" rel="noopener noreferrer" title=')&&!preg_match('/<a href="\/local[^"]*"[^>]*target=/',$normal),'Internal relative links stay in the current tab.');
+$navigationDom=new DOMDocument();@$navigationDom->loadHTML($normal);$navigationXp=new DOMXPath($navigationDom);$localLink=$navigationXp->query('//a[contains(@href,"/local?x=1")]')->item(0);check(str_contains($normal,'href="/local?x=1&amp;y=2" rel="noopener noreferrer" title=')&&$localLink instanceof DOMElement&&!$localLink->hasAttribute('target')&&$localLink->getAttribute('title')==='example target="_blank"','Internal relative links stay in the current tab without corrupting quoted title text.');
 check(str_contains($normal,'href="https://provider.example.org/apply"')&&str_contains($normal,'target="_blank" rel="sponsored noopener noreferrer"'),'External links open a protected new tab and retain sponsored disclosure.');
 check(str_contains($normal,'href="https://www.example.test/absolute"')&&!str_contains($normal,'href="https://www.example.test/absolute" target=')&&str_contains($normal,'href="https://example.test/apex"')&&!str_contains($normal,'href="https://example.test/apex" target='),'Canonical and www/non-www aliases stay in the current tab.');
 check(str_contains($normal,'href="mailto:person@example.org"')&&!str_contains($normal,'href="mailto:person@example.org" target='),'Email actions are not forced into a browser tab.');
