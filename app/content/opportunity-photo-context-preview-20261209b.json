@@ -4,7 +4,7 @@
   "policy": "Three additional source candidates for the remaining Thrive Capital, AU ECOSOCC and Mo Ibrahim/UNECA headers. The photos are contextual, not images of the specific fellowship, call or grantees. The Commons source review must verify exact source title, author, upload, original bytes, licence and responsive variants. No public assignment or publication.",
   "candidates": [
     {
-      "id": "puck-building-new-york-2025",
+      "id": "puck-building-new-york-2010",
       "file": "Puck Building.jpg",
       "width": 2185,
       "height": 1658,
@@ -14,12 +14,12 @@
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "source": "https://commons.wikimedia.org/wiki/File:Puck_Building.jpg",
-      "alt": "The Puck Building on Lafayette Street at the corner of East Houston Street in Nolita, Manhattan, New York City.",
-      "caption": "The Puck Building in Nolita, Manhattan, photographed on 26 October 2010. New York city context only; not a photograph of the Thrive Capital Summer Fellowship, its fellows or participants.",
+      "alt": "The Puck Building at 295 Lafayette Street in Nolita, Manhattan, New York City.",
+      "caption": "The Puck Building at 295 Lafayette Street in Nolita, Manhattan, photographed on 26 October 2010. SEC filings list 295 Lafayette Street as Thrive Capital Management's principal business address; this is location context only, not a photograph of the Summer Fellowship, its fellows or participants.",
       "candidate_opportunity": "thrive-fellowship-summer-2027",
       "opportunities": [],
       "articles": [],
-      "context_note": "Use only as a location-context photograph for the New York office setting. The source and location association must be checked; do not imply it depicts the Summer Fellowship, employees or participants."
+      "context_note": "The photograph depicts the Puck Building at 295 Lafayette Street. SEC filings for Thrive Capital Management list 295 Lafayette Street, 7th Floor, New York, NY 10012 as the principal business address. The image is location context only; it does not show the office floor, fellowship, fellows or participants."
     },
     {
       "id": "adef-meeting-african-union-2016",
@@ -55,7 +55,7 @@
       "candidate_opportunity": "mo-ibrahim-leadership-fellowship-uneca-2027",
       "opportunities": [],
       "articles": [],
-      "context_note": "The 800×600 original is low resolution for a 1200×630 banner. Inspect the actual derivatives carefully and reject if visibly soft or poor. Do not upscale and accept merely to fill the header; the route may remain photo-review-required."
+      "context_note": "Reject if visibly soft or dark at 1200×630. The actual source derivative was visually inspected and is too low-resolution and dark for a photographic header; keep the Mo Ibrahim/UNECA route unresolved."
     }
   ]
 }
