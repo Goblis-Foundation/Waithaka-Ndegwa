@@ -127,6 +127,24 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
             const content=document.querySelector('.support-layout').getBoundingClientRect();
             return {box:{left:box.left,right:box.right},menu:{left:menu.left,right:menu.right,width:menu.width,height:menu.height},brandRight:brand.right,content:{left:content.left,right:content.right},documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),overflowElements:[...document.body.querySelectorAll('*')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&r.left>=0;}).slice(0,12).map(el=>({tag:el.tagName,cls:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}))};
           });
+          if(headerFit.documentWidth>mobileWidth+2){
+            // Include native-control scroll overflow, text-node ranges and
+            // document/viewport metrics even when element rectangles fit.
+            const intrinsic=await mobilePage.evaluate(()=>{
+              const nodes=[document.documentElement,document.body,...document.body.querySelectorAll('*')];
+              const scroll=nodes.filter(el=>el.clientWidth>0&&el.scrollWidth>el.clientWidth+2)
+                .map(el=>({tag:el.tagName,cls:typeof el.className==='string'?el.className:'',client:el.clientWidth,scroll:el.scrollWidth,overflow:getComputedStyle(el).overflowX})).slice(0,24);
+              const text=[];const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+              for(let node=walker.nextNode();node;node=walker.nextNode()){
+                if(!node.textContent.trim())continue;
+                const r=document.createRange();r.selectNodeContents(node);
+                for(const rect of r.getClientRects())if(rect.width>0&&rect.right>innerWidth+2&&rect.left>=0)text.push({parent:node.parentElement.tagName,cls:typeof node.parentElement.className==='string'?node.parentElement.className:'',right:Math.round(rect.right)});
+                if(text.length>=15)break;
+              }
+              return {innerWidth,client:document.documentElement.clientWidth,visualViewport:visualViewport?.width,scroll,text};
+            });
+            console.log('NARROW SUPPORT INTRINSIC OVERFLOW '+engine+' '+mobileWidth+'px '+JSON.stringify(intrinsic));
+          }
           assert.ok(headerFit.box.left>=0&&headerFit.box.right<=mobileWidth+1&&headerFit.menu.right<=headerFit.box.right+1&&headerFit.menu.left>=headerFit.brandRight-1&&headerFit.menu.width>=44&&headerFit.menu.height>=44&&headerFit.documentWidth<=mobileWidth+2,'Compact contribution header fits '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
           assert.ok(Math.abs(headerFit.box.left-headerFit.content.left)<=2&&Math.abs(headerFit.box.right-headerFit.content.right)<=2,'Header and support content share the same edges '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
           await mobilePage.locator('[data-main-nav]').evaluate(nav=>nav.classList.add('open'));
