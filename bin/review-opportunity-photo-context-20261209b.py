@@ -8,7 +8,7 @@ spec=importlib.util.spec_from_file_location("review",ROOT/"bin/review-aurora-eac
 review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
 EXPECTED={
  "puck-building-new-york-2025":"thrive-fellowship-summer-2027",
- "au-summit-commission-chair-2019":"au-ecosocc-civil-society-democratic-resilience-book-2026",
+ "au-summit-commission-chair-2022":"au-ecosocc-civil-society-democratic-resilience-book-2026",
  "africa-hall-uneca-addis-ababa-2006":"mo-ibrahim-leadership-fellowship-uneca-2027",
 }
 def main():
