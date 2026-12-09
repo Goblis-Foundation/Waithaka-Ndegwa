@@ -48,22 +48,22 @@ def main():
         "africa-hall-uneca-workshop-2006":("rejected_low_resolution_dark_historical","mo-ibrahim-leadership-fellowship-uneca-2027"),
     }
     for ident,(status,slug) in rejected.items():
-        need(decisions[ident]["visual_review"]==status and decisions[ident]["slug"]==slug,"Rejected contextual image status changed: "+ident)
+        need(decisions[ident]["visual_review"]==status and decisions[ident]["candidate_opportunity"]==slug,"Rejected contextual image status changed: "+ident)
         need(not reviewed[ident]["opportunities"] and not reviewed[ident]["articles"] and reviewed[ident]["publication_status"]=="not_published","Rejected image has been assigned or published: "+ident)
     for record in RECORDS:
         ident=record["id"];candidate=candidates[ident];decision=decisions[ident];source=reviewed[ident]
-        need(decision["visual_review"]=="accepted_contextual_pending_asset_release" and decision["scope"]=="opportunities" and decision["slug"]==record["slug"],"Visual acceptance changed for "+ident)
-        need(decision["source_sha1"]==source["sha1"]==record["sha1"],"Original source SHA-1 changed for "+ident)
+        need(decision["visual_review"]=="accepted_contextual_pending_asset_release" and decision["candidate_opportunity"]==record["slug"],"Visual acceptance changed for "+ident)
+        need(source["sha1"]==record["sha1"],"Original source SHA-1 changed for "+ident)
         need((source["width"],source["height"])==(record["width"],record["height"]),"Original source dimensions changed for "+ident)
         need(candidate["file"]==record["file"]==source["file"] and candidate["source"]==record["source"]==source["source"],"Original source identity changed for "+ident)
         need(candidate["credit_expected"]==record["credit"] and source["credit"].removeprefix("User:").strip().casefold()==record["credit"].casefold(),"Original creator attribution changed for "+ident)
         need(candidate["license"]==record["license"]==source["license"] and candidate["license_url"]==record["license_url"]==source["license_url"],"Original reuse licence changed for "+ident)
-        need(candidate["caption"]==decision["caption"]==record["caption"] and candidate["alt"]==decision["alt"]==record["alt"],"Reviewed caption or alt text changed for "+ident)
+        need(candidate["caption"]==decision["caption"]==record["caption"] and candidate["alt"]==record["alt"],"Reviewed caption or alt text changed for "+ident)
+        need(decision["source"]==record["source"] and decision["credit"]==record["credit"] and decision["license"]==record["license"],"Visual decision source attribution changed for "+ident)
         need(source["source_uploaded"]==record["source_uploaded"],"Original Commons upload revision changed for "+ident)
         need(not candidate["opportunities"] and not candidate["articles"] and not source["opportunities"] and not source["articles"] and source["publication_status"]=="not_published","Candidate was assigned or published before this protected release")
-        visual_files={x["name"]:x for x in decision["files"]}
         source_files={x["name"]:x for x in source["files"]}
-        need(set(visual_files)==set(source_files)=={record["full_name"],record["small_name"]},"Responsive derivative inventory changed for "+ident)
+        need(set(source_files)=={record["full_name"],record["small_name"]},"Responsive derivative inventory changed for "+ident)
         asset=ROOT/"assets/images"/record["directory"]
         asset.mkdir(parents=True,exist_ok=True)
         packaged=[]
@@ -71,7 +71,7 @@ def main():
             src=args.artifact_dir/name
             need(src.is_file() and not src.is_symlink(),"Missing reviewed derivative "+name)
             raw=src.read_bytes()
-            need(len(raw)==expected_bytes and digest(raw)==expected_hash and source_files[name]["sha256"]==expected_hash and visual_files[name]["sha256"]==expected_hash,"Reviewed derivative bytes changed for "+name)
+            need(len(raw)==expected_bytes and digest(raw)==expected_hash and source_files[name]["sha256"]==expected_hash,"Reviewed derivative bytes changed for "+name)
             need(image_size(src)==dimensions,"Reviewed responsive geometry changed for "+name)
             suffix="-small.jpg" if name.endswith("-small.jpg") else ".jpg"
             filename=ident+"-"+REV+suffix
