@@ -14,21 +14,26 @@
       "source_state": "California",
       "name": "Mozilla Foundation 2027–28 global technology fellowship — Embedded and Independent",
       "type": "individual_community_technology_development_fellowship_personal_stipend_and_project_grant",
-      "status": "open_LOI_due_2026-12-17",
+      "status": "OPEN_OFFICIAL_LETTER_OF_INTENT",
       "deadline": "2026-12-17",
-      "benefit": "10 fellowships total. INDEPENDENT track USD 125,000 total = USD 100,000 stipend + USD25,000 project budget; EMBEDDED partner-host track USD100,000 total = USD75,000 stipend + USD25,000 project budget, 12 months from June 1 2027. Funds to individuals, not employer institutions or new general enterprise grant.",
-      "eligibility": "Technologist, founder or civic technology builder proposing an original credible technical intervention in equitable digital technologies/open AI/community governance; resident globally including qualified Kenyans where local laws allow individual US-paid grant/stipend. Embedded only with five specified partner civil-society organisations, host timezone commitments; independent track requires fully fleshed-out project. LOI by Dec17 2026 11:59PM PST = Dec18 2026 10:59 Nairobi. Shortlist full proposal invited Feb16 due Mar12; no automatic selection.",
-      "countries": "International residents including Kenyan and other eligible African individuals, subject to eligibility/transfer/tax and host track constraints.",
+      "benefit": "Ten fellowships for 2027–2028. Independent track: USD 125,000 total (USD 100,000 stipend plus USD 25,000 project budget). Embedded track: USD 100,000 total (USD 75,000 stipend plus USD 25,000 project budget) with one of five named host organisations. Funds are awarded to individuals, not organisations; monthly stipend payments, not a general enterprise grant.",
+      "eligibility": "Individual applicants only. The project must be primarily technical (except the single Creative Advocacy stream), community-driven and aligned with the published 2027 focus areas: neurotech/biotech/physical AI; hard infrastructure; beneficial AI; business models for a post-agentic web; shared security/audit infrastructure for small organisations; sovereign AI/public infrastructure/maintenance; or Creative Advocacy. The programme accepts applicants globally; US citizenship is not required. Applicants must be legally able to receive grant/stipend funds where they live and work and have a bank account in their own name that can accept US funds. Applicants may remain employed and may receive other funding. A project connected to a for-profit entity requires a clear charitable/public-benefit case and outputs that are independently usable, openly available and not dependent on buying the commercial product. Embedded track is restricted to collaboration with the five named host organisations; Independent track is for a candidate's own project.",
+      "countries": "Global, including Kenya and other African countries, subject to lawful receipt of stipend/grant funds in the applicant's country of residence and the selected track's conditions.",
       "official_url": "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
       "application_url": "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
-      "next_action": "Consider only for a real independent technical innovation; identify independent vs specific host track, construct original LOI under official guidelines by Dec17 23:59 PST. Do not apply as Ubunifu Institute LTD entity or claim 125k all stipend. Personal consent and legal funds/taxes checked before any submission.",
+      "next_action": "Assess one original project against the 2027 focus areas and its independent public-benefit case; choose only a viable individual track. Confirm own-name bank account can receive USD and local tax/funding eligibility. Submit no Letter of Intent without explicit owner approval.",
       "sources": [
+        "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
         "https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/faqs/"
       ],
       "africa_benefit_verified": true,
       "publication_status": "private_research_not_live",
       "research_only_not_public": true,
-      "application_status": "not_submitted"
+      "application_status": "not_submitted",
+      "deadline_note": "Letter of Intent due 17 December 2026 at 11:59 PM Pacific (UTC-8), equivalent to 18 December 2026 at 10:59 AM East Africa Time. Only shortlisted applicants are invited to submit a full application on 16 February 2027; full application deadline 12 March 2027. Fellowship begins 1 June 2027 for 12 months.",
+      "source_verified_at": "2026-12-09",
+      "indexed_source_rechecked_at": "2026-12-09",
+      "indexed_source_readback": "Official Mozilla 2027 call and FAQ confirm ten fellowships, USD 100,000/125,000 track packages, individual-only applications, technical focus, global applicants without US-citizenship requirement, own-name bank account for US funds, concurrent employment permitted, LOI 17 December 2026 11:59 PM Pacific and subsequent invitation-only full application."
     },
     {
       "key": "waithaka:us:ny:acumen-greenrise-east-2027",
