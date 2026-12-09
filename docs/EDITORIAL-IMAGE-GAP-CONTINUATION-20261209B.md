@@ -13,5 +13,5 @@ The reviewed Commons batch is tied to source-review run 48359832986, commit b1d2
 
 ## Release boundary
 
-The ADEF asset is private candidate code until merged and deployed. The exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three gaps: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both desktop/mobile files, hashes, dimensions and local attribution after deployment.
+The ADEF desktop/mobile assets have now been packaged in the protected candidate branch. Photo-selection and strict local-catalogue unit tests passed; full application/browser CI and production readback remain pending. The asset is private candidate code until merged and deployed. The exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three gaps: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both desktop/mobile files, hashes, dimensions and local attribution after deployment.
 
