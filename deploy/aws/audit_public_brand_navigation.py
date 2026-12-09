@@ -130,8 +130,8 @@ def document_findings(path,p):
         href=link.get("href","")
         parsed=urllib.parse.urlsplit(urllib.parse.urljoin(BASE+"/",href))
         host=(parsed.hostname or "").lower().removeprefix("www.")
-        internal_host=(ROOT.hostname or "").lower().removeprefix("www.")
-        external=parsed.scheme.lower() in {"http","https"} and bool(host) and host!=internal_host
+        internal_hosts={"waithakandegwa.com","waithakandegwa.co.ke",(ROOT.hostname or "").lower().removeprefix("www.")}
+        external=parsed.scheme.lower() in {"http","https"} and bool(host) and host not in internal_hosts
         if external:
             rel={token.lower() for token in (link.get("rel") or "").split()}
             if target!="_blank":findings.append("External link does not open in a new tab: "+href[:180])
