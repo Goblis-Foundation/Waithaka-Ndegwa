@@ -1,0 +1,110 @@
+{
+  "revision": "20261209-opportunity-photo-context-visual-review-v1",
+  "source_review": {
+    "run_id": 48278797193,
+    "head_sha": "41eff266fb379254edbb401892570abd1aa40ed5",
+    "artifact_id": 16270559098,
+    "artifact_sha256": "574cc1f3b84840a79160210e2ded5d69918ec49363462d46da42358484625f5e",
+    "artifact_name": "opportunity-photo-context-review-20261209"
+  },
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "limassol-skyline-2024",
+      "scope": "opportunities",
+      "slug": "cyprusaid-university-limassol-scholarships-2026-2027",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "edd2382e477aa6585404677c7635d11551f20280",
+      "caption": "The skyline of Limassol, Cyprus, photographed on 29 September 2024. City context only; not a photograph of the University of Limassol campus, the scholarship programme or its recipients.",
+      "alt": "The skyline of Limassol, Cyprus, with modern high-rise buildings along the city waterfront.",
+      "files": [
+        {
+          "name": "limassol-skyline-2024.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "ada6e32f464f4ae54b2c36a7307647227fa9e38df48682a7d30ad43d831d581a"
+        },
+        {
+          "name": "limassol-skyline-2024-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "8d1531f2eb9e29954195dca7e3ff6259e07d7702535ae603b3b7dd1229876bdd"
+        }
+      ],
+      "reason": "Clear, current city skyline and waterfront in Limassol, the university's location. Both responsive variants preserve the real scene without branding, overlays or cropping. The caption explicitly disclaims university-campus and scholarship-recipient status."
+    },
+    {
+      "id": "drissa-traore-human-rights-conference-2021",
+      "scope": "opportunities",
+      "slug": "front-line-protection",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "80c36d73d06dc8702d623ac05f43fe158bd720fc",
+      "caption": "Drissa Traoré, Secretary General of the International Federation for Human Rights, at a conference on international crimes in West Africa in Dakar, Senegal, on 26 October 2021. Human-rights advocacy context; not a Front Line Defenders grantee or protection recipient.",
+      "alt": "Drissa Traoré speaking at a human-rights conference in Dakar, Senegal.",
+      "files": [
+        {
+          "name": "drissa-traore-human-rights-conference-2021.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "e37a4a4f59057838515729a5c729476c6a92664a8a59be749dca80a256a59c9f"
+        },
+        {
+          "name": "drissa-traore-human-rights-conference-2021-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "5f1fb62b1964179d2d1d46cd1d85562b32e913708879c428e09248ec2f087459"
+        }
+      ],
+      "reason": "A genuine human-rights advocate speaking at a documented West African human-rights conference. The subject and event context are visible; no unrelated watermark or branding dominates either derivative. Caption explicitly states this is not a Front Line Defenders grantee or protection recipient."
+    },
+    {
+      "id": "saspol-caves-ladakh-2021",
+      "scope": "opportunities",
+      "slug": "prince-claus-relief",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "9d65e58d5c2069d1ec75dc31d80ac4cce4cde40f",
+      "caption": "The Saspol cave temples in Ladakh, India, photographed on 8 August 2021. Conservation work at the site received Prince Claus Fund support in 2015; this is historical cultural-heritage context, not a current relief-grant recipient.",
+      "alt": "Ancient painted cave temples at Saspol in Ladakh, India.",
+      "files": [
+        {
+          "name": "saspol-caves-ladakh-2021.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "c47047dd20160918c524fe03f6031901f6ec758a8d39bf1f9a445d1eebce3b29"
+        },
+        {
+          "name": "saspol-caves-ladakh-2021-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "62525ee15f21126169405143026fe116e74d06baa64e76362ff11ecaecf5047e"
+        }
+      ],
+      "reason": "Distinctive, authentic painted cave-temple details directly illustrate cultural heritage conservation. The Commons source description documents the site's conservation project and Prince Claus Fund support in 2015. Caption identifies the historical context and explicitly disclaims current relief-grant status."
+    },
+    {
+      "id": "usip-youth-peacebuilders-dialogue-2016",
+      "scope": "opportunities",
+      "slug": "unaoc-generation-dialogue-young-peacebuilders-2027",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "source_sha1": "041d91a7ed4e6b28c89698e573fb280728156dfc",
+      "caption": "A U.S. Institute of Peace youth exchange with His Holiness the Dalai Lama, photographed in India on 30 April 2016. This is contextual peacebuilding imagery; it is not a UNAOC Generation Dialogue event, participant cohort or grant recipient.",
+      "alt": "Young peacebuilders meet with the Dalai Lama during a U.S. Institute of Peace youth exchange in India in 2016.",
+      "files": [
+        {
+          "name": "usip-youth-peacebuilders-dialogue-2016.jpg",
+          "width": 1200,
+          "height": 630,
+          "sha256": "c7f5b2d6e5d548c7422405202e77b2451a701f84b28570d45141f8b73bfa7ab4"
+        },
+        {
+          "name": "usip-youth-peacebuilders-dialogue-2016-small.jpg",
+          "width": 640,
+          "height": 336,
+          "sha256": "51dfe52af17d9b43a8b90c4572ea2f11c60803c8257c713a569ebda4e56d477b"
+        }
+      ],
+      "reason": "Real photograph from a documented U.S. Institute of Peace youth exchange on peacebuilding. The participant speaking and other attendees are visible; the full original composition is retained without cropping. It is lower resolution than the other candidates, but the 800×534 source remains legible in the contained responsive variants. Caption clearly disclaims UNAOC affiliation and programme-cohort status."
+    }
+  ],
+  "coverage_effect": "No live coverage change until separate protected asset release, exact production readback and strict catalogue verification."
+}
