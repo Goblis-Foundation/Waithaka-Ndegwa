@@ -1,0 +1,22 @@
+{
+  "revision": "20261209-nairobi-city-context-v1",
+  "photos": [
+    {
+      "id": "nairobi-kicc-skyline-december-2025",
+      "file": "Nairobi city skyline at dawn 2025.jpg",
+      "width": 4096,
+      "height": 3072,
+      "sha1": "185c9afadf755f1878440c2fe1e91388b21de9df",
+      "source": "https://commons.wikimedia.org/wiki/File:Nairobi_city_skyline_at_dawn_2025.jpg",
+      "credit": "Clinton Nyabuto",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "Nairobi skyline viewed from the KICC building on 12 December 2025. Contextual urban photograph, not an image of an UNDP\u2013IEEE GenAI for Good project or deployment.",
+      "alt": "Nairobi skyline viewed from the KICC building at dawn.",
+      "opportunities": [
+        "undp-ieee-genai-for-good-cities-2026"
+      ],
+      "articles": []
+    }
+  ]
+}

@@ -40,7 +40,11 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===48,'All sixteen immutable photo catalogues must be verified');
+ensure($photoCount===49,'All seventeen immutable photo catalogues must be verified');
+$nairobi=ep_photo('undp-ieee-genai-for-good-cities-2026','opportunities');
+ensure($nairobi!==null&&$nairobi['photo_id']==='nairobi-kicc-skyline-december-2025'&&$nairobi['license']==='CC BY-SA 4.0'&&str_contains($nairobi['caption'],'not an image of an UNDP'), 'Contextual city photograph only');
+ensure(str_contains(ep_credit($nairobi),'/photo-credits#photo-nairobi-kicc-skyline-december-2025'),'Original attribution retained in local index');
+ensure(ep_photo('au-ecosocc-civil-society-democratic-resilience-book-2026','opportunities')===null,'Rejected unrelated branded photo remains unassigned');
 $malawi=ep_photo('malawi-drsh-flexible-seed-grants','opportunities');
 ensure($malawi!==null&&$malawi['photo_id']==='malawi-local-sorghum-variety-2010'&&$malawi['license']==='CC BY-SA 2.0'&&str_contains($malawi['caption'],'not a photograph of a DRSH grant recipient'),'Exact reviewed crop context only');
 ensure(str_contains(ep_credit($malawi),'/photo-credits#photo-malawi-local-sorghum-variety-2010'),'Original attribution retained in local index');
