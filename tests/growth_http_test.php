@@ -281,6 +281,7 @@ try{
     $login=growth_request('/write/login');$r=growth_request('/write/login',['csrf'=>growth_csrf($login),'email'=>$email,'password'=>$password]);growth_check(str_ends_with($r['headers']['location']??'','/write/login'),'Old password no longer authenticates.');
     $login=growth_request('/write/login');$r=growth_request('/write/login',['csrf'=>growth_csrf($login),'email'=>$email,'password'=>$newPassword]);growth_check(str_ends_with($r['headers']['location']??'','/write'),'New password authenticates.');
     $r=growth_request('/write/account');growth_check($r['status']===200,'The refreshed session works after password rotation.');
+    $preview=growth_request('/write/preview/'.$post);$previewDom=new DOMDocument();@$previewDom->loadHTML($preview['body']);$previewXp=new DOMXPath($previewDom);$previewLink=$previewXp->query('//a[@href="https://source.example.org/reference"]')->item(0);$previewRel=preg_split('/\\\\s+/',strtolower($previewLink instanceof DOMElement?$previewLink->getAttribute('rel'):''))?:[];growth_check($preview['status']===200&&$previewLink instanceof DOMElement&&$previewLink->getAttribute('target')==='_blank'&&in_array('noopener',$previewRel,true)&&in_array('noreferrer',$previewRel,true),'Private article previews also open external references in a protected new tab.');
     echo "Growth and Google tag HTTP checks passed: $checks\n";
 }finally{
     if(isset($secondaryCookie)&&is_file($secondaryCookie))unlink($secondaryCookie);
