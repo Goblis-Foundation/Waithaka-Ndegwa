@@ -38,12 +38,12 @@ function growth_csrf(array $response):string{if(!preg_match('/name="csrf"\\s+val
 function growth_navigation_failures(DOMXPath $xpath):array{
     $baseHost=(string)parse_url(base_url(),PHP_URL_HOST);
     $normalise=static fn(string $host):string=>preg_replace('/^www\\./i','',strtolower(rtrim($host,'.')))??strtolower(rtrim($host,'.'));
-    $baseHost=$normalise($baseHost);$failures=[];
+    $baseHost=$normalise($baseHost);$allowed=app_config('allowed_hosts',[]);if(!is_array($allowed))$allowed=[];$internal=array_unique(array_merge([$baseHost],array_map($normalise,array_values(array_filter($allowed,'is_string')))));$failures=[];
     if($xpath->query('//base[@target]')->length)$failures[]='base target is forbidden';
     foreach($xpath->query('//a[@href]|//area[@href]')as$link){
         $href=html_entity_decode($link->getAttribute('href'),ENT_QUOTES|ENT_HTML5,'UTF-8');
         $candidate=str_starts_with($href,'//')?'https:'.$href:$href;$parts=parse_url($candidate);
-        $external=is_array($parts)&&in_array(strtolower((string)($parts['scheme']??'')),['http','https'],true)&&!empty($parts['host'])&&$normalise((string)$parts['host'])!==$baseHost;
+        $external=is_array($parts)&&in_array(strtolower((string)($parts['scheme']??'')),['http','https'],true)&&!empty($parts['host'])&&!in_array($normalise((string)$parts['host']),$internal,true);
         $target=strtolower(trim($link->getAttribute('target')));$rel=preg_split('/\\s+/',strtolower(trim($link->getAttribute('rel'))))?:[];
         if($external&&($target!=='_blank'||!in_array('noopener',$rel,true)||!in_array('noreferrer',$rel,true)||in_array('opener',$rel,true)))$failures[]='external link lacks safe new-tab attributes: '.$href;
         if(!$external&&!in_array($target,['','_self'],true))$failures[]='internal link unexpectedly opens another context: '.$href;
