@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../app/functions.php';
 require __DIR__.'/../app/integrations.php';
-$CONFIG=['app_key'=>'unit-tests-only','base_url'=>'https://www.example.test'];
+$CONFIG=['app_key'=>'unit-tests-only','base_url'=>'https://www.example.test','allowed_hosts'=>['waithakandegwa.com','www.waithakandegwa.com','waithakandegwa.co.ke','www.waithakandegwa.co.ke']];
 $APP_INSTALLED=false;
 date_default_timezone_set('Africa/Nairobi');
 $checks=0;
