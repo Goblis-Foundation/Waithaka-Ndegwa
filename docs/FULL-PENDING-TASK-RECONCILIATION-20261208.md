@@ -39,3 +39,12 @@ Source #966 run 47898368711 reached native container after the exact reviewed sc
 Remaining photographic opportunity paths from exact catalogue 47914843656: au-ecosocc-civil-society-democratic-resilience-book-2026, cyprusaid-university-limassol-scholarships-2026-2027, front-line-protection, malawi-drsh-flexible-seed-grants, mo-ibrahim-leadership-fellowship-uneca-2027, prince-claus-relief, pulitzer-africa-reporting, thrive-fellowship-summer-2027, unaoc-generation-dialogue-young-peacebuilders-2027, undp-ieee-genai-for-good-cities-2026, young-africa-innovates-nigeria-cohort-2-2026. The prior rejected Edojobs image remains unassigned. Do not use unrelated institutional branding, fabricated documentary photos or unreviewed rights to inflate coverage.
 
 No production mailbox, payment, provider consent, DNS, social post, new learner or restore operation was initiated by this audit. Retain the original 42-area register and all source evidence; additional findings must be mapped without removing old gates.
+
+
+## 9 December 2026 follow-on — additional contextual photography
+
+The exact source review run 48359832986 and visual-review artifact 16312337322 accepted one contextual photograph: an ADEF meeting at the African Union headquarters, Addis Ababa, 24 June 2016, for the AU ECOSOCC civil-society / democratic-resilience book-call listing. It is historical institutional context only, not the book call, an ECOSOCC event or its contributors. The original Commons source, creator, CC BY-SA 4.0 licence, truthful caption, and exact 1200x630 / 640x336 responsive JPEG hashes are pinned.
+
+The Puck Building candidate for Thrive Capital was rejected because the source and SEC filing do not establish a current visual association with the named fellowship; it remains unassigned. Africa Hall at UNECA was rejected because the original 800x600 source is dark and visibly soft after resizing; do not upscale it or use it for the Mo Ibrahim Leadership Fellowship. Both routes remain unresolved and photo-review-required.
+
+The exact live baseline is 74 source-reviewed photographs plus two owner-approved photographs across 79 pages, with three outstanding routes: AU ECOSOCC, Thrive Capital and Mo Ibrahim/UNECA. The ADEF asset is candidate code only until merged and deployed. Do not claim a coverage increase until the strict live catalogue audit verifies the AU ECOSOCC route, both responsive image hashes and dimensions, and local attribution after deployment.

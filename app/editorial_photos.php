@@ -30,19 +30,26 @@ function ep_catalogues(): array {
         'editorial-photos-frontline'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-frontline-20261209.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-saspol'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-saspol-20261209.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-usip-youth'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-usip-youth-20261209.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-au-ecosocc'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-au-ecosocc-20261209.json'),true,64,JSON_THROW_ON_ERROR),
     ];
 }
 /** Explicit contextual assignments retain the original immutable assets and source rights. */
 function ep_context_assignments(): array {
     static $assignments=null;
     if($assignments!==null)return $assignments;
-    $data=json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-context-assignments-20261206.json'),true,32,JSON_THROW_ON_ERROR);
-    if(($data['revision']??'')!=='20261206-context-v1')throw new RuntimeException('Unexpected contextual photo revision');
     $assignments=[];
-    foreach($data['assignments']as$row){
-        $scope=$row['scope'];$slug=$row['slug'];$id=$row['photo_id'];
-        if(!in_array($scope,['articles','opportunities'],true)||!preg_match('/^[a-z0-9-]+$/D',$slug)||!preg_match('/^[a-z0-9-]+$/D',$id)||$slug==='opportunities-directory'||isset($assignments[$scope][$slug])||trim($row['caption'])==='')throw new RuntimeException('Invalid contextual photo assignment');
-        $assignments[$scope][$slug]=$row;
+    $sources=[
+        ['editorial-photo-context-assignments-20261206.json','20261206-context-v1'],
+        ['editorial-photo-context-assignments-20261209b.json','20261209-context-v1'],
+    ];
+    foreach($sources as[$filename,$revision]){
+        $data=json_decode((string)file_get_contents(__DIR__.'/content/'.$filename),true,32,JSON_THROW_ON_ERROR);
+        if(($data['revision']??'')!==$revision)throw new RuntimeException('Unexpected contextual photo revision');
+        foreach($data['assignments']as$row){
+            $scope=$row['scope']??'';$slug=$row['slug']??'';$id=$row['photo_id']??'';$caption=$row['caption']??'';
+            if(!in_array($scope,['articles','opportunities'],true)||!is_string($slug)||!preg_match('/^[a-z0-9-]+$/D',$slug)||!is_string($id)||!preg_match('/^[a-z0-9-]+$/D',$id)||$slug==='opportunities-directory'||isset($assignments[$scope][$slug])||!is_string($caption)||trim($caption)==='')throw new RuntimeException('Invalid contextual photo assignment');
+            $assignments[$scope][$slug]=$row;
+        }
     }
     return $assignments;
 }

@@ -40,7 +40,7 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===53,'All twenty-one immutable photo catalogues must be verified');
+ensure($photoCount===54,'All twenty-two immutable photo catalogues must be verified');
 $nairobi=ep_photo('undp-ieee-genai-for-good-cities-2026','opportunities');
 ensure($nairobi!==null&&$nairobi['photo_id']==='nairobi-kicc-skyline-december-2025'&&$nairobi['license']==='CC BY-SA 4.0'&&str_contains($nairobi['caption'],'not an image of an UNDP'), 'Contextual city photograph only');
 ensure(str_contains(ep_credit($nairobi),'/photo-credits#photo-nairobi-kicc-skyline-december-2025'),'Original attribution retained in local index');
@@ -56,7 +56,11 @@ ensure(str_contains(ep_credit($saspol),'/photo-credits#photo-saspol-caves-ladakh
 $usip=ep_photo('unaoc-generation-dialogue-young-peacebuilders-2027','opportunities');
 ensure($usip!==null&&$usip['photo_id']==='usip-youth-peacebuilders-dialogue-2016'&&$usip['license']==='CC BY 2.0'&&str_contains($usip['caption'],'not a UNAOC Generation Dialogue event'),'Exact reviewed contextual photo only: unaoc-generation-dialogue-young-peacebuilders-2027');
 ensure(str_contains(ep_credit($usip),'/photo-credits#photo-usip-youth-peacebuilders-dialogue-2016'),'Original attribution retained in local index: usip-youth-peacebuilders-dialogue-2016');
-ensure(ep_photo('au-ecosocc-civil-society-democratic-resilience-book-2026','opportunities')===null,'Rejected unrelated branded photo remains unassigned');
+$au=ep_photo('au-ecosocc-civil-society-democratic-resilience-book-2026','opportunities');
+ensure($au!==null&&$au['photo_id']==='adef-meeting-african-union-2016'&&$au['license']==='CC BY-SA 4.0'&&str_contains($au['caption'],'not an AU ECOSOCC book-call event'),'ADEF is institutional context, not an ECOSOCC event or participant photo.');
+ensure(str_contains(ep_credit($au),'/photo-credits#photo-adef-meeting-african-union-2016'),'ADEF attribution retained in local index.');
+ensure(ep_photo('thrive-fellowship-summer-2027','opportunities')===null,'Rejected Puck Building image remains unassigned.');
+ensure(ep_photo('mo-ibrahim-leadership-fellowship-uneca-2027','opportunities')===null,'Rejected low-resolution UNECA photo remains unassigned.');
 $malawi=ep_photo('malawi-drsh-flexible-seed-grants','opportunities');
 ensure($malawi!==null&&$malawi['photo_id']==='malawi-local-sorghum-variety-2010'&&$malawi['license']==='CC BY-SA 2.0'&&str_contains($malawi['caption'],'not a photograph of a DRSH grant recipient'),'Exact reviewed crop context only');
 ensure(str_contains(ep_credit($malawi),'/photo-credits#photo-malawi-local-sorghum-variety-2010'),'Original attribution retained in local index');
@@ -119,7 +123,7 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
     $contextCount++;
 }
-ensure($contextCount===21,'All twenty-one reviewed contextual assignments are retained.');
+ensure($contextCount===22,'All twenty-two reviewed contextual assignments are retained.');
 foreach(['beit-trust-postgraduate-scholarships-2027-2028'=>'cambridge-kings','jj-wbgsp-2027-developing-country-scholarships'=>'berkeley-memorial-glade-2022','ecowyert-zimbabwe-regional-trade-training'=>'durban-container-terminal']as$slug=>$photoId){$image=ep_photo($slug,'opportunities');ensure($image!==null&&$image['photo_id']===$photoId,'Official programme-context photo retained: '.$slug);}
 foreach(['commonwealth-shared-scholarships-2027-2028'=>'cambridge-kings','erasmus-mundus-joint-masters-2027'=>'dcu-oreilly-library']as$slug=>$photoId){$image=ep_photo($slug,'opportunities');ensure($image!==null&&$image['photo_id']===$photoId&&str_contains($image['caption'],'not a photograph of scholarship recipients')||$image!==null&&$image['photo_id']===$photoId&&str_contains($image['caption'],'Not a photograph of scholarship recipients'),'Verified participating institution and non-recipient context: '.$slug);}
 foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbuktoo-greentech-launchpad'=>'wastewater-recovery','twas-research-continuity-grants-africa-2026'=>'tartu-chemicum-laboratory','irex-community-solutions-program-2027'=>'conservation-fieldwork','growthafrica-sama-innovation-cafe-kenya-cohort-1'=>'nairobi-merchant','africa-business-accelerator-2027-cohort-1'=>'nairobi-merchant']as$slug=>$photoId){

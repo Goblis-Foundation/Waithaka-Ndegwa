@@ -1,0 +1,37 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "source_review": {
+    "run_id": 48359832986,
+    "head_sha": "b1d2660970eb537faa421970f0828f1bc460d8b5",
+    "artifact_id": 16312337322,
+    "artifact_sha256": "bdea7e9c25fb9006d10d8452562498f0cf0c45b95611a0f62e055117821c5453"
+  },
+  "visual_review_revision": "20261209-opportunity-photo-context-visual-review-v2",
+  "photos": [
+    {
+      "id": "adef-meeting-african-union-2016",
+      "source": "https://commons.wikimedia.org/wiki/File:ADEF_at_the_African_Union_Addis.jpg",
+      "source_sha1": "4ba3c74c5f6ce1e5cacacee76eb686ac20c917fc",
+      "source_uploaded": "2024-02-08T14:43:28Z",
+      "credit": "Blommetjie1",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "original_dimensions": [
+        3574,
+        2801
+      ],
+      "files": [
+        {
+          "name": "adef-meeting-african-union-2016-20261209-opportunity-context-v1.jpg",
+          "bytes": 131929,
+          "sha256": "834e2695ee6de5dea367fb61d4372fa12413e946bfc8e72d1bdf619d681525f9"
+        },
+        {
+          "name": "adef-meeting-african-union-2016-20261209-opportunity-context-v1-small.jpg",
+          "bytes": 46561,
+          "sha256": "118d0c73f1b187df7212c45cbce420404f1f2b1565203092d81dc1b146235633"
+        }
+      ]
+    }
+  ]
+}
