@@ -1,0 +1,73 @@
+name: Package reviewed contextual opportunity photo assets
+on:
+  push:
+    branches: ['feat/opportunity-photo-context-assets-20261209f']
+    paths:
+      - 'bin/package-editorial-photo-context-assets-20261209b.py'
+      - '.github/workflows/package-editorial-photo-context-assets-20261209b.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Download the exact reviewed source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fLsS \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16312337322/zip" \
+            -o "$RUNNER_TEMP/opportunity-photo-context-review.zip"
+          echo "bdea7e9c25fb9006d10d8452562498f0cf0c45b95611a0f62e055117821c5453  $RUNNER_TEMP/opportunity-photo-context-review.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/opportunity-photo-context-review"
+          unzip -q "$RUNNER_TEMP/opportunity-photo-context-review.zip" -d "$RUNNER_TEMP/opportunity-photo-context-review"
+      - name: Package only source- and visually accepted images
+        run: |
+          set -euo pipefail
+          python3 -B bin/package-editorial-photo-context-assets-20261209b.py \
+            --artifact-dir "$RUNNER_TEMP/opportunity-photo-context-review" \
+            --artifact-zip "$RUNNER_TEMP/opportunity-photo-context-review.zip"
+      - name: Verify PHP photo selection and exact live-catalogue pins
+        run: |
+          set -euo pipefail
+          php -l app/editorial_photos.php
+          php tests/editorial_photos_test.php
+          python3 -B tests/live_editorial_catalogue_test.py
+      - name: Commit the verified local assets to this candidate branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            assets/images/editorial-photos-thrive \
+            assets/images/editorial-photos-au-ecosocc \
+            app/content/editorial-photo-thrive-20261209.json \
+            app/content/editorial-photo-au-ecosocc-20261209.json \
+            app/content/editorial-photo-context-assignments-20261209b.json \
+            app/editorial_photos.php \
+            tests/editorial_photos_test.php \
+            deploy/aws/audit_live_editorial_catalogue.py \
+            tests/live_editorial_catalogue_test.py \
+            app/reconciliation_register.php \
+            docs/FULL-PENDING-TASK-RECONCILIATION-20261208.md \
+            docs/EDITORIAL-IMAGE-GAP-CONTINUATION-20261209B.md
+          if git diff --cached --quiet; then
+            echo "No package changes; exact assets already present."
+            exit 0
+          fi
+          git commit -m "Package two source-reviewed contextual opportunity photos"
+          git push origin HEAD:feat/opportunity-photo-context-assets-20261209f
