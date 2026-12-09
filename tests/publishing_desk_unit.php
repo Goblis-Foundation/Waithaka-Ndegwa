@@ -84,6 +84,28 @@ check($fejos['deadline']==='2027-05-01'&&str_contains($fejos['benefits'],'USD 80
 $engaged=$internationalById['US:WENNER-GREN:ENGAGED-RESEARCH-GRANT:2027'];
 check($engaged['deadline']==='2027-08-01'&&str_contains($engaged['benefits'],'USD 25,000')&&str_contains($engaged['eligibility'],'established community relationship')&&str_contains($engaged['eligibility'],'academic appointment in anthropology'),'Engaged Research Grant retains the partnership and academic eligibility rules.');
 
+$globalDec9=array_values(array_filter($batches,static fn($b)=>$b['file']==='global-personal-opportunities-reviewed-20261209.json'))[0];
+check(count($globalDec9['items'])===3&&count($globalDec9['screening'])===1,'Three newly reviewed global fellowships and one healthtech verification hold are retained privately.');
+$globalDec9ById=array_column($globalDec9['items'],null,'canonical_programme_id');
+check(array_keys($globalDec9ById)===['DE:AVH:HUMBOLDT-RESIDENCY:2027','GLOBAL:OPENAI-FOUNDATION-FELLOWSHIP:2027','GLOBAL:TOR-COMMUNITY-FELLOWSHIP:2027'],'Exact global fellowship identities are unique and source-specific.');
+foreach($globalDec9['items']as$item)check(($item['africa_benefit_verified']??false)===true&&($item['research_only_not_public']??false)===true&&($item['application_status']??'')==='not_submitted'&&($item['indexed_source_rechecked_at']??'')==='2026-12-09','New global research stays Africa-eligible, private and unsubmitted.');
+$humboldt=$globalDec9ById['DE:AVH:HUMBOLDT-RESIDENCY:2027'];
+check($humboldt['deadline']==='2026-12-14'&&str_contains($humboldt['eligibility'],'social entrepreneurs')&&str_contains($humboldt['eligibility'],'must not currently hold an academic position')&&str_contains($humboldt['benefits'],'travel allowance'),'Humboldt civil-society category, blue-planet relevance and funded residency are explicit.');
+$openaiFellow=$globalDec9ById['GLOBAL:OPENAI-FOUNDATION-FELLOWSHIP:2027'];
+check($openaiFellow['deadline']==='2027-01-06'&&str_contains($openaiFellow['eligibility'],'at least two years')&&str_contains($openaiFellow['eligibility'],'do not sponsor visas')&&str_contains($openaiFellow['countries'],'Kenya')&&str_contains($openaiFellow['benefits'],'full-time paid employment'),'OpenAI Foundation role is conditional on technical experience, work authorisation and host match.');
+$torFellow=$globalDec9ById['GLOBAL:TOR-COMMUNITY-FELLOWSHIP:2027'];
+check($torFellow['deadline']==='2026-12-17'&&str_contains($torFellow['benefits'],'USD 500 per month')&&str_contains($torFellow['eligibility'],'Kenya')&&str_contains($torFellow['eligibility'],'two references'),'Tor fellowship retains country-of-origin, digital-rights and reference requirements.');
+$eabHolds=array_values(array_filter($globalDec9['screening'],static fn($r)=>$r['group']==='Verification hold'));
+check(count($eabHolds)===1&&str_contains($eabHolds[0]['name'],'East Africa Biodesign')&&$eabHolds[0]['deadline']==='2026-12-13','East Africa Biodesign remains a deadline-sensitive verification hold, not a selectable opportunity.');
+$acumenUpdated=null;foreach($batches as$b)foreach($b['items']as$item)if(opportunity_editorial_research_programme($item)==='GLOBAL:ACUMEN-GREEN-RISE-EAST-AFRICA-2027')$acumenUpdated=$item;
+check(is_array($acumenUpdated)&&($acumenUpdated['source_verified_at']??'')==='2026-12-09'&&str_contains($acumenUpdated['eligibility'],'five full-time employees')&&str_contains($acumenUpdated['eligibility'],'12 months')&&str_contains($acumenUpdated['eligibility'],'five years')&&!str_contains($acumenUpdated['eligibility'],'every 3yr')&&str_contains($acumenUpdated['benefit'],'No personal cash grant'),'Acumen recheck preserves the exact 2027 enterprise gates and removes unsupported cohort restriction.');
+$mozillaUpdated=null;foreach($batches as$b)foreach($b['items']as$item)if(opportunity_editorial_research_programme($item)==='US:MOZILLA:2027-28-FELLOWS')$mozillaUpdated=$item;
+check(is_array($mozillaUpdated)&&($mozillaUpdated['source_verified_at']??'')==='2026-12-09'&&$mozillaUpdated['deadline']==='2026-12-17'&&str_contains($mozillaUpdated['benefit'],'USD 100,000 stipend')&&str_contains($mozillaUpdated['eligibility'],'US citizenship is not required')&&str_contains($mozillaUpdated['eligibility'],'bank account in their own name'),'Mozilla recheck retains individual-only tracks, grant-receipt and public-benefit rules.');
+$awfUpdated=null;foreach($batches as$b)foreach($b['items']as$item)if(opportunity_editorial_research_programme($item)==='AFR:AWF-GEOSPATIAL-LEADERS-2027')$awfUpdated=$item;
+check(is_array($awfUpdated)&&($awfUpdated['status']??'')==='OPEN_REPORTED_OFFICIAL_PORTAL_NOT_READABLE'&&($awfUpdated['secondary_source_checked_at']??'')==='2026-12-09'&&str_contains($awfUpdated['deadline_note'],'remains unreadable'),'AWF remains explicitly held from primary-source confirmation.');
+$globalReviewDates=opportunity_editorial_research_deadline_queue($batches,new DateTimeImmutable('2026-12-09T00:00:00+03:00'));
+check(count(array_filter($globalReviewDates,static fn($r)=>in_array($r['title'],[$humboldt['name'],$openaiFellow['name'],$torFellow['name']],true)))===3,'New verified deadline dates enter the owner-only review queue without becoming public calls.');
+
 $holds=array_values(array_filter($international['screening'],static fn($r)=>$r['group']==='Verification hold'));
 check(count($holds)===3&&count(array_filter($holds,static fn($r)=>$r['status']==='OFFICIAL_SEARCH_INDEX_AND_RENDERED_PAGE_CONFLICT'))===2,'SVRI and Harvard indexed/live-page conflicts remain held, not selectable.');
 check(count(array_filter($holds,static fn($r)=>str_contains($r['name'],'Hunt Fellowship')) )===1,'Hunt full proposals remain invitation-only after the Letter of Interest deadline.');
