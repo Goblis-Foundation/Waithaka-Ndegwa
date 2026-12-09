@@ -1,0 +1,22 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "photos": [
+    {
+      "id": "limassol-skyline-2024",
+      "file": "Limassol Skyline.jpg",
+      "width": 2803,
+      "height": 1715,
+      "sha1": "edd2382e477aa6585404677c7635d11551f20280",
+      "source": "https://commons.wikimedia.org/wiki/File:Limassol_Skyline.jpg",
+      "credit": "\u03a3\u03c4\u03ad\u03c6\u03b1\u03bd\u03bf\u03c2 \u039d\u03b9\u03ba\u03bf\u03bb\u03ac\u03bf\u03c5",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "The skyline of Limassol, Cyprus, photographed on 29 September 2024. City context only; not a photograph of the University of Limassol campus, the scholarship programme or its recipients.",
+      "alt": "The skyline of Limassol, Cyprus, with modern high-rise buildings along the city waterfront.",
+      "opportunities": [
+        "cyprusaid-university-limassol-scholarships-2026-2027"
+      ],
+      "articles": []
+    }
+  ]
+}

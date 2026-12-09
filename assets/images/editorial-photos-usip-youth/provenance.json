@@ -1,0 +1,33 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "source_review": {
+    "run_id": 48278797193,
+    "head_sha": "41eff266fb379254edbb401892570abd1aa40ed5",
+    "artifact_id": 16270559098,
+    "artifact_sha256": "574cc1f3b84840a79160210e2ded5d69918ec49363462d46da42358484625f5e",
+    "artifact_name": "opportunity-photo-context-review-20261209"
+  },
+  "visual_review_revision": "20261209-opportunity-photo-context-visual-review-v1",
+  "photos": [
+    {
+      "id": "usip-youth-peacebuilders-dialogue-2016",
+      "source": "https://commons.wikimedia.org/wiki/File:USIP_Youth_Exchange_with_His_Holiness_the_Dalai_Lama_%2827132050801%29.jpg",
+      "source_sha1": "041d91a7ed4e6b28c89698e573fb280728156dfc",
+      "credit": "U.S. Institute of Peace",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "files": [
+        {
+          "name": "usip-youth-peacebuilders-dialogue-2016-20261209-opportunity-context-v1.jpg",
+          "bytes": 95778,
+          "sha256": "c7f5b2d6e5d548c7422405202e77b2451a701f84b28570d45141f8b73bfa7ab4"
+        },
+        {
+          "name": "usip-youth-peacebuilders-dialogue-2016-20261209-opportunity-context-v1-small.jpg",
+          "bytes": 39059,
+          "sha256": "51dfe52af17d9b43a8b90c4572ea2f11c60803c8257c713a569ebda4e56d477b"
+        }
+      ]
+    }
+  ]
+}

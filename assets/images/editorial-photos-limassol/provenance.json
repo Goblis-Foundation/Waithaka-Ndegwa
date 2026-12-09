@@ -1,0 +1,33 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "source_review": {
+    "run_id": 48278797193,
+    "head_sha": "41eff266fb379254edbb401892570abd1aa40ed5",
+    "artifact_id": 16270559098,
+    "artifact_sha256": "574cc1f3b84840a79160210e2ded5d69918ec49363462d46da42358484625f5e",
+    "artifact_name": "opportunity-photo-context-review-20261209"
+  },
+  "visual_review_revision": "20261209-opportunity-photo-context-visual-review-v1",
+  "photos": [
+    {
+      "id": "limassol-skyline-2024",
+      "source": "https://commons.wikimedia.org/wiki/File:Limassol_Skyline.jpg",
+      "source_sha1": "edd2382e477aa6585404677c7635d11551f20280",
+      "credit": "\u03a3\u03c4\u03ad\u03c6\u03b1\u03bd\u03bf\u03c2 \u039d\u03b9\u03ba\u03bf\u03bb\u03ac\u03bf\u03c5",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "files": [
+        {
+          "name": "limassol-skyline-2024-20261209-opportunity-context-v1.jpg",
+          "bytes": 73290,
+          "sha256": "ada6e32f464f4ae54b2c36a7307647227fa9e38df48682a7d30ad43d831d581a"
+        },
+        {
+          "name": "limassol-skyline-2024-20261209-opportunity-context-v1-small.jpg",
+          "bytes": 24177,
+          "sha256": "8d1531f2eb9e29954195dca7e3ff6259e07d7702535ae603b3b7dd1229876bdd"
+        }
+      ]
+    }
+  ]
+}

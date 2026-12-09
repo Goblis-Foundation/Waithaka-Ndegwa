@@ -1,0 +1,22 @@
+{
+  "revision": "20261209-opportunity-context-v1",
+  "photos": [
+    {
+      "id": "usip-youth-peacebuilders-dialogue-2016",
+      "file": "USIP Youth Exchange with His Holiness the Dalai Lama (27132050801).jpg",
+      "width": 800,
+      "height": 534,
+      "sha1": "041d91a7ed4e6b28c89698e573fb280728156dfc",
+      "source": "https://commons.wikimedia.org/wiki/File:USIP_Youth_Exchange_with_His_Holiness_the_Dalai_Lama_%2827132050801%29.jpg",
+      "credit": "U.S. Institute of Peace",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "caption": "A U.S. Institute of Peace youth exchange with His Holiness the Dalai Lama, photographed in India on 30 April 2016. This is contextual peacebuilding imagery; it is not a UNAOC Generation Dialogue event, participant cohort or grant recipient.",
+      "alt": "Young peacebuilders meet with the Dalai Lama during a U.S. Institute of Peace youth exchange in India in 2016.",
+      "opportunities": [
+        "unaoc-generation-dialogue-young-peacebuilders-2027"
+      ],
+      "articles": []
+    }
+  ]
+}
