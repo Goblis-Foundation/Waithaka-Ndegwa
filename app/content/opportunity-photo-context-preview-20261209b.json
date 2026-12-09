@@ -40,22 +40,22 @@
       "context_note": "The source metadata identifies the event as a 4 February 2022 World Cancer Day side event at the African Union Summit. Do not misdate this as the 2019 summit or imply an ECOSOCC event or book contributor."
     },
     {
-      "id": "africa-hall-uneca-addis-ababa-2006",
-      "file": "Africa Hall at UNECA in Addis Ababa (198999920).jpg",
-      "width": 800,
-      "height": 600,
+      "id": "uneca-au-summit-plenary-hall-2009",
+      "file": "Plenary Hall, 12th AU Summit, 090202-N-0506A-291.jpg",
+      "width": 4256,
+      "height": 2832,
       "sha1": "",
       "upload_minute": "",
-      "credit_expected": "",
-      "license": "CC BY-SA 2.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "source": "https://commons.wikimedia.org/wiki/File:Africa_Hall_at_UNECA_in_Addis_Ababa_%28198999920%29.jpg",
-      "alt": "Interior of Africa Hall at the United Nations Economic Commission for Africa in Addis Ababa.",
-      "caption": "Africa Hall at the United Nations Economic Commission for Africa in Addis Ababa, photographed during an EFOSSNET policy workshop in July 2006. Historical institutional-venue context only; not a photograph of the Mo Ibrahim Leadership Fellowship or its fellows.",
+      "credit_expected": "U.S. Navy photo by Mass Communication Specialist 2nd Class Jesse B. Awalt/Released",
+      "license": "Public domain",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Plenary_Hall,_12th_AU_Summit,_090202-N-0506A-291.jpg",
+      "alt": "African leaders and foreign diplomats sit in the Plenary Hall at the United Nations building in Addis Ababa during the 12th African Union Summit in February 2009.",
+      "caption": "African leaders and foreign diplomats sit in the Plenary Hall of the United Nations building in Addis Ababa during the 12th African Union Summit on 2 February 2009. Historical UNECA venue and continental leadership context only; not a Mo Ibrahim Leadership Fellowship event or fellow photograph.",
       "candidate_opportunity": "mo-ibrahim-leadership-fellowship-uneca-2027",
       "opportunities": [],
       "articles": [],
-      "context_note": "This is a historical 2006 venue photograph with an 800×600 original. Reject if the responsive preview is visibly soft, pixelated or misleadingly presented as a current Fellowship event."
+      "context_note": "This public-domain U.S. Navy photograph shows the plenary hall at the 12th African Union Summit in Addis Ababa. It is a better contextual view of the UNECA venue than the rejected low-resolution 2006 workshop image; do not imply it depicts the Mo Ibrahim Fellowship."
     }
   ]
 }
