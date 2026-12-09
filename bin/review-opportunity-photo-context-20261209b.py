@@ -6,10 +6,12 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("review",ROOT/"bin/review-aurora-each-photos.py")
 review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
+# Explicitly allow Commons Public Domain Mark metadata for US federal works only.
+review.ALLOWED["Public domain"]="https://creativecommons.org/publicdomain/mark/1.0/"
 EXPECTED={
  "puck-building-new-york-2025":"thrive-fellowship-summer-2027",
  "au-summit-commission-chair-2022":"au-ecosocc-civil-society-democratic-resilience-book-2026",
- "africa-hall-uneca-addis-ababa-2006":"mo-ibrahim-leadership-fellowship-uneca-2027",
+ "uneca-au-summit-plenary-hall-2009":"mo-ibrahim-leadership-fellowship-uneca-2027",
 }
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
