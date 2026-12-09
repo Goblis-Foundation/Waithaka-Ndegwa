@@ -32,6 +32,8 @@ class AuditTests(unittest.TestCase):
         self.assertFalse(any("link" in x.lower() or "target" in x.lower() for x in a.document_findings("/opportunities",good)))
         missing_noreferrer=fixture('<a href="https://funding.example.org/apply" target="_blank" rel="noopener">External</a>')
         self.assertTrue(any("lacks noopener/noreferrer" in x for x in a.document_findings("/opportunities",missing_noreferrer)))
+        unsafe_opener=fixture('<a href="https://funding.example.org/apply" target="_blank" rel="noopener noreferrer opener">External</a>')
+        self.assertTrue(any("unsafe opener relationship" in x for x in a.document_findings("/opportunities",unsafe_opener)))
     def test_compact_directory_and_retired_figure(self):
         p=fixture('<header class="desk-hero opportunity-directory-hero"><h2>Find your next opportunity.</h2><p>Browse and search.</p></header><a href="/about" rel="noopener">Read</a><article><img src="/assets/images/relevant-listing.jpg" alt="Relevant individual opportunity"></article><script>const s="People · Ideas · Impact";</script>')
         for route in ("/opportunities","/opportunities?browse=all","/opportunities/country/kenya","/opportunities/country/malawi"):
