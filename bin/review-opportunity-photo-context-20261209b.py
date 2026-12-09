@@ -10,8 +10,8 @@ review=importlib.util.module_from_spec(spec);spec.loader.exec_module(review)
 review.ALLOWED["Public domain"]="https://creativecommons.org/publicdomain/mark/1.0/"
 EXPECTED={
  "puck-building-new-york-2025":"thrive-fellowship-summer-2027",
- "au-summit-commission-chair-2022":"au-ecosocc-civil-society-democratic-resilience-book-2026",
- "prof-baharul-islam-african-economic-conference-2009":"mo-ibrahim-leadership-fellowship-uneca-2027",
+ "adef-meeting-african-union-2016":"au-ecosocc-civil-society-democratic-resilience-book-2026",
+ "africa-hall-uneca-workshop-2006":"mo-ibrahim-leadership-fellowship-uneca-2027",
 }
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
