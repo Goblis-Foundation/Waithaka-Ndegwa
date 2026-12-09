@@ -18,7 +18,8 @@
       "caption": "The Puck Building at 295 Lafayette Street in Manhattan, photographed in 2025. Contextual New York workplace imagery associated with Thrive Capital's office location; not a photograph of the Summer Fellowship or its fellows.",
       "candidate_opportunity": "thrive-fellowship-summer-2027",
       "opportunities": [],
-      "articles": []
+      "articles": [],
+      "context_note": "Use only as a location-context photograph for the New York office setting. The source and location association must be checked; do not imply it depicts the Summer Fellowship, employees or participants."
     },
     {
       "id": "au-summit-commission-chair-2019",
@@ -35,7 +36,8 @@
       "caption": "Moussa Faki Mahamat delivers opening remarks at the 32nd African Union Summit in Addis Ababa on 10 February 2019. Institutional civil-society context only; not an AU ECOSOCC book-call event or contributor photograph.",
       "candidate_opportunity": "au-ecosocc-civil-society-democratic-resilience-book-2026",
       "opportunities": [],
-      "articles": []
+      "articles": [],
+      "context_note": "Use only as an African Union institutional setting; the image is from the 2019 AU Summit, not an ECOSOCC event, contributor meeting or book project."
     },
     {
       "id": "africa-hall-uneca-addis-ababa-2006",
@@ -52,7 +54,8 @@
       "caption": "Africa Hall at the United Nations Economic Commission for Africa in Addis Ababa, photographed during an EFOSSNET policy workshop in July 2006. Historical institutional-venue context only; not a photograph of the Mo Ibrahim Leadership Fellowship or its fellows.",
       "candidate_opportunity": "mo-ibrahim-leadership-fellowship-uneca-2027",
       "opportunities": [],
-      "articles": []
+      "articles": [],
+      "context_note": "This is a historical 2006 venue photograph with an 800×600 original. Reject if the responsive preview is visibly soft, pixelated or misleadingly presented as a current Fellowship event."
     }
   ]
 }
