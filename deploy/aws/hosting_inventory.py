@@ -308,6 +308,12 @@ def self_test():
     assert result["sections"]["elastic_ips_regional_account"]["values"]=={"associated":1,"unassociated":1}
     assert not result["observations_complete"] and not result["mutations_performed"]
     assert set(commands)<=ALLOWED and "private-fixture" not in json.dumps(result) and "db-TEST123456" not in json.dumps(result)
+    workflow=(Path(__file__).resolve().parents[2]/".github"/"workflows"/"hosting-cost-review.yml").read_text()
+    assert "cron: '15 3 * * 1'" in workflow
+    assert "elasticbeanstalk:DescribeEnvironments" in workflow and "rds:DescribeDBSnapshots" in workflow
+    for forbidden in ("route53:ChangeResourceRecordSets","rds:RestoreDBInstanceFromDBSnapshot","rds:ModifyDBInstance","budgets:ModifyBudget","ce:GetCostAndUsage","ec2:RunInstances"):
+        assert forbidden not in workflow
+    assert "Read existing personal workload topology only" in workflow
     try:
         inventory(lambda *a:({"Account":"000000000000"},None))
     except RuntimeError:
