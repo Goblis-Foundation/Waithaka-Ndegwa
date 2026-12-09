@@ -1,5 +1,11 @@
 name: 9 December batch two contextual opportunity photo source review
 on:
+  push:
+    branches: ['feat/opportunity-photo-context-research-20261209b']
+    paths:
+      - 'app/content/opportunity-photo-context-preview-20261209b.json'
+      - 'bin/review-opportunity-photo-context-20261209b.py'
+      - '.github/workflows/opportunity-photo-context-review-20261209b.yml'
   pull_request:
     paths:
       - 'app/content/opportunity-photo-context-preview-20261209b.json'
