@@ -42,4 +42,10 @@ rejects(lambda: changes_for([original[1]]))
 rejects(lambda: changes_for([dict(original[0], SetIdentifier='routed'), original[1]]))
 rejects(lambda: changes_for([original[0], original[0], original[1]]))
 rejects(lambda: google_mx_only([original[0], dict(original[1], ResourceRecords=[{'Value': '10 mail.example.'}])]))
+workflow = (Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'legacy-spf-review.yml').read_text()
+assert "cron: '0 3 * * *'" in workflow
+assert "if [ \"$EVENT_NAME\" = 'workflow_dispatch' ] && [ \"$MODE\" = 'apply' ]; then" in workflow
+assert "python3 -B deploy/aws/repair_legacy_spf.py --apply --confirm-google-only" in workflow
+assert "python3 -B deploy/aws/repair_legacy_spf.py\n" in workflow
+print('PASS: daily SPF monitoring is read-only; DNS mutation remains manual-dispatch and exact-confirmation gated.')
 print('PASS: exact SPF compare-and-swap, Google MX gate, preservation and idempotency.')

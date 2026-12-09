@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
     paths: ['deploy/aws/repair_legacy_spf.py', 'tests/legacy_spf_repair_test.py', '.github/workflows/legacy-spf-review.yml']
+  # Read-only authoritative DNS review every day at 06:00 Nairobi time.
+  # The job applies only on a manual workflow_dispatch with the exact owner confirmation.
+  schedule:
+    - cron: '0 3 * * *'
   workflow_dispatch:
     inputs:
       mode:
