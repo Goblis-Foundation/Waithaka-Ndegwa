@@ -12,7 +12,7 @@
       "canonical_programme_id": "GLOBAL:ACUMEN-GREEN-RISE-EAST-AFRICA-2027",
       "source_country": "International funders / Kenya–East Africa eligible individuals",
       "name": "Acumen Academy Green RISE East Africa Fellowship 2027",
-      "type": "fully_funded_individual_green_enterprise_leadership_fellowship_NOT_CASH_GRANT",
+      "type": "individual_green_enterprise_leadership_fellowship_no_cash_grant",
       "status": "OPEN_OFFICIAL_ELIGIBILITY_CONDITIONAL",
       "deadline": "2026-12-22",
       "benefit": "Six-month hybrid leadership fellowship with virtual sessions, self-paced work, monthly cohort learning, two five-day in-person immersives, mentorship and a climate-enterprise peer community. Up to 10 hours per month during the programme. No personal cash grant or salary is promised. Eligible Fellows may separately apply for the Green RISE Africa Accelerator and project funding through Angels Green RISE Africa; those are separate competitive opportunities, not guaranteed benefits.",
@@ -31,7 +31,9 @@
       ],
       "deadline_note": "Applications close 22 December 2026. The official page does not state a closing hour. Six-month hybrid programme; do not assume a stipend or cash award.",
       "indexed_source_rechecked_at": "2026-12-09",
-      "indexed_source_readback": "Official Acumen Academy Green RISE East Africa page confirms 22 December 2026 deadline, six-month hybrid structure, five full-time employee minimum, 12-month traction, five years' professional experience, age over 18, East Africa location, green enterprise and rural women/youth employment requirements, and separate non-guaranteed later project funding."
+      "indexed_source_readback": "Official Acumen Academy Green RISE East Africa page confirms 22 December 2026 deadline, six-month hybrid structure, five full-time employee minimum, 12-month traction, five years' professional experience, age over 18, East Africa location, green enterprise and rural women/youth employment requirements, and separate non-guaranteed later project funding.",
+      "canonical_key": "waithaka:us:ny:acumen-greenrise-east-2027",
+      "canonical_handling": "Regional recheck of the already retained Acumen Green RISE East Africa 2027 programme; no additional award or duplicate public draft."
     },
     {
       "key": "waithaka:east-africa:dprize-2026-extension",
