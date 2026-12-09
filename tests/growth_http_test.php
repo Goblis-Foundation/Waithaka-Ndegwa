@@ -45,7 +45,7 @@ function growth_navigation_failures(DOMXPath $xpath):array{
         $candidate=str_starts_with($href,'//')?'https:'.$href:$href;$parts=parse_url($candidate);
         $external=is_array($parts)&&in_array(strtolower((string)($parts['scheme']??'')),['http','https'],true)&&!empty($parts['host'])&&$normalise((string)$parts['host'])!==$baseHost;
         $target=strtolower(trim($link->getAttribute('target')));$rel=preg_split('/\\s+/',strtolower(trim($link->getAttribute('rel'))))?:[];
-        if($external&&($target!=='_blank'||!in_array('noopener',$rel,true)||!in_array('noreferrer',$rel,true)))$failures[]='external link lacks safe new-tab attributes: '.$href;
+        if($external&&($target!=='_blank'||!in_array('noopener',$rel,true)||!in_array('noreferrer',$rel,true)||in_array('opener',$rel,true)))$failures[]='external link lacks safe new-tab attributes: '.$href;
         if(!$external&&!in_array($target,['','_self'],true))$failures[]='internal link unexpectedly opens another context: '.$href;
     }
     return $failures;
