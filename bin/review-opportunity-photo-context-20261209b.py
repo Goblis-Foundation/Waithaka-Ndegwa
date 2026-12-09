@@ -11,7 +11,7 @@ review.ALLOWED["Public domain"]="https://creativecommons.org/publicdomain/mark/1
 EXPECTED={
  "puck-building-new-york-2025":"thrive-fellowship-summer-2027",
  "au-summit-commission-chair-2022":"au-ecosocc-civil-society-democratic-resilience-book-2026",
- "uneca-au-summit-plenary-hall-2009":"mo-ibrahim-leadership-fellowship-uneca-2027",
+ "prof-baharul-islam-african-economic-conference-2009":"mo-ibrahim-leadership-fellowship-uneca-2027",
 }
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
