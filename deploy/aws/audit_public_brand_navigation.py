@@ -136,6 +136,7 @@ def document_findings(path,p):
             rel={token.lower() for token in (link.get("rel") or "").split()}
             if target!="_blank":findings.append("External link does not open in a new tab: "+href[:180])
             if not {"noopener","noreferrer"}<=rel:findings.append("External new-tab link lacks noopener/noreferrer: "+href[:180])
+            if "opener" in rel:findings.append("External new-tab link retains unsafe opener relationship: "+href[:180])
         elif target not in {"","_self"}:
             findings.append("Internal link unexpectedly opens another context: "+href[:180])
     visible=" ".join(" ".join(p.words+p.labels).split())
