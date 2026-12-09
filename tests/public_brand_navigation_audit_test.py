@@ -23,6 +23,9 @@ class AuditTests(unittest.TestCase):
         self.assertTrue(any("Retired slogan" in x for x in failures))
         self.assertTrue(any("Unnecessary decorative directory" in x for x in failures))
     def test_external_link_policy(self):
+        alias=a.local_url("https://www.waithakandegwa.co.ke/opportunities")
+        self.assertIsNotNone(alias)
+        self.assertEqual(alias.netloc,a.ROOT.netloc)
         bad=fixture('<a href="/about" target="_blank">Internal</a><a href="https://funding.example.org/apply">External</a>')
         findings=a.document_findings("/opportunities",bad)
         self.assertTrue(any("Internal link unexpectedly opens another context" in x for x in findings))
