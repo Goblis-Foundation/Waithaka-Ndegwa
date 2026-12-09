@@ -5,6 +5,9 @@ on:
     paths: ['.github/workflows/hosting-cost-review.yml', 'deploy/aws/hosting_inventory.py']
   pull_request:
     paths: ['.github/workflows/hosting-cost-review.yml', 'deploy/aws/hosting_inventory.py']
+  # Weekly 06:15 Africa/Nairobi read-only inventory of recovery points and topology.
+  schedule:
+    - cron: '15 3 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
