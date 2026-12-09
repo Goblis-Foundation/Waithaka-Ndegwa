@@ -1,0 +1,43 @@
+{
+  "revision": "20261209-opportunity-photo-context-visual-review-v2",
+  "source_review": {
+    "run_id": 48359832986,
+    "head_sha": "b1d2660970eb537faa421970f0828f1bc460d8b5",
+    "artifact_id": 16312337322,
+    "artifact_sha256": "bdea7e9c25fb9006d10d8452562498f0cf0c45b95611a0f62e055117821c5453"
+  },
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "adef-meeting-african-union-2016",
+      "candidate_opportunity": "au-ecosocc-civil-society-democratic-resilience-book-2026",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "caption": "An ADEF meeting at the African Union headquarters in Addis Ababa on 24 June 2016. Civil-society and institutional context only; not an AU ECOSOCC book-call event, contributor meeting or participant photograph.",
+      "reason": "The wide group photograph clearly shows a civil-society/institutional meeting in the African Union headquarters, with the African Union emblem visible. It is legible at both responsive sizes and contains no unrelated watermark or dominant third-party branding. Use only as contextual civil-society imagery; do not imply the meeting was organised by ECOSOCC or connected to the 2026 book call.",
+      "source": "https://commons.wikimedia.org/wiki/File:ADEF_at_the_African_Union_Addis.jpg",
+      "credit": "Blommetjie1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "puck-building-new-york-2010",
+      "candidate_opportunity": "thrive-fellowship-summer-2027",
+      "visual_review": "rejected_context_not_currently_associated",
+      "caption": "No publication caption approved.",
+      "reason": "The photograph is clear and visually suitable as an architectural image, but the Commons description says the Puck Building is now used by New York University. A historic SEC principal-business address does not establish that the building is Thrive Capital's current office or that the fellowship is based there. Publishing it as Thrive Capital location context would risk implying a present affiliation that has not been verified. Retain the candidate in the private rejected record; do not use.",
+      "source": "https://commons.wikimedia.org/wiki/File:Puck_Building.jpg",
+      "credit": "Beyond My Ken",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "africa-hall-uneca-workshop-2006",
+      "candidate_opportunity": "mo-ibrahim-leadership-fellowship-uneca-2027",
+      "visual_review": "rejected_low_resolution_dark_historical",
+      "caption": "No publication caption approved.",
+      "reason": "The original 800×600 image is dark and visually soft; the 1200×630 derivative enlarges rather than adds detail. The subject is a 2006 FOSS policy workshop, not a fellowship cohort or leadership event. It is unsuitable for a contemporary photographic header.",
+      "source": "https://commons.wikimedia.org/wiki/File:Africa_Hall_at_UNECA_in_Addis_Ababa_(198999920).jpg",
+      "credit": "philipp from cape town, south africa",
+      "license": "CC BY-SA 2.0"
+    }
+  ],
+  "coverage_effect": "No live coverage change. AU ECOSOCC is eligible for a separately protected asset release only after editorial review. Thrive Capital and Mo Ibrahim/UNECA remain unresolved."
+}
