@@ -107,33 +107,39 @@ function contrast(fg,bg){const a=luminance(fg),b=luminance(bg);return (Math.max(
       // Do not combine an unrelated booking calendar with the Support route.
       const supportSection=forms.slice(forms.indexOf('<section class="section surface support-main">'),forms.indexOf('</main>'));
       const supportPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Support fixture</title></head><body class="page-contribute">'+header+'<main id="main">'+supportSection+'</main></body></html>';
-      await page.setContent(supportPage.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
-      // Use a local non-production image with the real lockup's intrinsic aspect
-      // ratio, so replaced-element sizing is exercised without network access.
-      await page.locator('.brand-approved img').evaluate(img=>{img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="160"><rect width="720" height="160" fill="white"/></svg>');});
-      await page.locator('.brand-approved img').evaluate(img=>img.decode());
+      // Use independent viewport contexts. A reused resized page can expose
+      // stale viewport-unit or intrinsic scroll metrics between engine frames.
       for(const mobileWidth of [320,360,390,440]){
-        await page.setViewportSize({width:mobileWidth,height:900});
-        const headerFit=await page.evaluate(()=>{
-          const box=document.querySelector('.header-inner').getBoundingClientRect();
-          const menu=document.querySelector('[data-menu]').getBoundingClientRect();
-          const brand=document.querySelector('.brand-approved').getBoundingClientRect();
-          const content=document.querySelector('.support-layout').getBoundingClientRect();
-          return {box:{left:box.left,right:box.right},menu:{left:menu.left,right:menu.right,width:menu.width,height:menu.height},brandRight:brand.right,content:{left:content.left,right:content.right},documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),overflowElements:[...document.body.querySelectorAll('*')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&r.left>=0;}).slice(0,12).map(el=>({tag:el.tagName,cls:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}))};
-        });
-        assert.ok(headerFit.box.left>=0&&headerFit.box.right<=mobileWidth+1&&headerFit.menu.right<=headerFit.box.right+1&&headerFit.menu.left>=headerFit.brandRight-1&&headerFit.menu.width>=44&&headerFit.menu.height>=44&&headerFit.documentWidth<=mobileWidth+2,'Compact contribution header fits '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
-        assert.ok(Math.abs(headerFit.box.left-headerFit.content.left)<=2&&Math.abs(headerFit.box.right-headerFit.content.right)<=2,'Header and support content share the same edges '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
-        await page.locator('[data-main-nav]').evaluate(nav=>nav.classList.add('open'));
-        await page.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','true'));
-        const nav=page.locator('[data-main-nav]');
-        for(const selector of ['.nav-mobile-search','.nav-mobile-book','.nav-mobile-support'])assert.ok(await nav.locator(selector).isVisible(),'Compact menu preserves '+selector);
-        const navFit=await nav.boundingBox();
-        assert.ok(navFit&&navFit.x>=0&&navFit.x+navFit.width<=mobileWidth+1,'Expanded menu remains inside viewport');
-        await nav.evaluate(el=>el.classList.remove('open'));
-        await page.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','false'));
+        const mobileContext=await browser.newContext({viewport:{width:mobileWidth,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+        try{
+          await mobileContext.route('**/*',route=>route.abort());
+          const mobilePage=await mobileContext.newPage();
+          await mobilePage.setContent(supportPage.replace('</head>','<style>'+css+'</style></head>'),{waitUntil:'load'});
+          await mobilePage.locator('.brand-approved img').evaluate(img=>{img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="160"><rect width="720" height="160" fill="white"/></svg>');});
+          await mobilePage.locator('.brand-approved img').evaluate(img=>img.decode());
+          await mobilePage.evaluate(()=>document.fonts.ready);
+          await mobilePage.waitForFunction(w=>innerWidth===w&&document.documentElement.clientWidth===w,mobileWidth,{timeout:5000});
+          await mobilePage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+          const headerFit=await mobilePage.evaluate(()=>{
+            const box=document.querySelector('.header-inner').getBoundingClientRect();
+            const menu=document.querySelector('[data-menu]').getBoundingClientRect();
+            const brand=document.querySelector('.brand-approved').getBoundingClientRect();
+            const content=document.querySelector('.support-layout').getBoundingClientRect();
+            return {box:{left:box.left,right:box.right},menu:{left:menu.left,right:menu.right,width:menu.width,height:menu.height},brandRight:brand.right,content:{left:content.left,right:content.right},documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),overflowElements:[...document.body.querySelectorAll('*')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&r.left>=0;}).slice(0,12).map(el=>({tag:el.tagName,cls:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}))};
+          });
+          assert.ok(headerFit.box.left>=0&&headerFit.box.right<=mobileWidth+1&&headerFit.menu.right<=headerFit.box.right+1&&headerFit.menu.left>=headerFit.brandRight-1&&headerFit.menu.width>=44&&headerFit.menu.height>=44&&headerFit.documentWidth<=mobileWidth+2,'Compact contribution header fits '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
+          assert.ok(Math.abs(headerFit.box.left-headerFit.content.left)<=2&&Math.abs(headerFit.box.right-headerFit.content.right)<=2,'Header and support content share the same edges '+engine+' '+mobileWidth+'px: '+JSON.stringify(headerFit));
+          await mobilePage.locator('[data-main-nav]').evaluate(nav=>nav.classList.add('open'));
+          await mobilePage.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','true'));
+          const nav=mobilePage.locator('[data-main-nav]');
+          for(const selector of ['.nav-mobile-search','.nav-mobile-book','.nav-mobile-support'])assert.ok(await nav.locator(selector).isVisible(),'Compact menu preserves '+selector);
+          const navFit=await nav.boundingBox();
+          assert.ok(navFit&&navFit.x>=0&&navFit.x+navFit.width<=mobileWidth+1,'Expanded menu remains inside viewport');
+          await nav.evaluate(el=>el.classList.remove('open'));
+          await mobilePage.locator('[data-menu]').evaluate(menu=>menu.setAttribute('aria-expanded','false'));
+        }finally{await mobileContext.close();}
       }
       console.log('PASS '+engine+': compact contribution header and open menu at 320, 360, 390 and 440px');
-      await page.setViewportSize({width,height:900});
     }
 
    }finally{await context.close();}
