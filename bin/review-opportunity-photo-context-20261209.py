@@ -40,8 +40,9 @@ def main():
                 raise ValueError("Pinned original source SHA-1 changed")
             if candidate.get("credit_expected") and result["credit"].removeprefix("User:").strip().casefold() != candidate["credit_expected"].casefold():
                 raise ValueError("Source author or credit changed")
-            if any(result[k].casefold() != candidate[k].casefold() for k in ("source", "license", "license_url")):
-                raise ValueError("Source identity or reuse rights changed")
+            for key in ("source", "license", "license_url"):
+                if result[key].casefold() != candidate[key].casefold():
+                    raise ValueError("Source identity or reuse rights changed for " + key + ": " + repr(result[key]) + " != " + repr(candidate[key]))
             result["visual_review"] = "pending"
             result["publication_status"] = "not_published"
             report["records"].append(result)
