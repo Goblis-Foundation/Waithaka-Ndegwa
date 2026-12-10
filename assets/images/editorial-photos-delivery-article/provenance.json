@@ -1,0 +1,44 @@
+{
+  "revision": "20261210-delivery-article-v1",
+  "source_review": {
+    "run_id": 48541345066,
+    "head_sha": "c02efd408c8b43cc5a048ca155743edabd009771",
+    "artifact_id": 16402209434,
+    "artifact_sha256": "1a38b79339df44b7fb2da5e3128393a1adfe39e80426a4472934a73a9048a9a5"
+  },
+  "visual_review_revision": "20261210-delivery-article-visual-review-v1",
+  "article_readback": {
+    "run_id": 48541003403,
+    "sha": "610d86b854c0f64caf40bf62b669eee3b5c6d84f",
+    "body_sha256": "7ff52f8cc724f8fba71b97486a6d2b6e66156a4adc4b2fbd186b90cd03a71255",
+    "context": "The public article discusses Kenyan youth ventures, refugee-led agribusiness, the Abuja Declaration's agroecology and markets, jobs and reliable earnings, financing stage, and actual delivery evidence. Historical greenhouse production and sale of crops in Turkana is relevant; no claim of an association with the 2026 programmes."
+  },
+  "photos": [
+    {
+      "id": "lodwar-mothers-greenhouse-2011",
+      "source": "https://commons.wikimedia.org/wiki/File:Mothers_grow_together_to_improve_food_security_in_Kenya_%286220171204%29.jpg",
+      "source_sha1": "c5ceeed61f56fba3cadf53f58dba477f350f514c",
+      "source_uploaded": "2013-05-22T16:46:48Z",
+      "credit": "Marisol Grandon/Department for International Development",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "original_dimensions": [
+        5184,
+        3456
+      ],
+      "source_creator_metadata": "DFID - UK Department for International Development",
+      "files": [
+        {
+          "name": "lodwar-mothers-greenhouse-2011-20261210-delivery-article-v1.jpg",
+          "sha256": "ecdce4b2c48b39ad6cec3e466ffe4b680147c3d8e350bbeaca5ada3d71f3aea4",
+          "bytes": 163751
+        },
+        {
+          "name": "lodwar-mothers-greenhouse-2011-20261210-delivery-article-v1-small.jpg",
+          "sha256": "e7fb9db346cded67e017e0080244de962889a267e823f0d0baeafc097a3a03fd",
+          "bytes": 54153
+        }
+      ]
+    }
+  ]
+}

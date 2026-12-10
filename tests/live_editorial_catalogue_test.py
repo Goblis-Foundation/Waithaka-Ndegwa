@@ -192,6 +192,16 @@ class AcceptanceTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(),digest)
         self.assertNotIn("puck-building-new-york-2010",str(expected))
         self.assertNotIn("africa-hall-uneca-workshop-2006",str(expected))
+        assignment=json.loads((root/"app/content/editorial-photo-delivery-article-assignment-20261210.json").read_text())
+        self.assertEqual(assignment["revision"],"20261210-delivery-article-context-v1")
+        self.assertEqual(len(assignment["assignments"]),1)
+        article=expected["/my-thoughts/social-enterprise-s-next-test-turning-commitments-into-delivery"]
+        self.assertIn("lodwar-mothers-greenhouse-2011-",article["url"])
+        self.assertEqual(article["sha256"],"ecdce4b2c48b39ad6cec3e466ffe4b680147c3d8e350bbeaca5ada3d71f3aea4")
+        self.assertEqual(article["small_sha256"],"e7fb9db346cded67e017e0080244de962889a267e823f0d0baeafc097a3a03fd")
+        for key,h in (("url",article["sha256"]),("small_url",article["small_sha256"])):
+            image=root/"assets/images/editorial-photos-delivery-article"/article[key].rsplit("/",1)[-1]
+            self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(),h)
 
         self.assertEqual(expected["/opportunities/jj-wbgsp-2027-developing-country-scholarships"],expected["/opportunities/cega-african-research-fellowship-2027-2028"])
         self.assertEqual(expected["/opportunities/ecowyert-zimbabwe-regional-trade-training"],expected["/opportunities/ecowyert-south-africa-regional-trade-training"])

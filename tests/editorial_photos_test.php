@@ -40,7 +40,7 @@ foreach($c['photos']as$p){
 ensure(ep_photo('opportunities-directory','opportunities')===null,'Generic directory must not select a decorative photograph');
 $view=file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 ensure(!str_contains($view,'data-directory-banner')&&!str_contains($view,'$directoryArt')&&str_contains($view,'opportunity-directory-hero')&&str_contains($view,'wn_social_default_url()'),'Compact text-only directory and approved metadata');
-ensure($photoCount===56,'All twenty-three immutable photo catalogues must be verified');
+ensure($photoCount===57,'All twenty-four immutable photo catalogues must be verified');
 $nairobi=ep_photo('undp-ieee-genai-for-good-cities-2026','opportunities');
 ensure($nairobi!==null&&$nairobi['photo_id']==='nairobi-kicc-skyline-december-2025'&&$nairobi['license']==='CC BY-SA 4.0'&&str_contains($nairobi['caption'],'not an image of an UNDP'), 'Contextual city photograph only');
 ensure(str_contains(ep_credit($nairobi),'/photo-credits#photo-nairobi-kicc-skyline-december-2025'),'Original attribution retained in local index');
@@ -123,7 +123,10 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
     $contextCount++;
 }
-ensure($contextCount===24,'All twenty-four reviewed contextual assignments are retained.');
+ensure($contextCount===25,'All twenty-five reviewed contextual assignments are retained.');
+$delivery=ep_photo('social-enterprise-s-next-test-turning-commitments-into-delivery','articles');
+ensure($delivery!==null&&$delivery['photo_id']==='lodwar-mothers-greenhouse-2011'&&$delivery['credit']==='Marisol Grandon/Department for International Development'&&$delivery['license']==='CC BY-SA 2.0'&&str_contains($delivery['caption'],'not a photograph of the 2026 award recipients'),'Exact historical article context, source credit and license retained.');
+ensure(abp_post_image(['slug'=>'social-enterprise-s-next-test-turning-commitments-into-delivery','featured_image'=>'/assets/images/logo.png'])['url']===$delivery['url'],'Article photo selected over any previous logo.');
 foreach(['beit-trust-postgraduate-scholarships-2027-2028'=>'cambridge-kings','jj-wbgsp-2027-developing-country-scholarships'=>'berkeley-memorial-glade-2022','ecowyert-zimbabwe-regional-trade-training'=>'durban-container-terminal']as$slug=>$photoId){$image=ep_photo($slug,'opportunities');ensure($image!==null&&$image['photo_id']===$photoId,'Official programme-context photo retained: '.$slug);}
 foreach(['commonwealth-shared-scholarships-2027-2028'=>'cambridge-kings','erasmus-mundus-joint-masters-2027'=>'dcu-oreilly-library']as$slug=>$photoId){$image=ep_photo($slug,'opportunities');ensure($image!==null&&$image['photo_id']===$photoId&&str_contains($image['caption'],'not a photograph of scholarship recipients')||$image!==null&&$image['photo_id']===$photoId&&str_contains($image['caption'],'Not a photograph of scholarship recipients'),'Verified participating institution and non-recipient context: '.$slug);}
 foreach(['undp-timbuktoo-edtech-launchpad'=>'agriculture-learning','undp-timbuktoo-greentech-launchpad'=>'wastewater-recovery','twas-research-continuity-grants-africa-2026'=>'tartu-chemicum-laboratory','irex-community-solutions-program-2027'=>'conservation-fieldwork','growthafrica-sama-innovation-cafe-kenya-cohort-1'=>'nairobi-merchant','africa-business-accelerator-2027-cohort-1'=>'nairobi-merchant']as$slug=>$photoId){
