@@ -208,6 +208,7 @@ REVIEWED_MANIFESTS=(
     ("choreomundus-individual-publication-20261206.json","choreomundus-lithuania-individual-scholarship-20261206"),
     ("north-america-individual-publication-20261206.json","north-america-individual-scholarships-20261206"),
     ("asia-egypt-individual-publication-20261206.json","asia-egypt-individual-scholarships-20261206"),
+    ("humboldt-individual-publication-20261210.json","humboldt-individual-residency-20261210"),
 )
 
 def reviewed_inventory(root,discovered,manifests=REVIEWED_MANIFESTS):
@@ -341,6 +342,7 @@ def photo_assignments(root):
         ("editorial-photo-context-assignments-20261209b.json","20261209-context-v1"),
         ("editorial-photo-context-assignments-20261210.json","20261210-context-v1"),
         ("editorial-photo-delivery-article-assignment-20261210.json","20261210-delivery-article-context-v1"),
+        ("editorial-photo-humboldt-context-20261210.json","20261210-humboldt-context-v1"),
     ]
     for filename,revision in contexts:
         context=root/"app/content"/filename

@@ -123,7 +123,9 @@ foreach($contexts as$scope=>$rows)foreach($rows as$slug=>$row){
     else ensure(eb_record_image(['kind'=>'opportunity','slug'=>$slug,'public'=>['fields'=>['sponsored'=>false]]])['url']===$image['url'],'Replace the specific illustrated opportunity with verified contextual photo.');
     $contextCount++;
 }
-ensure($contextCount===25,'All twenty-five reviewed contextual assignments are retained.');
+ensure($contextCount===26,'All twenty-six reviewed contextual assignments are retained.');
+$humboldt=ep_photo('humboldt-residency-oceanic-horizons-2027','opportunities');
+ensure($humboldt!==null&&$humboldt['photo_id']==='mombasa-container-ship'&&$humboldt['license']==='CC BY 4.0'&&str_contains($humboldt['caption'],'not a photograph of the German residency'),'Humboldt has exact thematic maritime context and no implied participant or venue.');
 $delivery=ep_photo('social-enterprise-s-next-test-turning-commitments-into-delivery','articles');
 ensure($delivery!==null&&$delivery['photo_id']==='lodwar-mothers-greenhouse-2011'&&$delivery['credit']==='Marisol Grandon/Department for International Development'&&$delivery['license']==='CC BY-SA 2.0'&&str_contains($delivery['caption'],'not a photograph of the 2026 award recipients'),'Exact historical article context, source credit and license retained.');
 ensure(abp_post_image(['slug'=>'social-enterprise-s-next-test-turning-commitments-into-delivery','featured_image'=>'/assets/images/logo.png'])['url']===$delivery['url'],'Article photo selected over any previous logo.');

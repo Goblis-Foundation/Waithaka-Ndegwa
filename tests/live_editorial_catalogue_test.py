@@ -141,7 +141,7 @@ class AcceptanceTests(unittest.TestCase):
     def test_reviewed_manifest_inventory_and_cross_release_duplicates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);content=root/"app/content";content.mkdir(parents=True)
-            first,second,third,fourth,fifth,sixth,seventh,eighth=audit.REVIEWED_MANIFESTS
+            first,second,third,fourth,fifth,sixth,seventh,eighth,ninth=audit.REVIEWED_MANIFESTS
             def write(manifest,entries):
                 (content/manifest[0]).write_text(json.dumps({"release":manifest[1],"entries":entries}))
             write(first,[ENTRY])
@@ -176,6 +176,10 @@ class AcceptanceTests(unittest.TestCase):
             write(eighth,[campus]);e,findings=audit.reviewed_inventory(root,{alias})
             self.assertEqual(len(e),8);self.assertFalse(findings)
             self.assertEqual(e["/opportunities/example-asia-egypt"]["audit_release"],eighth[1])
+            residency=dict(ENTRY,slug="example-residency",aliases=["example-residency"],source_key="example:residency")
+            write(ninth,[residency]);e,findings=audit.reviewed_inventory(root,{alias})
+            self.assertEqual(len(e),9);self.assertFalse(findings)
+            self.assertEqual(e["/opportunities/example-residency"]["audit_release"],ninth[1])
             e,findings=audit.reviewed_inventory(root,{alias,canonical})
             self.assertEqual(len(findings),1)
             write(third,[dict(malawi,source_key=unaoc["source_key"])])
@@ -184,6 +188,12 @@ class AcceptanceTests(unittest.TestCase):
             with self.assertRaises(ValueError):audit.reviewed_inventory(root,set())
             write(third,[dict(malawi,aliases=malawi["aliases"]+[malawi["aliases"][0]])])
             with self.assertRaises(ValueError):audit.reviewed_inventory(root,set())
+    def test_humboldt_exact_reviewed_context(self):
+        expected=audit.photo_assignments(ROOT)
+        image=expected["/opportunities/humboldt-residency-oceanic-horizons-2027"]
+        self.assertIn("mombasa-container-ship-20261206-maritime-v1.jpg",image["url"])
+        self.assertEqual(image["sha256"],"2068d692c7005694786ec99218650ded7a701f5f03197636043b92f61ebf3ff6")
+        self.assertEqual(image["small_sha256"],"7694cfa996ac76feb16cc5b4bd20ddc84381801e294b0524d2be541200e7b191")
     def test_aurora_each_photo_assignments(self):
         root=Path(__file__).resolve().parents[1]
         if not (root/"app/content/editorial-photo-aurora-each-20261205.json").is_file():
