@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           cp composer.lock "$RUNNER_TEMP/previous.lock"
-          composer update guzzlehttp/guzzle:8.6.4 guzzlehttp/promises:3.2.0 --no-interaction --no-install --no-scripts --no-plugins --prefer-dist --no-progress
+          composer update guzzlehttp/guzzle:8.6.4 guzzlehttp/promises:3.2.0 guzzlehttp/psr7:3.6.1 --no-interaction --no-install --no-scripts --no-plugins --prefer-dist --no-progress
           python3 - <<'PY'
           import json, os, subprocess
           from pathlib import Path
@@ -31,6 +31,7 @@ jobs:
           new=json.loads(Path("composer.lock").read_text())
           target="guzzlehttp/guzzle"
           companion="guzzlehttp/promises"
+          psr7="guzzlehttp/psr7"
           def records(data):
               return {p["name"]:p for p in data["packages"]+data.get("packages-dev",[])}
           a,b=records(old),records(new)
@@ -44,10 +45,14 @@ jobs:
           assert b[companion]["source"]["url"]=="https://github.com/guzzle/promises.git"
           assert b[companion]["source"]["reference"]=="a201cc78db93065f891278f86eaeaa1c97c5a158"
           assert b[companion]["dist"]["reference"]==b[companion]["source"]["reference"]
-          assert all(a[k]==b[k] for k in a if k not in (target,companion)), "Unrelated lock record changed"
+          assert a[psr7]["version"]=="3.2.0" and b[psr7]["version"]=="3.6.1"
+          assert b[psr7]["source"]["url"]=="https://github.com/guzzle/psr7.git"
+          assert b[psr7]["source"]["reference"]=="6f23394b2526b93712bd77d2036243304c90beaa"
+          assert b[psr7]["dist"]["reference"]==b[psr7]["source"]["reference"]
+          assert all(a[k]==b[k] for k in a if k not in (target,companion,psr7)), "Unrelated lock record changed"
           assert {k:v for k,v in old.items() if k not in ("packages","packages-dev")}=={k:v for k,v in new.items() if k not in ("packages","packages-dev")}, "Unexpected lock metadata change"
           assert subprocess.check_output(["git","diff","--name-only"],text=True).splitlines()==["composer.lock"], "Unexpected working-tree changes"
-          print("PASS: exact upstream Guzzle 8.6.4 and required Promises 3.2.0 sources; all unrelated packages and lock metadata unchanged")
+          print("PASS: exact upstream Guzzle 8.6.4, required Promises 3.2.0 and PSR-7 3.6.1 sources; all unrelated packages and lock metadata unchanged")
           PY
           composer validate --strict
           composer audit --locked --no-interaction
@@ -88,17 +93,22 @@ jobs:
           b={p["name"]:p for p in new["packages"]+new.get("packages-dev",[])}
           target="guzzlehttp/guzzle"
           companion="guzzlehttp/promises"
+          psr7="guzzlehttp/psr7"
           assert set(a)==set(b) and a[target]["version"]=="8.3.0" and b[target]["version"]=="8.6.4"
           assert b[target]["source"]["reference"]=="f2ac974d8335478af49fe4a1dc201e5a338b990d"
           assert a[companion]["version"]=="3.1.0" and b[companion]["version"]=="3.2.0"
           assert b[companion]["source"]["url"]=="https://github.com/guzzle/promises.git"
           assert b[companion]["source"]["reference"]=="a201cc78db93065f891278f86eaeaa1c97c5a158"
           assert b[companion]["dist"]["reference"]==b[companion]["source"]["reference"]
-          assert all(a[k]==b[k] for k in a if k not in (target,companion))
+          assert a[psr7]["version"]=="3.2.0" and b[psr7]["version"]=="3.6.1"
+          assert b[psr7]["source"]["url"]=="https://github.com/guzzle/psr7.git"
+          assert b[psr7]["source"]["reference"]=="6f23394b2526b93712bd77d2036243304c90beaa"
+          assert b[psr7]["dist"]["reference"]==b[psr7]["source"]["reference"]
+          assert all(a[k]==b[k] for k in a if k not in (target,companion,psr7))
           assert {k:v for k,v in old.items() if k not in ("packages","packages-dev")}=={k:v for k,v in new.items() if k not in ("packages","packages-dev")}
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add composer.lock
-          git commit -m "Resolve Guzzle 8.6.4 and required Promises 3.2.0 using Composer"
+          git commit -m "Resolve Guzzle 8.6.4 and its two required companions using Composer"
           git push origin HEAD:fix/guzzle-security-patch-20261210

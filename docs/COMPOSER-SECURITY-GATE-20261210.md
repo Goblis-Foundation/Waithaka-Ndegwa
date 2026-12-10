@@ -7,3 +7,5 @@ The candidate resolves Guzzle 8.6.4 and its required Guzzle Promises 3.2.0 using
 The temporary branch-specific resolver workflow must be removed from the candidate before merging; its immutable run remains evidence of the Composer-generated lock.
  
 The initial resolver run 48579493170 correctly refused the single-package update because Guzzle 8.6.4 requires Promises ^3.2. The revised resolver pins only Promises 3.2.0 at upstream commit a201cc78db93065f891278f86eaeaa1c97c5a158 alongside the reviewed Guzzle patch; all unrelated packages remain locked. No unrestricted dependency update is allowed.
+
+The second resolver 48579724943 correctly refused the partial update because Guzzle 8.6.4 also requires PSR-7 ^3.6.1. The exact upstream composer.json for Guzzle 8.6.4, Promises 3.2.0 and PSR-7 3.6.1 was independently read. All other runtime requirements are satisfied by the existing lock. Pin PSR-7 3.6.1 to its official tag commit 6f23394b2526b93712bd77d2036243304c90beaa. The sole allowed package changes are now Guzzle, Promises and PSR-7; unchanged unrelated packages, clean audit and final CI remain mandatory.
