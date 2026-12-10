@@ -6,7 +6,7 @@ $fail=[];$ok=function(bool $v,string $label)use(&$fail){if(!$v)$fail[]=$label;};
 $ok(($data['release']??'')==='education-research-opportunities-20261106','Release identity');
 $entries=$data['entries']??[];$ok(count($entries)===6,'Six education and research entries');
 $expectedTypes=['scholarship'=>4,'research'=>2];$seen=['scholarship'=>0,'research'=>0];$slugs=[];
-$allowed=['cscuk.fcdo.gov.uk','erasmus-plus.ec.europa.eu','mastercardfdn.org','training.aercafrica.org','aercafrica.org','www.twas.org','portal.csccentralonline.org.uk'];
+$allowed=['cscuk.fcdo.gov.uk','erasmus-plus.ec.europa.eu','mastercardfdn.org','training.aercafrica.org','aercafrica.org','www.twas.org','portal.csccentralonline.org.uk','www.leeds.ac.uk','www.dur.ac.uk'];
 foreach($entries as$entry){
     $slug=$entry['slug']??'';$ok(is_string($slug)&&preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)+$/D',$slug)===1,'Valid slug '.$slug);$ok(!isset($slugs[$slug]),'Unique slug '.$slug);$slugs[$slug]=true;
     foreach(['title','organisation','summary','support','deadline_label','countries','apply_url','deadline_mode','sectors']as$key)$ok(is_string($entry[$key]??null)&&trim($entry[$key])!=='',$slug.' has '.$key);
@@ -19,6 +19,9 @@ foreach($entries as$entry){
     $ok(count($entry['guide']['prepare']??[])>=3,$slug.' preparation checklist');
     foreach(array_merge([['apply',$entry['apply_url']]],$entry['sources']??[])as$source){$host=parse_url($source[1]??'',PHP_URL_HOST);$ok(is_string($host)&&in_array($host,$allowed,true),$slug.' approved source host '.(string)$host);}
 }
+$commonwealth=$entries[0];
+$ok($commonwealth['slug']==='commonwealth-shared-scholarships-2027-2028'&&$commonwealth['deadline_iso']==='2026-12-10T16:00:00+00:00'&&$commonwealth['deadline_date']==='2026-12-10','Same-round extended cutoff in import seed');
+$ok(($commonwealth['source_review']['previous_deadline']??'')==='2026-12-08T16:00:00Z'&&count($commonwealth['sources'])===4,'Retain previous deadline, CSC and two university confirmations');
 require_once dirname(__DIR__).'/app/bootstrap.php';
 require_once dirname(__DIR__).'/app/education_research_opportunities_release.php';
 $ok(isset(desk_types()['research']),'Research is a first-class opportunity type');
