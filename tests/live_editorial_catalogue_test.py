@@ -174,8 +174,24 @@ class AcceptanceTests(unittest.TestCase):
             small=root/"assets/images"/directory/entry["small_url"].rsplit("/",1)[-1]
             self.assertEqual(hashlib.sha256(full.read_bytes()).hexdigest(),full_hash)
             self.assertEqual(hashlib.sha256(small.read_bytes()).hexdigest(),small_hash)
-        self.assertNotIn("/opportunities/thrive-fellowship-summer-2027",expected)
-        self.assertNotIn("/opportunities/mo-ibrahim-leadership-fellowship-uneca-2027",expected)
+        # The old candidates are still excluded; the new assignments have exact pins.
+        final=json.loads((root/"app/content/editorial-photo-context-assignments-20261210.json").read_text())
+        self.assertEqual(final["revision"],"20261210-context-v1")
+        self.assertEqual(len(final["assignments"]),2)
+        pinned_final={
+            "/opportunities/mo-ibrahim-leadership-fellowship-uneca-2027":("un-addis-ababa-plenary-hall-2009","63205da2c5e320640bf78a67ab211ce84fc3b6729a3f85c969440a056a3a0a99","e30c41c1dfeb7e189daa8fa725b26077f7082dc2c4c4ff522c91798f54b90a57"),
+            "/opportunities/thrive-fellowship-summer-2027":("stripe-san-francisco-office-2019","1bf0d6a9d1a46492d6146b585ca65f31b1f8701d4607c967fa3e3739ed6e4cb6","a9661814735d8c04b5106b8f123ce752aeed8ba9382dd1dbcc3a384ab95f774e"),
+        }
+        for route,(ident,full_hash,small_hash) in pinned_final.items():
+            entry=expected[route]
+            self.assertIn(ident+"-",entry["url"])
+            self.assertEqual(entry["sha256"],full_hash)
+            self.assertEqual(entry["small_sha256"],small_hash)
+            for key,digest in (("url",full_hash),("small_url",small_hash)):
+                p=root/"assets/images/editorial-photos-final-context"/entry[key].rsplit("/",1)[-1]
+                self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(),digest)
+        self.assertNotIn("puck-building-new-york-2010",str(expected))
+        self.assertNotIn("africa-hall-uneca-workshop-2006",str(expected))
 
         self.assertEqual(expected["/opportunities/jj-wbgsp-2027-developing-country-scholarships"],expected["/opportunities/cega-african-research-fellowship-2027-2028"])
         self.assertEqual(expected["/opportunities/ecowyert-zimbabwe-regional-trade-training"],expected["/opportunities/ecowyert-south-africa-regional-trade-training"])

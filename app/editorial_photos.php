@@ -31,6 +31,7 @@ function ep_catalogues(): array {
         'editorial-photos-saspol'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-saspol-20261209.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-usip-youth'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-usip-youth-20261209.json'),true,64,JSON_THROW_ON_ERROR),
         'editorial-photos-au-ecosocc'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-au-ecosocc-20261209.json'),true,64,JSON_THROW_ON_ERROR),
+        'editorial-photos-final-context'=>json_decode((string)file_get_contents(__DIR__.'/content/editorial-photo-final-context-20261210.json'),true,64,JSON_THROW_ON_ERROR),
     ];
 }
 /** Explicit contextual assignments retain the original immutable assets and source rights. */
@@ -41,6 +42,7 @@ function ep_context_assignments(): array {
     $sources=[
         ['editorial-photo-context-assignments-20261206.json','20261206-context-v1'],
         ['editorial-photo-context-assignments-20261209b.json','20261209-context-v1'],
+        ['editorial-photo-context-assignments-20261210.json','20261210-context-v1'],
     ];
     foreach($sources as[$filename,$revision]){
         $data=json_decode((string)file_get_contents(__DIR__.'/content/'.$filename),true,32,JSON_THROW_ON_ERROR);

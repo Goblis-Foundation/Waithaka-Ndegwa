@@ -1,0 +1,18 @@
+{
+  "revision": "20261210-context-v1",
+  "policy": "Two reviewed historical context photographs; neither depicts the fellowship, venue for the fellowship or its participants. Previous rejected assets remain unassigned.",
+  "assignments": [
+    {
+      "scope": "opportunities",
+      "slug": "mo-ibrahim-leadership-fellowship-uneca-2027",
+      "photo_id": "un-addis-ababa-plenary-hall-2009",
+      "caption": "The plenary hall of the United Nations building in Addis Ababa during the 12th African Union Summit on 2 February 2009. Historical institutional context only; the photograph does not show the 2027 Mo Ibrahim Leadership Fellowship or its participants."
+    },
+    {
+      "scope": "opportunities",
+      "slug": "thrive-fellowship-summer-2027",
+      "photo_id": "stripe-san-francisco-office-2019",
+      "caption": "Stripe's San Francisco headquarters as photographed on 31 December 2019. Thrive's official Summer Fellowship page names Stripe among its technology-company partnerships and San Francisco among the programme locations. Historical portfolio-company context only; this is not a Thrive office, fellowship venue, fellow or participant photograph."
+    }
+  ]
+}

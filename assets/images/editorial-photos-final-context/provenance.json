@@ -1,0 +1,68 @@
+{
+  "revision": "20261210-opportunity-context-v1",
+  "source_review": {
+    "run_id": 48533872426,
+    "head_sha": "1b535188ff6bf24e61e849dc4d7e9d5dc6c2c73a",
+    "artifact_id": 16401010137,
+    "artifact_sha256": "a05ce161a4b53c7183c41e726352e048087896a67b98f4a5cc5411700287447c"
+  },
+  "visual_review_revision": "20261210-opportunity-photo-context-visual-review-v1",
+  "photos": [
+    {
+      "id": "un-addis-ababa-plenary-hall-2009",
+      "source": "https://commons.wikimedia.org/wiki/File:Plenary_Hall%2C_12th_AU_Summit%2C_090202-N-0506A-291.jpg",
+      "source_sha1": "d5896f856e1bb70bd5606e46145b7837345084d5",
+      "source_uploaded": "2009-02-28T02:38:28Z",
+      "credit": "U.S. Navy photo by Mass Communication Specialist 2nd Class Jesse B. Awalt/Released",
+      "license": "Public domain",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "original_dimensions": [
+        4256,
+        2832
+      ],
+      "files": [
+        {
+          "name": "un-addis-ababa-plenary-hall-2009-20261210-opportunity-context-v1.jpg",
+          "bytes": 120866,
+          "sha256": "63205da2c5e320640bf78a67ab211ce84fc3b6729a3f85c969440a056a3a0a99"
+        },
+        {
+          "name": "un-addis-ababa-plenary-hall-2009-20261210-opportunity-context-v1-small.jpg",
+          "bytes": 43914,
+          "sha256": "e30c41c1dfeb7e189daa8fa725b26077f7082dc2c4c4ff522c91798f54b90a57"
+        }
+      ],
+      "rights_categories": [
+        "Category:CC-PD-Mark",
+        "Category:PD US Navy"
+      ],
+      "rights_basis": "U.S. Navy official-duty federal work; Commons Public Domain Mark",
+      "raw_license_url": ""
+    },
+    {
+      "id": "stripe-san-francisco-office-2019",
+      "source": "https://commons.wikimedia.org/wiki/File:Stripe_headquarters_%28San_Francisco%2C_2019%29_-1.jpg",
+      "source_sha1": "bf051d8349790619a719131cf110e4c273430a6b",
+      "source_uploaded": "2020-03-16T06:33:48Z",
+      "credit": "HaeB",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "original_dimensions": [
+        3437,
+        1827
+      ],
+      "files": [
+        {
+          "name": "stripe-san-francisco-office-2019-20261210-opportunity-context-v1.jpg",
+          "bytes": 184000,
+          "sha256": "1bf0d6a9d1a46492d6146b585ca65f31b1f8701d4607c967fa3e3739ed6e4cb6"
+        },
+        {
+          "name": "stripe-san-francisco-office-2019-20261210-opportunity-context-v1-small.jpg",
+          "bytes": 61425,
+          "sha256": "a9661814735d8c04b5106b8f123ce752aeed8ba9382dd1dbcc3a384ab95f774e"
+        }
+      ]
+    }
+  ]
+}
