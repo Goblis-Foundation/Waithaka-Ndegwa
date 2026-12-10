@@ -1,0 +1,29 @@
+{
+  "revision": "20261210-delivery-article-photo-preview-v1",
+  "status": "source_review_pending_not_published",
+  "article_readback": {
+    "run_id": 48541003403,
+    "sha": "610d86b854c0f64caf40bf62b669eee3b5c6d84f",
+    "body_sha256": "7ff52f8cc724f8fba71b97486a6d2b6e66156a4adc4b2fbd186b90cd03a71255",
+    "context": "The public article discusses Kenyan youth ventures, refugee-led agribusiness, the Abuja Declaration's agroecology and markets, jobs and reliable earnings, financing stage, and actual delivery evidence. Historical greenhouse production and sale of crops in Turkana is relevant; no claim of an association with the 2026 programmes."
+  },
+  "candidates": [
+    {
+      "id": "lodwar-mothers-greenhouse-2011",
+      "file": "Mothers grow together to improve food security in Kenya (6220171204).jpg",
+      "width": 5184,
+      "height": 3456,
+      "sha1": "c5ceeed61f56fba3cadf53f58dba477f350f514c",
+      "upload_minute": "2013-05-22T16:46",
+      "credit_expected": "Marisol Grandon/Department for International Development",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Mothers_grow_together_to_improve_food_security_in_Kenya_%286220171204%29.jpg",
+      "alt": "A mothers’ support group leader among tomato plants in a greenhouse in Lodwar, Turkana, Kenya.",
+      "caption": "A mothers’ support group greenhouse in Lodwar, Turkana, photographed on 30 September 2011. The original source reports that the group sold some crops and used others for household food security. Historical Kenyan agricultural-livelihood context, not a photograph of the 2026 award recipients, ventures or policy events discussed.",
+      "candidate_article": "social-enterprise-s-next-test-turning-commitments-into-delivery",
+      "articles": [],
+      "opportunities": []
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+name: Review 10 December delivery article photograph
+on:
+  push:
+    branches: ['research/dec10-delivery-article-photo']
+    paths:
+      - 'app/content/dec10-delivery-article-photo-preview.json'
+      - 'bin/review-dec10-delivery-article-photo.py'
+      - '.github/workflows/dec10-delivery-article-photo-review.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Verify exact source, required credit and responsive previews
+        run: python3 -B bin/review-dec10-delivery-article-photo.py --output "$RUNNER_TEMP/delivery-article-photo"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dec10-delivery-article-photo-preview
+          path: ${{ runner.temp }}/delivery-article-photo/
+          if-no-files-found: error
+          retention-days: 30
