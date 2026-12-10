@@ -38,7 +38,7 @@ $stablePageOutline=empty($privatePage)&&in_array(path_only(),['/','/start-here']
 <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
 <header class="site-header" data-site-header>
   <div class="container header-inner">
-    <a class="brand brand-approved" href="<?=url('/')?>" aria-label="Waithaka Ndegwa home"><picture><source type="image/webp" srcset="<?=asset('images/brand-lockup.webp')?>"><img src="<?=asset('images/brand-lockup.png')?>" alt="Waithaka Ndegwa" width="720" height="160"></picture></a>
+    <a class="brand brand-approved" href="<?=url('/')?>" aria-label="Waithaka Ndegwa home"><picture><source type="image/webp" srcset="<?=asset('images/brand-lockup.webp')?>"><img src="<?=asset('images/brand-lockup.png')?>" alt="Waithaka Ndegwa" width="190" height="42"></picture></a>
     <nav id="site-main-nav" class="main-nav" data-main-nav aria-label="Main navigation">
       <a href="<?=url('/')?>" <?=path_only()==='/'?'aria-current="page"':''?>>Home</a>
       <a href="<?=url('/start-here')?>" <?=path_only()==='/start-here'?'aria-current="page"':''?>>Start here</a>
