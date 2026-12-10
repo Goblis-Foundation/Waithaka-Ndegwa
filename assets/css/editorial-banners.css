@@ -16,3 +16,7 @@ img[data-editorial-photo]{object-fit:contain;background:#eef2f0;aspect-ratio:120
 /* Compact text-only directory, no reserved artwork column. */
 .desk-hero.opportunity-directory-hero{padding:26px 30px;gap:0}
 @media(max-width:700px){.desk-hero.opportunity-directory-hero{padding:20px}}
+
+/* Opportunity cards place the responsive image inside a narrow thumbnail grid cell. */
+.opportunity-card-thumb{display:block;width:100%;max-width:112px;min-width:0;overflow:hidden}
+.opportunity-card-thumb .editorial-card-art{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}

@@ -83,3 +83,20 @@ The latest Jikimu observer remains source_scope_unavailable and the Foundation p
 
 ### Still open
 Newsletter delivery and suppression/bounce proof; payment settlement and recurring billing readback; personal social identities and external account consent; Google/Microsoft calendar and productivity grants; physical-device accessibility/performance acceptance; actual isolated backup restore, measured RPO/RTO and alert-delivery receipt; private Goal 2030 worker receipts; remaining opportunity/photo research and publication approvals. No external mailbox send, social post, payment, DNS mutation, provider consent, learner creation or restore operation was performed by this continuation.
+
+
+## 10 December 2026 — exact post-deployment photo acceptance
+
+PR #379 merged to main as `fcaf18c346a4ee4e7f28c9efb235d11f20e75757`. Production deployment run `48397568697` completed successfully, including exact revision and public-route verification. The strict live editorial catalogue run `48399697148` then independently read back the deployed release.
+
+The resulting live photo coverage is **75 source-reviewed photographs + 2 owner-approved photographs across 79 public pages**. The ADEF meeting at African Union headquarters route for the AU ECOSOCC book-call listing now returns HTTP 200 with the reviewed contextual image and preserved source attribution. The caption states that the 2016 ADEF meeting is historical civil-society/institutional context only, not an ECOSOCC book-call event, contributor meeting or participant photograph.
+
+The strict audit reports two photo-review-required routes only:
+- `/opportunities/thrive-fellowship-summer-2027`
+- `/opportunities/mo-ibrahim-leadership-fellowship-uneca-2027`
+
+It also reports zero unclassified custom images, zero generated illustrations, strict photo acceptance true, local photo-credit acceptance true and 53 verified local credit destinations. Do not use the previous 74+2 / three-gap baseline after this receipt; the current production baseline is 75+2 / two gaps.
+
+The cross-browser public experience acceptance run `48399697264` passed its Firefox editorial contrast job; its WebKit editorial contrast job was cancelled by the runner. The cancelled WebKit job has been re-run separately and is in progress. This is a browser-acceptance retry, not a photo-coverage blocker.
+
+No further photo is to be accepted by visual similarity alone. The Thrive candidate remains rejected because the source does not establish current affiliation with the fellowship; the UNECA Africa Hall candidate remains rejected for low resolution, softness and mismatch with the fellowship. Continue source-specific research for these two routes and retain the rejection evidence.

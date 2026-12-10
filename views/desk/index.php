@@ -33,7 +33,7 @@ $groupLink=static function(string $type)use($groupPath,$groupQuery):string{$quer
 <div class="desk-list<?=$kind==='opportunity'?' opportunity-directory-list':''?>"><?php foreach($items as$r):$f=$r['public']['fields'];$publicRecord=ol_public_record($r);$closed=desk_closed($publicRecord);$cardArt=eb_record_image($r);?>
 <?php if($kind==='opportunity'):$dates=ol_display_dates($publicRecord);?>
 <article class="desk-card desk-feature-card opportunity-compact-card<?=$cardArt?' has-thumbnail':''?>">
-<?php if($cardArt):?><div class="opportunity-card-thumb"><img class="editorial-card-art" <?=eb_image_attrs($cardArt,'(max-width: 420px) 80px, 112px')?> alt="<?=e($cardArt['alt'])?>" loading="lazy" decoding="async"></div><?php endif;?>
+<?php if($cardArt):?><div class="opportunity-card-thumb" style="display:block;width:100%;max-width:112px;min-width:0;overflow:hidden"><img class="editorial-card-art" style="display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover" <?=eb_image_attrs($cardArt,'(max-width: 420px) 80px, 112px')?> alt="<?=e($cardArt['alt'])?>" loading="lazy" decoding="async"></div><?php endif;?>
 <div class="opportunity-card-copy"><div class="desk-row"><span class="desk-tag"><?=e($f['sponsored']?'Sponsored feature':(desk_types()[$f['type']]??'Opportunity'))?></span><span class="opportunity-card-status"><?=e(ol_status($publicRecord))?></span></div>
 <h2><a href="<?=e(url(desk_path($r)))?>"><?=e($f['title'])?></a></h2>
 <p class="desk-note opportunity-card-provider"><?=e($f['organisation'])?></p>
