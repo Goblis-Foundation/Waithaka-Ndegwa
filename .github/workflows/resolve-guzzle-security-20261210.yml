@@ -1,0 +1,94 @@
+name: Resolve exact Guzzle security update
+on:
+  push:
+    branches: ['fix/guzzle-security-patch-20261210']
+    paths: ['.github/workflows/resolve-guzzle-security-20261210.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, curl, dom, mbstring, fileinfo, openssl, gd, zip
+          tools: composer:v2
+          coverage: none
+      - name: Generate only the patched Guzzle lock record
+        run: |
+          set -euo pipefail
+          cp composer.lock "$RUNNER_TEMP/previous.lock"
+          composer update guzzlehttp/guzzle:8.6.4 --no-interaction --no-install --no-scripts --no-plugins --prefer-dist --no-progress
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          old=json.loads((Path(os.environ["RUNNER_TEMP"])/"previous.lock").read_text())
+          new=json.loads(Path("composer.lock").read_text())
+          target="guzzlehttp/guzzle"
+          def records(data):
+              return {p["name"]:p for p in data["packages"]+data.get("packages-dev",[])}
+          a,b=records(old),records(new)
+          assert set(a)==set(b), "Package inventory changed"
+          assert a[target]["version"]=="8.3.0", "Original package changed"
+          assert b[target]["version"]=="8.6.4", "Unexpected target version"
+          assert b[target]["source"]["url"]=="https://github.com/guzzle/guzzle.git"
+          assert b[target]["source"]["reference"]=="f2ac974d8335478af49fe4a1dc201e5a338b990d"
+          assert b[target]["dist"]["reference"]==b[target]["source"]["reference"]
+          assert all(a[k]==b[k] for k in a if k!=target), "Unrelated lock record changed"
+          assert {k:v for k,v in old.items() if k not in ("packages","packages-dev")}=={k:v for k,v in new.items() if k not in ("packages","packages-dev")}, "Unexpected lock metadata change"
+          assert subprocess.check_output(["git","diff","--name-only"],text=True).splitlines()==["composer.lock"], "Unexpected working-tree changes"
+          print("PASS: exact upstream Guzzle 8.6.4 source, all other packages and lock metadata unchanged")
+          PY
+          composer validate --strict
+          composer audit --locked --no-interaction
+          sha256sum composer.lock
+          mkdir -p "$RUNNER_TEMP/guzzle-patch"
+          cp composer.lock "$RUNNER_TEMP/guzzle-patch/composer.lock"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-guzzle-security-lock
+          path: ${{ runner.temp }}/guzzle-patch/composer.lock
+          if-no-files-found: error
+          retention-days: 14
+  commit:
+    needs: resolve
+    if: github.ref == 'refs/heads/fix/guzzle-security-patch-20261210' && github.repository == 'Goblis-Foundation/Waithaka-Ndegwa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-guzzle-security-lock
+          path: ${{ runner.temp }}/guzzle-patch
+      - name: Verify exact scoped patch and push only candidate lock
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/guzzle-patch/composer.lock" composer.lock
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          old=json.loads(subprocess.check_output(["git","show","HEAD:composer.lock"]))
+          new=json.loads(Path("composer.lock").read_text())
+          a={p["name"]:p for p in old["packages"]+old.get("packages-dev",[])}
+          b={p["name"]:p for p in new["packages"]+new.get("packages-dev",[])}
+          target="guzzlehttp/guzzle"
+          assert set(a)==set(b) and a[target]["version"]=="8.3.0" and b[target]["version"]=="8.6.4"
+          assert b[target]["source"]["reference"]=="f2ac974d8335478af49fe4a1dc201e5a338b990d"
+          assert all(a[k]==b[k] for k in a if k!=target)
+          assert {k:v for k,v in old.items() if k not in ("packages","packages-dev")}=={k:v for k,v in new.items() if k not in ("packages","packages-dev")}
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          git commit -m "Resolve Guzzle 8.6.4 security update using Composer"
+          git push origin HEAD:fix/guzzle-security-patch-20261210

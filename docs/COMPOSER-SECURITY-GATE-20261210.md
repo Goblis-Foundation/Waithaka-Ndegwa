@@ -1,0 +1,7 @@
+# Composer security release gate — 10 December 2026
+
+Production run [48578967898](https://github.com/Goblis-Foundation/Waithaka-Ndegwa/actions/runs/48578967898) blocked the new implementation-register release at the locked-dependency audit. Existing locked Guzzle 8.3.0 was reported against five advisories, including GHSA-q8xj-qg45-4pvq (the highest affected 8.x upper bound is below 8.6.4). This is not an application test failure.
+
+The candidate resolves exactly Guzzle 8.6.4 using Composer, pins its upstream [release tag](https://github.com/guzzle/guzzle/tree/8.6.4) commit f2ac974d8335478af49fe4a1dc201e5a338b990d, checks unchanged package inventory and unrelated lock records, and requires a clean Composer audit. The dependency constraint in composer.json and the AWS SDK dependency remain unchanged. No advisory exclusion, disabled audit, forced deployment or new paid service. Full application/browser/security CI and protected production deployment remain required; the previously verified production revision stays live until the fix is accepted.
+
+The temporary branch-specific resolver workflow must be removed from the candidate before merging; its immutable run remains evidence of the Composer-generated lock.
