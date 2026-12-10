@@ -83,6 +83,56 @@ def verify_authority(zone, records):
     return servers
 
 
+# Read only the named production environment and allowlisted non-secret settings.
+# Do not retrieve or print SMTP usernames/passwords, application keys or other
+# environment values in workflow evidence.
+APPLICATION = 'waithaka-ndegwa'
+ENVIRONMENT = 'waithaka-ndegwa-production'
+REGION = 'af-south-1'
+SETTINGS = ('APP_ENV','APP_URL','MAIL_TRANSPORT','MAIL_FROM','SMTP_HOST','SMTP_PORT','SMTP_ENCRYPTION')
+SCOPE = 'aws:elasticbeanstalk:application:environment'
+
+def website_sender_projection(data):
+    out = {'website_sender_state':'unknown','domain_wide_inventory_complete':False,
+           'mailbox_or_message_accessed':False,'mail_sent':False}
+    if not isinstance(data,list) or len(data)!=1 or not isinstance(data[0],dict):
+        return dict(out,reason='unique_deployed_environment_unverified')
+    item=data[0]
+    if item.get('application')!=APPLICATION or item.get('environment')!=ENVIRONMENT or item.get('status')!='deployed':
+        return dict(out,reason='unique_deployed_environment_unverified')
+    rows=item.get('settings')
+    if not isinstance(rows,list) or any(not isinstance(x,dict) or set(x)!={'name','value'} or x['name'] not in SETTINGS for x in rows):
+        return dict(out,reason='unexpected_settings_projection')
+    if len({x['name'] for x in rows})!=len(rows):
+        return dict(out,reason='duplicate_projected_settings')
+    values={x['name']:x['value'] for x in rows}
+    if values.get('APP_ENV')!='production' or values.get('APP_URL')!='https://www.waithakandegwa.com':
+        return dict(out,reason='runtime_identity_unverified')
+    transport=values.get('MAIL_TRANSPORT')
+    if transport=='disabled':
+        return dict(out,website_sender_state='disabled',reason='website_transport_disabled_not_domain_inventory')
+    sender=values.get('MAIL_FROM')
+    if not isinstance(sender,str) or sender.count('@')!=1 or sender.rsplit('@',1)[1].lower()!=DOMAIN.rstrip('.'):
+        return dict(out,reason='website_sender_domain_unverified')
+    if transport=='smtp' and str(values.get('SMTP_HOST','')).lower().rstrip('.')=='smtp-relay.gmail.com' and str(values.get('SMTP_PORT'))=='587' and values.get('SMTP_ENCRYPTION')=='tls':
+        return dict(out,website_sender_state='google_workspace_relay',reason='deployed_website_settings_match_reviewed_google_relay')
+    if transport in ('ses','smtp'):
+        return dict(out,website_sender_state='other_transport_review_required',reason='website_uses_other_or_unverified_transport')
+    return dict(out,reason='unknown_transport')
+
+def website_sender_evidence(run=subprocess.run):
+    query="ConfigurationSettings[].{application:ApplicationName,environment:EnvironmentName,status:DeploymentStatus,settings:OptionSettings[?Namespace=='"+SCOPE+"' && ("+" || ".join("OptionName=='"+k+"'" for k in SETTINGS)+")].{name:OptionName,value:Value}}"
+    try:
+        proc=run(['aws','elasticbeanstalk','describe-configuration-settings','--application-name',APPLICATION,
+                  '--environment-name',ENVIRONMENT,'--region',REGION,'--query',query,
+                  '--output','json','--no-cli-pager','--cli-connect-timeout','8','--cli-read-timeout','15'],
+                 text=True,capture_output=True,timeout=45,check=False)
+        if proc.returncode:
+            return dict(website_sender_projection(None),reason='website_configuration_read_unavailable')
+        return website_sender_projection(json.loads(proc.stdout))
+    except (OSError,ValueError,subprocess.TimeoutExpired):
+        return dict(website_sender_projection(None),reason='website_configuration_read_unavailable')
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--apply', action='store_true')
@@ -100,6 +150,11 @@ def main():
     records = aws('route53', 'list-resource-record-sets', '--hosted-zone-id', zone)['ResourceRecordSets']
     servers = verify_authority(zone, records)
     changes = changes_for(records)
+    website = website_sender_evidence()
+    Path('legacy-spf-website-sender.json').write_text(json.dumps(website, indent=2))
+    print(json.dumps(website))
+    if args.apply and changes and website['website_sender_state'] not in ('google_workspace_relay','disabled'):
+        raise RuntimeError('Website sender evidence is unavailable or indicates another transport. No SPF change.')
     original = simple_rrset(records, 'TXT')
     before_other_txt = txt_values(original) - {LEGACY, DESIRED}
     before_mx = google_mx_only(records)
