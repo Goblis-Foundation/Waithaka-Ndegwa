@@ -10,6 +10,12 @@ foreach(['impact','writer_account','studio','media_centre','analytics','operatio
 require_once dirname(__DIR__).'/app/publishing_desk.php';require_once dirname(__DIR__).'/app/opportunity_guides_release.php';
 set_error_handler(static function(int $severity,string $message,string $file,int $line):bool{if(error_reporting()&$severity)throw new ErrorException($message,0,$severity,$file,$line);return false;});
 $n=0;function ogd(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);$GLOBALS['n']++;}
+$primary='https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships-applications/';$partner='https://www.leeds.ac.uk/scholarship/43/commonwealth-shared-scholarships-2027';
+$sourceRecord=['slug'=>'commonwealth-shared-scholarships-2027-2028','kind'=>'opportunity','fields'=>['deadline'=>strtotime('2026-12-08T16:00:00Z')],'lifecycle'=>['sources'=>[$primary,'https://cscuk.fcdo.gov.uk/commonwealth-shared-scholarship-university-applications/']]];
+$oldSourceRecord=$sourceRecord;ogd(ol_sources($sourceRecord)===[$primary,$partner]&&$sourceRecord===$oldSourceRecord,'Review only the exact old source pair without changing the listing.');
+$sourceRecord['slug']='unrelated-programme';ogd(ol_sources($sourceRecord)===$sourceRecord['lifecycle']['sources'],'No source override for another programme.');
+$sourceRecord=$oldSourceRecord;$sourceRecord['fields']['deadline']=strtotime('2026-12-10T16:00:00Z');ogd(ol_sources($sourceRecord)===$sourceRecord['lifecycle']['sources'],'No source override for a newer editorial cutoff.');
+$sourceRecord=$oldSourceRecord;$sourceRecord['lifecycle']['sources']=[$primary,'https://www.dur.ac.uk/study/scholarships/postgraduate/commonwealth-shared-scholarships/'];ogd(ol_sources($sourceRecord)===$sourceRecord['lifecycle']['sources'],'Retain an independently revised source pair.');
 $pdo=db();$pdo->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Lifecycle fixture editor','lifecycle-fixture@example.com',password_hash(bin2hex(random_bytes(12)),PASSWORD_DEFAULT)]);$uid=(int)$pdo->lastInsertId();$config=comm_config();$config['owner']=$uid;comm_put('config',$config);
 $catalog=curated_release_catalog();$catalog['checked_on']=date('Y-m-d');$guides=opportunity_guides_catalog();foreach($catalog['entries']as&$e)$e['deadline_iso']=(new DateTimeImmutable('+5 days'))->format('Y-m-d\TH:i:00P');unset($e);
 $initial=curated_release_import($uid,$catalog);opportunity_guides_upgrade($uid,$catalog,$guides);ol_install();

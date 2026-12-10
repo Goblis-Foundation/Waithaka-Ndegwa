@@ -9,6 +9,14 @@ function ol_install(): array {
 }
 function ol_sources(array $r): array {
     $seed=ol_seed($r);$sources=$seed['sources']??[$r['public']['fields']['source_url']??$r['fields']['source_url']??''];$out=[];
+    // Same-round source review: replace only the legacy monitoring pair for
+    // the exact old Commonwealth public cutoff. Never change public fields.
+    $public=ol_public_record($r);
+    $primary='https://cscuk.fcdo.gov.uk/scholarships/commonwealth-shared-scholarships-applications/';
+    $legacyPairs=[[$primary,'https://cscuk.fcdo.gov.uk/commonwealth-shared-scholarship-university-applications/'],[$primary,'https://www.birmingham.ac.uk/study/scholarships-funding/commonwealth-shared-scholarship-scheme-1']];
+    if(($r['slug']??'')==='commonwealth-shared-scholarships-2027-2028'&&($r['kind']??'')==='opportunity'&&($public['fields']['deadline']??null)===strtotime('2026-12-08T16:00:00Z')&&in_array($sources,$legacyPairs,true)){
+        $sources=[$primary,'https://www.leeds.ac.uk/scholarship/43/commonwealth-shared-scholarships-2027'];
+    }
     foreach(array_slice($sources,0,2)as$url){try{$url=desk_url($url,'official monitoring source',true);$out[$url]=$url;}catch(Throwable){}}
     return array_values($out);
 }
