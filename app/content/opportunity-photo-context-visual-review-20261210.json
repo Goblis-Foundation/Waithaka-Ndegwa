@@ -1,0 +1,37 @@
+{
+  "revision": "20261210-opportunity-photo-context-visual-review-v1",
+  "source_review": {
+    "run_id": 48533872426,
+    "head_sha": "1b535188ff6bf24e61e849dc4d7e9d5dc6c2c73a",
+    "artifact_id": 16401010137,
+    "artifact_sha256": "a05ce161a4b53c7183c41e726352e048087896a67b98f4a5cc5411700287447c"
+  },
+  "public_assignment": false,
+  "decisions": [
+    {
+      "id": "un-addis-ababa-plenary-hall-2009",
+      "candidate_opportunity": "mo-ibrahim-leadership-fellowship-uneca-2027",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "caption": "The plenary hall of the United Nations building in Addis Ababa during the 12th African Union Summit on 2 February 2009. Historical institutional context only; the photograph does not show the 2027 Mo Ibrahim Leadership Fellowship or its participants.",
+      "source": "https://commons.wikimedia.org/wiki/File:Plenary_Hall%2C_12th_AU_Summit%2C_090202-N-0506A-291.jpg",
+      "credit": "U.S. Navy photo by Mass Communication Specialist 2nd Class Jesse B. Awalt/Released",
+      "license": "Public domain",
+      "reason": "Both exact responsive previews inspected: sharp, recognizable historical plenary setting; framing retains the whole photograph with neutral side margins; no dominant unrelated branding. Caption disclaims the fellowship and participants.",
+      "desktop_sha256": "63205da2c5e320640bf78a67ab211ce84fc3b6729a3f85c969440a056a3a0a99",
+      "mobile_sha256": "e30c41c1dfeb7e189daa8fa725b26077f7082dc2c4c4ff522c91798f54b90a57"
+    },
+    {
+      "id": "stripe-san-francisco-office-2019",
+      "candidate_opportunity": "thrive-fellowship-summer-2027",
+      "visual_review": "accepted_contextual_pending_asset_release",
+      "caption": "Stripe's San Francisco headquarters as photographed on 31 December 2019. Thrive's official Summer Fellowship page names Stripe among its technology-company partnerships and San Francisco among the programme locations. Historical portfolio-company context only; this is not a Thrive office, fellowship venue, fellow or participant photograph.",
+      "source": "https://commons.wikimedia.org/wiki/File:Stripe_headquarters_%28San_Francisco%2C_2019%29_-1.jpg",
+      "credit": "HaeB",
+      "license": "CC BY-SA 4.0",
+      "reason": "Both exact responsive previews inspected: clear red-brick office architecture, with modest building signage rather than a dominant third-party logo. The current 2027 Thrive programme and University of Maryland recruitment notice name Stripe as a partnership and San Francisco as a programme location. Historical partner-company context only, not Thrive's premises or current fellowship venue. The older 2026 version of the official URL was also retrieved; no reliance on that round.",
+      "desktop_sha256": "1bf0d6a9d1a46492d6146b585ca65f31b1f8701d4607c967fa3e3739ed6e4cb6",
+      "mobile_sha256": "a9661814735d8c04b5106b8f123ce752aeed8ba9382dd1dbcc3a384ab95f774e"
+    }
+  ],
+  "coverage_effect": "Candidate only. Last verified live count is 77/79. No closure or coverage increase before exact post-deployment readback."
+}

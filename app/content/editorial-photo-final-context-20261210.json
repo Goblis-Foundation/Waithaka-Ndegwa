@@ -1,0 +1,35 @@
+{
+  "revision": "20261210-opportunity-context-v1",
+  "photos": [
+    {
+      "id": "un-addis-ababa-plenary-hall-2009",
+      "file": "Plenary Hall, 12th AU Summit, 090202-N-0506A-291.jpg",
+      "width": 4256,
+      "height": 2832,
+      "sha1": "d5896f856e1bb70bd5606e46145b7837345084d5",
+      "source": "https://commons.wikimedia.org/wiki/File:Plenary_Hall%2C_12th_AU_Summit%2C_090202-N-0506A-291.jpg",
+      "credit": "U.S. Navy photo by Mass Communication Specialist 2nd Class Jesse B. Awalt/Released",
+      "license": "Public domain",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "caption": "The plenary hall of the United Nations building in Addis Ababa during the 12th African Union Summit on 2 February 2009. Historical institutional context only; the photograph does not show the 2027 Mo Ibrahim Leadership Fellowship or its participants.",
+      "alt": "African leaders and foreign diplomats seated in the United Nations building plenary hall in Addis Ababa.",
+      "articles": [],
+      "opportunities": []
+    },
+    {
+      "id": "stripe-san-francisco-office-2019",
+      "file": "Stripe headquarters (San Francisco, 2019) -1.jpg",
+      "width": 3437,
+      "height": 1827,
+      "sha1": "bf051d8349790619a719131cf110e4c273430a6b",
+      "source": "https://commons.wikimedia.org/wiki/File:Stripe_headquarters_%28San_Francisco%2C_2019%29_-1.jpg",
+      "credit": "HaeB",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "caption": "Stripe's San Francisco headquarters as photographed on 31 December 2019. Thrive's official Summer Fellowship page names Stripe among its technology-company partnerships and San Francisco among the programme locations. Historical portfolio-company context only; this is not a Thrive office, fellowship venue, fellow or participant photograph.",
+      "alt": "The former Stripe headquarters office in San Francisco photographed in 2019.",
+      "articles": [],
+      "opportunities": []
+    }
+  ]
+}
