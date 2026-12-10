@@ -1,3 +1,7 @@
 # Delivery article photographic review — 10 December 2026
 
 The exact public article was retrieved in read-only run 48541003403 (body SHA-256 7ff52f8cc724f8fba71b97486a6d2b6e66156a4adc4b2fbd186b90cd03a71255). It discusses Kenyan youth ventures, agricultural market delivery, public policy commitments, decent work and financing. The source-pinned 2011 mothers’ group greenhouse in Lodwar gives historical context for production, household benefits and crop sales. It does not depict the 2026 award winners, Kakuma Green Solutions, Imara Pamoja or any event discussed. The exact Commons CC BY-SA 2.0 source and its required Marisol Grandon/Department for International Development credit must be retained. No assignment until source and visual validation; no article text or publication change.
+
+## Source and visual acceptance
+
+Run 48541345066 passed. Exact source artifact 16402209434, ZIP SHA-256 1a38b79339df44b7fb2da5e3128393a1adfe39e80426a4472934a73a9048a9a5, was independently downloaded and verified; the 1200x630 and 640x336 variants were both inspected. The accepted source depicts the group leader in the actual historical greenhouse; no unrelated logo or current programme affiliation is implied. Both reviewed derivative hashes and required attribution are pinned. The candidate remains private until protected production release and exact catalogue acceptance; no live coverage increase is claimed.

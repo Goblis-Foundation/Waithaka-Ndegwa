@@ -1,0 +1,87 @@
+name: Package reviewed 10 December delivery article photo
+on:
+  push:
+    branches: ['research/dec10-delivery-article-photo']
+    paths:
+      - 'bin/package-dec10-delivery-article-photo.py'
+      - '.github/workflows/package-dec10-delivery-article-photo.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+      - name: Check whether the exact package is already committed
+        id: package_state
+        run: |
+          set -euo pipefail
+          if [ -f app/content/editorial-photo-delivery-article-20261210.json ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: shivammathur/setup-php@v2
+        if: steps.package_state.outputs.skip != 'true'
+        with:
+          php-version: '8.4'
+          extensions: gd
+          coverage: none
+      - name: Download the exact reviewed source artifact
+        if: steps.package_state.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fLsS \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/16402209434/zip" \
+            -o "$RUNNER_TEMP/opportunity-photo-context-review.zip"
+          echo "1a38b79339df44b7fb2da5e3128393a1adfe39e80426a4472934a73a9048a9a5  $RUNNER_TEMP/opportunity-photo-context-review.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/opportunity-photo-context-review"
+          unzip -q "$RUNNER_TEMP/opportunity-photo-context-review.zip" -d "$RUNNER_TEMP/opportunity-photo-context-review"
+      - name: Package only source- and visually accepted images
+        if: steps.package_state.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python3 -B bin/package-dec10-delivery-article-photo.py \
+            --artifact-dir "$RUNNER_TEMP/opportunity-photo-context-review" \
+            --artifact-zip "$RUNNER_TEMP/opportunity-photo-context-review.zip"
+      - name: Verify PHP photo selection and exact live-catalogue pins
+        if: steps.package_state.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          php -l app/editorial_photos.php
+          php tests/editorial_photos_test.php
+          python3 -B tests/live_editorial_catalogue_test.py
+      - name: Commit the verified local assets to this candidate branch
+        if: steps.package_state.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            assets/images/editorial-photos-delivery-article \
+            app/content/editorial-photo-delivery-article-20261210.json \
+            app/content/editorial-photo-delivery-article-assignment-20261210.json \
+            app/editorial_photos.php \
+            tests/editorial_photos_test.php \
+            deploy/aws/audit_live_editorial_catalogue.py \
+            tests/live_editorial_catalogue_test.py \
+            app/reconciliation_register.php \
+            docs/DELIVERY-ARTICLE-PHOTO-REVIEW-20261210.md
+          if git diff --cached --quiet; then
+            echo "No package changes; exact assets already present."
+            exit 0
+          fi
+          git commit -m "Package reviewed 10 December delivery article photo"
+          git push origin HEAD:research/dec10-delivery-article-photo
+      - name: Report previously committed package
+        if: steps.package_state.outputs.skip == 'true'
+        run: echo "Exact delivery-article package is already committed; no duplicate assets were created."

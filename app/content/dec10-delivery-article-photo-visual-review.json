@@ -1,0 +1,28 @@
+{
+  "revision": "20261210-delivery-article-visual-review-v1",
+  "source_review": {
+    "run_id": 48541345066,
+    "head_sha": "c02efd408c8b43cc5a048ca155743edabd009771",
+    "artifact_id": 16402209434,
+    "artifact_sha256": "1a38b79339df44b7fb2da5e3128393a1adfe39e80426a4472934a73a9048a9a5"
+  },
+  "article_readback": {
+    "run_id": 48541003403,
+    "sha": "610d86b854c0f64caf40bf62b669eee3b5c6d84f",
+    "body_sha256": "7ff52f8cc724f8fba71b97486a6d2b6e66156a4adc4b2fbd186b90cd03a71255",
+    "context": "The public article discusses Kenyan youth ventures, refugee-led agribusiness, the Abuja Declaration's agroecology and markets, jobs and reliable earnings, financing stage, and actual delivery evidence. Historical greenhouse production and sale of crops in Turkana is relevant; no claim of an association with the 2026 programmes."
+  },
+  "public_assignment": false,
+  "decision": {
+    "id": "lodwar-mothers-greenhouse-2011",
+    "candidate_article": "social-enterprise-s-next-test-turning-commitments-into-delivery",
+    "visual_review": "accepted_contextual_pending_asset_release",
+    "caption": "A mothers’ support group greenhouse in Lodwar, Turkana, photographed on 30 September 2011. The original source reports that the group sold some crops and used others for household food security. Historical Kenyan agricultural-livelihood context, not a photograph of the 2026 award recipients, ventures or policy events discussed.",
+    "source": "https://commons.wikimedia.org/wiki/File:Mothers_grow_together_to_improve_food_security_in_Kenya_%286220171204%29.jpg",
+    "credit": "Marisol Grandon/Department for International Development",
+    "license": "CC BY-SA 2.0",
+    "desktop_sha256": "ecdce4b2c48b39ad6cec3e466ffe4b680147c3d8e350bbeaca5ada3d71f3aea4",
+    "mobile_sha256": "e7fb9db346cded67e017e0080244de962889a267e823f0d0baeafc097a3a03fd",
+    "reason": "Both exact responsive images were downloaded, ZIP digest checked and visually inspected. The landscape photograph is sharp and shows the group leader in the greenhouse with rows of plants and irrigation; the fit preserves the subject and entire source with neutral margins. No unrelated logo or award branding is visible. The 2011 subject is not a 2026 award recipient or a named venture in the article."
+  }
+}
