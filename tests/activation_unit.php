@@ -61,6 +61,7 @@ ac_check(count($connectionRows)===10&&!str_contains(json_encode($connectionRows)
 $empty=activation_assess([]);
 ac_check(count($empty)===14&&array_column($empty,'issue')===[70,71,72,73,74,75,76,209,280,286,287,288,340,353],'All thirteen existing gates and the personal application gate must remain ordered and present.');
 ac_check(str_contains($empty[7]['observed'],'does not inspect DNS')&&str_contains($empty[8]['observed'],'independent review')&&str_contains($empty[9]['observed'],'do not establish')&&str_contains($empty[10]['observed'],'do not certify'),'New acceptance rows distinguish recorded gaps from live evidence.');
+ac_check(str_contains($empty[8]['observed'],'10 December 2026')&&str_contains($empty[8]['observed'],'80 of 80')&&str_contains($empty[8]['observed'],'future additions')&&$empty[8]['acceptance']==='Dated backlog complete; ongoing verification'&&$empty[12]['acceptance']==='Open until independently evidenced','Only the verified dated photo backlog is complete; other runtime gates remain open.');
 ac_check(str_contains($empty[4]['observed'],'incomplete')&&!str_contains($empty[4]['observed'],'0 approved'),'Unknown impact must remain unavailable, not numeric zero.');
 ac_check(str_contains($empty[2]['observed'],'incomplete')&&!str_contains($empty[2]['observed'],'0/3'),'Unknown merchant inventory is not zero confirmed providers.');
 $secret='DO-NOT-EXPOSE-SYNTHETIC-SECRET';

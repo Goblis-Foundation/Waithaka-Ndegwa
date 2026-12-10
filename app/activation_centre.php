@@ -16,7 +16,7 @@ function activation_definitions(): array {
         75=>['title'=>'Google & Microsoft productivity','path'=>'/write/google#calendars','action'=>'Review calendar accounts','next'=>'Use isaac@goblisfoundation.org as the canonical account; isaac@afritracelink.com is its alias, not a separate grant. Review the canonical returned calendars, then verify permitted account-specific Workspace/Microsoft operations with an actual read-back.'],
         76=>['title'=>'Live experience & devices','path'=>'/write/app','action'=>'Review device enrollment','next'=>'Perform real phone/tablet, assistive-technology, passkey/push and field Core Web Vitals checks. Install the activity companion and verify Health Connect source sharing/permissions and the separate Google Health/Strava account grants. Passing synthetic browser scans does not certify real-device experience.'],
         209=>['title'=>'Mail-domain authentication','path'=>'/write/google','action'=>'Review mail setup','next'=>'Confirm every authorized outbound sender, review the authoritative SPF record and preserve unrelated DNS records. Verify actual authentication and delivery separately; no DNS or mailbox changes from this page.'],
-        280=>['title'=>'Editorial photographic coverage','path'=>'/write/desk/photo-coverage','action'=>'Review missing photographs','next'=>'Resolve missing and unclassified headers with source-verified photographs, explicit attribution and independently accepted image proportions. Text-only presentation is not completed coverage.'],
+        280=>['title'=>'Editorial photographic coverage','path'=>'/write/desk/photo-coverage','action'=>'Review catalogue photographs','next'=>'Keep every new header source-verified, appropriately attributed and independently accepted at desktop and mobile sizes. Recalculate coverage from the latest exact live audit; text-only presentation is not completed coverage.'],
         286=>['title'=>'Individual opportunity publication','path'=>'/write/desk/research','action'=>'Review dated research','next'=>'Verify current official call, individual eligibility, opening and closing or rolling status, canonical identity and appropriate photograph; independently check the published listing. Private research does not establish publication.'],
         287=>['title'=>'Recovery and operational assurance','path'=>'/write/operations','action'=>'Review operational evidence','next'=>'Obtain current backup, restore-rehearsal, alert-receipt, expired-grant and cost evidence. Any isolated restore or externally delivered test requires its own authorization and controlled cleanup.'],
         288=>['title'=>'Remaining requested capabilities','path'=>'/write/connections','action'=>'Review available connections','next'=>'Reconcile unsupported or missing network, analytics, productivity, travel and original-content capabilities. Verify entitlement, consent and cost before further implementation; assisted handling is not an automated provider operation.'],
@@ -134,7 +134,7 @@ function activation_assess(array $facts): array {
         74=>$impactText,75=>$cal,
         76=>'Automated production browser checks are installed. Physical-device and field-performance acceptance remain outstanding. Activity companion installation, Health Connect permissions and actual Google Health/Strava consent also need their own acceptance.',
         209=>'Authoritative DNS and actual mail authentication evidence must be reviewed separately. This local read does not inspect DNS or test delivery.',
-        280=>'A local photographic coverage workspace exists; the exact deployed catalogue and photographic provenance need independent review.',
+        280=>'Dated independent production review, 10 December 2026 (run 48544790957): 80 of 80 public headers verified, 78 source-reviewed and 2 owner-approved. The dated backlog is complete; future additions require a fresh independent review.',
         286=>'Research and editorial workspaces exist. Saved records do not establish current availability, individual eligibility or publication.',
         287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt.',
         288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.',
@@ -144,7 +144,7 @@ function activation_assess(array $facts): array {
     $rows=[];
     foreach(activation_definitions()as $number=>$definition) {
         $rows[]=$definition+['issue'=>$number,'observed'=>$messages[$number],
-            'acceptance'=>'Open until independently evidenced'];
+            'acceptance'=>$number===280?'Dated backlog complete; ongoing verification':'Open until independently evidenced'];
     }
     return $rows;
 }
