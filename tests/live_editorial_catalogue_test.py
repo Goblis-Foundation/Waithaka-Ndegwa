@@ -7,7 +7,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+import http.client
+import ssl
+import urllib.error
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("audit",ROOT/"deploy/aws/audit_live_editorial_catalogue.py")
@@ -19,6 +22,59 @@ def page(status,cta=False):
     button='<a class="desk-button primary" href="https://example.invalid/apply">Apply</a>' if cta else ''
     return audit.Page('<main><aside data-opportunity-status="'+status+'">Status</aside><dl><dt>Deadline</dt><dd>'+ENTRY["deadline_label"]+'</dd></dl><footer class="desk-card desk-cta">'+button+'<p><a href="https://example.invalid/terms">Official source</a></p></footer></main>')
 class AcceptanceTests(unittest.TestCase):
+    def test_transient_transport_retries_exact_canonical_get(self):
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.status=200
+        response.read.return_value=b"reviewed"
+        response.headers={"Content-Type":"image/jpeg"}
+        opener=MagicMock()
+        opener.open.side_effect=[urllib.error.URLError(ConnectionResetError(104,"reset")),TimeoutError("timeout"),response]
+        with patch.object(audit.urllib.request,"build_opener",return_value=opener), patch.object(audit.time,"sleep") as sleep:
+            self.assertEqual(audit.get("/assets/images/reviewed.jpg"),(200,b"reviewed","image/jpeg"))
+        self.assertEqual(opener.open.call_count,3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list],[0.5,1.0])
+        for call in opener.open.call_args_list:
+            self.assertEqual(call.args[0].full_url,audit.BASE+"/assets/images/reviewed.jpg")
+            self.assertEqual(call.kwargs["timeout"],30)
+    def test_partial_read_is_discarded_and_persistent_reset_fails(self):
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.read.side_effect=http.client.IncompleteRead(b"partial",100)
+        opener=MagicMock()
+        opener.open.side_effect=[response,ConnectionResetError("reset"),ConnectionResetError("reset")]
+        with patch.object(audit.urllib.request,"build_opener",return_value=opener), patch.object(audit.time,"sleep") as sleep:
+            with self.assertRaises(ConnectionResetError):audit.get("/my-thoughts/example")
+        self.assertEqual(opener.open.call_count,3)
+        self.assertEqual(sleep.call_count,2)
+    def test_nontransient_http_tls_and_invalid_urls_are_not_retried(self):
+        opener=MagicMock()
+        for status in (301,404,503):
+            opener.open.reset_mock()
+            opener.open.side_effect=urllib.error.HTTPError(audit.BASE+"/x",status,"status",{},None)
+            with patch.object(audit.urllib.request,"build_opener",return_value=opener), patch.object(audit.time,"sleep") as sleep:
+                self.assertEqual(audit.get("/x"),(status,b"",""))
+            self.assertEqual(opener.open.call_count,1)
+            sleep.assert_not_called()
+        opener.open.reset_mock()
+        opener.open.side_effect=urllib.error.URLError(ssl.SSLCertVerificationError("certificate"))
+        with patch.object(audit.urllib.request,"build_opener",return_value=opener), patch.object(audit.time,"sleep") as sleep:
+            with self.assertRaises(urllib.error.URLError):audit.get("/x")
+        self.assertEqual(opener.open.call_count,1)
+        sleep.assert_not_called()
+        with patch.object(audit.urllib.request,"build_opener") as build:
+            with self.assertRaises(ValueError):audit.get("https://other.example/x")
+            build.assert_not_called()
+    def test_oversized_response_does_not_retry(self):
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.read.return_value=b"12345"
+        opener=MagicMock()
+        opener.open.return_value=response
+        with patch.object(audit.urllib.request,"build_opener",return_value=opener), patch.object(audit.time,"sleep") as sleep:
+            with self.assertRaises(ValueError):audit.get("/x",limit=4)
+        self.assertEqual(opener.open.call_count,1)
+        sleep.assert_not_called()
     def test_separate_deployed_evidence_root(self):
         self.assertEqual(audit.evidence_root({}),ROOT)
         with tempfile.TemporaryDirectory() as tmp:
