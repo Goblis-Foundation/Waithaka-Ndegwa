@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only live editorial catalogue acceptance; no login, application or publishing action."""
 from __future__ import annotations
-import concurrent.futures, datetime, hashlib, json, os, re, urllib.parse, urllib.request, urllib.error
+import concurrent.futures, datetime, hashlib, http.client, json, os, re, time, urllib.parse, urllib.request, urllib.error
 from html.parser import HTMLParser
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -23,18 +23,31 @@ OLD=re.compile(r"logo|monogram|lockup|favicon|social-default",re.I)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
+def transient_read_failure(error):
+    # URLError wraps transport failures; do not retry certificate, DNS,
+    # HTTP status, validation or policy failures as if they were transient.
+    cause=error.reason if isinstance(error,urllib.error.URLError) else error
+    return isinstance(cause,(ConnectionResetError,ConnectionAbortedError,TimeoutError,http.client.RemoteDisconnected,http.client.IncompleteRead))
+
 def get(path,limit=2_000_000):
     u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,path))
     if (u.scheme,u.netloc)!=("https","www.waithakandegwa.com") or u.fragment:
         raise ValueError("Non-canonical public URL")
-    try:
-        req=urllib.request.Request(u.geturl(),headers={"User-Agent":"Waithaka-Editorial-Acceptance/1.0","Accept":"*/*","Cache-Control":"no-cache"})
-        with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
-            raw=response.read(limit+1)
-            if len(raw)>limit:raise ValueError("Response exceeds reviewed limit")
-            return response.status,raw,response.headers.get("Content-Type","")
-    except urllib.error.HTTPError as error:
-        return error.code,b"",""
+    for attempt in range(3):
+        try:
+            req=urllib.request.Request(u.geturl(),headers={"User-Agent":"Waithaka-Editorial-Acceptance/1.0","Accept":"*/*","Cache-Control":"no-cache"})
+            with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+                raw=response.read(limit+1)
+                if len(raw)>limit:raise ValueError("Response exceeds reviewed limit")
+                return response.status,raw,response.headers.get("Content-Type","")
+        except urllib.error.HTTPError as error:
+            return error.code,b"",""
+        except (urllib.error.URLError,ConnectionResetError,ConnectionAbortedError,TimeoutError,http.client.RemoteDisconnected,http.client.IncompleteRead) as error:
+            if not transient_read_failure(error) or attempt==2:
+                raise
+            # Discard partial response bytes and repeat the exact canonical
+            # GET; a persistent failure remains a failed acceptance.
+            time.sleep(0.5*(2**attempt))
 
 def local(value):
     u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,value))

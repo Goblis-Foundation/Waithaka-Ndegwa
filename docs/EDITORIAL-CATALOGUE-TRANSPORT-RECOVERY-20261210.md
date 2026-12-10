@@ -1,0 +1,5 @@
+# Editorial catalogue transport recovery — 10 December 2026
+
+Production 5aeb25e1 passed AWS deployment 48581025155. The first strict catalogue run 48584334377 failed with ConnectionResetError wrapped in URLError after its revision check. Its successful retry job 149457342613 verified exact revision before and after all 80 public detail pages: 15 articles, 65 opportunities, 78 source-reviewed plus two owner-approved photos, zero photo gaps.
+
+Add up to two bounded retries of the same canonical read-only GET for connection resets/aborts, timeout and incomplete/disconnected transport reads. Discard partial bytes, use 0.5 and 1 second backoff, keep 30-second request timeout, response size limit, no redirects, TLS validation, exact digest and attribution gates. HTTP statuses, certificate or DNS failures and input validation errors are not retried; exhaustion fails acceptance. No write, publication, DNS or external account action. Regression tests use mocks; exact live checks remain required. The dated photo backlog remains closed, not a guarantee for future additions.
