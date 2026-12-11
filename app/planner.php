@@ -4,6 +4,7 @@ require_once __DIR__.'/planner_updates.php';
 require_once __DIR__.'/planner_office.php';
 require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/planner_calendar_export.php';
+require_once __DIR__.'/followups.php';
 /** Private daily programs. No raw document or AI result can create an invitation. */
 function planner_text(mixed $v,string $name,int $max,bool $required=false): string {return reader_text($v,$name,$max,$required);}
 function planner_time(mixed $value,string $zone): int {
@@ -252,6 +253,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
    try{if(email_address_suppressed($j['to'])){$j['state']='suppressed';}else{$title=$j['event']==='late'?'Running late':($j['event']==='rescheduled'?'Program date or time changed':'Program cancellation');$body='<p>'.e($j['title']).'</p><p>'.e((new DateTimeImmutable('@'.$j['start']))->setTimezone(comm_zone($j['timezone']))->format('D j M Y H:i T')).'</p><p>'.e($j['reason']).'</p>';if($j['late'])$body.='<p>Expected delay: '.(int)$j['late'].' minutes. The scheduled meeting time has not changed.</p>';email_deliver(['to'=>$j['to'],'subject'=>$title.' · Waithaka Ndegwa','html'=>email_design($title,$body,['name'=>'there']),'headers'=>[]],'program-'.$j['id']);$j['state']='accepted';}}catch(Throwable){$j['state']='unconfirmed';}
    $j['attempted']=time();comm_put('planner.mail.'.$j['id'],$j);
   }
+  followup_worker($uid,$now,$push);
   comm_put('planner.worker',['heartbeat'=>$now]);
  });
 }
