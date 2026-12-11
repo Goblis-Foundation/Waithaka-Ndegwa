@@ -72,7 +72,13 @@ function booking_mailbox_mime(array $payload,string $from,string $key): string {
  if(!filter_var($from,FILTER_VALIDATE_EMAIL)||!filter_var($payload['to'],FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$from.$payload['to'].$payload['subject']))throw new InvalidArgumentException('Invalid booking email identity.');
  $mail=new \PHPMailer\PHPMailer\PHPMailer(true);$mail->CharSet='UTF-8';$mail->setFrom($from,'Waithaka Ndegwa');$mail->addReplyTo($from,'Waithaka Ndegwa');$mail->addAddress($payload['to']);$mail->MessageID='<'.$key.'@'.substr(strrchr($from,'@'),1).'>';$mail->isHTML(true);$mail->Subject=$payload['subject'];$mail->Body=$payload['html'];$mail->AltBody=email_design_text($payload['html']);if(!$mail->preSend())throw new RuntimeException('Booking email could not be prepared.');return $mail->getSentMIMEMessage();
 }
+/** These two institutional mailboxes require individual owner action, not standing send consent. */
+function booking_mailbox_manual_delivery(array $b): bool {
+ $sender=strtolower(trim((string)($b['host_mailbox']['email']??app_config('mail.from'))));
+ return in_array($sender,['isaac@ubunifuinstitute.com','isaac@goblisfoundation.org'],true);
+}
 function booking_mailbox_deliver(array $b,array $cfg,array $payload,string $key): string {
+ if(booking_mailbox_manual_delivery($b))throw new RuntimeException('Institutional booking email is held for Isaac to handle personally.');
  $identity=$b['host_mailbox']??['id'=>'','email'=>(string)app_config('mail.from')];
  if(($identity['id']??'')===''){if(!hash_equals((string)($identity['email']??''),(string)app_config('mail.from')))throw new RuntimeException('Original booking sender changed. Review instead of switching accounts.');return email_deliver($payload,$key);}
  $token=booking_mailbox_token((int)$cfg['owner'],$identity['id'],$identity['email']);$raw=booking_mailbox_mime($payload,$identity['email'],$key);
