@@ -91,6 +91,7 @@ function wpa_owner_dispatch(int $uid):bool {
     try{
         $rows=comm_records('personal.application',2000);
         $rows=array_values(array_filter($rows,static fn($r)=>is_array($r)&&($r['owner']??null)===$uid&&($r['capacity']??'')==='individual'));
+        if(isset($_GET['id'])){$id=$_GET['id'];if(!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id)){not_found();return true;}$rows=array_values(array_filter($rows,static fn($r)=>($r['id']??'')===$id));if(!$rows){not_found();return true;}}
         usort($rows,static fn($a,$b)=>($b['updated']??0)<=>($a['updated']??0));
         $total=count($rows);$pages=max(1,(int)ceil($total/15));$page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
         if($page===false)$page=1;$page=min($pages,$page);$rows=array_slice($rows,($page-1)*15,15);
