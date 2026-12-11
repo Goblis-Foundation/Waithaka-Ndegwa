@@ -184,7 +184,7 @@ function execproj_dispatch(string $path):bool {
  if(isset($_GET['commitment']))try{$r=followup_owned($uid,execproj_id($_GET['commitment']));if($project&&$project['entity']!==portfolio_record_context($r))throw new InvalidArgumentException('Choose a matching project.');$selected=portfolio_record_context($r);$prefill=$r['id'];}catch(InvalidArgumentException){not_found();return true;}
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??'';
-  if($action==='create_project')$project=execproj_create($uid,$_POST);
+  if($action==='create_project'){if($prefill!==''&&portfolio_context($_POST['entity']??null)!==$selected)throw new InvalidArgumentException('Choose the selected commitment’s organisation context.');$project=execproj_create($uid,$_POST);}
   else{
    if(!$project||($_POST['project']??'')!==$project['id'])throw new InvalidArgumentException('Reload the exact project.');
    $id=$project['id'];$project=match($action){'edit_project'=>execproj_project_edit($uid,$id,$_POST),'project_state'=>execproj_project_state($uid,$id,$_POST),'create_milestone'=>execproj_milestone_create($uid,$id,$_POST),'edit_milestone'=>execproj_milestone_edit($uid,$id,$_POST),'milestone_state'=>execproj_milestone_state($uid,$id,$_POST),default=>throw new InvalidArgumentException('Choose a project action.')};
