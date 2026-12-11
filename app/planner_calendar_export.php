@@ -163,9 +163,14 @@ function planner_export_links(int $uid,array $items):array {
  }
  return $links;
 }
-function planner_export_duplicate(array $links,array $remote):bool {
+function planner_export_protected_notice(array $account,string $calendar):bool {
+ if(booking_protected_sender($calendar)||owner_identity_is_alias($calendar))return true;
+ foreach(['isaac@ubunifuinstitute.com','isaac@goblisfoundation.org','isaac@afritracelink.com']as$email)if(owner_identity_label_is((string)($account['display_name']??''),$email))return true;
+ return false;
+}
+function planner_export_duplicate(array $links,array $remote,bool $forReminder=false):bool {
  $r=$links[($remote['calendar_id']??'').'|'.($remote['event_id']??'')]??null;
- return $r!==null&&($remote['source']??'')==='google'&&$remote['title']===$r['title']&&$remote['start']===$r['start']&&$remote['end']===$r['end']&&($remote['etag']??'')===($r['etag']??null)&&empty($remote['stale']);
+ return $r!==null&&($remote['source']??'')==='google'&&$remote['title']===$r['title']&&$remote['start']===$r['start']&&$remote['end']===$r['end']&&($forReminder||($remote['etag']??'')===($r['etag']??null))&&empty($remote['stale']);
 }
 function planner_export_dispatch(string $path):bool {
  if($path!=='/write/program/calendar')return false;
