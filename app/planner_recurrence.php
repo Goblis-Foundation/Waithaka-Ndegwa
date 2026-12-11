@@ -86,6 +86,7 @@ function recurrence_busy(int $uid,array $items,array $cfg,array $snapshot,?int $
   foreach(booking_blocks_busy($cfg)as[$s,$e])$add($s,$e,'travel or time off');
  }
  foreach($snapshot['events']??[]as$e)if(!in_array($e['status']??'',['cancelled','declined'],true))$add($e['start']??null,$e['end']??null,'saved calendar observation');
+ if(function_exists('gcs_local_busy'))foreach(gcs_local_busy($uid,$now??time())as[$s,$e])$add($s,$e,'selected Google observation');
  if(function_exists('msdelta_local_busy'))foreach(msdelta_local_busy($uid,$now??time())as[$s,$e])$add($s,$e,'selected Outlook observation');
  return $out;
 }
