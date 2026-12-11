@@ -1,0 +1,5 @@
+# Mobile footer wordmark intrinsic sizing — 11 December 2026
+
+The exact public WebKit acceptance of revision 14d86088b6d8b0f43d65f00e361818614becc7bf (run 48646180289, WebKit job 149509531115, artifact 16455377650) recorded one failure among 40 probes: /opportunities/jobs at 390 px returned HTTP 200 but document width reached 728 px. The reported offenders were the footer brand link, picture and 720 px image, not the content or header. Firefox passed. This is observed layout evidence, not proof of an exclusive browser cause.
+
+Constrain the footer grid child, link, picture and image explicitly so the 720x160 intrinsic image cannot expand its own containing block while lazy, missing or decoded. Retain the 285 px desktop / 255 px mobile nominal widths, approved asset, aspect ratio, link and all footer content. No clipping or blanket overflow suppression. Add both-engine candidate regression for unavailable/lazy and actual decoded approved image. Current public baseline and exact post-deployment cross-browser verification remain separate. No provider, mailbox, payment or publication actions are performed by the regression.
