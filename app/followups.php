@@ -141,15 +141,19 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
   $n=$notes[$r['note_id']]??null;$entity=$n?portfolio_record_context($n):'unassigned';if($selected!=='all'&&$selected!==$entity)continue;
   $href='/write/notes/meeting?id='.$r['note_id'];
   if(!$n||!meeting_current($r,$n)||($r['state']??'')!=='reviewed')$exceptions[]=['kind'=>'meeting review','title'=>$n['title']??'Meeting source unavailable','entity'=>$entity,'reason'=>'Review draft or changed source','url'=>$href,'critical'=>false];
-  if(($r['state']??'')==='reviewed')foreach($r['actions']??[]as$a)if(($a['classification']??'')==='agreed'&&!isset($retained[followup_meeting_id($r['note_id'],$a)]))$exceptions[]=['kind'=>'uncaptured commitment','title'=>$a['title'],'entity'=>$entity,'reason'=>'Reviewed action needs durable reconciliation','url'=>$href,'critical'=>true];
+  if(($r['state']??'')==='reviewed')foreach($r['actions']??[]as$a){
+   if(($a['classification']??'')==='agreed'&&!isset($retained[followup_meeting_id($r['note_id'],$a)]))$exceptions[]=['kind'=>'uncaptured commitment','title'=>$a['title'],'entity'=>$entity,'reason'=>'Reviewed action needs durable reconciliation','url'=>$href,'critical'=>true];
+   elseif(($a['classification']??'')==='proposed'&&$n&&meeting_current($r,$n))$exceptions[]=['kind'=>'proposed action','title'=>$a['title'],'entity'=>$entity,'reason'=>'Proposal, not an agreed obligation; decide in the source meeting','url'=>$href,'critical'=>false];
+  }
  }
+ foreach($notes as$n)if(isset($n['meeting_source'])&&!isset($reviews[$n['id']])&&portfolio_match($n,$selected))$exceptions[]=['kind'=>'meeting preparation','title'=>$n['title'],'entity'=>portfolio_record_context($n),'reason'=>'Retained meeting source has no reviewed minutes yet','url'=>'/write/notes/meeting?id='.$n['id'],'critical'=>false];
  foreach($program as$p)if(portfolio_match($p,$selected)&&!in_array($p['status']??'',['cancelled','completed'],true)&&($p['end']??PHP_INT_MAX)<=$now){
   $date=(new DateTimeImmutable('@'.$p['start']))->setTimezone(comm_zone($p['timezone']))->format('Y-m-d');
   $exceptions[]=['kind'=>'unfinished activity','title'=>$p['title'],'entity'=>portfolio_record_context($p),'reason'=>'Scheduled end has passed; completion is not established','url'=>'/write/program?date='.$date.'&edit='.$p['id'],'critical'=>true];
  }
  try{foreach(docbox_records($uid)as$d)if(portfolio_match($d,$selected)&&empty($d['archived'])&&($d['state']??'')!=='reviewed')$exceptions[]=['kind'=>'document review','title'=>$d['title'],'entity'=>portfolio_record_context($d),'reason'=>'Stored source or draft awaiting interpretation/review','url'=>'/write/documents?id='.$d['id'],'critical'=>false];}catch(Throwable){$errors[]='Document inbox unavailable.';}
  try{foreach(comm_records('planner.export.'.$uid,5000)as$r)if((int)($r['owner']??0)===$uid&&portfolio_match($r,$selected)&&in_array($r['state']??'',['attempting','unconfirmed','needs_review'],true))$exceptions[]=['kind'=>'calendar reconciliation','title'=>$r['title'],'entity'=>portfolio_record_context($r),'reason'=>'Original calendar outcome needs review; do not blindly retry','url'=>'/write/program/calendar?id='.$r['item'],'critical'=>true];}catch(Throwable){$errors[]='Calendar export records unavailable.';}
- $cfg=comm_config();
+ $cfg=[];try{$cfg=comm_config();}catch(Throwable){$errors[]='Booking configuration unavailable.';}
  if((int)($cfg['owner']??0)===$uid&&$selected==='all'){
   try{foreach(comm_records('booking')as$b)if(in_array($b['status']??'',['requested','creating','rescheduling','cancelling','review'],true))$exceptions[]=['kind'=>'booking decision','title'=>'Booking '.$b['status'],'entity'=>'unassigned','reason'=>'Review exact request or uncertain provider outcome','url'=>'/write/booking-review?id='.$b['id'],'critical'=>true];}catch(Throwable){$errors[]='Booking records unavailable.';}
   try{$snapshot=comm_get('planner.calendar.'.$uid);if(($snapshot['observed']??0)<$now-900||!empty($snapshot['errors'])||!empty($snapshot['truncated']))$exceptions[]=['kind'=>'calendar freshness','title'=>'Calendar coverage incomplete or stale','entity'=>'unassigned','reason'=>'Refresh selected sources; no assumption of complete availability','url'=>'/write/program','critical'=>true];}catch(Throwable){$errors[]='Calendar freshness unavailable.';}
@@ -219,6 +223,6 @@ function followup_dispatch(string $path):bool {
   redirect(url('/write/followups?entity='.$selected));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The follow-up could not be updated. Existing records remain available.';}}
  $view=followup_snapshot($uid,time(),$selected);$prefs=followup_preferences($uid);$isOwner=(int)(comm_config()['owner']??0)===$uid;$worker=$isOwner?comm_get('followup.worker.'.$uid):[];$zone=followup_timezone($uid);
- $page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>500]]);if($page===false)$page=1;
+ $page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>500]]);if($page===false)$page=1;$page=min($page,max(1,(int)ceil(max(count($view['rows']),count($view['exceptions']))/30)));
  render_write('followups',['writeTitle'=>'Commitments & deadlines','view'=>$view,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error,'page'=>$page]);return true;
 }
