@@ -25,7 +25,7 @@ function ph_form(string $body,string $action):array{
 function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessionIds)as$id)db()->prepare('DELETE FROM app_sessions WHERE id=?')->execute([$id]);}
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
- ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');
+ ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');
  $login=ph_request('/write/login');ph_check(ph_request('/write/login',ph_form($login['body'],'login')+['email'=>$email,'password'=>$password,'trust_device'=>'1'])['status']===302,'Remembered fixture sign-in');
  $page=ph_request('/write/program?date=2026-11-02');ph_check($page['status']===200&&(str_contains($page['body'],'Daily &amp; weekly program')||str_contains($page['body'],'Daily & weekly program')),'Daily program renders');ph_check(str_contains($page['headers']['cache-control']??'','no-store'),'Private program not cacheable');
  $save=ph_form($page['body'],'save');$save=array_replace($save,['title'=>'REVIEWED PRIVATE PROGRAM','start'=>'2026-11-02T09:00','end'=>'2026-11-02T09:30','timezone'=>'Africa/Nairobi','kind'=>'project','location'=>'Nairobi','reminder'=>'15']);
@@ -73,6 +73,14 @@ try{
  $portfolio=ph_request('/write/portfolio?entity=unassigned');ph_check($portfolio['status']===200&&str_contains($portfolio['body'],'Executive portfolio')&&str_contains($portfolio['body'],'SYNTHETIC MEETING NOTE')&&str_contains($portfolio['headers']['cache-control']??'','no-store'),'Private executive portfolio shows unclassified saved records');
  $portfolio=ph_request('/write/portfolio?entity=ubunifu-institute');ph_check($portfolio['status']===200&&!str_contains($portfolio['body'],'SYNTHETIC MEETING NOTE')&&str_contains($portfolio['body'],'/write/notes?entity=ubunifu-institute'),'Entity filter excludes unclassified records and preselects new notes');
  $tagged=ph_request('/write/notes?entity=ubunifu-institute');ph_check(str_contains($tagged['body'],'value="ubunifu-institute" selected'),'New note form preselects explicitly chosen context');
+ // Calendar proposal route is private and does not create an event on load.
+ $fixtureRows=comm_records('planner.item.'.$actor,5000);$calendarItem=$fixtureRows[0];
+ $calendarPage=ph_request('/write/program/calendar?id='.$calendarItem['id']);
+ ph_check($calendarPage['status']===200&&str_contains($calendarPage['body'],'Private calendar export')&&str_contains($calendarPage['headers']['cache-control']??'','no-store'),'Private calendar review opens from owned local activity');
+ ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===404,'Nonexistent calendar item is not exposed');
+ ph_check(ph_request('/write/program/calendar?id='.$calendarItem['id'],['action'=>'execute'])['status']===419,'Calendar mutation requires CSRF');
+ ph_check(comm_records('planner.export.'.$actor,5000)===[],'Opening and invalid submitting makes no calendar operation');
+
  $jarText=file_get_contents($jar);ph_check(str_contains($jarText,'wn_trust'),'Persistent trust cookie issued');
  $trustCookie=null;foreach(explode("\n",$jarText)as$line){$parts=explode("\t",$line);if(count($parts)===7&&$parts[5]==='wn_trust')$trustCookie=$parts;}ph_check($trustCookie!==null&&$trustCookie[1]==='FALSE'&&(int)$trustCookie[4]>time()+170*86400,'Trust cookie has host-only persistent expiry');
  $before=ph_form($page['body'],'save');ph_expire_sessions();$restored=ph_request('/write/program?date=2026-11-02');ph_check($restored['status']===200&&str_contains($restored['body'],'REVIEWED PRIVATE PROGRAM'),'Ordinary session expiry does not require another login');$after=ph_form($restored['body'],'save');ph_check($before['csrf']===$after['csrf'],'Restoration preserves valid device CSRF forms');
