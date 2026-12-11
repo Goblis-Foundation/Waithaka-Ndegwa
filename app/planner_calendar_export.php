@@ -90,7 +90,10 @@ function planner_export_local_conflicts(int $uid,array $r,array $cfg):void {
  foreach(planner_rows($uid)as$p)if($p['id']!==$r['item']&&!in_array($p['status'],['cancelled','completed'],true)&&comm_overlap($r['start'],$r['end'],$p['start'],$p['end']))throw new RuntimeException('Another local program activity overlaps this time.');
  if((int)($cfg['owner']??0)===$uid){
   $buffer=(int)($cfg['buffer']??0)*60;
-  foreach(comm_records('booking')as$b)if(booking_reservation_active($b['status']??null)&&comm_overlap($r['start'],$r['end'],$b['start']-$buffer,$b['end']+$buffer))throw new RuntimeException('A website booking or its buffer overlaps this activity.');
+  foreach(comm_records('booking')as$b)if(booking_reservation_active($b['status']??null)){
+   if(!is_int($b['start']??null)||!is_int($b['end']??null)||$b['end']<=$b['start'])throw new RuntimeException('A retained booking has incomplete timing. Review it before scheduling another event.');
+   if(comm_overlap($r['start'],$r['end'],$b['start']-$buffer,$b['end']+$buffer))throw new RuntimeException('A website booking or its buffer overlaps this activity.');
+  }
   foreach(booking_blocks_busy($cfg)as[$s,$e])if(comm_overlap($r['start'],$r['end'],$s,$e))throw new RuntimeException('A travel or time-off block overlaps this activity.');
  }
  $snapshot=comm_get('planner.calendar.'.$uid);
