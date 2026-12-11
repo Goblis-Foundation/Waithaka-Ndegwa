@@ -148,7 +148,7 @@ function planner_office_local_rows(array $doc,string $zone):array {
    if(count($rows)>=100)throw new InvalidArgumentException('Import up to 100 entries at once.');
    try{
     if(array_diff(array_keys($nonempty),array_keys($header)))throw new InvalidArgumentException('Cells outside the named columns require review.');
-    $input=[];foreach($header as$col=>$name){$meta=$row['metadata'][$col]??[];if(isset($meta['formula'])||($meta['type']??'')==='e')throw new InvalidArgumentException('Formula or error cells need review.');$input[$name]=$values[$col]??'';}
+    $input=[];foreach($header as$col=>$name){$meta=$row['metadata'][$col]??[];if(isset($meta['formula'])||($meta['type']??'')==='e')throw new InvalidArgumentException('Formula or error cells need review.');if(trim($values[$col]??'')!==''||in_array($name,['title','start','end'],true))$input[$name]=$values[$col]??'';}
     foreach(['start','end']as$key)if(!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/D',$input[$key]??''))throw new InvalidArgumentException('Use explicit ISO date and time values, not spreadsheet serials.');
     $input['recipients']='';$rows[]=planner_fields($input,$zone)+['source_ref'=>$row['ref']];
    }catch(InvalidArgumentException $e){$warnings[]=$row['ref'].': '.$e->getMessage();}
