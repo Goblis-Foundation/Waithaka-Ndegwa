@@ -67,7 +67,7 @@ function comm_capability(array $b): string {return hash_hmac('sha256','booking|'
 function comm_manage_url(array $b): string {return url('/book/manage/'.$b['id'].'/'.comm_capability($b));}
 function comm_booking_by_cap(string $id,string $cap): array {if(!preg_match('/^[a-f0-9]{32}$/D',$id)||!preg_match('/^[a-f0-9]{64}$/D',$cap))throw new InvalidArgumentException('This booking link is invalid.');$b=comm_get('booking.'.$id);if(!$b||!hash_equals(comm_capability($b),$cap))throw new InvalidArgumentException('This booking link is invalid.');if((int)$b['end']<time()-30*86400)throw new InvalidArgumentException('This management link has expired.');return $b;}
 function comm_queue_mail(array $b,string $event): void {
-    $key=$b['id'].'.'.$b['version'].'.'.$event;comm_put('mail.'.$key,['id'=>$key,'booking'=>$b['id'],'version'=>$b['version'],'event'=>$event,'status'=>'pending','created'=>time()]);
+    $key=$b['id'].'.'.$b['version'].'.'.$event;$manual=booking_mailbox_manual_delivery($b);comm_put('mail.'.$key,['id'=>$key,'booking'=>$b['id'],'version'=>$b['version'],'event'=>$event,'status'=>$manual?'manual_review':'pending','created'=>time()]+($manual?['reason'=>'institutional_mailbox_manual_only']:[]));
 }
 function comm_event(string $category,string $record): void {comm_put('signal',['category'=>$category,'record'=>$record,'at'=>time(),'id'=>bin2hex(random_bytes(8))]);}
 function comm_provider_event(array $b,array $cfg): array {
