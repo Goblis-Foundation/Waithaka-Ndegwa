@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/location.php';
 require_once __DIR__.'/voice_notes.php';
 require_once __DIR__.'/meeting_workbench.php';
+require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/text_editor.php';
 require_once __DIR__.'/wise_giving.php';
 require_once __DIR__.'/visitor_statistics.php';
@@ -64,7 +65,7 @@ function workspace_note_owned(int $uid,string $id): array {if(!preg_match('/^[a-
 function workspace_note_save(int $uid,array $in): array {
  $id=reader_text($in['id']??'','Note',32);$request=reader_text($in['request_id']??'','Request',32,true);if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new InvalidArgumentException('Reload the note form.');if($id==='')$id=substr(hash('sha256',$uid.'|'.$request),0,32);elseif(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new InvalidArgumentException('Choose a note.');
  return comm_lock('notes.'.$uid,function()use($uid,$in,$id){$old=comm_get('notes.'.$uid.'.'.$id);if($old&&empty($in['id']))return $old;if(!empty($in['id'])&&!$old)throw new InvalidArgumentException('Note unavailable.');if($old&&(int)$in['version']!==(int)$old['version'])throw new RuntimeException('This note changed. Reload before editing.');if(!$old&&count(comm_records('notes.'.$uid,2000))>=2000)throw new RuntimeException('Archive older notes first.');
- $n=['id'=>$id,'user'=>$uid,'title'=>reader_text($in['title']??'','Title',240,true),'date'=>comm_date($in['date']??''),'notes'=>reader_text($in['notes']??'','Notes',18000,true),'report'=>reader_text($in['report']??'','Report',18000),'version'=>($old['version']??0)+1,'updated'=>time(),'created'=>$old['created']??time()];$n['report_state']=$n['report']===''?'not drafted':(($in['approve_report']??'')==='1'?'reviewed':'draft');if(isset($old['voice_sources']))$n['voice_sources']=$old['voice_sources'];comm_put('notes.'.$uid.'.'.$id,$n);return $n;});
+ $n=['id'=>$id,'user'=>$uid,'entity'=>portfolio_context(array_key_exists('entity',$in)?$in['entity']:($old['entity']??null)),'title'=>reader_text($in['title']??'','Title',240,true),'date'=>comm_date($in['date']??''),'notes'=>reader_text($in['notes']??'','Notes',18000,true),'report'=>reader_text($in['report']??'','Report',18000),'version'=>($old['version']??0)+1,'updated'=>time(),'created'=>$old['created']??time()];$n['report_state']=$n['report']===''?'not drafted':(($in['approve_report']??'')==='1'?'reviewed':'draft');if(isset($old['voice_sources']))$n['voice_sources']=$old['voice_sources'];comm_put('notes.'.$uid.'.'.$id,$n);return $n;});
 }
 /** Append a reviewed transcript once without overwriting earlier meeting notes. */
 function workspace_note_append_voice(int $uid,string $id,int $version,array $voice,string $text):array {
@@ -118,7 +119,7 @@ function booking_owner_attention(array $b): void {$id=$b['id'].'.'.$b['version']
 function booking_owner_mail(array $b): void {if(empty($b['brief_report']))return;$id=$b['id'].'.'.$b['version'].'.owner_review';if(!comm_get('mail.'.$id))comm_queue_mail($b,'owner_review');}
 function booking_report_ready(array $b): bool {return ($b['brief_status']??'')==='ready'&&trim((string)($b['brief_report']??''))!=='';}
 function workspace_reports_dispatch(string $path): bool {
- if(meeting_dispatch($path)||integration_hub_dispatch($path)||visitor_statistics_dispatch($path)||wise_giving_dispatch($path)||booking_reschedule_dispatch($path)||voice_dispatch($path)||contact_guard_dispatch($path)||booking_mailboxes_dispatch($path))return true;
+ if(portfolio_dispatch($path)||meeting_dispatch($path)||integration_hub_dispatch($path)||visitor_statistics_dispatch($path)||wise_giving_dispatch($path)||booking_reschedule_dispatch($path)||voice_dispatch($path)||contact_guard_dispatch($path)||booking_mailboxes_dispatch($path))return true;
  if(preg_match('~^(/write/notes/report|/write/booking-review)/([a-f0-9]{32})$~D',$path,$route)){$_GET['id']=$route[2];$path=$route[1];}
  if(!in_array($path,['/write/notes','/write/notes/report','/write/booking-review','/write/booking-document'],true))return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$note=null;$emailStatus='';
  if(str_starts_with($path,'/write/booking-')){
@@ -139,5 +140,6 @@ function workspace_reports_dispatch(string $path): bool {
   }
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The notes action could not be completed. Saved notes are retained.';}
  if($path==='/write/notes/report'){if(!$note||$note['report']==='')not_found();render_write('note_report',['writeTitle'=>'Private report','note'=>$note]);return true;}
- $notes=comm_records('notes.'.$uid,2000);usort($notes,static fn($a,$b)=>$b['updated']<=>$a['updated']);render_write('notes',['writeTitle'=>'Notes & reports','note'=>$note,'notes'=>$notes,'error'=>$error,'emailStatus'=>$emailStatus]);return true;
+ try{$entityDefault=portfolio_context($_GET['entity']??null);}catch(InvalidArgumentException){$entityDefault='unassigned';}
+ $notes=comm_records('notes.'.$uid,2000);usort($notes,static fn($a,$b)=>$b['updated']<=>$a['updated']);render_write('notes',['writeTitle'=>'Notes & reports','note'=>$note,'notes'=>$notes,'error'=>$error,'emailStatus'=>$emailStatus,'entityDefault'=>$entityDefault]);return true;
 }

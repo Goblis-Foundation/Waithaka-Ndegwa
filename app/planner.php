@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/planner_updates.php';
 require_once __DIR__.'/planner_office.php';
+require_once __DIR__.'/portfolio.php';
 /** Private daily programs. No raw document or AI result can create an invitation. */
 function planner_text(mixed $v,string $name,int $max,bool $required=false): string {return reader_text($v,$name,$max,$required);}
 function planner_time(mixed $value,string $zone): int {
@@ -53,7 +54,8 @@ function planner_save(int $uid,array $in): array {
   if($prior&&empty($in['id']))return $prior;
   if($prior&&(int)($in['version']??0)!==(int)$prior['version'])throw new RuntimeException('This item changed. Reload before editing.');
   if(!$prior&&count(planner_rows($uid))>=5000)throw new RuntimeException('Archive older programs before adding more.');
-  $r=$fields+['id'=>$id,'user'=>$uid,'status'=>'planned','created'=>$prior['created']??time(),'updated'=>time(),'version'=>($prior['version']??0)+1,'history'=>$prior['history']??[]];
+  $entity=portfolio_context(array_key_exists('entity',$in)?$in['entity']:($prior['entity']??null));
+  $r=$fields+['entity'=>$entity,'id'=>$id,'user'=>$uid,'status'=>'planned','created'=>$prior['created']??time(),'updated'=>time(),'version'=>($prior['version']??0)+1,'history'=>$prior['history']??[]];
   $moved=$prior&&($prior['start']!==$r['start']||$prior['end']!==$r['end']);$changeReason=planner_text($in['change_reason']??'','Schedule change reason',1000,$moved&&!empty($in['notify_change']));if($moved){$r['previous_start']=$prior['start'];$r['previous_end']=$prior['end'];}
   $r['history'][]=['at'=>time(),'action'=>$moved?'rescheduled':($prior?'edited':'created'),'reason'=>$changeReason,'previous_start'=>$prior['start']??null,'previous_end'=>$prior['end']??null,'start'=>$r['start'],'end'=>$r['end']];$r['history']=array_slice($r['history'],-50);
   comm_put('planner.item.'.$uid.'.'.$id,$r);if($moved&&!empty($in['notify_change'])&&$r['recipients'])planner_notice($r,'rescheduled',$changeReason);return $r;
@@ -215,7 +217,7 @@ function planner_import_commit(int $uid,string $id,array $selected,array $change
  return comm_lock('planner.'.$uid,function()use($uid,$id,$selected,$changes){$stage=comm_get('planner.import.'.$uid.'.'.$id);if(!$stage||$stage['expires']<time()||!empty($stage['consumed']))throw new InvalidArgumentException('This preview expired or was already imported.');
   $indices=array_map(static fn($n)=>$n-1,reader_ids($selected,100));$count=0;if(!$indices)throw new InvalidArgumentException('Select at least one entry to import.');if(count($changes)>100)throw new InvalidArgumentException('Too many edited entries.');if(count(planner_rows($uid))+count($indices)>5000)throw new RuntimeException('Archive older items first.');
   $validated=[];foreach($indices as$n){if(!isset($stage['rows'][$n]))throw new InvalidArgumentException('Choose entries from this preview.');$original=$stage['rows'][$n];$edit=$changes[$n+1]??[];if(!is_array($edit))throw new InvalidArgumentException('Review the program edits.');$allowed=array_intersect_key($edit,array_flip(['title','start','end','location','project','notes']));$input=$original;$input['start']=(new DateTimeImmutable('@'.$original['start']))->setTimezone(comm_zone($original['timezone']))->format('Y-m-d\TH:i:sP');$input['end']=(new DateTimeImmutable('@'.$original['end']))->setTimezone(comm_zone($original['timezone']))->format('Y-m-d\TH:i:sP');$input['recipients']='';$validated[$n]=planner_fields(array_replace($input,$allowed),$original['timezone']);}
-  foreach($indices as$n){$r=$validated[$n];$key=substr(hash('sha256',$uid.'|'.$stage['digest'].'|'.$n),0,32);if(comm_get('planner.item.'.$uid.'.'.$key))continue;$r+=['id'=>$key,'user'=>$uid,'status'=>'planned','created'=>time(),'updated'=>time(),'version'=>1,'history'=>[['at'=>time(),'action'=>'imported','source'=>$stage['digest']]+(isset($stage['rows'][$n]['source_ref'])?['source_ref'=>$stage['rows'][$n]['source_ref'],'source_format'=>$stage['source_format']??'office']:[])]];comm_put('planner.item.'.$uid.'.'.$key,$r);$count++;}
+  foreach($indices as$n){$r=$validated[$n];$key=substr(hash('sha256',$uid.'|'.$stage['digest'].'|'.$n),0,32);if(comm_get('planner.item.'.$uid.'.'.$key))continue;$r+=['entity'=>portfolio_context($stage['entity']??null),'id'=>$key,'user'=>$uid,'status'=>'planned','created'=>time(),'updated'=>time(),'version'=>1,'history'=>[['at'=>time(),'action'=>'imported','source'=>$stage['digest']]+(isset($stage['rows'][$n]['source_ref'])?['source_ref'=>$stage['rows'][$n]['source_ref'],'source_format'=>$stage['source_format']??'office']:[])]];comm_put('planner.item.'.$uid.'.'.$key,$r);$count++;}
   $stage=['id'=>$id,'consumed'=>true,'expires'=>time(),'digest'=>$stage['digest']];comm_put('planner.import.'.$uid.'.'.$id,$stage);return $count;
  });
 }
@@ -261,14 +263,16 @@ function planner_dispatch(string $path): bool {
   elseif($action==='preferences'){$zone=comm_zone($_POST['timezone']??'Africa/Nairobi')->getName();$reminder=filter_var($_POST['booking_reminder']??20,FILTER_VALIDATE_INT);if(!in_array($reminder,[0,5,10,15,20,30,60,120],true))throw new InvalidArgumentException('Choose a reminder interval.');$sequence=planner_reminder_sequence($_POST['reminder_sequence']??'paired');if($sequence==='inherit')throw new InvalidArgumentException('Choose an actual default reminder sequence.');comm_lock('planner.preferences.'.$uid,static function()use($uid,$zone,$reminder,$sequence){comm_put('planner.preferences.'.$uid,array_replace(planner_effective_preferences($uid),['timezone'=>$zone,'sync'=>!empty($_POST['sync']),'booking_reminder'=>$reminder,'reminder_sequence'=>$sequence,'paired_reminder_policy_20261211'=>true]));});flash('success','Planning preferences saved.');}
   elseif($action==='import'){
    if(!journeys_rate_limit('program-import',(string)$uid,10,3600))throw new RuntimeException('Please wait before interpreting more programs.');
+   $entity=portfolio_context($_POST['entity']??null);
    $source=planner_import_source($_FILES,$_POST['program_text']??'');$parsed=$source!=='text'?planner_upload($_FILES[$source],$prefs['timezone'],($_POST['ai_consent']??'')==='1',studio_ai_provider($_POST['ai_provider']??'gemini'),$source==='program_camera'):planner_parse(planner_text($_POST['program_text']??'','Program text',100000,true),'text',$prefs['timezone'])+['digest'=>hash('sha256',(string)$_POST['program_text']),'ai'=>false];
-   $id=bin2hex(random_bytes(16));$stage=$parsed+['id'=>$id,'expires'=>time()+86400,'consumed'=>false];comm_put('planner.import.'.$uid.'.'.$id,$stage);
+   $id=bin2hex(random_bytes(16));$stage=$parsed+['entity'=>$entity,'id'=>$id,'expires'=>time()+86400,'consumed'=>false];comm_put('planner.import.'.$uid.'.'.$id,$stage);
   }elseif($action==='import_confirm'){if(($_POST['program_complete']??'')!=='1')throw new InvalidArgumentException('The edited preview was truncated. Use a smaller program; no entries were imported.');$n=planner_import_commit($uid,planner_text($_POST['stage']??'','Preview',32,true),(array)($_POST['selected']??[]),(array)($_POST['rows']??[]));flash('success',$n.' program entries imported.');}
   else throw new InvalidArgumentException('Choose a supported program action.');
   if($action!=='import')redirect(url('/write/program?date='.$date));
  }catch(InvalidArgumentException|RuntimeException $e){$error=$e instanceof OpenAiRequestException||$e instanceof GeminiRequestException||get_class($e)===RuntimeException::class||$e instanceof InvalidArgumentException?$e->getMessage():'The program could not be updated.';}catch(Throwable){$error='The program could not be updated. No unreviewed calendar invitations were sent.';}}
  if(isset($_GET['edit'])){try{$edit=planner_owned($uid,(string)$_GET['edit']);}catch(Throwable){$error='Program item unavailable.';}}
+ try{$entityDefault=portfolio_context($_GET['entity']??null);}catch(InvalidArgumentException){$entityDefault='unassigned';}
  $rows=planner_day($uid,$date,$prefs['timezone']);$calendar=comm_get('planner.calendar.'.$uid);$mail=comm_records('planner.mail',5000);$mail=array_filter($mail,static fn($r)=>(int)$r['user']===$uid);
- render_write('program',compact('uid','date','prefs','rows','calendar','error','stage','edit','mail')+['writeTitle'=>'Daily program']);return true;
+ render_write('program',compact('uid','date','prefs','rows','calendar','error','stage','edit','mail','entityDefault')+['writeTitle'=>'Daily program']);return true;
 }
 
