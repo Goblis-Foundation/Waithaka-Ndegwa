@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/followup_sources.php';
+require_once __DIR__.'/executive_projects.php';
 
 /** Owner-private commitment register. Reviewed obligations are retained independently
  * of mutable source notes. No model, email, calendar, provider or institution write.
@@ -160,6 +161,7 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
   try{$snapshot=comm_get('planner.calendar.'.$uid);if(($snapshot['observed']??0)<$now-900||!empty($snapshot['errors'])||!empty($snapshot['truncated']))$exceptions[]=['kind'=>'calendar freshness','title'=>'Calendar coverage incomplete or stale','entity'=>'unassigned','reason'=>'Refresh selected sources; no assumption of complete availability','url'=>'/write/program','critical'=>true];}catch(Throwable){$errors[]='Calendar freshness unavailable.';}
  }
  try{$extra=followup_extra_sources($uid,$selected,$now);array_push($exceptions,...$extra['rows']);array_push($errors,...$extra['errors']);}catch(Throwable){$errors[]='Additional source coverage unavailable.';}
+ try{array_push($exceptions,...execproj_exceptions($uid,$now,$selected,array_column($rows,null,'id'),$program));}catch(Throwable){$errors[]='Project and milestone coverage unavailable.';}
  foreach($exceptions as$e)if($e['critical'])$critical++;
  usort($visible,static fn($a,$b)=>[followup_rank($a),$a['due']?:'9999-12-31',$a['created'],$a['id']]<=>[followup_rank($b),$b['due']?:'9999-12-31',$b['created'],$b['id']]);
  usort($exceptions,static fn($a,$b)=>[!$a['critical'],$a['due_sort']??PHP_INT_MAX,$a['kind'],$a['title'],$a['url']]<=>[!$b['critical'],$b['due_sort']??PHP_INT_MAX,$b['kind'],$b['title'],$b['url']]);
@@ -224,7 +226,8 @@ function followup_dispatch(string $path):bool {
   else throw new InvalidArgumentException('Choose a follow-up action.');
   redirect(url('/write/followups?entity='.$selected));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The follow-up could not be updated. Existing records remain available.';}}
- $view=followup_snapshot($uid,time(),$selected);$prefs=followup_preferences($uid);$isOwner=(int)(comm_config()['owner']??0)===$uid;$worker=$isOwner?comm_get('followup.worker.'.$uid):[];$zone=followup_timezone($uid);
+ $focus='';if(isset($_GET['id']))try{$r=followup_owned($uid,followup_id($_GET['id']));$focus=$r['id'];$selected=portfolio_record_context($r);}catch(InvalidArgumentException){not_found();return true;}
+ $view=followup_snapshot($uid,time(),$selected);if($focus!==''){$view['rows']=array_values(array_filter($view['rows'],static fn($r)=>$r['id']===$focus));$view['exceptions']=[];}$prefs=followup_preferences($uid);$isOwner=(int)(comm_config()['owner']??0)===$uid;$worker=$isOwner?comm_get('followup.worker.'.$uid):[];$zone=followup_timezone($uid);
  $page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>500]]);if($page===false)$page=1;$page=min($page,max(1,(int)ceil(max(count($view['rows']),count($view['exceptions']))/30)));
- render_write('followups',['writeTitle'=>'Commitments & deadlines','followupView'=>$view,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error,'page'=>$page]);return true;
+ render_write('followups',['writeTitle'=>'Commitments & deadlines','followupView'=>$view,'focus'=>$focus,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error,'page'=>$page]);return true;
 }
