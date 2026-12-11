@@ -605,3 +605,49 @@ $closed=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'
 pd(commitment_slot_preview($uid,$closed['id'],$slotIn,$recNow)['slots']===[],'Expired commitment deadline is not silently moved');
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Recurrence and deadline scheduling do not create correspondence');
 echo "PASS: finite recurrence, conflict receipts, no duplicate or cancelled recreation, source provenance, missed review, DST boundaries, deadline-limited reviewed local slots.\n";
+
+
+// Native ChatGPT links are encrypted local shortcuts; synthetic IDs only.
+// No network, ChatGPT account, public share or mailbox operation.
+require_once dirname(__DIR__).'/app/chatgpt_mcp.php';
+$projectUrl='https://chatgpt.com/g/g-p-'.str_repeat('a',32).'-fixture/project';
+$chatId='00000000-0000-4000-8000-000000000001';
+$chatUrl='https://chatgpt.com/g/g-p-'.str_repeat('a',32).'-fixture/c/'.$chatId;
+pd(chatlaunch_url($projectUrl)['kind']==='project'&&chatlaunch_url($chatUrl)['kind']==='conversation','Original native paths supported');
+pd(chatlaunch_url($chatUrl)['identity']===chatlaunch_url('https://chatgpt.com/c/'.$chatId)['identity'],'Same conversation identity deduplicated across native paths');
+foreach(['http://chatgpt.com/c/'.$chatId,'https://chatgpt.com.evil.invalid/c/'.$chatId,'https://chatgpt.com@evil.invalid/c/'.$chatId,'https://evil.invalid@chatgpt.com/c/'.$chatId,'https://chatgpt.com:443/c/'.$chatId,'https://chatgpt.com/share/'.$chatId,'https://chatgpt.com/g/g-p-'.str_repeat('a',32).'/invite','https://chatgpt.com/c/'.$chatId.'?token=fixture','https://chatgpt.com/c/'.$chatId.'#fragment','https://chatgpt.com/g/../c/'.$chatId,'https://chatgpt.com/%63/'.$chatId,'javascript:alert(1)']as$bad)px(fn()=>chatlaunch_url($bad));
+$import=['links'=>"Synthetic project | ".$projectUrl."\nSynthetic discussion | ".$chatUrl,'entity'=>'ubunifu-institute','workspace'=>'Synthetic workspace','confirm'=>'1'];
+px(fn()=>chatlaunch_import($uid,array_replace($import,['confirm'=>'0'])));
+px(fn()=>chatlaunch_import($uid,array_replace($import,['links'=>$import['links']."\nhttps://evil.invalid/"])));
+pd(chatlaunch_list($uid,'all','',false)===[],'Invalid batch never partially saved');
+$x=chatlaunch_import($uid,$import);pd($x===['created'=>2,'duplicates'=>0],'Atomic native shortcut import');
+pd(chatlaunch_import($uid,$import)===['created'=>0,'duplicates'=>2],'Duplicate import does not replace original labels');
+$rows=chatlaunch_list($uid,'ubunifu-institute','Synthetic',false);pd(count($rows)===2&&chatlaunch_list($uid,'goblis-foundation','',false)===[]&&chatlaunch_list($uid+1,'all','',false)===[],'Private owner and organisation filter');
+$l=$rows[0];$edit=['id'=>$l['id'],'version'=>$l['version'],'title'=>'Edited local label','workspace'=>'Synthetic account','entity'=>'ubunifu-institute','pinned'=>'1','confirm'=>'1'];
+px(fn()=>chatlaunch_edit($uid+1,$edit));px(fn()=>chatlaunch_edit($uid,array_replace($edit,['version'=>999])));
+$l2=chatlaunch_edit($uid,$edit);pd($l2['url']===$l['url']&&chatlaunch_list($uid,'all','',false)[0]['id']===$l['id'],'Pin and edit affect local metadata only');
+$l3=chatlaunch_edit($uid,array_replace($edit,['version'=>$l2['version'],'archived'=>'1']));
+pd(count(chatlaunch_list($uid,'all','',true))===1&&count(chatlaunch_list($uid,'all','',false))===1,'Local archive retains original native address without deleting project');
+$q=db()->prepare('SELECT setting_value,is_secret FROM settings WHERE setting_key=?');$q->execute(['communication.chatgpt.launchpad.'.$uid]);$raw=$q->fetch();
+pd((int)$raw['is_secret']===1&&!str_contains($raw['setting_value'],$projectUrl),'Native shortcut IDs stored encrypted at rest');
+$ctx=chatlaunch_context($uid,'ubunifu-institute',time());$text=chatlaunch_context_text($ctx);
+pd($ctx['entity']==='ubunifu-institute'&&str_contains($text,'Saved local records only')&&!str_contains($text,$projectUrl)&&!str_contains($text,$chatId)&&!str_contains($text,'Synthetic account'),'Selected aggregate handoff excludes native IDs and account labels');
+px(fn()=>chatlaunch_context($uid,'all',time()));px(fn()=>chatlaunch_context($uid,'unassigned',time()));
+px(fn()=>chatlaunch_mcp_snapshot($uid,'ubunifu-institute'));
+chatlaunch_bridge_set($uid,['bridge_entity'=>'ubunifu-institute','enabled'=>'1','confirm'=>'1']);
+pd(chatlaunch_mcp_snapshot($uid,'ubunifu-institute')['entity']==='ubunifu-institute','Approved local adapter returns selected aggregate');
+px(fn()=>chatlaunch_mcp_snapshot($uid,'goblis-foundation'));px(fn()=>chatlaunch_mcp_snapshot($uid+1,'ubunifu-institute'));
+$init=false;$calls=0;$read=static function()use(&$calls,$ctx){$calls++;return $ctx;};
+$req=['jsonrpc'=>'2.0','id'=>1,'method'=>'tools/call','params'=>['name'=>'executive_saved_status','arguments'=>[]]];
+pd(isset(chatlaunch_mcp_request($req,$init,$read)['error'])&&$calls===0,'MCP requires initialization');
+chatlaunch_mcp_request(['jsonrpc'=>'2.0','id'=>2,'method'=>'initialize','params'=>['protocolVersion'=>'2025-11-25']],$init,$read);
+$tools=chatlaunch_mcp_request(['jsonrpc'=>'2.0','id'=>3,'method'=>'tools/list'],$init,$read);
+pd(count($tools['result']['tools'])===1&&$tools['result']['tools'][0]['annotations']['readOnlyHint']===true,'Advertise only read-only aggregate tool');
+$injected=$req;$injected['params']['arguments']=['user_id'=>$uid+1,'entity'=>'all'];
+pd(isset(chatlaunch_mcp_request($injected,$init,$read)['error'])&&$calls===0,'Caller cannot select arbitrary identities or scopes');
+pd(chatlaunch_mcp_request($req,$init,$read)['result']['structuredContent']===$ctx&&$calls===1,'MCP structured status result');
+$notification=$req;unset($notification['id']);pd(chatlaunch_mcp_request($notification,$init,$read)===null&&$calls===1,'Notifications cannot execute reads');
+chatlaunch_bridge_set($uid,['bridge_entity'=>'ubunifu-institute','confirm'=>'1']);
+px(fn()=>chatlaunch_mcp_snapshot($uid,'ubunifu-institute'));
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Native ChatGPT workspace actions create no correspondence');
+echo "PASS: original ChatGPT address validation, private encrypted bulk import, local metadata, selected handoff, fixed-context MCP and revocation.\n";
