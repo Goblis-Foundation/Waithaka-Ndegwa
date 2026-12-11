@@ -115,6 +115,7 @@ $stage=bin2hex(random_bytes(16));$parsed=planner_parse('2026-12-11 | 10:00 | 11:
 
  
 // Retained originals use only disposable local fixture storage; no external model or provider.
+require_once dirname(__DIR__).'/app/journeys.php';require_once dirname(__DIR__).'/app/studio.php';
 $CONFIG['media']['driver']='local';$docFixture=[];
 try{
  $source="2026-12-12 | 09:00 | 09:30 | Retained document activity | Nairobi\n2026-12-12 | 10:00 | 11:00 | Retained second activity | Kilifi";
