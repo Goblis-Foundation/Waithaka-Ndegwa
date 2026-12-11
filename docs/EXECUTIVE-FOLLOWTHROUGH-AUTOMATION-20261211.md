@@ -22,3 +22,9 @@
 - https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks
 
 All 14 existing open historical workstreams remain in their source issues. No source-system data, mailbox, external calendar, provider grant, actual notification or payment is changed by the release candidate fixtures. Exact-head CI, production deployment and real worker/device acceptance are mandatory.
+
+## Follow-on integration and release corrections
+
+The first exact-head application check found a private-page rendering collision with the render helper's view-name argument. The page now receives a separately named snapshot and the form tests reuse the actual CSRF input. Malformed active booking intervals block calendar creation rather than generating warnings or silently accepting an unverified conflict check. The original reviewed action excerpt is retained in the durable commitment, even when the meeting source is edited later.
+
+The same candidate now includes read-only owner-only projections of open website enquiries (exact saved UTC next-action timestamp), personal application review dates (Nairobi calendar dates, individual capacity only), and stale or unresolved local correspondence, including booking manual-review holds and uncertain draft operations. Source links open the authoritative record; the scan never sends, retries, creates a mailbox draft or edits source status. Missing dates are visible, not invented. Future source actions are retained as non-urgent exceptions. Bounded scan limits and partial availability are disclosed. Dashboard displays the last worker scan and urgent flags; the generic briefing signal points to the follow-through register when it is the latest signal. No external inbox retrieval or inferred grant outcome is introduced. Existing device acceptance, real provider connectivity and other source adapters remain outstanding.
