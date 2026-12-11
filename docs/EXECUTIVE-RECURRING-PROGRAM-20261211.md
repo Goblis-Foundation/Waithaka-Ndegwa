@@ -1,0 +1,15 @@
+# Finite recurring activities and deadline-aware planning — 11 December 2026
+
+Extends #393, #404, #405 and #406 without replacing existing manually applied weekly routines, project records or source commitments.
+
+## Implemented
+- Private recurring series: explicit finite first/last dates (maximum 90 calendar dates), selected weekdays, same-day local times, timezone, organisation, activity kind, priority and private notes. Stable creation request IDs; immutable approved rule; pause, resume and retirement preserve prior activity and decision records.
+- The existing enabled owner planner worker scans at most every 15 minutes before reminder processing. Generate up to 50 new local entries per scan for the next 14 local dates, using deterministic series/date identities and atomic occurrence/activity persistence. Explicit manual generation is also available. No separate timer.
+- Conflicts with retained local activities, active bookings and buffers, travel/time-off blocks and saved calendar observations block creation. Malformed timing blocks new entries. Previously blocked future dates may be reconsidered on later scans. Missed starts and invalid/ambiguous daylight-saving boundaries retain reviewable occurrence receipts, never backdate. Existing completed/cancelled items are not recreated. Missing generated items are exceptions, not permission to duplicate.
+- Source-linked generated items retain provenance, original organisation and empty recipient list; changes to resolved items require explicit reopening. Existing paired 20/10 minute device reminders are reused.
+- Deadline-aware suggestions for an open retained commitment: choose a local start date, duration and daily work window; search at most 14 local dates and no later than the recorded due date. Up to eight nonoverlapping alternatives, based on saved observations only. Exact selected source revision and slot bind to a ten-minute review; confirmation rechecks local conflicts and original deadline. Existing meeting-action identity is reused to avoid duplicate scheduling. No automatic completion, no invented replacement deadline.
+- The programme and Commitment Centre link original series, occurrence receipts, reviewed source commitments and related activities. Missed or blocked generation and work scheduled after a retained deadline surface in the existing follow-through scan.
+- Isolated database and loopback HTTP tests exercise finite recurrence, owner isolation, conflicts, repeated submissions, cancellation, pause, missed resolution, DST, deadlines, review and no-email boundaries.
+
+## Remaining boundaries
+A saved calendar snapshot does not prove live free/busy coverage; the reviewed calendar export remains a separate operation. No automatically moved existing activities, remote recurring events, invitations, emails, provider writes, employee delegation, or AI calls. Advanced recurrence patterns, dependency-aware multi-project scheduling, workload optimisation and verified institutional calendar/source synchronisation remain outstanding. Production acceptance and actual worker/device verification are distinct from CI.

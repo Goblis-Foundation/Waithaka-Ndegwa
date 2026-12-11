@@ -123,10 +123,11 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
  try{foreach(comm_records('notes.'.$uid,2000)as$n)if((int)($n['user']??0)===$uid)$notes[$n['id']]=$n;}catch(Throwable){$errors[]='Meeting notes unavailable.';}
  try{foreach(comm_records('meeting.workbench.'.$uid,2000)as$r)if((int)($r['owner']??0)===$uid)$reviews[$r['note_id']]=$r;}catch(Throwable){$errors[]='Meeting reviews unavailable.';}
  try{foreach(planner_rows($uid)as$p)if((int)($p['user']??0)===$uid)$program[$p['id']]=$p;}catch(Throwable){$errors[]='Program activities unavailable.';}
- $counts=['open'=>0,'overdue'=>0,'today'=>0,'soon'=>0,'undated'=>0,'closed'=>0,'source_changed'=>0];$visible=[];
+ $counts=['open'=>0,'overdue'=>0,'today'=>0,'soon'=>0,'undated'=>0,'closed'=>0,'source_changed'=>0];$visible=[];$linkedPlans=[];foreach($program as$p)if(isset($p['commitment_source']['id']))$linkedPlans[$p['commitment_source']['id']]=$p;
  foreach($rows as$r){
   if(!portfolio_match($r,$selected))continue;$r['deadline']=followup_deadline($r,$now);$r['source_state']=followup_source_state($r,$notes,$reviews);$r['plan']=null;
-  if($r['kind']==='meeting'){
+  if(isset($linkedPlans[$r['id']]))$r['plan']=$linkedPlans[$r['id']];
+  elseif($r['kind']==='meeting'){
    $s=$r['source'];$planId=substr(hash('sha256',$uid.'|'.meeting_plan_request($s['note'],$s['action'])),0,32);
    if(isset($program[$planId]))$r['plan']=$program[$planId];
   }
@@ -134,6 +135,7 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
    $counts['open']++;if(isset($counts[$r['deadline']]))$counts[$r['deadline']]++;
    $changed=!in_array($r['source_state'],['current','manual'],true);if($changed)$counts['source_changed']++;
    if($changed||in_array($r['deadline'],['overdue','today','soon'],true))$critical++;
+   if($r['plan']){$planEnd=(new DateTimeImmutable('@'.$r['plan']['end']))->setTimezone(comm_zone($r['timezone']))->format('Y-m-d');if($r['due']!==''&&$planEnd>$r['due'])$exceptions[]=['kind'=>'commitment schedule','title'=>$r['title'],'entity'=>$r['entity'],'reason'=>'Linked activity ends after the retained commitment deadline. Review the existing schedule.','url'=>'/write/followups?id='.$r['id'],'critical'=>true];}
   }else $counts['closed']++;
   $visible[]=$r;
  }
@@ -164,6 +166,7 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
  try{$extra=followup_extra_sources($uid,$selected,$now);array_push($exceptions,...$extra['rows']);array_push($errors,...$extra['errors']);}catch(Throwable){$errors[]='Additional source coverage unavailable.';}
  try{array_push($exceptions,...execproj_exceptions($uid,$now,$selected,array_column($rows,null,'id'),$program));}catch(Throwable){$errors[]='Project and milestone coverage unavailable.';}
  try{$ops=followup_operational_sources($uid,$selected,$now);array_push($exceptions,...$ops['rows']);array_push($errors,...$ops['errors']);}catch(Throwable){$errors[]='Publishing and financial exception coverage unavailable.';}
+ try{array_push($exceptions,...recurrence_exceptions($uid,$now,$selected,$program));}catch(Throwable){$errors[]='Recurring activity coverage unavailable.';}
  foreach($exceptions as$e)if($e['critical'])$critical++;
  usort($visible,static fn($a,$b)=>[followup_rank($a),$a['due']?:'9999-12-31',$a['created'],$a['id']]<=>[followup_rank($b),$b['due']?:'9999-12-31',$b['created'],$b['id']]);
  usort($exceptions,static fn($a,$b)=>[!$a['critical'],$a['due_sort']??PHP_INT_MAX,$a['kind'],$a['title'],$a['url']]<=>[!$b['critical'],$b['due_sort']??PHP_INT_MAX,$b['kind'],$b['title'],$b['url']]);

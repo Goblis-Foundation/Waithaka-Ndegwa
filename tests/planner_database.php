@@ -550,3 +550,58 @@ try{
 }
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Publishing and financial exception scans create no correspondence');
 echo "PASS: source-owned delivery deadlines, uncertain publication, newsletter aggregate outcomes, verified live payment boundaries, recurring and Wise evidence, private owner scope and read-only reconciliation.\n";
+
+
+// Finite recurrence and reviewed deadline-aware local scheduling.
+$recNow=(new DateTimeImmutable('2027-01-31T12:00:00+03:00'))->getTimestamp();
+$seriesInput=['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic recurring focus','first'=>'2027-02-01','last'=>'2027-02-12','start_time'=>'09:00','end_time'=>'10:00','days'=>['1','3','5'],'kind'=>'focus','priority'=>'high','entity'=>'personal','timezone'=>'Africa/Nairobi','confirm'=>'1'];
+$series=recurrence_create($uid,$seriesInput,$recNow);
+pd(count(recurrence_dates($series))===6,'Finite local weekday series expands exact intended dates');
+pd(recurrence_create($uid,$seriesInput,$recNow)['id']===$series['id'],'Repeated series approval is idempotent');
+px(fn()=>recurrence_create($uid,array_replace($seriesInput,['title'=>'Changed input']),$recNow));
+px(fn()=>recurrence_create($uid,array_replace($seriesInput,['confirm'=>'0']),$recNow));
+px(fn()=>recurrence_owned($uid+1,$series['id']));
+px(fn()=>recurrence_create($uid,array_replace($seriesInput,['request_id'=>bin2hex(random_bytes(16)),'last'=>'2027-06-01']),$recNow));
+px(fn()=>recurrence_create($uid,array_replace($seriesInput,['request_id'=>bin2hex(random_bytes(16)),'days'=>['1','1']]),$recNow));
+$busy=planner_save($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic conflicting local work','start'=>'2027-02-01T09:30','end'=>'2027-02-01T10:30','timezone'=>'Africa/Nairobi']);
+$stats=recurrence_generate($uid,$recNow);$series=recurrence_owned($uid,$series['id']);
+pd($stats['created']===5&&$series['occurrences']['2027-02-01']['state']==='blocked','Conflict retained while other approved slots generate');
+$firstId=recurrence_item_id($uid,$series['id'],'2027-02-03');
+$first=planner_owned($uid,$firstId);pd($first['series_source']['id']===$series['id']&&$first['recipients']===[]&&$first['reminder_sequence']==='paired','Generated activity retains source and private paired reminders');
+pd(recurrence_generate($uid,$recNow)['created']===0,'Repeated generation never duplicates');
+$exceptions=recurrence_exceptions($uid,$recNow,'personal',array_column(planner_rows($uid),null,'id'));
+pd(count(array_filter($exceptions,static fn($x)=>$x['kind']==='recurring activity'&&str_contains($x['title'],'2027-02-01')))===1,'Blocked occurrence links into central exception register');
+planner_change($uid,['action'=>'cancel','id'=>$busy['id'],'version'=>$busy['version'],'reason'=>'Synthetic conflict removed']);
+pd(recurrence_generate($uid,$recNow)['created']===1,'Future blocked occurrence generates after local conflict clears');
+$series=recurrence_owned($uid,$series['id']);pd($series['occurrences']['2027-02-01']['state']==='created'&&$series['occurrences']['2027-02-01']['previous_blocker']==='local activity','Prior blocking evidence retained');
+$edit=['id'=>$firstId,'version'=>$first['version'],'title'=>'Edited recurring occurrence','start'=>'2027-02-03T10:00','end'=>'2027-02-03T11:00','timezone'=>'Africa/Nairobi','entity'=>'personal'];
+px(fn()=>planner_save($uid,array_replace($edit,['recipients'=>'fixture@example.invalid'])));
+$changed=planner_save($uid,$edit);pd($changed['series_source']===$first['series_source'],'Source provenance survives individual activity edit');
+planner_change($uid,['action'=>'cancel','id'=>$firstId,'version'=>$changed['version'],'reason'=>'Synthetic cancellation']);
+pd(recurrence_generate($uid,$recNow)['created']===0&&planner_owned($uid,$firstId)['status']==='cancelled','Cancelled generated activity is not recreated');
+$paused=recurrence_create($uid,array_replace($seriesInput,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic paused series','first'=>'2027-02-15','last'=>'2027-02-15','days'=>['1']]),$recNow);
+$paused=recurrence_change($uid,$paused['id'],['version'=>$paused['version'],'state'=>'paused','reason'=>'Synthetic pause','confirm'=>'1'],$recNow);
+$past=(new DateTimeImmutable('2027-02-16T12:00:00+03:00'))->getTimestamp();recurrence_generate($uid,$past);
+$paused=recurrence_owned($uid,$paused['id']);pd($paused['occurrences']['2027-02-15']['state']==='missed','Paused past occurrence remains reviewable rather than silently disappearing');
+$paused=recurrence_resolve($uid,$paused['id'],['version'=>$paused['version'],'date'=>'2027-02-15','reason'=>'Synthetic deliberate omission','confirm'=>'1'],$past);
+pd(isset($paused['occurrences']['2027-02-15']['resolution']),'Missed occurrence resolution retained explicitly');
+px(fn()=>recurrence_interval(['start'=>'02:15','end'=>'03:45','zone'=>'America/New_York'],'2027-03-14'));
+$commit=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic deadline-aware commitment','entity'=>'personal','responsible'=>'','due'=>'2027-02-02','timezone'=>'Africa/Nairobi','confirm'=>'1']);
+$slotIn=['first'=>'2027-02-01','duration'=>'60','day_start'=>'09:00','day_end'=>'12:00'];
+$preview=commitment_slot_preview($uid,$commit['id'],$slotIn,$recNow);pd(count($preview['slots'])>0,'Bounded work slot suggestions found');
+foreach($preview['slots']as$s)pd((new DateTimeImmutable('@'.$s['end']))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('Y-m-d')<='2027-02-02','Suggested end respects retained deadline');
+$selected=$preview['slots'][0];$block=planner_save($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic new conflict','start'=>gmdate('Y-m-d\TH:i:s\Z',$selected['start']),'end'=>gmdate('Y-m-d\TH:i:s\Z',$selected['end']),'timezone'=>'Africa/Nairobi']);
+$save=['revision'=>$preview['revision'],'slot'=>'0','confirm'=>'1'];
+px(fn()=>commitment_slot_save($uid,$commit['id'],$save,$recNow));
+planner_change($uid,['action'=>'cancel','id'=>$block['id'],'version'=>$block['version'],'reason'=>'Synthetic new conflict cleared']);
+$preview=commitment_slot_preview($uid,$commit['id'],$slotIn,$recNow);$save['revision']=$preview['revision'];
+px(fn()=>commitment_slot_save($uid,$commit['id'],array_replace($save,['confirm'=>'0']),$recNow));
+$work=commitment_slot_save($uid,$commit['id'],$save,$recNow);
+pd($work['commitment_source']['id']===$commit['id']&&$work['recipients']===[]&&followup_owned($uid,$commit['id'])['state']==='open','Reviewed private slot keeps source open and creates no recipients');
+pd(commitment_slot_save($uid,$commit['id'],$save,$recNow)['id']===$work['id'],'Exact reviewed slot replay is idempotent');
+px(fn()=>commitment_slot_preview($uid,$commit['id'],$slotIn,$recNow));
+px(fn()=>commitment_slot_save($uid+1,$commit['id'],$save,$recNow));
+$closed=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Past deadline fixture','entity'=>'personal','responsible'=>'','due'=>'2027-01-30','timezone'=>'Africa/Nairobi','confirm'=>'1']);
+pd(commitment_slot_preview($uid,$closed['id'],$slotIn,$recNow)['slots']===[],'Expired commitment deadline is not silently moved');
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Recurrence and deadline scheduling do not create correspondence');
+echo "PASS: finite recurrence, conflict receipts, no duplicate or cancelled recreation, source provenance, missed review, DST boundaries, deadline-limited reviewed local slots.\n";
