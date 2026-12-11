@@ -48,6 +48,28 @@ try{
  $edit=ph_form($notes['body'],'save');$reviewed=ph_request($notePath,array_replace($edit,['title'=>'SYNTHETIC MEETING NOTE','date'=>'2026-11-02','notes'=>'Fixture discussion only','report'=>'Reviewed fixture report','approve_report'=>'1']));ph_check($reviewed['status']===302,'Report can be reviewed explicitly');
  parse_str((string)parse_url($notePath,PHP_URL_QUERY),$noteQuery);$report=ph_request('/write/notes/report/'.$noteQuery['id']);ph_check($report['status']===200&&str_contains($report['body'],'Reviewed fixture report')&&str_contains($report['body'],'data-document-qr'),'Report has a protected printed reference');
  $notes=ph_request($notePath);$mail=ph_form($notes['body'],'email');$denied=ph_request($notePath,$mail+['to'=>'fixture@example.invalid','name'=>'Fixture']);ph_check($denied['status']===200&&str_contains($denied['body'],'Confirm this recipient'),'Report email needs an explicit send action');
+ // Meeting workbench: real protected route, explicit consent, review-gated export.
+ $workPath='/write/notes/meeting?id='.$noteQuery['id'];$work=ph_request($workPath);
+ ph_check($work['status']===200&&str_contains($work['body'],'Meeting intelligence')&&str_contains($work['body'],'Draft minutes, actions &amp; slides with AI'),'Saved note opens meeting workbench');
+ $source=comm_get('notes.'.$actor.'.'.$noteQuery['id']);$digest=hash('sha256',json_encode([$source['id'],$source['title'],$source['date'],$source['notes']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+ $startWork=['csrf'=>$mail['csrf'],'id'=>$source['id'],'revision'=>'0','source_digest'=>$digest];
+ $denied=ph_request($workPath,$startWork+['action'=>'generate','provider'=>'openai']);
+ ph_check($denied['status']===200&&str_contains($denied['body'],'Consent to sending'),'Meeting AI requires explicit consent');
+ ph_check(ph_request($workPath,$startWork+['action'=>'manual'])['status']===302,'Manual meeting draft opens without provider access');
+ $work=ph_request($workPath);$edit=ph_form($work['body'],'save');
+ $output='/write/notes/meeting/output?id='.$source['id'];
+ ph_check(ph_request($output.'&revision=1&format=docx')['status']===409,'Draft export blocked');
+ $edit=array_replace($edit,['summary'=>'Reviewed fixture summary','discussion'=>'Fixture discussion','decisions'=>'','questions'=>'','actions'=>[['id'=>'','title'=>'Review document','classification'=>'proposed','owner'=>'','due'=>'','evidence'=>'']],'slides'=>[['title'=>'Fixture presentation','points'=>"Review source\nDiscuss next steps"]],'approve'=>'1','form_complete'=>'1']);
+ ph_check(ph_request($workPath,$edit)['status']===302,'Actual workbench form saves reviewed revision');
+ $out=ph_request($output.'&revision=2&format=docx');
+ ph_check($out['status']===200&&str_starts_with($out['body'],'PK')&&str_contains($out['headers']['content-type']??'','wordprocessingml')&&str_contains($out['headers']['cache-control']??'','no-store'),'Private native DOCX output');
+ $out=ph_request($output.'&revision=2&format=presentation');ph_check($out['status']===200&&str_contains($out['body'],'Fixture presentation')&&str_contains($out['body'],'slide-1'),'Private presentation renders');
+ ph_check(ph_request($output.'&revision=1&format=docx')['status']===409,'Stale output revision denied');
+ $voiceContext=ph_request('/write/voice?meeting='.$source['id']);ph_check($voiceContext['status']===200&&str_contains($voiceContext['body'],'Discussion for')&&str_contains($voiceContext['body'],'Return to meeting'),'Voice capture retains meeting context');
+ $work=ph_request($workPath);$copy=ph_form($work['body'],'report_copy');
+ ph_check(ph_request($workPath,$copy+['confirm_report_copy'=>'1'])['status']===302,'Reviewed minutes can enter existing report sharing review without sending');
+ $source=comm_get('notes.'.$actor.'.'.$source['id']);ph_check($source['report_state']==='draft'&&str_contains($source['report'],'Reviewed fixture summary'),'Report handoff remains a local unapproved draft');
+
  $jarText=file_get_contents($jar);ph_check(str_contains($jarText,'wn_trust'),'Persistent trust cookie issued');
  $trustCookie=null;foreach(explode("\n",$jarText)as$line){$parts=explode("\t",$line);if(count($parts)===7&&$parts[5]==='wn_trust')$trustCookie=$parts;}ph_check($trustCookie!==null&&$trustCookie[1]==='FALSE'&&(int)$trustCookie[4]>time()+170*86400,'Trust cookie has host-only persistent expiry');
  $before=ph_form($page['body'],'save');ph_expire_sessions();$restored=ph_request('/write/program?date=2026-11-02');ph_check($restored['status']===200&&str_contains($restored['body'],'REVIEWED PRIVATE PROGRAM'),'Ordinary session expiry does not require another login');$after=ph_form($restored['body'],'save');ph_check($before['csrf']===$after['csrf'],'Restoration preserves valid device CSRF forms');
@@ -59,7 +81,7 @@ try{
  echo 'Program and trusted-device HTTP checks: '.$checks.' passed.'.PHP_EOL;
 }finally{
  ph_expire_sessions();
- if($actor){foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
+ if($actor){foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
  if(is_file($jar))unlink($jar);
 }
 
