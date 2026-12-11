@@ -80,7 +80,7 @@ function msdelta_fetch(array $old,int $now,array $headers,callable $http):array 
     if($delta===null)throw new MicrosoftWorkspaceException('Outlook did not return the final delta cursor.');
     return ['from'=>$from,'until'=>$until,'events'=>$events,'cursor'=>msdelta_cursor($delta,'delta'),'mode'=>$incremental?'incremental':'full','observed'=>$now,'attempted'=>$now,'state'=>'checked','failures'=>0,'retry_at'=>0];
    }
-   throw new MicrosoftWorkspaceException('Outlook page limit reached; no partial snapshot saved.');
+   if(!$reset)throw new MicrosoftWorkspaceException('Outlook page limit reached; no partial snapshot saved.');
   }catch(PublishingRemoteException $e){if($e->httpStatus===410&&$incremental&&$attempt===0){$incremental=false;$reset=true;}else throw $e;}
   if(!$reset)break;
  }
