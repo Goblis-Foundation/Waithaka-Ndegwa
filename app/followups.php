@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/followup_sources.php';
 
 /** Owner-private commitment register. Reviewed obligations are retained independently
  * of mutable source notes. No model, email, calendar, provider or institution write.
@@ -158,9 +159,10 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
   try{foreach(comm_records('booking')as$b)if(in_array($b['status']??'',['requested','creating','rescheduling','cancelling','review'],true))$exceptions[]=['kind'=>'booking decision','title'=>'Booking '.$b['status'],'entity'=>'unassigned','reason'=>'Review exact request or uncertain provider outcome','url'=>'/write/booking-review?id='.$b['id'],'critical'=>true];}catch(Throwable){$errors[]='Booking records unavailable.';}
   try{$snapshot=comm_get('planner.calendar.'.$uid);if(($snapshot['observed']??0)<$now-900||!empty($snapshot['errors'])||!empty($snapshot['truncated']))$exceptions[]=['kind'=>'calendar freshness','title'=>'Calendar coverage incomplete or stale','entity'=>'unassigned','reason'=>'Refresh selected sources; no assumption of complete availability','url'=>'/write/program','critical'=>true];}catch(Throwable){$errors[]='Calendar freshness unavailable.';}
  }
+ try{$extra=followup_extra_sources($uid,$selected,$now);array_push($exceptions,...$extra['rows']);array_push($errors,...$extra['errors']);}catch(Throwable){$errors[]='Additional source coverage unavailable.';}
  foreach($exceptions as$e)if($e['critical'])$critical++;
  usort($visible,static fn($a,$b)=>[followup_rank($a),$a['due']?:'9999-12-31',$a['created'],$a['id']]<=>[followup_rank($b),$b['due']?:'9999-12-31',$b['created'],$b['id']]);
- usort($exceptions,static fn($a,$b)=>[!$a['critical'],$a['kind'],$a['title'],$a['url']]<=>[!$b['critical'],$b['kind'],$b['title'],$b['url']]);
+ usort($exceptions,static fn($a,$b)=>[!$a['critical'],$a['due_sort']??PHP_INT_MAX,$a['kind'],$a['title'],$a['url']]<=>[!$b['critical'],$b['due_sort']??PHP_INT_MAX,$b['kind'],$b['title'],$b['url']]);
  return ['rows'=>$visible,'counts'=>$counts,'exceptions'=>$exceptions,'critical'=>$critical,'errors'=>$errors,'observed'=>$now];
 }
 function followup_preferences(int $uid):array {
@@ -195,7 +197,7 @@ function followup_worker(int $uid,int $now,callable $push):void {
      else{
       // A receipt precedes all sends; after interruption never replay an ambiguous signal.
       $receipt=['day'=>$day,'at'=>$now,'state'=>'attempting','critical'=>$view['critical'],'incomplete'=>!empty($view['errors']),'devices'=>[]];
-      comm_put($briefKey,$receipt);
+      comm_put($briefKey,$receipt);comm_event('planner','followups-daily');
       foreach($devices as$d){
        $receipt['devices'][$d['id']]='attempting';comm_put($briefKey,$receipt);
        try{$status=$push($d);$receipt['devices'][$d['id']]=$status>=200&&$status<300?'provider accepted':'unconfirmed';}catch(Throwable){$receipt['devices'][$d['id']]='unconfirmed';}
