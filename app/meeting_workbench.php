@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/portfolio.php';
 
 /** Meeting intelligence is a separate revisioned record attached to an owned note.
  * AI may suggest content only. Nothing here sends mail, invites guests, changes
