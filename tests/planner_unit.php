@@ -47,3 +47,44 @@ pc(planner_reminder_latest([8800,9400],9500)===9400,'Only latest paired stage af
 $p=planner_pair_preference_migration(['timezone'=>'Europe/London','sync'=>true,'booking_reminder'=>0,'reminder_sequence'=>'single','other'=>'retained']);pc($p['timezone']==='Europe/London'&&$p['sync']&&$p['booking_reminder']===0&&$p['reminder_sequence']==='paired'&&$p['other']==='retained','Owner migration preserves timezone, sync, opt-out and other values');pc(planner_pair_preference_migration(array_replace($p,['reminder_sequence'=>'single']))['reminder_sequence']==='single','Subsequent explicit changes are not overwritten');
 $empty=['error'=>UPLOAD_ERR_NO_FILE];$upload=['error'=>UPLOAD_ERR_OK];pc(planner_import_source(['program'=>$empty,'program_camera'=>$upload],'')==='program_camera','Camera capture selected');pc(planner_import_source(['program'=>$upload,'program_camera'=>$empty],'')==='program','File upload selected');pc(planner_import_source([], '2026-12-11 | 09:00 | 10:00 | Review')==='text','Text selected');pr(fn()=>planner_import_source(['program'=>$upload,'program_camera'=>$upload],''));pr(fn()=>planner_import_source(['program_camera'=>$upload],'text'));pr(fn()=>planner_import_source([],''));pc(planner_import_source(['program_camera'=>['error'=>UPLOAD_ERR_INI_SIZE]],'')==='program_camera','Failed capture cannot silently fall back to text');
 echo "PASS: paired reminders, one-time owner preference migration and mutually exclusive document/camera/text intake.\n";
+
+
+// Disposable synthetic Office fixtures: no AI calls or provider actions.
+function planner_office_fixture(array $parts,callable $check):void {
+ $path=tempnam(sys_get_temp_dir(),'wk-office-');if($path===false)throw new RuntimeException('Cannot create Office fixture.');
+ try{$z=new ZipArchive();if($z->open($path,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true)throw new RuntimeException('Cannot create Office archive.');foreach($parts as$name=>$xml)if(!$z->addFromString($name,$xml))throw new RuntimeException('Cannot create Office fixture part.');$z->close();$check($path);}finally{unlink($path);}
+}
+$main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';$rels='http://schemas.openxmlformats.org/officeDocument/2006/relationships';$package='http://schemas.openxmlformats.org/package/2006/relationships';
+$xlsx=[
+ 'xl/workbook.xml'=>'<workbook xmlns="'.$main.'" xmlns:r="'.$rels.'"><workbookPr date1904="1"/><sheets><sheet name="Programme" sheetId="1" r:id="rId2"/><sheet name="Second" sheetId="2" state="hidden" r:id="rId1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels'=>'<Relationships xmlns="'.$package.'"><Relationship Id="rId2" Type="'.$rels.'/worksheet" Target="/xl/worksheets/sheet2.xml"/><Relationship Id="rId1" Type="'.$rels.'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+ 'xl/sharedStrings.xml'=>'<sst xmlns="'.$main.'"><si><r><t>Review </t></r><r><t>programme</t></r></si></sst>',
+ 'xl/styles.xml'=>'<styleSheet xmlns="'.$main.'"><numFmts><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>',
+ 'xl/worksheets/sheet2.xml'=>'<worksheet xmlns="'.$main.'"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>title</t></is></c><c r="C1" t="inlineStr"><is><t>start</t></is></c><c r="D1" t="inlineStr"><is><t>end</t></is></c><c r="E1" t="inlineStr"><is><t>project</t></is></c></row><row r="2"><c r="A2" t="s"><v>0</v></c><c r="C2" t="d"><v>2026-12-12T09:00:00</v></c><c r="D2" t="d"><v>2026-12-12T10:00:00</v></c><c r="E2" t="inlineStr"><is><t>Programme X</t></is></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>Ambiguous serial</t></is></c><c r="C3" s="1"><v>45000.5</v></c><c r="D3" s="1"><v>45000.6</v></c></row><row r="4"><c r="A4" t="str"><f>UNTRUSTED()</f><v>Cached title</v></c><c r="C4" t="d"><v>2026-12-12T11:00:00</v></c><c r="D4" t="d"><v>2026-12-12T12:00:00</v></c></row></sheetData></worksheet>',
+ 'xl/worksheets/sheet1.xml'=>'<worksheet xmlns="'.$main.'"><sheetData/></worksheet>'
+];
+planner_office_fixture($xlsx,function($path){
+ $doc=planner_office_extract($path,'xlsx');
+ pc(array_keys($doc['sources'])===['W1:R1','W1:R2','W1:R3','W1:R4'],'Worksheet order is determined by relationships; cell references are preserved');
+ pc(count($doc['sheets'])===2&&$doc['sheets'][1]['name']==='Second','Hidden worksheets remain in extraction');
+ pc(str_contains($doc['text'],'Workbook date system: 1904')&&str_contains($doc['text'],'45000.5')&&str_contains($doc['text'],'yyyy-mm-dd hh:mm')&&str_contains($doc['text'],'UNTRUSTED()'),'Numeric formats and cached formulas are retained without evaluation');
+ $result=planner_office_local_rows($doc,'Africa/Nairobi');pc(count($result['rows'])===1&&$result['rows'][0]['title']==='Review programme'&&$result['rows'][0]['source_ref']==='W1:R2'&&$result['rows'][0]['project']==='Programme X','Literal date columns import locally with provenance');
+ pc($result['rows'][0]['recipients']===[]&&count($result['warnings'])>=3,'Formulas and ambiguous serial dates do not become local actions');
+ pr(fn()=>planner_office_extract($path,'pptx'));
+});
+$bad=$xlsx;$bad['xl/_rels/workbook.xml.rels']=str_replace('Target="/xl/worksheets/sheet2.xml"','Target="https://example.invalid/sheet.xml" TargetMode="External"',$bad['xl/_rels/workbook.xml.rels']);
+planner_office_fixture($bad,fn($path)=>pr(fn()=>planner_office_extract($path,'xlsx')));
+$bad=$xlsx;$bad['xl/vbaProject.bin']='synthetic macro';planner_office_fixture($bad,fn($path)=>pr(fn()=>planner_office_extract($path,'xlsx')));
+$bad=$xlsx;$bad['xl/workbook.xml']='<!DOCTYPE workbook [<!ENTITY source "refused">]>'.$bad['xl/workbook.xml'];planner_office_fixture($bad,fn($path)=>pr(fn()=>planner_office_extract($path,'xlsx')));
+$p='http://schemas.openxmlformats.org/presentationml/2006/main';$a='http://schemas.openxmlformats.org/drawingml/2006/main';
+$pptx=[
+ 'ppt/presentation.xml'=>'<p:presentation xmlns:p="'.$p.'" xmlns:r="'.$rels.'"><p:sldIdLst><p:sldId id="256" r:id="rId2"/><p:sldId id="257" r:id="rId1"/></p:sldIdLst></p:presentation>',
+ 'ppt/_rels/presentation.xml.rels'=>'<Relationships xmlns="'.$package.'"><Relationship Id="rId2" Type="'.$rels.'/slide" Target="slides/slide2.xml"/><Relationship Id="rId1" Type="'.$rels.'/slide" Target="slides/slide1.xml"/></Relationships>',
+ 'ppt/slides/slide2.xml'=>'<p:sld xmlns:p="'.$p.'" xmlns:a="'.$a.'"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>First in presentation</a:t></a:r></a:p></p:txBody></p:sp><p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr><a:tc><a:txBody><a:p><a:r><a:t>Table cell</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>',
+ 'ppt/slides/slide1.xml'=>'<p:sld xmlns:p="'.$p.'" xmlns:a="'.$a.'"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Second in presentation</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>'
+];
+planner_office_fixture($pptx,function($path){
+ $doc=planner_office_extract($path,'pptx');pc(array_keys($doc['sources'])===['S1:P1','S1:P2','S2:P1']&&str_contains($doc['sources']['S1:P1'],'First in presentation')&&str_contains($doc['sources']['S1:P2'],'Table cell'),'PowerPoint preserves actual slide order and table-cell paragraphs');
+});
+$schema=planner_openai_schema(true);pc(in_array('source_ref',$schema['properties']['rows']['items']['required'],true),'Office AI structured response must contain a source reference');
+echo "PASS: bounded Office extraction, literal worksheet import, source references, archive safety and no external actions.\n";
