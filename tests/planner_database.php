@@ -651,3 +651,58 @@ chatlaunch_bridge_set($uid,['bridge_entity'=>'ubunifu-institute','confirm'=>'1']
 px(fn()=>chatlaunch_mcp_snapshot($uid,'ubunifu-institute'));
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Native ChatGPT workspace actions create no correspondence');
 echo "PASS: original ChatGPT address validation, private encrypted bulk import, local metadata, selected handoff, fixed-context MCP and revocation.\n";
+
+
+// Outage-independent HTML/bookmarks and reviewed recovery. No external calls.
+$continuityNow=(new DateTimeImmutable('2026-12-11T12:00:00+03:00'))->getTimestamp();
+$nativeFixture='https://chatgpt.com/g/g-p-'.str_repeat('d',32).'-continuity/project';
+chatlaunch_import($uid,['links'=>'Continuity <script>fixture</script> | '.$nativeFixture,'entity'=>'personal','workspace'=>'Existing workspace','confirm'=>'1']);
+$existing=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Continuity existing obligation fixture','entity'=>'personal','due'=>'2026-12-10','timezone'=>'Africa/Nairobi','confirm'=>'1']);
+$other=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Other context private fixture','entity'=>'goblis-foundation','confirm'=>'1']);
+$public=continuity_export_data($uid,['confirm'=>'1'],$continuityNow);
+pd(!$public['private_included']&&!$public['deadlines_included']&&$public['rows']===[]&&$public['private_links']===[],'Public-only kit contains no private data');
+$publicHtml=continuity_html($public);$bookmarks=continuity_bookmarks($public);
+pd(str_contains($publicHtml,'href="https://chatgpt.com/"')&&str_contains($publicHtml,'works without the Waithaka Ndegwa website')&&!str_contains($publicHtml,$nativeFixture)&&!str_contains($publicHtml,$existing['title']),'Offline page contains independent native addresses and no private source by default');
+pd(str_starts_with($bookmarks,'<!DOCTYPE NETSCAPE-Bookmark-file-1>')&&str_contains($bookmarks,'HREF="https://chatgpt.com/"'),'Browser bookmark export uses portable format');
+px(fn()=>continuity_export_data($uid,['private_links'=>'1','confirm'=>'1'],$continuityNow));
+px(fn()=>continuity_export_data($uid,['confirm'=>'0'],$continuityNow));
+$private=continuity_export_data($uid,['confirm'=>'1','private_links'=>'1','deadlines'=>'1','entity'=>'personal','private_consent'=>'1'],$continuityNow);
+$privateHtml=continuity_html($private);
+pd(str_contains($privateHtml,$nativeFixture)&&str_contains($privateHtml,'&lt;script&gt;fixture&lt;/script&gt;')&&!str_contains($privateHtml,'<script>')&&!str_contains($privateHtml,'<script src='),'Optional export safely escapes private titles and has no scripts');
+pd(str_contains($privateHtml,$existing['title'])&&str_contains($privateHtml,$existing['id'])&&str_contains($privateHtml,'2026-12-10 · Africa/Nairobi · overdue')&&!str_contains($privateHtml,$other['title']),'Snapshot retains original deadline and exact local reference with organisation filter');
+pd(!str_contains(continuity_bookmarks($private),$existing['title'])&&str_contains(continuity_bookmarks($private),$nativeFixture),'Bookmark format carries links, not commitment details');
+$otherExport=continuity_export_data($uid+1,['confirm'=>'1','private_links'=>'1','deadlines'=>'1','entity'=>'personal','private_consent'=>'1'],$continuityNow);
+pd($otherExport['rows']===[]&&$otherExport['private_links']===[],'Optional private export cannot see another writer');
+$source='https://chatgpt.com/c/00000000-0000-4000-8000-000000000045';
+$fields=['reference'=>'WN-RECOVERY-FIXTURE-01','native_source'=>$source,'title'=>$existing['title'],'responsible'=>'','entity'=>'personal','due'=>'2026-12-10','timezone'=>'Africa/Nairobi','evidence'=>'Reviewed source evidence. External outcome still requires verification.'];
+px(fn()=>continuity_preview($uid,array_replace($fields,['native_source'=>'https://chatgpt.com/share/00000000-0000-4000-8000-000000000045']),$continuityNow));
+$review=continuity_preview($uid,$fields,$continuityNow);$rev=$review['preview']['revision'];
+pd($review['match_count']===1&&$review['matches'][0]['id']===$existing['id'],'Exact-title source candidate shown before decision');
+$decision=['revision'=>$rev,'disposition'=>'new','confirm'=>'1'];
+px(fn()=>continuity_commit($uid,$decision,$continuityNow)); // distinct must be explicit
+px(fn()=>continuity_commit($uid,array_replace($decision,['disposition'=>'link','existing'=>$other['id']]),$continuityNow));
+px(fn()=>continuity_commit($uid,array_replace($decision,['confirm'=>'0']),$continuityNow));
+px(fn()=>continuity_commit($uid+1,$decision,$continuityNow));
+$decision=['revision'=>$rev,'disposition'=>'link','existing'=>$existing['id'],'confirm'=>'1'];
+$linked=continuity_commit($uid,$decision,$continuityNow);
+pd($linked['commitment']===$existing['id']&&followup_owned($uid,$existing['id'])===$existing,'Link retains evidence without mutating original commitment');
+pd(continuity_commit($uid,$decision,$continuityNow)===$linked,'Same reviewed decision is idempotent');
+pd(continuity_preview($uid,$fields,$continuityNow)['receipt']===$linked,'Same stable reference reopens original receipt');
+px(fn()=>continuity_preview($uid,array_replace($fields,['evidence'=>'Different evidence']),$continuityNow));
+px(fn()=>continuity_commit($uid,array_replace($decision,['disposition'=>'evidence']),$continuityNow));
+$f2=array_replace($fields,['reference'=>'WN-RECOVERY-FIXTURE-02','title'=>'Distinct recovery obligation fixture','due'=>'2026-12-09']);
+$review=continuity_preview($uid,$f2,$continuityNow);$decision=['revision'=>$review['preview']['revision'],'disposition'=>'new','confirm'=>'1'];
+px(fn()=>continuity_commit($uid,$decision,$continuityNow+901));
+$new=continuity_commit($uid,$decision,$continuityNow);$r=followup_owned($uid,$new['commitment']);
+pd($r['state']==='open'&&$r['due']==='2026-12-09'&&$r['recovery_source']['receipt']===$new['id']&&followup_deadline($r,$continuityNow)==='overdue','New reviewed item enters existing deadline register with source and original due date');
+$closed=followup_change($uid,['id'=>$r['id'],'version'=>$r['version'],'state'=>'completed','reason'=>'Synthetic verified completion','confirm'=>'1']);
+pd(continuity_commit($uid,$decision,$continuityNow)===$new&&followup_owned($uid,$r['id'])===$closed,'Replay never reopens a resolved commitment');
+$view=followup_snapshot($uid,$continuityNow,'personal');pd(in_array($r['id'],array_column($view['rows'],'id'),true),'Recovered obligation participates in existing follow-through');
+$f3=array_replace($fields,['reference'=>'WN-RECOVERY-FIXTURE-03','title'=>'Evidence-only outcome']);
+$review=continuity_preview($uid,$f3,$continuityNow);$before=count(followup_rows($uid));$evidence=continuity_commit($uid,['revision'=>$review['preview']['revision'],'disposition'=>'evidence','confirm'=>'1'],$continuityNow);
+pd($evidence['commitment']===null&&count(followup_rows($uid))===$before,'Evidence-only recovery does not invent a task');
+pd(continuity_receipts($uid+1)===[],'Recovery receipts private to original writer');
+$q=db()->prepare('SELECT setting_value,is_secret FROM settings WHERE setting_key=?');$q->execute(['communication.'.continuity_receipt_key($uid,$linked['id'])]);$stored=$q->fetch();
+pd((int)$stored['is_secret']===1&&!str_contains($stored['setting_value'],$source),'Recovery evidence retained encrypted');
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Continuity workflows never enqueue correspondence');
+echo "PASS: independent offline exports, scoped deadline snapshots, encrypted recovery receipts, duplicate review, original source linking and no external replay.\n";
