@@ -154,7 +154,7 @@ function communication_dispatch(string $path): bool {
     private_response_headers();journeys_method(['GET','HEAD','POST']);$error='';$cfg=comm_config();
     if(str_starts_with($path,'/write/')){
         require_auth();$uid=(int)current_user()['id'];if(!empty($cfg['owner'])&&(int)$cfg['owner']!==$uid){http_response_code(403);echo 'This communication workspace belongs to another Writer.';return true;}
-        if($path==='/write/communication/notification'){$signal=comm_get('signal');if(($signal['category']??'')==='planner')comm_json(['url'=>'/write/communication?tab=program','category'=>'planner']);$target=($signal['category']??'')==='bookings'?'/write/communication?tab=bookings':'/write/communication?tab=inbox';comm_json(['url'=>$target]);}
+        if($path==='/write/communication/notification'){$signal=comm_get('signal');if(($signal['category']??'')==='planner')comm_json(['url'=>($signal['record']??'')==='followups-daily'?'/write/followups':'/write/communication?tab=program','category'=>'planner']);$target=($signal['category']??'')==='bookings'?'/write/communication?tab=bookings':'/write/communication?tab=inbox';comm_json(['url'=>$target]);}
         if($path==='/write/communication/poll'){$signal=comm_get('signal');$summary=reader_operations_summary();comm_json(['signal'=>$signal['id']??'','category'=>$signal['category']??'bookings','open'=>(int)($summary['enquiries_open']??0),'overdue'=>(int)($summary['enquiries_overdue']??0),'at'=>time()]);}
         if(is_post()){verify_csrf();try{$action=$_POST['action']??'';
             if($action==='editorial_cycle_config'){
