@@ -314,7 +314,7 @@ try {
                   'gemini_unit.php'=>'Stateless Gemini document and model boundaries',
                   'communication_mail_unit.php'=>'Mailbox privacy and draft header boundaries',
                   'app_security_unit.php'=>'Passkey origin, challenge and assertion verification',
-                  'communication_unit.php'=>'Availability, DST and notification boundaries',
+                  'communication_unit.php'=>'Availability, DST and notification boundaries','booking_public_alias_unit.php'=>'Permanent organisation booking identity and fail-closed link routing',
                   'support_receipts_unit.php'=>'Individual and institution receipt identity',
                   'workspace_reports_unit.php'=>'Private reports, weekly routines and booking review gates',
                   'planner_unit.php'=>'Daily program parsing, timezone, maps and trust boundaries',

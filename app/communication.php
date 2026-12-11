@@ -145,7 +145,8 @@ function comm_config_input(array $input,int $uid): array {
 }
 function comm_json(array $value): never {header('Content-Type: application/json');echo json_encode($value,JSON_THROW_ON_ERROR);exit;}
 function communication_dispatch(string $path): bool {
-    if(!in_array($path,['/book','/write/communication','/write/communication/poll','/write/communication/notification','/write/app'],true)&&!preg_match('~^/book/manage/[a-f0-9]{32}/[a-f0-9]{64}$~D',$path))return false;
+    $scoped=preg_match('~^/book/for/([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$scopeMatch)===1;
+    if(!in_array($path,['/book','/write/communication','/write/communication/poll','/write/communication/notification','/write/app'],true)&&!$scoped&&!preg_match('~^/book/manage/[a-f0-9]{32}/[a-f0-9]{64}$~D',$path))return false;
     private_response_headers();journeys_method(['GET','HEAD','POST']);$error='';$cfg=comm_config();
     if(str_starts_with($path,'/write/')){
         require_auth();$uid=(int)current_user()['id'];if(!empty($cfg['owner'])&&(int)$cfg['owner']!==$uid){http_response_code(403);echo 'This communication workspace belongs to another Writer.';return true;}
@@ -172,16 +173,22 @@ function communication_dispatch(string $path): bool {
         $search=reader_text($_GET['q']??'','Search',100);$enquiries=[];if(in_array($tab,['today','inbox','trash','people'],true)){$q=db()->prepare('SELECT e.*,c.first_name,c.last_name,c.email,c.message,c.reference FROM reader_enquiries e JOIN contact_messages c ON c.id=e.contact_id WHERE '.$trashSql.'(SELECT 1 FROM reader_enquiry_trash t WHERE t.enquiry_id=e.id) AND CONCAT(c.first_name," ",c.last_name," ",c.email," ",c.message) LIKE ? ORDER BY e.updated_at DESC LIMIT 60');$q->execute(['%'.$search.'%']);$enquiries=$q->fetchAll();}
         render_write('communication',['writeTitle'=>'Communication Centre','tab'=>$tab,'cfg'=>$cfg,'error'=>$error,'bookings'=>$bookings,'summary'=>$summary,'enquiries'=>$enquiries,'search'=>$search,'accounts'=>google_calendar_accounts($uid),'editorialCycle'=>communications_cycle_snapshot(time()),'editorialCycleConfig'=>communications_cycle_config(),'editorialCycleStored'=>communications_cycle_current_history(comm_get('editorial.cycle.latest')),'publishingOverview'=>$tab==='content'?publishing_weekly_overview():[]]);return true;
     }
-    $manage=null;$slots=[];$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
+    $manage=null;$slots=[];$bookingPath=$scoped?$path:'/book';$scopedUnavailable=$scoped;$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
     try{
         if(preg_match('~^/book/manage/([a-f0-9]{32})/([a-f0-9]{64})$~D',$path,$m)){$manage=comm_booking_by_cap($m[1],$m[2]);$type=$manage['type'];if(is_post()){verify_csrf();$action=$_POST['action']??'';if(!in_array($action,['cancel','reschedule','late'],true))throw new InvalidArgumentException('Choose a supported action.');$manage=comm_change_booking($manage['id'],$action,isset($_POST['slot'])?(int)$_POST['slot']:null,reader_text($_POST['reason']??'','Reason',1000),(int)($_POST['late_minutes']??0),'guest');flash('success','Booking updated.');redirect(comm_manage_url($manage));}}
-        elseif($path!=='/book'){http_response_code(404);return true;}
-        elseif(is_post()){verify_csrf();if(!empty($_POST['website']))throw new InvalidArgumentException('Unable to accept this request.');if(!journeys_rate_limit('booking',ip_hash(),5,3600))throw new RuntimeException('Please wait before submitting another booking.');$b=comm_make_booking($cfg,$_POST);redirect(comm_manage_url($b));}
-        $hostIdentity=$manage?($manage['host_mailbox']??['id'=>'','label'=>'Waithaka Ndegwa']):booking_mailbox_snapshot($cfg,$_GET['host']??null);
+        elseif($path!=='/book'&&!$scoped){http_response_code(404);return true;}
+        if($scoped){
+            $identity=booking_public_alias_resolve($cfg,$scopeMatch[1]);
+            if(array_key_exists('host',$_GET))booking_public_alias_check_host($identity,$_GET['host']);
+            if(is_post())booking_public_alias_check_host($identity,$_POST['host']??null);
+            $hostIdentity=booking_mailbox_snapshot($cfg,$identity['id']);$scopedUnavailable=false;
+        }
+        if(!$manage&&is_post()){verify_csrf();if(!empty($_POST['website']))throw new InvalidArgumentException('Unable to accept this request.');if(!journeys_rate_limit('booking',ip_hash(),5,3600))throw new RuntimeException('Please wait before submitting another booking.');$b=comm_make_booking($cfg,$_POST);redirect(comm_manage_url($b));}
+        if(!$scoped)$hostIdentity=$manage?($manage['host_mailbox']??['id'=>'','label'=>'Waithaka Ndegwa']):booking_mailbox_snapshot($cfg,$_GET['host']??null);
         comm_zone($zone);comm_date($date);if(!empty($cfg['enabled'])&&!journeys_rate_limit('booking-slots',ip_hash(),30,60))throw new RuntimeException('Please wait before checking more dates.');if(!empty($cfg['enabled'])&&isset($cfg['types'][$type])&&(! $manage||in_array($manage['status'],['requested','confirmed'],true)))$slots=comm_slots($cfg,$type,$date,$manage['id']??null);
     }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'Scheduling is temporarily unavailable. Your existing booking, if any, is unchanged. Please use Contact for assistance.';if($manage&&($e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class))$error=$e->getMessage();}
     if(!isset($cfg['types'][$type]))$type='intro';try{comm_zone($zone);}catch(Throwable){$zone=$cfg['timezone'];}
-    render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'hostIdentity'=>$hostIdentity,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url('/book'),'robots'=>'noindex,nofollow']]);return true;
+    render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'hostIdentity'=>$hostIdentity,'bookingPath'=>$bookingPath,'scopedUnavailable'=>$scopedUnavailable,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url('/book'),'robots'=>'noindex,nofollow']]);return true;
 }
 
 

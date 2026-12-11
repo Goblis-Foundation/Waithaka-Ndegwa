@@ -8,7 +8,35 @@ function booking_mailboxes(int $uid): array {return array_values(array_filter(co
 function booking_mailbox_observed(array $credentials,array $scopes,array $observed,int $uid): void {
  $email=strtolower((string)($observed['metadata']['email']??''));owner_identity_require_primary($email);if(!filter_var($email,FILTER_VALIDATE_EMAIL)||empty($observed['metadata']['email_verified'])||!in_array('https://www.googleapis.com/auth/gmail.send',$scopes,true))throw new RuntimeException('Google did not verify this sender and its send-only permission.');
  $id=substr(hash('sha256',$uid.'|'.$observed['id'].'|'.$email),0,32);comm_lock('booking-mailbox.'.$uid,function()use($id,$uid,$email,$credentials,$scopes,$observed){$old=comm_get('booking-mailbox.'.$uid.'.'.$id);if(!$old&&count(booking_mailboxes($uid))>=30)throw new RuntimeException('Booking mailbox limit reached.');
- comm_put('booking-mailbox.'.$uid.'.'.$id,['id'=>$id,'user'=>$uid,'email'=>$email,'subject'=>$observed['id'],'label'=>$old['label']??'Waithaka Ndegwa','status'=>'pending_confirmation','credentials'=>$credentials,'scopes'=>$scopes,'updated'=>time(),'revision'=>($old['revision']??0)+1]);});
+ comm_put('booking-mailbox.'.$uid.'.'.$id,['id'=>$id,'user'=>$uid,'email'=>$email,'subject'=>$observed['id'],'label'=>$old['label']??'Waithaka Ndegwa','booking_slug'=>$old['booking_slug']??'','status'=>'pending_confirmation','credentials'=>$credentials,'scopes'=>$scopes,'updated'=>time(),'revision'=>($old['revision']??0)+1]);});
+}
+/** Stable public alias is distinct from an OAuth grant and never reassignable. */
+function booking_public_slug(mixed $value): string {
+ if(!is_string($value)||strlen($value)<2||strlen($value)>60||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$value))throw new InvalidArgumentException('Use 2–60 lowercase letters, numbers and single hyphens for the booking link.');
+ return $value;
+}
+function booking_public_alias_owner(array $records,int $uid,string $slug): ?array {
+ $slug=booking_public_slug($slug);$matches=[];
+ foreach($records as$r)if(is_array($r)&&(int)($r['user']??0)===$uid&&($r['booking_slug']??'')===$slug)$matches[]=$r;
+ if(count($matches)>1)throw new RuntimeException('Booking link needs owner review.');
+ return $matches[0]??null;
+}
+function booking_public_alias_resolve(array $cfg,string $slug,?array $records=null): array {
+ $uid=(int)($cfg['owner']??0);if($uid<1)throw new RuntimeException('Organisation booking is unavailable.');
+ $r=booking_public_alias_owner($records??comm_records('booking-mailbox.'.$uid,30),$uid,$slug);
+ if(!$r||($r['status']??'')!=='connected'||!filter_var($r['email']??'',FILTER_VALIDATE_EMAIL)||owner_identity_is_alias((string)$r['email']))throw new RuntimeException('Organisation booking is unavailable.');
+ return ['id'=>booking_mailbox_id($r['id']??null),'label'=>(string)$r['label']];
+}
+function booking_public_alias_assignment(array $records,array $mailbox,int $uid,mixed $slug): array {
+ $slug=booking_public_slug($slug);$id=booking_mailbox_id($mailbox['id']??null);
+ if((int)($mailbox['user']??0)!==$uid||($mailbox['status']??'')!=='connected'||owner_identity_is_alias((string)($mailbox['email']??'')))throw new RuntimeException('Connect and confirm this exact booking identity first.');
+ if(!empty($mailbox['booking_slug'])&&$mailbox['booking_slug']!==$slug)throw new RuntimeException('This permanent booking link is already assigned; keep existing signature links valid.');
+ $used=booking_public_alias_owner($records,$uid,$slug);
+ if($used&&($used['id']??null)!==$id)throw new RuntimeException('This booking link belongs to another identity and cannot be reused.');
+ $mailbox['booking_slug']=$slug;return $mailbox;
+}
+function booking_public_alias_check_host(array $identity,mixed $host): void {
+ if(!is_string($host)||!hash_equals(booking_mailbox_id($identity['id']??null),$host))throw new InvalidArgumentException('The booking identity changed. Reopen the original organisation link.');
 }
 function booking_mailbox_snapshot(array $cfg,mixed $id): array {
  if($id===null||$id==='')return ['id'=>'','email'=>(string)app_config('mail.from'),'label'=>'Waithaka Ndegwa'];
@@ -31,6 +59,6 @@ function booking_mailbox_deliver(array $b,array $cfg,array $payload,string $key)
 }
 function booking_mailboxes_dispatch(string $path): bool {
  if($path!=='/write/booking-mailboxes')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';
- if(is_post()){verify_csrf();try{$id=booking_mailbox_id($_POST['id']??null);$action=$_POST['action']??'';comm_lock('booking-mailbox.'.$uid,function()use($uid,$id,$action){$m=booking_mailbox_owned($uid,$id,false);if($action==='confirm'){owner_identity_require_primary((string)$m['email']);if(($_POST['sending_consent']??'')!=='1')throw new InvalidArgumentException('Confirm booking-service sending from this mailbox.');$m['label']=reader_text($_POST['label']??'','Public booking label',120,true);$m['status']='connected';}elseif($action==='disconnect'){$m['status']='disconnected';$m['credentials']=[];}else throw new InvalidArgumentException('Choose a mailbox action.');$m['updated']=time();comm_put('booking-mailbox.'.$uid.'.'.$id,$m);});flash('success','Booking mailbox updated. Existing bookings retain their original sender identity.');redirect(url($path));}catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox could not be updated.';}}
+ if(is_post()){verify_csrf();try{$id=booking_mailbox_id($_POST['id']??null);$action=$_POST['action']??'';comm_lock('booking-mailbox.'.$uid,function()use($uid,$id,$action){$m=booking_mailbox_owned($uid,$id,false);if($action==='confirm'){owner_identity_require_primary((string)$m['email']);if(($_POST['sending_consent']??'')!=='1')throw new InvalidArgumentException('Confirm booking-service sending from this mailbox.');$m['label']=reader_text($_POST['label']??'','Public booking label',120,true);$m['status']='connected';}elseif($action==='booking_link'){$cfg=comm_config();if((int)($cfg['owner']??0)!==$uid)throw new RuntimeException('Only the configured booking owner may assign links.');$m=booking_public_alias_assignment(comm_records('booking-mailbox.'.$uid,30),$m,$uid,$_POST['booking_slug']??null);}elseif($action==='disconnect'){$m['status']='disconnected';$m['credentials']=[];}else throw new InvalidArgumentException('Choose a mailbox action.');$m['updated']=time();comm_put('booking-mailbox.'.$uid.'.'.$id,$m);});flash('success','Booking mailbox updated. Existing bookings retain their original sender identity.');redirect(url($path));}catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox could not be updated.';}}
  render_write('booking_mailboxes',['writeTitle'=>'Booking email identities','mailboxes'=>booking_mailboxes($uid),'error'=>$error]);return true;
 }
