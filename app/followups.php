@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/followup_sources.php';
 require_once __DIR__.'/executive_projects.php';
+require_once __DIR__.'/followup_operations.php';
 
 /** Owner-private commitment register. Reviewed obligations are retained independently
  * of mutable source notes. No model, email, calendar, provider or institution write.
@@ -162,6 +163,7 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
  }
  try{$extra=followup_extra_sources($uid,$selected,$now);array_push($exceptions,...$extra['rows']);array_push($errors,...$extra['errors']);}catch(Throwable){$errors[]='Additional source coverage unavailable.';}
  try{array_push($exceptions,...execproj_exceptions($uid,$now,$selected,array_column($rows,null,'id'),$program));}catch(Throwable){$errors[]='Project and milestone coverage unavailable.';}
+ try{$ops=followup_operational_sources($uid,$selected,$now);array_push($exceptions,...$ops['rows']);array_push($errors,...$ops['errors']);}catch(Throwable){$errors[]='Publishing and financial exception coverage unavailable.';}
  foreach($exceptions as$e)if($e['critical'])$critical++;
  usort($visible,static fn($a,$b)=>[followup_rank($a),$a['due']?:'9999-12-31',$a['created'],$a['id']]<=>[followup_rank($b),$b['due']?:'9999-12-31',$b['created'],$b['id']]);
  usort($exceptions,static fn($a,$b)=>[!$a['critical'],$a['due_sort']??PHP_INT_MAX,$a['kind'],$a['title'],$a['url']]<=>[!$b['critical'],$b['due_sort']??PHP_INT_MAX,$b['kind'],$b['title'],$b['url']]);

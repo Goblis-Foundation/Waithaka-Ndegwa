@@ -93,7 +93,8 @@ function monthly_dispatch(string $path): bool {
  if($path==='/write/monthly-support'){
   require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);if((int)current_user()['id']!==(int)comm_config()['owner']){http_response_code(403);return true;}$error='';
   if(is_post()){verify_csrf();try{if(($_POST['action']??'')==='prepare')monthly_paypal_setup($_POST);elseif(($_POST['action']??'')==='publish'){comm_lock('monthly.paypal.setup',function(){$c=monthly_paypal_cfg();if(!paypal_notifications_current($c)||!array_filter($c['plans']??[],fn($p)=>!empty($p['verified'])))throw new InvalidArgumentException('Prepare and verify at least one monthly plan first.');$c['enabled']=!empty($_POST['enabled']);comm_put('giving.monthly.config',$c);});}else throw new InvalidArgumentException('Choose a monthly support action.');flash('success','Monthly support settings saved. No supporter subscription was started.');redirect(url($path));}catch(Throwable $e){$error=$e->getMessage().' Retry the same amount to preserve the request reference.';}}
-  render_write('monthly_support',['writeTitle'=>'Monthly support','cfg'=>monthly_paypal_cfg(),'records'=>comm_records('giving.monthly.record',2000),'error'=>$error]);return true;
+  $records=comm_records('giving.monthly.record',2000);if(isset($_GET['id'])){$id=$_GET['id'];if(!is_string($id)||!preg_match('/^MONTHLY-[A-F0-9]{24}$/D',$id)){not_found();return true;}$records=array_values(array_filter($records,static fn($r)=>($r['id']??'')===$id));if(count($records)!==1){not_found();return true;}}
+  render_write('monthly_support',['writeTitle'=>'Monthly support','cfg'=>monthly_paypal_cfg(),'records'=>$records,'error'=>$error]);return true;
  }
  if($path!=='/contribute/monthly'&&!preg_match('~^/contribute/monthly/manage/([a-f0-9]{64})$~D',$path,$m))return false;
  private_response_headers();journeys_method(['GET','HEAD','POST']);header('Referrer-Policy: no-referrer');$error='';$record=null;

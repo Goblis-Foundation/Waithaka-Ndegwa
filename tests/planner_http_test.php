@@ -25,7 +25,7 @@ function ph_form(string $body,string $action):array{
 function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessionIds)as$id)db()->prepare('DELETE FROM app_sessions WHERE id=?')->execute([$id]);}
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
- ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');
+ ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');
  $login=ph_request('/write/login');ph_check(ph_request('/write/login',ph_form($login['body'],'login')+['email'=>$email,'password'=>$password,'trust_device'=>'1'])['status']===302,'Remembered fixture sign-in');
  $page=ph_request('/write/program?date=2026-11-02');ph_check($page['status']===200&&(str_contains($page['body'],'Daily &amp; weekly program')||str_contains($page['body'],'Daily & weekly program')),'Daily program renders');ph_check(str_contains($page['headers']['cache-control']??'','no-store'),'Private program not cacheable');
  $save=ph_form($page['body'],'save');$save=array_replace($save,['title'=>'REVIEWED PRIVATE PROGRAM','start'=>'2026-11-02T09:00','end'=>'2026-11-02T09:30','timezone'=>'Africa/Nairobi','kind'=>'project','location'=>'Nairobi','reminder'=>'15']);
@@ -140,6 +140,22 @@ try{
  $projectPage=ph_request('/write/projects?id='.$first['project']);ph_check(str_contains($projectPage['body'],'Unresolved prerequisites: HTTP prerequisite')&&str_contains($projectPage['body'],'Work is blocked.'),'Blocked dependency visible through actual interface');
  $overview=ph_request('/write/followups?entity=ubunifu-institute');ph_check(str_contains($overview['body'],'HTTP blocked milestone'),'Project milestone exception feeds commitment register');
  ph_check(ph_request('/write/projects?id='.str_repeat('9',32))['status']===404,'Unknown private project cannot be read');
+
+ // Payment review is a minimal, owner-only, read-only local evidence page.
+ ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
+ $savedOwnerConfig=comm_config();$paymentFixtureId=0;
+ try{
+  comm_put('config',array_replace($savedOwnerConfig,['owner'=>$actor]));
+  db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();
+  db()->prepare("INSERT INTO payment_reconciliation(contribution_id,state,provider_environment,verification_level,detail) VALUES(?,'review','live','none','PRIVATE-PROVIDER-ERROR-FIXTURE')")->execute([$paymentFixtureId]);
+  $paymentPath='/write/payment-review?id='.$paymentFixtureId;$paymentPage=ph_request($paymentPath);
+  ph_check($paymentPage['status']===200&&str_contains($paymentPage['body'],'Payment reconciliation record')&&str_contains($paymentPage['body'],'USD 25.00')&&str_contains($paymentPage['headers']['cache-control']??'','no-store'),'Exact owner payment evidence rendered privately');
+  ph_check(!str_contains($paymentPage['body'],'DO-NOT-DISPLAY-FIXTURE')&&!str_contains($paymentPage['body'],'PRIVATE-PROVIDER-ERROR-FIXTURE'),'No raw provider payload or error displayed');
+  ph_check(ph_request($paymentPath,['action'=>'settle'])['status']===405,'Read-only payment route rejects mutation');
+  ph_check(ph_request('/write/payment-review?id=999999999')['status']===404,'Unknown contribution unavailable');
+  $paymentQueue=ph_request('/write/followups?entity=personal');ph_check($paymentQueue['status']===200&&str_contains($paymentQueue['body'],'Contribution #'.$paymentFixtureId),'Payment review linked from existing commitment centre');
+  $verify=db()->prepare('SELECT state FROM payment_reconciliation WHERE contribution_id=?');$verify->execute([$paymentFixtureId]);ph_check($verify->fetchColumn()==='review','No read path changed payment evidence');
+ }finally{if($paymentFixtureId)db()->prepare('DELETE FROM contributions WHERE id=?')->execute([$paymentFixtureId]);comm_put('config',$savedOwnerConfig);}
 
  $jarText=file_get_contents($jar);ph_check(str_contains($jarText,'wn_trust'),'Persistent trust cookie issued');
  $trustCookie=null;foreach(explode("\n",$jarText)as$line){$parts=explode("\t",$line);if(count($parts)===7&&$parts[5]==='wn_trust')$trustCookie=$parts;}ph_check($trustCookie!==null&&$trustCookie[1]==='FALSE'&&(int)$trustCookie[4]>time()+170*86400,'Trust cookie has host-only persistent expiry');

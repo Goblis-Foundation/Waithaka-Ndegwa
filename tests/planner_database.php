@@ -491,3 +491,62 @@ px(fn()=>execproj_project_state($uid,$pid,['version'=>$version,'state'=>'active'
 pd(execproj_rows($uid+1)===[],'Project records owner isolated');
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Project and source links create no correspondence');
 echo "PASS: durable private projects, exact source links, cycle detection, transitive prerequisites, cancellation and reopening, explicit closure and deadline exceptions.\n";
+
+
+// Read-only delivery and finance evidence adapters, no provider or payment writes.
+$opNow=(new DateTimeImmutable('2026-12-13T08:00:00+03:00'))->getTimestamp();
+$delivery=['id'=>21,'package_id'=>41,'title'=>'Synthetic publication','channel_name'=>'LinkedIn','status'=>'scheduled','scheduled_at'=>'2026-12-13 04:00:00','next_check_at'=>null,'locked_at'=>null];
+$op=followup_delivery_exception($delivery,$opNow);
+pd($op['critical']&&str_contains($op['reason'],'past its slot')&&$op['url']==='/write/publishing/41','Past UTC publication slot is visible with its exact package');
+pd(followup_delivery_exception(array_replace($delivery,['status'=>'published']),$opNow)===null,'Completed publication excluded');
+pd(followup_delivery_exception(array_replace($delivery,['status'=>'cancelled']),$opNow)===null,'Cancelled publication excluded');
+pd(followup_delivery_exception(array_replace($delivery,['scheduled_at'=>'2026-12-20 04:00:00']),$opNow)===null,'Distant ordinary future schedule does not flood deadline queue');
+pd(str_contains(followup_delivery_exception(array_replace($delivery,['status'=>'ambiguous']),$opNow)['reason'],'never blindly publish again'),'Ambiguous provider outcome never triggers automatic republish');
+pd(str_contains(followup_delivery_exception(array_replace($delivery,['status'=>'reminder_sent']),$opNow)['reason'],'not publication evidence'),'Assisted reminders are not publication receipts');
+$processing=followup_delivery_exception(array_replace($delivery,['status'=>'delivered','next_check_at'=>'2026-12-13 05:02:00']),$opNow);
+pd(!$processing['critical']&&str_contains($processing['reason'],'not evidence of completed publication'),'Fresh accepted processing retains verification boundary');
+pd(followup_delivery_exception(array_replace($delivery,['status'=>'processing','next_check_at'=>'2026-12-13 04:20:00']),$opNow)['critical'],'Overdue provider verification flagged');
+$edition=['id'=>33,'title'=>'Synthetic edition','status'=>'completed','scheduled_at'=>'2026-12-13 04:00:00','failed'=>0,'ambiguous'=>0,'remaining'=>0];
+pd(followup_newsletter_exception($edition,$opNow)===null,'Completed campaign with no unresolved delivery records is not an alert');
+$op=followup_newsletter_exception(array_replace($edition,['ambiguous'=>2]),$opNow);
+pd($op['critical']&&$op['url']==='/write/newsletter/33/report'&&str_contains($op['reason'],'do not automatically resend'),'Uncertain recipient outcomes aggregated by existing edition');
+pd(followup_newsletter_exception(array_replace($edition,['remaining'=>1]),$opNow)['critical'],'Inconsistent campaign completion visible');
+$payment=['id'=>51,'method'=>'paypal','status'=>'completed','created_at'=>'2026-12-12 08:00:00','reconciliation_state'=>'verified','provider_environment'=>'live','verification_level'=>'amount_currency_status','next_attempt_at'=>null];
+pd(followup_payment_exception($payment,$opNow)===null,'Fully verified live contribution does not appear as an exception');
+pd(followup_payment_exception(array_replace($payment,['reconciliation_state'=>null]),$opNow)['critical'],'Local completion without ledger evidence remains unverified');
+pd(!followup_payment_exception(array_replace($payment,['provider_environment'=>'sandbox']),$opNow)['critical'],'Sandbox payment never treated as live receipt or urgent collection');
+pd(!followup_payment_exception(array_replace($payment,['reconciliation_state'=>'reversed']),$opNow)['critical'],'Recorded reversal retained without inventing an outstanding refund obligation');
+pd(followup_payment_exception(array_replace($payment,['reconciliation_state'=>'review']),$opNow)['url']==='/write/payment-review?id=51','Review opens original local contribution record');
+pd(!followup_payment_exception(array_replace($payment,['reconciliation_state'=>'retry','next_attempt_at'=>'2026-12-13 08:15:00']),$opNow)['critical'],'Payment retry due time uses legacy Nairobi database clock');
+pd(followup_payment_exception(array_replace($payment,['reconciliation_state'=>'retry','next_attempt_at'=>'2026-12-13 07:30:00']),$opNow)['critical'],'Overdue payment verification remains visible');
+pd(followup_payment_exception(array_replace($payment,['status'=>'initiated','reconciliation_state'=>'pending']),$opNow)===null,'Abandoned initiation does not imply a collection obligation');
+$monthly=['id'=>'MONTHLY-'.str_repeat('A',24),'status'=>'ACTIVE','subscription'=>'I-FIXTURE','next_check'=>$opNow+1800,'failed_payments'=>0,'token'=>str_repeat('c',64)];
+pd(followup_monthly_exception($monthly,$opNow)===null,'An ordinary active mandate is not a payment alert');
+$op=followup_monthly_exception(array_replace($monthly,['status'=>'CREATION_UNCONFIRMED','subscription'=>'']),$opNow);
+pd($op['critical']&&str_contains($op['reason'],'do not blindly create')&&!str_contains(json_encode($op),$monthly['token']),'Uncertain subscription creation retains a safe reference without capability token');
+pd(followup_monthly_exception(array_replace($monthly,['failed_payments'=>2]),$opNow)['critical'],'Recorded recurring payment failure visible');
+pd(followup_monthly_exception(array_replace($monthly,['status'=>'CANCELLED','failed_payments'=>2]),$opNow)===null,'Cancelled subscription historical failure is not a new payment obligation');
+$opPaymentIds=[];$monthlyKey='giving.monthly.record.'.hash('sha256',$monthly['token']);$wiseKey='wise.event.'.hash('sha256','followup-fixture');
+try{
+ foreach(['review','verified']as$state){
+  db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status) VALUES(?,?,?,?,?)")->execute(['CON-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed']);$id=(int)db()->lastInsertId();$opPaymentIds[$state]=$id;
+  db()->prepare("INSERT INTO payment_reconciliation(contribution_id,state,provider_environment,verification_level) VALUES(?,?,?,?)")->execute([$id,$state,'live',$state==='verified'?'amount_currency_status':'none']);
+ }
+ comm_put($monthlyKey,array_replace($monthly,['failed_payments'=>2]));
+ comm_put($wiseKey,['test'=>false,'status'=>'awaiting reconciliation','received'=>$opNow-100,'reference'=>'PRIVATE-FIXTURE-REFERENCE']);
+ $source=followup_operational_sources($uid,'personal',$opNow);
+ pd($source['errors']===[],'All operational projections query the existing isolated schema');
+ $urls=array_column($source['rows'],'url');
+ pd(in_array('/write/payment-review?id='.$opPaymentIds['review'],$urls,true)&&!in_array('/write/payment-review?id='.$opPaymentIds['verified'],$urls,true),'Bounded ledger scan includes exceptions but not fully verified payments');
+ pd(in_array('/write/monthly-support?id='.$monthly['id'],$urls,true)&&in_array('/write/wise',$urls,true),'Monthly and Wise source evidence feeds the same queue');
+ pd(!str_contains(json_encode($source),$monthly['token'])&&!str_contains(json_encode($source),'PRIVATE-FIXTURE-REFERENCE'),'Operational scan excludes bearer tokens and raw payment references');
+ pd(followup_operational_sources($uid+1,'all',$opNow)['rows']===[]&&followup_operational_sources($uid,'goblis-foundation',$opNow)['rows']===[],'Owner-only personal financial data does not enter other entities or collaborators');
+ $overview=followup_snapshot($uid,$opNow,'personal');pd(in_array('/write/payment-review?id='.$opPaymentIds['review'],array_column($overview['exceptions'],'url'),true),'Existing follow-through worker sees operational exceptions');
+ $q=db()->prepare('SELECT state FROM payment_reconciliation WHERE contribution_id=?');$q->execute([$opPaymentIds['review']]);pd($q->fetchColumn()==='review','Read-only scan cannot settle or retry payment');
+ pd(comm_get($monthlyKey)['failed_payments']===2,'Read-only recurring scan preserves authoritative record');
+}finally{
+ foreach($opPaymentIds as$id)db()->prepare('DELETE FROM contributions WHERE id=?')->execute([$id]);
+ foreach([$monthlyKey,$wiseKey]as$key)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$key]);
+}
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Publishing and financial exception scans create no correspondence');
+echo "PASS: source-owned delivery deadlines, uncertain publication, newsletter aggregate outcomes, verified live payment boundaries, recurring and Wise evidence, private owner scope and read-only reconciliation.\n";
