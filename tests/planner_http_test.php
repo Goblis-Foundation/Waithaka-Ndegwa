@@ -121,7 +121,7 @@ try{
  $follow=ph_request('/write/followups?entity=ubunifu-institute');ph_check(str_contains($follow['body'],'HTTP commitment fixture'),'New commitment visible in selected organisation');
  $other=ph_request('/write/followups?entity=goblis-foundation');ph_check(!str_contains($other['body'],'HTTP commitment fixture'),'Organisation filter excludes other commitments');
  $records=comm_records('followup.commitment.'.$actor,5000);$manual=array_values(array_filter($records,static fn($r)=>$r['title']==='HTTP commitment fixture'))[0];
- $decision=['csrf'=>$create['csrf'],'action'=>'change','id'=>$manual['id'],'version'=>$manual['version'],'state'=>'completed','reason'=>'Fixture evidence reviewed','confirm'=>'1'];ph_check(ph_request('/write/followups',$decision)['status']===302,'Explicit completion through private route');
+ $decision=array_replace($create,['action'=>'change','id'=>$manual['id'],'version'=>$manual['version'],'state'=>'completed','reason'=>'Fixture evidence reviewed','confirm'=>'1']);ph_check(ph_request('/write/followups',$decision)['status']===302,'Explicit completion through private route');
  $resolved=comm_get('followup.commitment.'.$actor.'.'.$manual['id']);ph_check($resolved['state']==='completed'&&$resolved['due']==='2026-12-15','Completion preserves original deadline');
 
  $jarText=file_get_contents($jar);ph_check(str_contains($jarText,'wn_trust'),'Persistent trust cookie issued');
