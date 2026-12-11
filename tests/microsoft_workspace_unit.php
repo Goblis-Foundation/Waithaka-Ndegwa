@@ -42,3 +42,63 @@ $record['status']='pending_confirmation';comm_put(ms_key('personal'),$record);re
 check(ms_revision(['token'=>'a'])!==ms_revision(['token'=>'b']),'Grant revisions invalidate stale confirmation.');
 $alias=ms_identity(['id'=>'alias-afritrace','mail'=>'isaac@afritracelink.com'],'group');check($alias['canonical_email']==='isaac@goblisfoundation.org','AfriTrace is an owner-confirmed Foundation alias, not another Microsoft slot');
 echo "Microsoft identity, OAuth state, refresh, projection and booking conflict checks passed.\n";
+
+
+// Read-only per-account calendar continuity; no real network or provider credentials.
+if(!class_exists('PublishingRemoteException')){class PublishingRemoteException extends RuntimeException{public function __construct(string $message,public readonly int $httpStatus=0){parent::__construct($message);}}}
+function comm_config():array{return ['owner'=>7];}
+$now=strtotime('2026-12-11T12:00:00Z');
+$next='https://graph.microsoft.com/v1.0/me/calendarView/delta?$skiptoken=fixture-page';
+$delta='https://graph.microsoft.com/v1.0/me/calendarView/delta?$deltatoken=fixture-delta';
+$newDelta='https://graph.microsoft.com/v1.0/me/calendarView/delta?$deltatoken=fixture-new';
+$event=['id'=>'private-event-id','subject'=>'Ordinary fixture subject','start'=>['dateTime'=>'2026-12-12T09:00:00.0000000','timeZone'=>'UTC'],'end'=>['dateTime'=>'2026-12-12T10:00:00','timeZone'=>'UTC'],'showAs'=>'busy','sensitivity'=>'normal','body'=>['content'=>'DO NOT RETAIN BODY'],'attendees'=>[['emailAddress'=>['address'=>'private-attendee@example.invalid']]],'onlineMeeting'=>['joinUrl'=>'https://example.invalid/private-meeting']];
+$private=array_replace($event,['id'=>'private-sensitivity-event','subject'=>'MASK PRIVATE SUBJECT','sensitivity'=>'private']);
+$pages=[['value'=>[$event],'@odata.nextLink'=>$next],['value'=>[$private],'@odata.deltaLink'=>$delta]];$requests=[];
+$transport=static function($method,$url,$headers)use(&$pages,&$requests){check($method==='GET','Calendar continuity only reads');$requests[]=$url;check(in_array('Prefer: outlook.timezone="UTC"',$headers,true),'UTC on every delta page');return ['data'=>array_shift($pages)];};
+$full=msdelta_fetch([],$now,[],$transport);
+check(count($requests)===2&&$requests[1]===$next&&$full['cursor']===$delta&&$full['mode']==='full'&&count($full['events'])===2,'Full snapshot only after all pages and exact cursor');
+check(!str_contains(json_encode($full),'DO NOT RETAIN BODY')&&!str_contains(json_encode($full),'private-attendee')&&!str_contains(json_encode($full),'private-meeting')&&!str_contains(json_encode($full),'MASK PRIVATE SUBJECT')&&!str_contains(json_encode($full),'private-event-id'),'Minimal projection masks private subject and excludes raw IDs and extra response data');
+check(!str_contains($requests[0],'$select'),'Calendar delta does not request unsupported select');
+$pages=[['value'=>[['id'=>$event['id'],'@removed'=>['reason'=>'deleted']],array_replace($private,['showAs'=>'free'])],'@odata.deltaLink'=>$newDelta]];$requests=[];
+$changed=msdelta_fetch($full,$now+60,[],$transport);
+check($requests===[$delta]&&$changed['mode']==='incremental'&&count($changed['events'])===1&&!array_values($changed['events'])[0]['busy'],'Deltas apply removals and free-state updates using exact opaque cursor');
+check(count($full['events'])===2,'Original observation remains immutable during fetch');
+foreach(['https://graph.microsoft.com.evil.invalid/v1.0/me/calendarView/delta?$skiptoken=x','https://evil.invalid@graph.microsoft.com/v1.0/me/calendarView/delta?$skiptoken=x','https://graph.microsoft.com:443/v1.0/me/calendarView/delta?$skiptoken=x','https://graph.microsoft.com/v1.0/me/messages?$skiptoken=x','https://graph.microsoft.com/v1.0/me/calendarView/delta?$skiptoken=x#fragment','https://graph.microsoft.com/v1.0/me/calendarView/delta?$skiptoken=x&other=y']as$url)rejected(fn()=>msdelta_cursor($url,'next'),'Unsafe continuation rejected');
+rejected(fn()=>msdelta_cursor($next,'delta'),'Continuation type cannot substitute a different cursor');
+rejected(fn()=>msdelta_fetch($full,$now+60,[],static fn()=>['data'=>['value'=>[]]]),'Missing terminal cursor cannot replace a complete snapshot');
+rejected(fn()=>msdelta_fetch($full,$now+60,[],static fn()=>['data'=>['value'=>[],'@odata.nextLink'=>$next]]),'Repeated continuation rejected');
+$resetCalls=0;$reset=static function($m,$url,$h)use(&$resetCalls,$delta,$newDelta,$event){$resetCalls++;if($resetCalls===1){check($url===$delta,'First request uses stored cursor');throw new PublishingRemoteException('expired fixture',410);}check(str_contains($url,'startDateTime='),'Expired delta resets to fixed full window');return ['data'=>['value'=>[$event],'@odata.deltaLink'=>$newDelta]];};
+$rebuilt=msdelta_fetch($full,$now+60,[],$reset);check($resetCalls===2&&$rebuilt['mode']==='full'&&count($rebuilt['events'])===1,'410 rebuild replaces only after complete full response');
+$conflictCalls=0;$conflict=static function($m,$url,$h)use(&$conflictCalls,$event,$newDelta){$conflictCalls++;return ['data'=>['value'=>$conflictCalls===1?[$event,array_replace($event,['showAs'=>'free'])]:[$event],'@odata.deltaLink'=>$newDelta]];};
+$rebuilt=msdelta_fetch($full,$now+60,[],$conflict);check($conflictCalls===2&&$rebuilt['mode']==='full'&&count($rebuilt['events'])===1,'Conflicting duplicate versions cause one complete rebuild');
+rejected(fn()=>msdelta_fetch([],$now,[],static fn()=>['data'=>['value'=>[$event,array_replace($event,['showAs'=>'free'])],'@odata.deltaLink'=>$newDelta]]),'Conflicting full response fails closed');
+$requests=[];$pages=[['value'=>[$event],'@odata.deltaLink'=>$newDelta]];$tomorrow=msdelta_fetch($full,$now+86400,[],$transport);check($tomorrow['mode']==='full'&&str_contains($requests[0],'startDateTime='),'Rolling date boundary starts full observation');
+foreach(['2026-02-30T10:00:00','2026-12-12T25:00:00','2026-12-12T10:00:00+03:00']as$bad)rejected(fn()=>msdelta_time(['dateTime'=>$bad,'timeZone'=>'UTC']),'Invalid UTC time rejected');
+rejected(fn()=>msdelta_time(['dateTime'=>'2026-12-12T10:00:00','timeZone'=>'Africa/Nairobi']),'Unverified timezone rejected');
+
+$record['status']='connected';$record['scopes']=['User.Read','Calendars.Read'];$record['verified_at']=$now;$record['sync_grant']='fixture-generation';$record['token']=['access_token'=>'fixture','expires_at'=>time()+3600];comm_put(ms_key('personal'),$record);
+check(!msdelta_work($now,static function(){throw new LogicException('Disabled cache must not make provider calls');})['enabled'],'Private refresh defaults disabled');
+$policy=['revision'=>ms_revision($record),'enabled'=>'1','confirm'=>'1'];
+rejected(fn()=>msdelta_set('personal',8,$policy),'Another writer cannot approve refresh');
+rejected(fn()=>msdelta_set('personal',7,array_replace($policy,['confirm'=>'0'])),'Explicit policy confirmation required');
+msdelta_set('personal',7,$policy);check(!msdelta_policy('group',7)['enabled'],'One selected identity does not opt in the other');
+$readCalls=0;$http=static function($m,$url,$h)use(&$readCalls,$record,$event,$delta){$readCalls++;check($m==='GET','No provider mutation');if(str_contains($url,'/me?$select='))return ['data'=>['id'=>$record['identity']['id'],'mail'=>$record['identity']['email']]];return ['data'=>['value'=>[$event],'@odata.deltaLink'=>$delta]];};
+check(msdelta_work($now,$http)['checked']===1&&$readCalls===2,'Worker rechecks exact identity before reading selected calendar');
+$status=msdelta_status('personal',7,$now);check($status['fresh']&&count($status['events'])===1&&!array_key_exists('cursor',$status),'Status contains no delta cursor or raw credentials');
+check(msdelta_local_busy(7,$now)===[[$status['events'][0]['start'],$status['events'][0]['end']]],'Fresh busy observation feeds local conflict checks');
+check(msdelta_local_busy(8,$now)===[],'Other writer gets no selected observations');
+check(msdelta_work($now+60,$http)['checked']===0&&$readCalls===2,'Bounded worker does not repeatedly refresh');
+$failCalls=0;$failing=static function($m,$url,$h)use(&$failCalls,$record){$failCalls++;if(str_contains($url,'/me?$select='))return ['data'=>['id'=>$record['identity']['id'],'mail'=>$record['identity']['email']]];throw new PublishingRemoteException('secret response should not persist',429);};
+check(msdelta_work($now+901,$failing)['failed']===1,'Provider rate limit recorded');
+$stale=msdelta_status('personal',7,$now+901);check(!$stale['fresh']&&count($stale['events'])===1&&$stale['observed']===$now&&!str_contains(json_encode($stale),'secret response'),'Failed refresh retains prior observation marked stale without raw error');
+rejected(fn()=>msdelta_local_busy(7,$now+901),'Selected stale calendar fails closed for local slot generation');
+check(count(msdelta_exceptions(7,$now+901,'all'))===1&&msdelta_exceptions(7,$now+901,'goblis-group')===[],'Shared-account coverage appears in all-context exceptions, not an invented institutional assignment');
+msdelta_work($now+902,$failing);check($failCalls===2,'Failure backoff prevents immediate network retry');
+$revoke=static function($m,$url,$h)use($record,$event,$delta,$policy){if(str_contains($url,'/me?$select='))return ['data'=>['id'=>$record['identity']['id'],'mail'=>$record['identity']['email']]];msdelta_set('personal',7,array_replace($policy,['enabled'=>'0']));msdelta_set('personal',7,$policy);return ['data'=>['value'=>[$event],'@odata.deltaLink'=>$delta]];};
+msdelta_work($now+1802,$revoke);check(msdelta_status('personal',7,$now+1802)['events']===[],'Response from revoked generation cannot repopulate the cache after reenable');
+msdelta_work($now+2703,$http);check(msdelta_status('personal',7,$now+2703)['fresh'],'New explicit generation receives its own full snapshot');
+$record['identity']['id']='different-returned-id';comm_put(ms_key('personal'),$record);
+check(!msdelta_status('personal',7,$now+2703)['fresh']&&msdelta_status('personal',7,$now+2703)['events']===[],'Changed identity hides prior observation');
+msdelta_set('personal',7,['revision'=>ms_revision($record),'confirm'=>'1']);
+check(!msdelta_status('personal',7,$now+2703)['enabled']&&comm_get(msdelta_key('personal',7,'cache'))===[],'Revocation clears the cached private observation');
+echo "PASS: complete Outlook delta pagination, safe cursors, reset/rebuild, privacy projection, verified identity, backoff, stale coverage and revocation.\n";

@@ -102,8 +102,43 @@ function planner_sync(int $uid): array {
   $snapshot=['events'=>array_values($unique),'errors'=>$errors,'truncated'=>$result['truncated'],'observed'=>time(),'attempted'=>time()];comm_put('planner.calendar.'.$uid,$snapshot);return $snapshot;
  });
 }
+/** Pin the configured sender at the time of a requested notice. The queue
+ * cannot send from protected institutional identities or silently switch sender. */
+function planner_notice_sender():array {
+ $from=strtolower(trim((string)app_config('mail.from','')));$transport=(string)app_config('mail.transport','disabled');
+ $login=$transport==='smtp'?strtolower(trim((string)app_config('mail.smtp_username',''))):'';
+ $identity=hash('sha256',json_encode([$from,$transport,$login,$transport==='smtp'?strtolower(trim((string)app_config('mail.smtp_host',''))):(string)app_config('mail.ses_region',app_config('aws_region',''))],JSON_THROW_ON_ERROR));
+ $protected=booking_protected_sender(owner_identity_email($from))||booking_protected_sender(owner_identity_email($login));
+ $hold=$protected?'Institutional mailbox requires personal handling; no automatic notice.':((!filter_var($from,FILTER_VALIDATE_EMAIL)||!in_array($transport,['smtp','ses'],true))?'No verified configured sender at request time; review personally.':'');
+ return ['fingerprint'=>$identity,'hold'=>$hold];
+}
+function planner_notice_hold(array $job):string {
+ $policy=planner_notice_sender();if($policy['hold']!=='')return $policy['hold'];
+ if(!is_string($job['sender_fingerprint']??null)||!hash_equals($policy['fingerprint'],$job['sender_fingerprint']))return 'Original configured sender is missing or changed. Review the notice personally; do not replay it.';
+ return '';
+}
 function planner_notice(array $r,string $event,string $reason,int $late=0): void {
- foreach($r['recipients']as$email){$id=hash('sha256',$r['id'].'|'.$r['version'].'|'.$event.'|'.$email);comm_put('planner.mail.'.$id,['id'=>$id,'user'=>$r['user'],'item'=>$r['id'],'to'=>$email,'title'=>$r['title'],'event'=>$event,'reason'=>$reason,'late'=>$late,'start'=>$r['start'],'timezone'=>$r['timezone'],'state'=>'pending','created'=>time()]);}
+ $policy=planner_notice_sender();
+ foreach($r['recipients']as$email){$id=hash('sha256',$r['id'].'|'.$r['version'].'|'.$event.'|'.$email);if(comm_get('planner.mail.'.$id))continue;comm_put('planner.mail.'.$id,['id'=>$id,'user'=>$r['user'],'item'=>$r['id'],'to'=>$email,'title'=>$r['title'],'event'=>$event,'reason'=>$reason,'late'=>$late,'start'=>$r['start'],'timezone'=>$r['timezone'],'state'=>$policy['hold']!==''?'manual_review':'pending','sender_fingerprint'=>$policy['fingerprint'],'hold_reason'=>$policy['hold'],'created'=>time()]);}
+}
+function planner_notice_exceptions(int $uid,int $now,string $selected,array $program):array {
+ $groups=[];
+ foreach(comm_records('planner.mail',5000)as$j){
+  if((int)($j['user']??0)!==$uid)continue;
+  $state=$j['state']??'';
+  if(!in_array($state,['manual_review','unconfirmed','pending','sending'],true))continue;
+  if(in_array($state,['pending','sending'],true)&&(int)($j['created']??0)>$now-900)continue;
+  $id=$j['item']??'';if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))continue;
+  $p=$program[$id]??null;$entity=$p?portfolio_record_context($p):'unassigned';
+  if($selected!=='all'&&$selected!==$entity)continue;
+  $key=$id.'|'.$state;
+  if(!isset($groups[$key])){
+   $href='/write/program';if($p){$date=(new DateTimeImmutable('@'.$p['start']))->setTimezone(comm_zone($p['timezone']))->format('Y-m-d');$href.='?date='.$date.'&edit='.$id.'#notice-delivery';}
+   $groups[$key]=['kind'=>'programme correspondence','title'=>$p['title']??'Retained programme notice','entity'=>$entity,'reason'=>$state==='manual_review'?'Sender or institutional policy requires personal handling. Do not automatically resend.':($state==='unconfirmed'||$state==='sending'?'Original delivery outcome unconfirmed. Check the original provider; no blind replay.':'Requested notice remains pending; review configured sender and worker status.'),'url'=>$href,'critical'=>true,'due_sort'=>(int)($j['created']??PHP_INT_MAX),'count'=>0];
+  }
+  $groups[$key]['count']++;
+ }
+ return array_values($groups);
 }
 function planner_change(int $uid,array $in): void {
  $id=planner_text($in['id']??'','Item',32,true);$action=$in['action']??'';
@@ -257,7 +292,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
     $notice['devices'][$d['id']]=$d['last_status'];comm_put('device.'.$d['id'],$d);comm_put('planner.alert.'.$key,$notice);
    }$notice['state']=$remaining?'partial':'attempted';comm_put('planner.alert.'.$key,$notice);
   }
-  $sent=0;foreach(comm_records('planner.mail',5000)as$j){if($j['state']==='sending'&&($j['created']??$now)<$now-900){$j['state']='unconfirmed';comm_put('planner.mail.'.$j['id'],$j);}if($j['state']!=='pending'||$sent>=10)continue;if(!email_transport_ready())continue;$j['state']='sending';comm_put('planner.mail.'.$j['id'],$j);$sent++;
+  $sent=0;foreach(comm_records('planner.mail',5000)as$j){if($j['state']==='sending'&&($j['created']??$now)<$now-900){$j['state']='unconfirmed';comm_put('planner.mail.'.$j['id'],$j);}if($j['state']!=='pending')continue;if($hold=planner_notice_hold($j)){$j['state']='manual_review';$j['hold_reason']=$hold;comm_put('planner.mail.'.$j['id'],$j);continue;}if($sent>=10||!email_transport_ready())continue;$j['state']='sending';comm_put('planner.mail.'.$j['id'],$j);$sent++;
    try{if(email_address_suppressed($j['to'])){$j['state']='suppressed';}else{$title=$j['event']==='late'?'Running late':($j['event']==='rescheduled'?'Program date or time changed':'Program cancellation');$body='<p>'.e($j['title']).'</p><p>'.e((new DateTimeImmutable('@'.$j['start']))->setTimezone(comm_zone($j['timezone']))->format('D j M Y H:i T')).'</p><p>'.e($j['reason']).'</p>';if($j['late'])$body.='<p>Expected delay: '.(int)$j['late'].' minutes. The scheduled meeting time has not changed.</p>';email_deliver(['to'=>$j['to'],'subject'=>$title.' · Waithaka Ndegwa','html'=>email_design($title,$body,['name'=>'there']),'headers'=>[]],'program-'.$j['id']);$j['state']='accepted';}}catch(Throwable){$j['state']='unconfirmed';}
    $j['attempted']=time();comm_put('planner.mail.'.$j['id'],$j);
   }
