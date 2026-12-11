@@ -131,8 +131,20 @@ function meeting_plan(int $uid,array $in):array {
   $fields=['title'=>$a['title'],'request_id'=>meeting_plan_request($id,$a['id']),'timezone'=>$zone,'start'=>$in['start']??'','end'=>$in['end']??'','kind'=>'task','project'=>mb_substr($note['title'],0,120),'notes'=>'Meeting action ('.$a['classification'].").\nOwner: ".($a['owner']?:'Unspecified')."\nDue: ".($a['due']?:'Unspecified')."\nMeeting reference: ".$id,'recipients'=>''];
   $checked=planner_fields($fields,$zone);if($checked['start']<=time())throw new InvalidArgumentException('Choose a future activity time.');
   // Local overlaps are checked before saving; remote conflicts must be checked by a separate reviewed calendar operation.
-  foreach(planner_rows($uid)as$p)if(!in_array($p['status'],['cancelled','completed'],true)&&comm_overlap($checked['start'],$checked['end'],$p['start'],$p['end']))throw new RuntimeException('This time overlaps an existing local program activity. Choose a different time.');
-  return planner_save($uid,$fields);
+  return comm_lock('planner.'.$uid,function()use($uid,$checked,$fields){
+   foreach(planner_rows($uid)as$p)if(!in_array($p['status'],['cancelled','completed'],true)&&comm_overlap($checked['start'],$checked['end'],$p['start'],$p['end']))throw new RuntimeException('This time overlaps an existing local program activity. Choose a different time.');
+   return planner_save($uid,$fields);
+  });
+ });
+}
+/** Copy reviewed minutes into the existing report review workflow, never send. */
+function meeting_report_handoff(int $uid,array $in):array {
+ $id=meeting_text_value($in['id']??'','Note',32,true);
+ return comm_lock('notes.'.$uid,function()use($uid,$in,$id){
+  $note=workspace_note_owned($uid,$id);$r=meeting_load($uid,$note);meeting_reviewed($r,$note,$in['revision']??null);
+  if((string)($in['note_version']??'')!==(string)$note['version']||($in['confirm_report_copy']??'')!=='1')throw new RuntimeException('Confirm replacing the current local report draft with these reviewed minutes.');
+  $note['report']=workspace_report_text(meeting_plain_report($note,$r));$note['report_state']='draft';$note['version']++;$note['updated']=time();
+  comm_put('notes.'.$uid.'.'.$id,$note);return $note;
  });
 }
 function meeting_report_lines(array $note,array $r):array {
@@ -219,6 +231,7 @@ function meeting_dispatch(string $path):bool {
  try{$id=meeting_text_value($_GET['id']??'','Note',32,true);$note=workspace_note_owned($uid,$id);}catch(InvalidArgumentException){not_found();return true;}
  if($path==='/write/notes/meeting/output'){
   try{$r=meeting_load($uid,$note);meeting_reviewed($r,$note,$_GET['revision']??null);$format=$_GET['format']??'';if(!is_string($format))throw new InvalidArgumentException('Choose a supported meeting output.');$out=meeting_output($note,$r,$format);
+   if(str_starts_with($out['mime'],'text/html'))header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
    header('Content-Type: '.$out['mime']);header('Content-Disposition: '.($out['download']?'attachment':'inline').'; filename="'.$out['name'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($out['bytes']));if($_SERVER['REQUEST_METHOD']!=='HEAD')echo $out['bytes'];
   }catch(InvalidArgumentException|RuntimeException){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested meeting output is unavailable. Review the current saved meeting first.';}
   return true;
@@ -228,6 +241,7 @@ function meeting_dispatch(string $path):bool {
   $action=$_POST['action']??'';
   if($action==='generate'||$action==='manual'){meeting_generate($uid,$_POST,$action==='generate');flash('success','Meeting draft prepared. Review every statement and action before approving.');}
   elseif($action==='save'){meeting_save($uid,$_POST);flash('success','Meeting workbench saved.');}
+  elseif($action==='report_copy'){$n=meeting_report_handoff($uid,$_POST);flash('success','Minutes copied to the local report draft. Review and approve there before sharing. No email was sent.');redirect(url('/write/notes?id='.$n['id']));}
   elseif($action==='plan'){$p=meeting_plan($uid,$_POST);flash('success','Local program activity saved or already present. No invitation was sent.');redirect(url('/write/program?date='.(new DateTimeImmutable('@'.$p['start']))->setTimezone(comm_zone($p['timezone']))->format('Y-m-d').'&edit='.$p['id']));}
   else throw new InvalidArgumentException('Choose a meeting action.');
   redirect(url('/write/notes/meeting?id='.$note['id']));
