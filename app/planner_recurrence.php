@@ -131,6 +131,7 @@ function recurrence_generate(int $uid,int $now):array {
        $block=!$coverage?'Existing timing coverage unavailable':recurrence_overlap($busy,$s,$e);
        if(!$block&&count($byId)>=5000)$block='Planner capacity reached';
        if($block){$r['occurrences'][$date]=recurrence_receipt($r,$date,'blocked',$now,$block);$result['blocked']++;continue;}
+       if($result['created']>=50)continue; // Remaining dates stay visible as not generated; next scan continues.
        // No recipient, external invitation or calendar export.
        $fields=planner_fields(['title'=>$r['title'],'start'=>$date.'T'.$r['start'],'end'=>$date.'T'.$r['end'],'kind'=>$r['kind'],'priority'=>$r['priority'],'notes'=>$r['notes'],'reminder'=>20,'reminder_sequence'=>'paired','recipients'=>''],$r['zone']);
        $item=$fields+['entity'=>$r['entity'],'id'=>$id,'user'=>$uid,'status'=>'planned','created'=>$now,'updated'=>$now,'version'=>1,'series_source'=>['id'=>$r['id'],'date'=>$date],'history'=>[['at'=>$now,'action'=>'recurring series generated','series'=>$r['id'],'date'=>$date]]];
