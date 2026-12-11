@@ -71,7 +71,7 @@ function recurrence_change(int $uid,string $id,array $in,int $now):array {
 function recurrence_item_id(int $uid,string $series,string $date):string {
  return substr(hash('sha256','recurring-occurrence|'.$uid.'|'.$series.'|'.$date),0,32);
 }
-function recurrence_busy(int $uid,array $items,array $cfg,array $snapshot):array {
+function recurrence_busy(int $uid,array $items,array $cfg,array $snapshot,?int $now=null):array {
  $out=[];$add=static function(mixed $s,mixed $e,string $kind)use(&$out):void{
   if(!is_int($s)||!is_int($e)||$e<=$s)throw new RuntimeException('An existing activity has incomplete timing.');
   $out[]=[$s,$e,$kind];
@@ -86,6 +86,7 @@ function recurrence_busy(int $uid,array $items,array $cfg,array $snapshot):array
   foreach(booking_blocks_busy($cfg)as[$s,$e])$add($s,$e,'travel or time off');
  }
  foreach($snapshot['events']??[]as$e)if(!in_array($e['status']??'',['cancelled','declined'],true))$add($e['start']??null,$e['end']??null,'saved calendar observation');
+ if(function_exists('msdelta_local_busy'))foreach(msdelta_local_busy($uid,$now??time())as[$s,$e])$add($s,$e,'selected Outlook observation');
  return $out;
 }
 function recurrence_overlap(array $busy,int $s,int $e):?string {
@@ -105,7 +106,7 @@ function recurrence_generate(int $uid,int $now):array {
   return comm_lock('reservations',function()use($uid,$now){
    return comm_lock('planner.'.$uid,function()use($uid,$now){
     $series=recurrence_rows($uid);$items=planner_rows($uid);$byId=array_column($items,null,'id');$cfg=comm_config();$snapshot=comm_get('planner.calendar.'.$uid);
-    $coverage=true;try{$busy=recurrence_busy($uid,$items,$cfg,$snapshot);}catch(Throwable){$coverage=false;$busy=[];}
+    $coverage=true;try{$busy=recurrence_busy($uid,$items,$cfg,$snapshot,$now);}catch(Throwable){$coverage=false;$busy=[];}
     $result=['created'=>0,'blocked'=>0,'missed'=>0,'review'=>0];
     usort($series,static fn($a,$b)=>[$a['created'],$a['id']]<=>[$b['created'],$b['id']]);
     return followup_atomic(function()use($uid,$now,$series,$byId,$coverage,$busy,$result){
