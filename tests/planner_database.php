@@ -50,7 +50,7 @@ $changed=workspace_note_save($uid,['id'=>$note['id'],'request_id'=>str_repeat('9
 px(fn()=>workspace_note_email($uid,['id'=>$note['id'],'version'=>1]));px(fn()=>workspace_note_email($uid,['id'=>$note['id'],'version'=>2]));
 planner_routine_save($uid,['routine'=>'1,2,3,4,5,6,7 | 22:00 | 06:00 | Sleep | personal','timezone'=>'Africa/Nairobi','version'=>0]);px(fn()=>planner_routine_save($uid,['routine'=>'1 | 09:00 | 10:00 | Work | focus','version'=>0]));
 pd(planner_routine_apply($uid,['week'=>'2026-11-04'])===7,'Routine applied atomically to week');px(fn()=>planner_routine_apply($uid,['week'=>'2026-11-02']));pd(count(array_filter(planner_rows($uid),static fn($r)=>$r['project']==='Weekly routine'))===7,'Repeated apply adds no duplicates');
-$booking=['id'=>str_repeat('7',32),'status'=>'requested','version'=>1,'brief_status'=>'pending','brief_report'=>''];comm_put('booking.'.$booking['id'],$booking);px(fn()=>comm_change_booking($booking['id'],'approve'));pd(comm_get('booking.'.$booking['id'])['status']==='requested','Missing briefing prevents confirmation before provider access');
+$booking=['id'=>str_repeat('7',32),'status'=>'requested','version'=>1,'brief_status'=>'pending','brief_report'=>'','start'=>1793523600,'end'=>1793525400];comm_put('booking.'.$booking['id'],$booking);px(fn()=>comm_change_booking($booking['id'],'approve'));pd(comm_get('booking.'.$booking['id'])['status']==='requested','Missing briefing prevents confirmation before provider access');
 echo "PASS: private note ownership, report invalidation, routine duplicate prevention and fail-closed booking acceptance.\n";
 
 comm_put('preferences.'.$uid,['timezone'=>'Africa/Nairobi','enabled'=>true,'categories'=>['planner'],'quiet_start'=>'00:00','quiet_end'=>'00:00']);
@@ -206,6 +206,7 @@ $http=static function(string $method,string $url,array $headers=[],?array $body=
  throw new LogicException('Unexpected fixture provider operation');
 };
 $approval=['revision'=>$proposal['revision'],'digest'=>$proposal['digest'],'confirm'=>'1'];
+$invalidBooking=$booking;unset($invalidBooking['start']);comm_put('booking.'.$booking['id'],$invalidBooking);px(fn()=>planner_export_local_conflicts($uid,$proposal,comm_config()));comm_put('booking.'.$booking['id'],$booking);
 px(fn()=>planner_export_execute($uid,$item['id'],array_replace($approval,['confirm'=>'0']),$http,$token));
 pd($provider['calls']===0,'Unapproved proposal makes no provider request');
 $provider['wrong_subject']=true;px(fn()=>planner_export_execute($uid,$item['id'],$approval,$http,$token));$provider['wrong_subject']=false;
