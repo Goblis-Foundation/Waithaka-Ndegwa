@@ -47,7 +47,7 @@ function followup_capture_review(int $uid,array $review,?array $note):int {
   $id=followup_meeting_id($noteId,$a);$key=followup_key($uid,$id);$prior=comm_get($key);
   if($prior){if((int)($prior['user']??0)!==$uid)throw new RuntimeException('Commitment ownership mismatch.');continue;}
   $due=$a['due']===''?'':comm_date($a['due']);
-  $new[$key]=['id'=>$id,'user'=>$uid,'kind'=>'meeting','title'=>$a['title'],'responsible'=>$a['owner'],'due'=>$due,'timezone'=>$zone,'entity'=>$entity,'state'=>'open','version'=>1,'created'=>(int)($review['reviewed_at']??time()),'updated'=>time(),'source'=>['note'=>$noteId,'action'=>$a['id'],'digest'=>followup_action_digest($a),'source_digest'=>$review['source_digest'],'revision'=>(int)$review['revision']],'history'=>[['state'=>'open','at'=>time(),'reason'=>'Captured from reviewed agreed action']]];
+  $new[$key]=['id'=>$id,'user'=>$uid,'kind'=>'meeting','title'=>$a['title'],'responsible'=>$a['owner'],'due'=>$due,'timezone'=>$zone,'entity'=>$entity,'state'=>'open','version'=>1,'created'=>(int)($review['reviewed_at']??time()),'updated'=>time(),'source'=>['note'=>$noteId,'action'=>$a['id'],'digest'=>followup_action_digest($a),'source_digest'=>$review['source_digest'],'revision'=>(int)$review['revision'],'evidence'=>$a['evidence'],'meeting_title'=>$current?$note['title']:'','meeting_date'=>$current?$note['date']:''],'history'=>[['state'=>'open','at'=>time(),'reason'=>'Captured from reviewed agreed action']]];
  }
  if($new){followup_capacity($uid,count($new));foreach($new as$key=>$r)comm_put($key,$r);}
  return count($new);
