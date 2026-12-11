@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/meeting_bridge.php';
 
 /** User-delegated meeting access only. No organization-wide grants or meeting mutations. */
 function meetings_providers(): array {
@@ -100,18 +101,20 @@ function meetings_read(string $provider,int $uid,?callable $transport=null): arr
     if(!isset(meetings_providers()[$provider]))throw new InvalidArgumentException('Choose a supported meeting account.');
     $headers=$transport?[]:publishing_bearer(meetings_access_token($provider,$uid));$transport??='publishing_http';
     $start=gmdate('Y-m-d\T00:00:00\Z');$end=gmdate('Y-m-d\T00:00:00\Z',time()+31*86400);
-    $endpoint=match($provider){'zoom'=>'https://api.zoom.us/v2/users/me/meetings?type=upcoming&page_size=100','microsoft'=>'https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$start,'endDateTime'=>$end,'$top'=>100,'$select'=>'subject,start,end,onlineMeeting,webLink,isCancelled'],'','&',PHP_QUERY_RFC3986),'webex'=>'https://webexapis.com/v1/meetings?'.http_build_query(['from'=>$start,'to'=>$end,'max'=>100],'','&',PHP_QUERY_RFC3986)};
+    $endpoint=match($provider){'zoom'=>'https://api.zoom.us/v2/users/me/meetings?type=upcoming&page_size=100','microsoft'=>'https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$start,'endDateTime'=>$end,'$top'=>100,'$select'=>'id,subject,start,end,onlineMeeting,webLink,isCancelled'],'','&',PHP_QUERY_RFC3986),'webex'=>'https://webexapis.com/v1/meetings?'.http_build_query(['from'=>$start,'to'=>$end,'max'=>100],'','&',PHP_QUERY_RFC3986)};
+    if($provider==='microsoft')$headers[]='Prefer: outlook.timezone="UTC"';
     $response=$transport('GET',$endpoint,$headers);$data=$response['data'];$rows=[];
     foreach(array_slice($data[match($provider){'zoom'=>'meetings','microsoft'=>'value','webex'=>'items'}]??[],0,100)as$m){
         if(!empty($m['isCancelled']))continue;
         $join=(string)($m['join_url']??$m['onlineMeeting']['joinUrl']??$m['webLink']??'');
         // Outlook webLink is an event page, not necessarily a meeting join URL.
         try{$join=meetings_link($join,$provider);}catch(InvalidArgumentException){$join='';}
-        $rows[]=['title'=>mb_substr((string)($m['topic']??$m['subject']??$m['title']??'Meeting'),0,300),'start'=>(string)($provider==='microsoft'?($m['start']['dateTime']??''):($m['start_time']??$m['start']??'')),'timezone'=>(string)($provider==='microsoft'?($m['start']['timeZone']??'UTC'):($m['timezone']??'UTC')),'join'=>$join];
+        $rows[]=['title'=>mb_substr((string)($m['topic']??$m['subject']??$m['title']??'Meeting'),0,300),'start'=>(string)($provider==='microsoft'?($m['start']['dateTime']??''):($m['start_time']??$m['start']??'')),'timezone'=>(string)($provider==='microsoft'?($m['start']['timeZone']??'UTC'):($m['timezone']??'UTC')),'join'=>$join]+meeting_bridge_interval($provider,$m);
     }
     return ['provider'=>meetings_providers()[$provider]['name'],'rows'=>$rows,'limited'=>count($rows)>=100||!empty($data['next_page_token'])||!empty($data['@odata.nextLink'])||!empty($response['headers']['link']),'observed'=>gmdate('c')];
 }
 function meetings_dispatch(string $path): bool {
+    if(meeting_bridge_dispatch($path))return true;
     if($path!=='/write/meetings')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
     $uid=(int)current_user()['id'];$error='';$report=null;
     try{if(is_post()){

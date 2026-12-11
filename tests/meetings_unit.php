@@ -20,3 +20,21 @@ meetings_validate_client('microsoft',['client_id'=>'12345678-1234-1234-1234-1234
 $rejected=false;try{meetings_validate_client('microsoft',['client_id'=>'12345678-1234-1234-1234-123456789abc','client_secret'=>'abcdefab-1234-1234-1234-123456789abc']);}catch(RuntimeException $e){$rejected=str_contains($e->getMessage(),'Secret ID');}mt_check($rejected,'Secret identifier rejected before any network request');
 mt_check(str_contains(meetings_remote_error('microsoft','token',401),'token exchange')&&str_contains(meetings_remote_error('microsoft','identity',401),'account identity check'),'Credential and identity failures distinguished');
 mt_check(!str_contains(meetings_remote_error('microsoft','token',401),'fixture-secret-value'),'Diagnostic excludes credential values');
+
+
+// Provider times are taken from the actual source, not a fixed 30-minute duration.
+$z=meeting_bridge_interval('zoom',['id'=>1234,'start_time'=>'2026-12-11T09:00:00Z','duration'=>75,'timezone'=>'Africa/Nairobi']);
+mt_check($z['end_ts']-$z['start_ts']===4500&&strlen($z['provider_reference'])===64,'Zoom duration and opaque reference preserved');
+$w=meeting_bridge_interval('webex',['id'=>'fixture-webex','start'=>'2026-12-11T12:00:00+03:00','end'=>'2026-12-11T14:30:00+03:00']);
+mt_check($w['end_ts']-$w['start_ts']===9000,'Webex actual end time');
+$t=meeting_bridge_interval('microsoft',['id'=>'fixture-teams','start'=>['dateTime'=>'2026-12-11T09:00:00.0000000','timeZone'=>'UTC'],'end'=>['dateTime'=>'2026-12-11T10:15:00.0000000','timeZone'=>'UTC']]);
+mt_check($t['end_ts']-$t['start_ts']===4500,'Graph seven-digit timestamps and actual end');
+mt_check(meeting_bridge_interval('zoom',['start_time'=>'2026-12-11T09:00:00Z','duration'=>0])['end_ts']===null,'Unknown duration remains unknown');
+mt_check(meeting_bridge_interval('webex',['start'=>'2026-02-30T09:00:00Z','end'=>'2026-12-11T10:00:00Z'])['start_ts']===null,'Invalid source date does not become agenda entry');
+mt_check(meeting_bridge_time('2026-11-01T01:30:00','America/New_York')===null&&meeting_bridge_time('2026-03-08T02:30:00','America/New_York')===null,'Ambiguous and nonexistent local source times rejected');
+mt_check(meeting_bridge_time('2026-11-01T01:30:00-04:00','America/New_York')!==meeting_bridge_time('2026-11-01T01:30:00-05:00','America/New_York'),'Explicit DST offsets distinguish meetings');
+mt_check(meeting_bridge_time('2026-12-11T09:00:00+14:15','UTC')===null,'Invalid UTC offset rejected');
+mt_check(meeting_bridge_time('tomorrow','UTC')===null,'Relative time never becomes an observed meeting');
+$fixture=static function($method,$url,$headers){mt_check(in_array('Prefer: outlook.timezone="UTC"',$headers,true)&&str_contains($url,'id%2Csubject'),'Graph requests UTC times and provider event identity');return ['data'=>['value'=>[['id'=>'fixture','subject'=>'Timed Teams meeting','start'=>['dateTime'=>'2026-12-11T09:00:00.0000000','timeZone'=>'UTC'],'end'=>['dateTime'=>'2026-12-11T10:30:00.0000000','timeZone'=>'UTC'],'onlineMeeting'=>['joinUrl'=>'https://teams.microsoft.com/l/meetup-join/test']]]]];};
+$r=meetings_read('microsoft',1,$fixture);mt_check($r['rows'][0]['end_ts']-$r['rows'][0]['start_ts']===5400,'Meeting read exposes verified duration without changing existing grant');
+echo "PASS: all provider meeting interval normalisation and uncertain-time boundaries.\n";
