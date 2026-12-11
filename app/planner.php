@@ -59,6 +59,10 @@ function planner_save(int $uid,array $in): array {
   if($prior&&(int)($in['version']??0)!==(int)$prior['version'])throw new RuntimeException('This item changed. Reload before editing.');
   if(!$prior&&count(planner_rows($uid))>=5000)throw new RuntimeException('Archive older programs before adding more.');
   $entity=portfolio_context(array_key_exists('entity',$in)?$in['entity']:($prior['entity']??null));
+  if(isset($prior['series_source'])||isset($prior['commitment_source'])){
+   if($prior['status']!=='planned')throw new InvalidArgumentException('Explicitly reopen this source-linked activity before editing it.');
+   if($entity!==portfolio_record_context($prior)||$fields['recipients'])throw new InvalidArgumentException('Source-linked activities retain their original organisation and private no-email policy.');
+  }
   $r=$fields+['entity'=>$entity,'id'=>$id,'user'=>$uid,'status'=>'planned','created'=>$prior['created']??time(),'updated'=>time(),'version'=>($prior['version']??0)+1,'history'=>$prior['history']??[]];
   foreach(['series_source','commitment_source']as$key)if(isset($prior[$key]))$r[$key]=$prior[$key];
   $moved=$prior&&($prior['start']!==$r['start']||$prior['end']!==$r['end']);$changeReason=planner_text($in['change_reason']??'','Schedule change reason',1000,$moved&&!empty($in['notify_change']));if($moved){$r['previous_start']=$prior['start'];$r['previous_end']=$prior['end'];}
