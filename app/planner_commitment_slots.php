@@ -66,7 +66,7 @@ function commitment_slot_save(int $uid,string $id,array $in,int $now):array {
     $busy=recurrence_busy($uid,$items,comm_config(),comm_get('planner.calendar.'.$uid));if(recurrence_overlap($busy,$s,$e))throw new RuntimeException('The saved schedule changed. Request fresh suggestions.');
     if(count($items)>=5000)throw new RuntimeException('Planner capacity reached.');
     $fields=planner_fields(['title'=>$r['title'],'start'=>$localStart->format('Y-m-d\TH:i:sP'),'end'=>$localEnd->format('Y-m-d\TH:i:sP'),'kind'=>'task','priority'=>'high','reminder'=>20,'reminder_sequence'=>'paired','recipients'=>''],$r['timezone']);
-    $pid=substr(hash('sha256','commitment-work-slot|'.$uid.'|'.$id),0,32);
+    $pid=$r['kind']==='meeting'?substr(hash('sha256',$uid.'|'.meeting_plan_request($r['source']['note'],$r['source']['action'])),0,32):substr(hash('sha256','commitment-work-slot|'.$uid.'|'.$id),0,32);
     if(comm_get('planner.item.'.$uid.'.'.$pid))throw new RuntimeException('Existing source identity needs review.');
     $p=$fields+['entity'=>$r['entity'],'id'=>$pid,'user'=>$uid,'status'=>'planned','created'=>$now,'updated'=>$now,'version'=>1,'commitment_source'=>['id'=>$id,'version'=>$r['version'],'due'=>$r['due'],'revision'=>$preview['revision'],'slot'=>$index],'history'=>[['at'=>$now,'action'=>'reviewed commitment work slot','commitment'=>$id]]];
     comm_put('planner.item.'.$uid.'.'.$pid,$p);return $p;
