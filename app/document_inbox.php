@@ -146,7 +146,7 @@ function docbox_save_review(int $uid,string $id,array $in):array {
  });
 }
 function docbox_archive(int $uid,string $id,array $in):void {
- comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){$r=docbox_owned($uid,$id);docbox_version($r,$in,true);if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm changing the retained source visibility.');$r['archived']=!$r['archived'];$r['version']++;$r['updated']=time();comm_put(docbox_key($uid,$id),$r);});
+ comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){$r=docbox_owned($uid,$id);docbox_version($r,$in,true);if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm changing the retained source visibility.');comm_lock('planner.'.$uid,function()use($uid,$id,$r){$r['archived']=!$r['archived'];$r['version']++;$r['updated']=time();comm_put(docbox_key($uid,$id),$r);if($r['archived']){$keys=docbox_program_ids($r);$stage=comm_get('planner.import.'.$uid.'.'.$keys['stage']);if($stage&&empty($stage['consumed'])){$stage['expires']=time()-1;comm_put('planner.import.'.$uid.'.'.$keys['stage'],$stage);}}});});
 }
 function docbox_note_handoff(int $uid,string $id,array $in):array {
  return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
@@ -160,7 +160,7 @@ function docbox_program_ids(array $r):array {
  return ['stage'=>substr(hash('sha256','docbox-stage|'.$r['owner'].'|'.$r['id']),0,32),'digest'=>hash('sha256','docbox-program|'.$r['owner'].'|'.$r['id'].'|'.$r['sha256'])];
 }
 function docbox_program_existing(int $uid,array $r):?string {
- $keys=docbox_program_ids($r);$stage=comm_get('planner.import.'.$uid.'.'.$keys['stage']);
+ $keys=docbox_program_ids($r);if(comm_get('document.program.receipt.'.$uid.'.'.$r['id']))throw new RuntimeException('This document already has a retained program import receipt. Review the existing schedule.');$stage=comm_get('planner.import.'.$uid.'.'.$keys['stage']);
  if(!empty($stage['consumed']))throw new RuntimeException('This document has already been imported. Review the existing program; do not recreate it.');
  foreach(planner_rows($uid)as$item)foreach($item['history']??[]as$h)if(($h['source']??'')===$keys['digest'])throw new RuntimeException('This document already has imported program activities. Review the existing schedule.');
  if($stage&&($stage['expires']??0)>=time()){
