@@ -39,7 +39,7 @@ function planner_export_prepare(int $uid,string $id,array $in):array {
   if((string)($prior['revision']??0)!==(string)($in['revision']??''))throw new RuntimeException('The calendar proposal changed. Reload it.');
   $key=$in['destination']??null;$choices=planner_export_choices($uid);
   if(!is_string($key)||!isset($choices[$key]))throw new InvalidArgumentException('Choose one current selected owned calendar with an event-write grant.');
-  $d=$choices[$key];$r=['owner'=>$uid,'item'=>$id,'item_version'=>(int)$item['version'],'title'=>$item['title'],'start'=>(int)$item['start'],'end'=>(int)$item['end'],'timezone'=>$item['timezone'],'entity'=>portfolio_record_context($item),'destination'=>$d,'event_id'=>'wnp'.hash('sha256',$uid.'|'.$id),'state'=>'draft','revision'=>(int)($prior['revision']??0)+1,'prepared_at'=>time(),'audit'=>[]];
+  $d=$choices[$key];$r=['owner'=>$uid,'item'=>$id,'item_version'=>(int)$item['version'],'title'=>$item['title'],'start'=>(int)$item['start'],'end'=>(int)$item['end'],'timezone'=>$item['timezone'],'entity'=>portfolio_record_context($item),'destination'=>$d,'event_id'=>'vnp'.hash('sha256',$uid.'|'.$id),'state'=>'draft','revision'=>(int)($prior['revision']??0)+1,'prepared_at'=>time(),'audit'=>[]];
   $r['digest']=planner_export_digest($r);comm_put(planner_export_key($uid,$id),$r);return $r;
  });
 }
