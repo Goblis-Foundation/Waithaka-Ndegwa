@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="<?=asset('css/publishing.css')?>"><link rel="stylesheet" href="<?=asset('css/google-workspace.css')?>">
 <main class="write-main pub-main google-workspace">
-<div class="writer-head"><div><span class="writer-kicker">Your time, connected</span><h1>Meetings & booking</h1><p>Bring your meeting accounts and booking shortcuts into one private workspace.</p></div><div class="google-actions"><a class="wbtn primary" href="<?=url('/write/meetings/workbench')?>">Connected meeting workbench</a><a class="wbtn" href="<?=url('/write/google#calendars')?>">All Google calendars</a></div></div>
+<div class="writer-head"><div><span class="writer-kicker">Your time, connected</span><h1>Meetings & booking</h1><p>Bring your meeting accounts and booking shortcuts into one private workspace.</p></div><div class="google-actions"><a class="wbtn primary" href="<?=url('/write/meetings/workbench')?>">Connected meeting workbench</a><a class="wbtn" href="<?=url('/write/meetings/artifacts')?>">Recording &amp; transcript access</a><a class="wbtn" href="<?=url('/write/google#calendars')?>">All Google calendars</a></div></div>
 <?php foreach(flashes()as$n):?><p class="pub-card" role="status"><?=e($n['message'])?></p><?php endforeach;?>
 <?php if($error!==''):?><p class="pub-card" role="alert"><?=e($error)?></p><?php endif;?>
 <nav class="google-tabs" aria-label="Meeting platforms"><a href="#google">Google Meet</a><a href="#zoom">Zoom</a><a href="#microsoft">Teams</a><a href="#webex">Webex</a><a href="#calendly">Calendly</a></nav>
