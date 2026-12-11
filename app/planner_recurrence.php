@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Explicit, finite weekly series. Existing items are never moved, deleted,
  * re-opened or recreated. Only local private planner records may be generated. */
 function recurrence_key(int $uid,string $id):string {
- if($uid<1)return throw new InvalidArgumentException('Sign in to your workspace.');
+ if($uid<1)throw new InvalidArgumentException('Sign in to your workspace.');
  return 'planner.series.'.$uid.'.'.followup_id($id);
 }
 function recurrence_owned(int $uid,string $id):array {
