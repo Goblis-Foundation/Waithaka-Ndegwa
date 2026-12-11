@@ -167,7 +167,7 @@ function continuity_dispatch(string $path):bool {
    $receipt=continuity_commit($uid,$_POST,time());flash('success','Recovery evidence retained. No external action was replayed.');
    redirect(url('/write/continuity?receipt='.$receipt['id']));
   }else throw new InvalidArgumentException('Choose a continuity action.');
- }catch(InvalidArgumentException|RuntimeException $e){$error=$e->getMessage();}catch(Throwable){$error='The continuity action could not be completed. Existing records remain unchanged.';}}
+ }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The continuity action could not be completed. Existing records remain unchanged.';}}
  $receipt=null;if(isset($_GET['receipt']))try{$receipt=comm_get(continuity_receipt_key($uid,followup_id($_GET['receipt'])));if(!$receipt||(int)($receipt['owner']??0)!==$uid){not_found();return true;}}catch(InvalidArgumentException){not_found();return true;}
  $rows=[];try{$rows=continuity_receipts($uid);}catch(Throwable){$error='Retained recovery records are unavailable. Do not assume the register is empty.';}
  render_write('continuity',['writeTitle'=>'Independent workspace & recovery','review'=>$review,'receipts'=>$rows,'receipt'=>$receipt,'zone'=>followup_timezone($uid),'error'=>$error]);return true;
