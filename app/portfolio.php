@@ -46,11 +46,11 @@ function portfolio_summary(int $uid,string $selected,int $now):array {
  }
  usort($noteRows,static fn($a,$b)=>[$b['updated'],$b['id']]<=>[$a['updated'],$a['id']]);
  usort($activityRows,static fn($a,$b)=>[$a['start'],$a['id']]<=>[$b['start'],$b['id']]);
- $booking=[];$cfg=comm_config();
+ $booking=[];$cfg=[];try{$cfg=comm_config();}catch(Throwable){$errors[]='Booking configuration could not be read.';}
  if((int)($cfg['owner']??0)===$uid){
   try{$records=comm_records('booking-mailbox.'.$uid,30);
    foreach(booking_public_requested_links()as$slug=>$definition){
-    try{$identity=booking_public_alias_resolve($cfg,$slug,$records);$booking[$slug]=['label'=>$definition['label'],'state'=>'identity configured locally','path'=>'/book/'.$slug];}
+    try{$identity=booking_public_alias_resolve($cfg,$slug,$records);$booking[$slug]=['label'=>$definition['label'],'state'=>empty($cfg['enabled'])?'identity configured; booking disabled':'identity configured locally','path'=>'/book/'.$slug];}
     catch(Throwable){$booking[$slug]=['label'=>$definition['label'],'state'=>'identity unavailable or needs review','path'=>'/book/'.$slug];}
    }
   }catch(Throwable){$errors[]='Booking identity inventory could not be read.';}
