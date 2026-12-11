@@ -5,7 +5,8 @@ declare(strict_types=1);
  * AI may suggest content only. Nothing here sends mail, invites guests, changes
  * a provider calendar, or publishes. */
 function meeting_source_digest(array $note):string {
- return hash('sha256',json_encode([$note['id'],$note['title'],$note['date'],$note['notes']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+ $source=[$note['id'],$note['title'],$note['date'],$note['notes']];$entity=portfolio_record_context($note);if($entity!=='unassigned')$source[]=$entity;
+ return hash('sha256',json_encode($source,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function meeting_key(int $uid,string $note):string {
  if($uid<1||!preg_match('/^[a-f0-9]{32}$/D',$note))throw new InvalidArgumentException('Choose an owned meeting note.');
@@ -128,7 +129,7 @@ function meeting_plan(int $uid,array $in):array {
   if(!$a)throw new InvalidArgumentException('Choose an action from this meeting.');
   $prior=meeting_plan_existing($uid,$id,$a['id']);if($prior)return $prior; // never overwrite a previously planned activity
   $zone=comm_zone($in['timezone']??'')->getName();
-  $fields=['title'=>$a['title'],'request_id'=>meeting_plan_request($id,$a['id']),'timezone'=>$zone,'start'=>$in['start']??'','end'=>$in['end']??'','kind'=>'task','project'=>mb_substr($note['title'],0,120),'notes'=>'Meeting action ('.$a['classification'].").\nOwner: ".($a['owner']?:'Unspecified')."\nDue: ".($a['due']?:'Unspecified')."\nMeeting reference: ".$id,'recipients'=>''];
+  $fields=['title'=>$a['title'],'request_id'=>meeting_plan_request($id,$a['id']),'timezone'=>$zone,'start'=>$in['start']??'','end'=>$in['end']??'','kind'=>'task','entity'=>portfolio_record_context($note),'project'=>mb_substr($note['title'],0,120),'notes'=>'Meeting action ('.$a['classification'].").\nOwner: ".($a['owner']?:'Unspecified')."\nDue: ".($a['due']?:'Unspecified')."\nMeeting reference: ".$id,'recipients'=>''];
   $checked=planner_fields($fields,$zone);if($checked['start']<=time())throw new InvalidArgumentException('Choose a future activity time.');
   // Local overlaps are checked before saving; remote conflicts must be checked by a separate reviewed calendar operation.
   return comm_lock('planner.'.$uid,function()use($uid,$checked,$fields){
@@ -148,7 +149,7 @@ function meeting_report_handoff(int $uid,array $in):array {
  });
 }
 function meeting_report_lines(array $note,array $r):array {
- $lines=[['heading',$note['title']],['meta','Meeting date: '.$note['date'].' | Reviewed revision '.$r['revision']]];
+ $lines=[['heading',$note['title']],['meta','Meeting date: '.$note['date'].' | Reviewed revision '.$r['revision'].(portfolio_record_context($note)!=='unassigned'?' | '.portfolio_label($note):'')]];
  foreach(['summary'=>'Executive summary','discussion'=>'Discussion','decisions'=>'Decisions','questions'=>'Open questions']as$key=>$label){
   $lines[]=['heading',$label];$lines[]=['body',trim($r[$key])!==''?$r[$key]:'Not recorded.'];
  }
