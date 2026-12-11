@@ -256,6 +256,12 @@ jobs:
           OUTLINE_LIVE: '1'
           OUTLINE_EVIDENCE_DIR: ${{ runner.temp }}/outline-evidence
         run: node tests/outline_navigation_browser.cjs
+      - name: Verify all six live homepage journey cards and capture responsive screenshots
+        env:
+          NODE_PATH: ${{ runner.temp }}/outline-browser/node_modules
+          HOME_CARDS_EXPECTED_RELEASE: ${{ github.sha }}
+          HOME_CARDS_EVIDENCE_DIR: ${{ runner.temp }}/outline-evidence/home-cards
+        run: node tests/live_home_cards_browser.cjs
       - name: Confirm the same immutable revision after browser acceptance
         run: python3 -B deploy/aws/verify_release_identity.py --expected "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4

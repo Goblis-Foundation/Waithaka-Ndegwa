@@ -42,6 +42,8 @@ function person_schema(): array {
 }
 
 if ($path === '/') {
+    // The homepage is dynamic: never reuse older HTML containing an outdated journey-card inventory.
+    header('Cache-Control: private, no-store, max-age=0, must-revalidate');
     $schema = [person_schema(),[
         '@context'=>'https://schema.org','@type'=>'WebSite','@id'=>url('/#website'),'name'=>'Waithaka Ndegwa','url'=>url('/'),
         'description'=>seo_defaults()['description'],
