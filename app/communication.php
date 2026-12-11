@@ -67,18 +67,19 @@ function comm_capability(array $b): string {return hash_hmac('sha256','booking|'
 function comm_manage_url(array $b): string {return url('/book/manage/'.$b['id'].'/'.comm_capability($b));}
 function comm_booking_by_cap(string $id,string $cap): array {if(!preg_match('/^[a-f0-9]{32}$/D',$id)||!preg_match('/^[a-f0-9]{64}$/D',$cap))throw new InvalidArgumentException('This booking link is invalid.');$b=comm_get('booking.'.$id);if(!$b||!hash_equals(comm_capability($b),$cap))throw new InvalidArgumentException('This booking link is invalid.');if((int)$b['end']<time()-30*86400)throw new InvalidArgumentException('This management link has expired.');return $b;}
 function comm_queue_mail(array $b,string $event): void {
-    $key=$b['id'].'.'.$b['version'].'.'.$event;comm_put('mail.'.$key,['id'=>$key,'booking'=>$b['id'],'version'=>$b['version'],'event'=>$event,'status'=>'pending','created'=>time()]);
+    $key=$b['id'].'.'.$b['version'].'.'.$event;$manual=booking_mailbox_manual_delivery($b);comm_put('mail.'.$key,['id'=>$key,'booking'=>$b['id'],'version'=>$b['version'],'event'=>$event,'status'=>$manual?'manual_review':'pending','created'=>time()]+($manual?['reason'=>'institutional_mailbox_manual_only']:[]));
 }
 function comm_event(string $category,string $record): void {comm_put('signal',['category'=>$category,'record'=>$record,'at'=>time(),'id'=>bin2hex(random_bytes(8))]);}
-function comm_provider_event(array $b,array $cfg): array {
-    $c=comm_writer_connection($cfg);$token=publishing_access_token($c);$eventId=booking_event_id($b);$base='https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($c['selected_resource']).'/events';
-    $body=booking_calendar_body($b,$cfg);
-    try{return publishing_http('POST',$base.'?conferenceDataVersion=1&sendUpdates=all',['Authorization: Bearer '.$token],$body,false,true)['data'];}
-    catch(PublishingRemoteException $e){if($e->httpStatus===409){$r=publishing_http('GET',$base.'/'.$eventId,['Authorization: Bearer '.$token])['data'];if(($r['extendedProperties']['private']['websiteBooking']??'')===$b['id'])return $r;}throw $e;}
+function comm_provider_event(array $b,array $cfg,?array $connection=null): array {
+    $c=$connection??comm_writer_connection($cfg);$privateCalendar=booking_calendar_private($b,$c);$token=publishing_access_token($c);$eventId=booking_event_id($b);$base='https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($c['selected_resource']).'/events';
+    $body=booking_calendar_body($b,$cfg,$privateCalendar);
+    try{$r=publishing_http('POST',$base.'?conferenceDataVersion=1&sendUpdates='.($privateCalendar?'none':'all'),['Authorization: Bearer '.$token],$body,false,true)['data'];}
+    catch(PublishingRemoteException $e){if($e->httpStatus!==409)throw $e;$r=publishing_http('GET',$base.'/'.$eventId,['Authorization: Bearer '.$token])['data'];if(($r['extendedProperties']['private']['websiteBooking']??'')!==$b['id'])throw $e;}
+    if($privateCalendar&&(!empty($r['attendees'])||!empty($r['attendeesOmitted'])))throw new RuntimeException('Calendar invitation state needs personal review.');return $r;
 }
 function comm_confirm(array $b,array $cfg): array {
     $b['conference_status']='pending';$b['conference_attempts']=0;$b['conference_checked']=0;$b['status']='creating';comm_put('booking.'.$b['id'],$b);
-    try{$r=comm_provider_event($b,$cfg);$b['event_id']=$r['id'];$b['calendar']=comm_writer_connection($cfg)['selected_resource'];$b['join']=($b['platform']??'google_meet')==='google_meet'?meetings_event_join($r):($b['approved_join']??'');$b['conference_status']=$b['join']!==''?'ready':(($b['platform']??'google_meet')==='google_meet'?'pending':'not_applicable');$b['status']='confirmed';$b['version']++;comm_put('booking.'.$b['id'],$b);comm_queue_mail($b,'confirmed');comm_event('bookings',$b['id']);return $b;}
+    try{$connection=comm_writer_connection($cfg);$b['calendar_private']=booking_calendar_private($b,$connection);$r=comm_provider_event($b,$cfg,$connection);$b['event_id']=$r['id'];$b['calendar']=$connection['selected_resource'];$b['join']=($b['platform']??'google_meet')==='google_meet'?meetings_event_join($r):($b['approved_join']??'');$b['conference_status']=$b['join']!==''?'ready':(($b['platform']??'google_meet')==='google_meet'?'pending':'not_applicable');$b['status']='confirmed';$b['version']++;comm_put('booking.'.$b['id'],$b);comm_queue_mail($b,'confirmed');comm_event('bookings',$b['id']);return $b;}
     catch(Throwable $e){$b['status']='review';comm_put('booking.'.$b['id'],$b);comm_event('connections',$b['id']);throw new RuntimeException('Your request was saved, but calendar confirmation needs review. Please do not submit it again.');}
 }
 function comm_conference_result(array $b,array $event): array {
@@ -93,12 +94,12 @@ function comm_refresh_conference(array $b,array $cfg): void {
         if($b['conference_attempts']>=6&&$b['join']===''){$b['conference_status']='unavailable';comm_event('connections',$b['id']);}comm_put('booking.'.$b['id'],$b);
     });
 }
-function comm_make_booking(array $cfg,array $input): array {
+function comm_make_booking(array $cfg,array $input,?array $scopedIdentity=null): array {
     $type=reader_choice($input['type']??'', $cfg['types'],'meeting');$date=comm_date($input['date']??null);$zone=comm_zone($input['timezone']??'UTC');
     $first=reader_text($input['first']??'','First name',80,true);$last=reader_text($input['last']??'','Last name',80,true);$email=reader_text($input['email']??'','Email',254,true);if(!filter_var($email,FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('Enter a valid email.');$agenda=reader_text($input['agenda']??'','Agenda',1500,true);$start=filter_var($input['slot']??null,FILTER_VALIDATE_INT);if(!$start)throw new InvalidArgumentException('Choose an available time.');
     if(empty($input['consent']))throw new InvalidArgumentException('Confirm the use of your details for this booking.');
-    $host=booking_mailbox_snapshot($cfg,$input['host']??null);$method=booking_platform_input($input);$nonce=$input['request_id']??'';if(!is_string($nonce)||!preg_match('/^[a-f0-9]{32}$/D',$nonce))throw new InvalidArgumentException('Reload the booking form.');
-    return comm_lock('reservations',function()use($cfg,$input,$type,$date,$zone,$first,$last,$email,$agenda,$start,$nonce,$method,$host){$id=substr(hash_hmac('sha256','request|'.$nonce,(string)app_config('app_key')),0,32);$prior=comm_get('booking.'.$id);if($prior)return $prior;
+    $host=booking_mailbox_snapshot($cfg,$input['host']??null);if($scopedIdentity!==null){booking_public_alias_check_host($scopedIdentity,$host['id']);$host['label']=$scopedIdentity['label'];}$method=booking_platform_input($input);$nonce=$input['request_id']??'';if(!is_string($nonce)||!preg_match('/^[a-f0-9]{32}$/D',$nonce))throw new InvalidArgumentException('Reload the booking form.');
+    return comm_lock('reservations',function()use($cfg,$input,$type,$date,$zone,$first,$last,$email,$agenda,$start,$nonce,$method,$host){$id=substr(hash_hmac('sha256','request|'.$nonce,(string)app_config('app_key')),0,32);$prior=comm_get('booking.'.$id);if($prior){if(($prior['host_mailbox']['id']??'')!==$host['id'])throw new InvalidArgumentException('This request belongs to another booking identity. Reopen the intended booking link.');return $prior;}
         if(!in_array($start,comm_slots($cfg,$type,$date),true))throw new RuntimeException('This time is no longer available. Choose another time.');
         $document=booking_document_upload($_FILES['booking_document']??[],false,booking_document_provider($cfg));
         $b=['id'=>$id,'nonce'=>bin2hex(random_bytes(24)),'type'=>$type,'first'=>$first,'last'=>$last,'email'=>$email,'agenda'=>$agenda,'timezone'=>$zone->getName(),'start'=>$start,'end'=>$start+(int)$cfg['types'][$type]['minutes']*60,'status'=>'requested','created'=>time(),'version'=>1,'join'=>'','event_id'=>'','document'=>$document,'host_mailbox'=>$host]+$method;$b+=booking_brief_initial($b);comm_put('booking.'.$id,$b);comm_event('bookings',$id);
@@ -107,6 +108,9 @@ function comm_make_booking(array $cfg,array $input): array {
 }
 function comm_change_booking(string $id,string $action,?int $newStart=null,string $reason='',int $late=0,string $actor='owner',?int $expectedVersion=null): array {
     return comm_lock('reservations',function()use($id,$action,$newStart,$reason,$late,$actor,$expectedVersion){$b=comm_get('booking.'.$id);$cfg=comm_config();if(!$b)throw new InvalidArgumentException('Booking not found.');if($expectedVersion!==null&&$b['version']!==$expectedVersion)throw new RuntimeException('This booking changed. Reload before changing its schedule.');
+        // Calendar updates to protected appointments may notify guests if attendees have been added manually.
+        // Keep the current reservation unchanged until Isaac reviews that external event personally.
+        if(!empty($b['event_id'])&&in_array($action,['cancel','decline','reschedule'],true)&&booking_calendar_private($b,comm_writer_connection($cfg)))throw new RuntimeException('This appointment requires personal calendar review. Please contact Waithaka; the existing reservation is unchanged.');
         if(in_array($action,['cancel','decline','late','reschedule'],true)){
             $reason=reader_text($reason,'Reason',1000,true);$b['change_reason']=$reason;$b['change_actor']=$actor;
         }
@@ -145,7 +149,8 @@ function comm_config_input(array $input,int $uid): array {
 }
 function comm_json(array $value): never {header('Content-Type: application/json');echo json_encode($value,JSON_THROW_ON_ERROR);exit;}
 function communication_dispatch(string $path): bool {
-    if(!in_array($path,['/book','/write/communication','/write/communication/poll','/write/communication/notification','/write/app'],true)&&!preg_match('~^/book/manage/[a-f0-9]{32}/[a-f0-9]{64}$~D',$path))return false;
+    $scoped=preg_match('~^/book/(?:for/)?([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$scopeMatch)===1&&!in_array($scopeMatch[1],['manage','for'],true);
+    if(!in_array($path,['/book','/write/communication','/write/communication/poll','/write/communication/notification','/write/app'],true)&&!$scoped&&!preg_match('~^/book/manage/[a-f0-9]{32}/[a-f0-9]{64}$~D',$path))return false;
     private_response_headers();journeys_method(['GET','HEAD','POST']);$error='';$cfg=comm_config();
     if(str_starts_with($path,'/write/')){
         require_auth();$uid=(int)current_user()['id'];if(!empty($cfg['owner'])&&(int)$cfg['owner']!==$uid){http_response_code(403);echo 'This communication workspace belongs to another Writer.';return true;}
@@ -172,16 +177,22 @@ function communication_dispatch(string $path): bool {
         $search=reader_text($_GET['q']??'','Search',100);$enquiries=[];if(in_array($tab,['today','inbox','trash','people'],true)){$q=db()->prepare('SELECT e.*,c.first_name,c.last_name,c.email,c.message,c.reference FROM reader_enquiries e JOIN contact_messages c ON c.id=e.contact_id WHERE '.$trashSql.'(SELECT 1 FROM reader_enquiry_trash t WHERE t.enquiry_id=e.id) AND CONCAT(c.first_name," ",c.last_name," ",c.email," ",c.message) LIKE ? ORDER BY e.updated_at DESC LIMIT 60');$q->execute(['%'.$search.'%']);$enquiries=$q->fetchAll();}
         render_write('communication',['writeTitle'=>'Communication Centre','tab'=>$tab,'cfg'=>$cfg,'error'=>$error,'bookings'=>$bookings,'summary'=>$summary,'enquiries'=>$enquiries,'search'=>$search,'accounts'=>google_calendar_accounts($uid),'editorialCycle'=>communications_cycle_snapshot(time()),'editorialCycleConfig'=>communications_cycle_config(),'editorialCycleStored'=>communications_cycle_current_history(comm_get('editorial.cycle.latest')),'publishingOverview'=>$tab==='content'?publishing_weekly_overview():[]]);return true;
     }
-    $manage=null;$slots=[];$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
+    $manage=null;$slots=[];$bookingPath=$scoped?'/book/'.$scopeMatch[1]:'/book';$scopedUnavailable=$scoped;$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
     try{
         if(preg_match('~^/book/manage/([a-f0-9]{32})/([a-f0-9]{64})$~D',$path,$m)){$manage=comm_booking_by_cap($m[1],$m[2]);$type=$manage['type'];if(is_post()){verify_csrf();$action=$_POST['action']??'';if(!in_array($action,['cancel','reschedule','late'],true))throw new InvalidArgumentException('Choose a supported action.');$manage=comm_change_booking($manage['id'],$action,isset($_POST['slot'])?(int)$_POST['slot']:null,reader_text($_POST['reason']??'','Reason',1000),(int)($_POST['late_minutes']??0),'guest');flash('success','Booking updated.');redirect(comm_manage_url($manage));}}
-        elseif($path!=='/book'){http_response_code(404);return true;}
-        elseif(is_post()){verify_csrf();if(!empty($_POST['website']))throw new InvalidArgumentException('Unable to accept this request.');if(!journeys_rate_limit('booking',ip_hash(),5,3600))throw new RuntimeException('Please wait before submitting another booking.');$b=comm_make_booking($cfg,$_POST);redirect(comm_manage_url($b));}
-        $hostIdentity=$manage?($manage['host_mailbox']??['id'=>'','label'=>'Waithaka Ndegwa']):booking_mailbox_snapshot($cfg,$_GET['host']??null);
+        elseif($path!=='/book'&&!$scoped){http_response_code(404);return true;}
+        if($scoped){
+            $identity=booking_public_alias_resolve($cfg,$scopeMatch[1]);
+            if(array_key_exists('host',$_GET))booking_public_alias_check_host($identity,$_GET['host']);
+            if(is_post())booking_public_alias_check_host($identity,$_POST['host']??null);
+            $hostIdentity=booking_mailbox_snapshot($cfg,$identity['id']);$hostIdentity['label']=$identity['label'];$scopedUnavailable=false;
+        }
+        if(!$manage&&is_post()){verify_csrf();if(!empty($_POST['website']))throw new InvalidArgumentException('Unable to accept this request.');if(!journeys_rate_limit('booking',ip_hash(),5,3600))throw new RuntimeException('Please wait before submitting another booking.');$b=comm_make_booking($cfg,$_POST,$scoped?$identity:null);redirect(comm_manage_url($b));}
+        if(!$scoped)$hostIdentity=$manage?($manage['host_mailbox']??['id'=>'','label'=>'Waithaka Ndegwa']):booking_mailbox_snapshot($cfg,$_GET['host']??null);
         comm_zone($zone);comm_date($date);if(!empty($cfg['enabled'])&&!journeys_rate_limit('booking-slots',ip_hash(),30,60))throw new RuntimeException('Please wait before checking more dates.');if(!empty($cfg['enabled'])&&isset($cfg['types'][$type])&&(! $manage||in_array($manage['status'],['requested','confirmed'],true)))$slots=comm_slots($cfg,$type,$date,$manage['id']??null);
     }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'Scheduling is temporarily unavailable. Your existing booking, if any, is unchanged. Please use Contact for assistance.';if($manage&&($e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class))$error=$e->getMessage();}
     if(!isset($cfg['types'][$type]))$type='intro';try{comm_zone($zone);}catch(Throwable){$zone=$cfg['timezone'];}
-    render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'hostIdentity'=>$hostIdentity,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url('/book'),'robots'=>'noindex,nofollow']]);return true;
+    render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'hostIdentity'=>$hostIdentity,'bookingPath'=>$bookingPath,'scopedUnavailable'=>$scopedUnavailable,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url($bookingPath),'robots'=>'noindex,nofollow']]);return true;
 }
 
 

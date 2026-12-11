@@ -25,6 +25,8 @@ function comm_push_send(array $device): int {
 function comm_push_user(int $uid,string $category): void {$p=comm_get('preferences.'.$uid,comm_preferences([]));if(empty($p['enabled'])||comm_quiet($p)||($category!=='test'&&!in_array($category,$p['categories'],true)))return;foreach(comm_user_devices($uid)as$d)if($d['enabled']){$code=comm_push_send($d);$d['last_status']=$code>=200&&$code<300?'Provider accepted':($code===410||$code===404?'Expired; reconnect':'Delivery unconfirmed');if($code===410||$code===404)$d['enabled']=false;comm_put('device.'.$d['id'],$d);}}
 function comm_mail_job(array $job,array $cfg): void {
     if($job['status']!=='pending')return;$b=comm_get('booking.'.$job['booking']);if(!$b||$b['version']!==$job['version']){$job['status']='superseded';comm_put('mail.'.$job['id'],$job);return;}
+    // Guard historical pending jobs too, before recipient resolution, token refresh or delivery.
+    if(booking_mailbox_manual_delivery($b)){$job['status']='manual_review';$job['reason']='institutional_mailbox_manual_only';comm_put('mail.'.$job['id'],$job);return;}
     $recipient=$b['email'];$salutation=$b['first'];if(in_array($job['event'],['owner_review','owner_attention'],true)||(($b['change_actor']??'')==='guest'&&in_array($job['event'],['late','cancelled'],true))){$q=db()->prepare('SELECT name,email FROM users WHERE id=? AND is_active=1');$q->execute([$cfg['owner']]);$owner=$q->fetch();if(!$owner){$job['status']='review';comm_put('mail.'.$job['id'],$job);return;}$recipient=$owner['email'];$salutation=$owner['name'];}
     if(email_address_suppressed($recipient)){$job['status']='suppressed';comm_put('mail.'.$job['id'],$job);return;}
     $job['status']='sending';$job['started']=time();comm_put('mail.'.$job['id'],$job);

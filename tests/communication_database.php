@@ -14,6 +14,17 @@ $v=comm_vapid();cd(strlen(base64_decode(strtr($v['public'],'-_','+/')))===65,'P-
 $raw=json_encode(['endpoint'=>'https://fcm.googleapis.com/fcm/send/fixture']);comm_save_subscription(1,$raw);cd(count(comm_user_devices(1))===1&&count(comm_user_devices(2))===0,'Device ownership');$d=comm_user_devices(1)[0];try{comm_remove_subscription(2,$d['id']);throw new LogicException('Foreign device removed');}catch(InvalidArgumentException){}comm_remove_subscription(1,$d['id']);cd(comm_user_devices(1)===[],'Owner revocation');
 comm_queue_mail($b,'requested');cd(count(comm_records('mail'))===1,'Durable scoped mail');cd(communication_work()===['enabled'=>false],'No delivery without explicit booking-worker opt-in');
 cd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Does not drain or fill legacy newsletter/mail queues');
+// Protected institutional identities remain manual even when a worker or existing grant is present.
+foreach(['isaac@ubunifuinstitute.com','ISAAC@GOBLISFOUNDATION.ORG']as$i=>$sender){
+ $restricted=array_replace($b,['id'=>str_repeat($i===0?'c':'d',32),'host_mailbox'=>['id'=>str_repeat('e',32),'email'=>$sender]]);
+ comm_put('booking.'.$restricted['id'],$restricted);comm_queue_mail($restricted,'requested');$key=$restricted['id'].'.1.requested';$held=comm_get('mail.'.$key);
+ cd($held['status']==='manual_review'&&$held['reason']==='institutional_mailbox_manual_only','New institutional booking mail is held');
+ $legacy=array_replace($held,['status'=>'pending']);comm_put('mail.'.$key,$legacy);comm_mail_job($legacy,[]);
+ cd(comm_get('mail.'.$key)['status']==='manual_review','Historical pending institutional booking mail is held before provider access');
+ try{booking_mailbox_deliver($restricted,[],[],'fixture');throw new LogicException('Protected mailbox delivery was attempted');}catch(RuntimeException $e){cd(str_contains($e->getMessage(),'handle personally'),'Direct provider delivery is blocked before token access');}
+}
+cd(!booking_mailbox_manual_delivery(['host_mailbox'=>['email'=>'fixture@example.invalid']]),'Unrelated verified sender retains existing policy');
+cd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Manual hold cannot enqueue legacy email');
 require dirname(__DIR__).'/app/publishing_automation.php';
 $oldConfig=comm_get('config');$oldPolicy=comm_get('publishing.direct.policy');
 // Exact private busy intervals persist encrypted; no calendar/email mutation occurs.
