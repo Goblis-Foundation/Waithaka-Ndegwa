@@ -402,3 +402,34 @@ followup_worker($uid,$future+1802,$fakeBrief);pd($fakeBriefs===$expectedDevices,
 comm_put('preferences.'.$uid,$priorPrefs);comm_put('followup.preferences.'.$uid,$priorFollowup);
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Commitments, reconciliation and briefing create no email');
 echo "PASS: reviewed commitment retention, versioned source changes, historical recovery, owner isolation, date-only deadlines, explicit dispositions and deduplicated private briefings.\n";
+
+
+// Source-owned deadline adapters are read-only and do not treat an application as a grant.
+$sourceNow=(new DateTimeImmutable('2026-12-13T08:00:00+03:00'))->getTimestamp();
+$e=['id'=>123,'status'=>'waiting','next_action_at'=>'2026-12-13 04:00:00','next_action'=>'Inspect evidence'];
+$x=followup_enquiry_exception($e,$sourceNow);
+pd($x['critical']&&str_contains($x['reason'],'due or overdue')&&$x['url']==='/write/readers/enquiries/123','Exact UTC enquiry deadline and authoritative source link');
+pd(followup_enquiry_exception(array_replace($e,['status'=>'closed']),$sourceNow)===null,'Closed enquiries do not remain an open exception');
+pd(!followup_enquiry_exception(array_replace($e,['next_action_at'=>'2026-12-20 08:00:00']),$sourceNow)['critical'],'Future enquiry remains visible without an urgent flag');
+pd(str_contains(followup_enquiry_exception(array_replace($e,['next_action_at'=>null]),$sourceNow)['reason'],'No next-action date'),'Undated enquiry is not silently omitted');
+pd(followup_utc_timestamp('2026-02-30 12:00:00')===null,'Invalid dates are not normalised into invented deadlines');
+$app=['id'=>str_repeat('e',64),'owner'=>$uid,'capacity'=>'individual','status'=>'submitted','title'=>'Application fixture','next_review'=>'2026-12-12','next_action'=>'Check status'];
+$a=followup_application_exception($app,$uid,$sourceNow);
+pd($a['critical']&&$a['entity']==='personal'&&$a['url']==='/write/applications?id='.$app['id']&&str_contains($a['reason'],'Review overdue'),'Personal application review retains source identity and local deadline');
+pd(followup_application_exception($app,$uid+1,$sourceNow)===null&&followup_application_exception(array_replace($app,['capacity'=>'institution']),$uid,$sourceNow)===null,'No cross-owner or institutional grant inference');
+pd(followup_application_exception(array_replace($app,['status'=>'awarded','next_review'=>'','next_action'=>'']),$uid,$sourceNow)===null,'Award does not imply a new financial obligation');
+pd(followup_application_exception(array_replace($app,['status'=>'declined','next_review'=>'2026-12-13']),$uid,$sourceNow)['critical'],'Explicit recorded review is retained even after an outcome');
+$delivery=['id'=>456,'status'=>'ambiguous','available_at'=>'2026-12-13 04:00:00','claimed_at'=>null];
+$m=followup_mail_exception($delivery,$sourceNow);pd($m['critical']&&str_contains($m['reason'],'do not automatically resend')&&$m['url']==='/write/correspondence?view=outgoing&q=456','Uncertain correspondence is a read-only exception with exact log link');
+pd(followup_mail_exception(array_replace($delivery,['status'=>'sent']),$sourceNow)===null,'Accepted email is not treated as pending');
+pd(followup_mail_exception(array_replace($delivery,['status'=>'pending','available_at'=>'2026-12-13 04:59:00']),$sourceNow)===null,'Normal recent pending work does not trigger a stale alert');
+comm_put('personal.application.'.$app['id'],$app);
+try{
+ $x=followup_extra_sources($uid,'personal',$sourceNow);pd(count(array_filter($x['rows'],static fn($r)=>$r['url']==='/write/applications?id='.str_repeat('e',64)))===1,'Read-only owner source adapter includes retained personal review');
+ pd(followup_extra_sources($uid+1,'all',$sourceNow)['rows']===[],'Collaborator cannot see owner source exceptions');
+ pd(count(array_filter(followup_snapshot($uid,$sourceNow,'personal')['exceptions'],static fn($r)=>$r['url']==='/write/applications?id='.str_repeat('e',64)))===1,'Consolidated follow-through register includes source-linked personal application');
+ pd(comm_get('personal.application.'.$app['id'])===$app,'Scan does not mutate source application');
+}finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.personal.application.'.$app['id']]);}
+pd((followup_owned($uid,$fid)['source']['evidence']??null)==='Agreed: deliver the report.','Original reviewed evidence survives a later source edit');
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Source adapters perform no mail writes');
+echo "PASS: exact source links, enquiry and application deadlines, read-only correspondence reconciliation and owner isolation.\n";
