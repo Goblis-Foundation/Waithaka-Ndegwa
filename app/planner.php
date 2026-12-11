@@ -121,6 +121,25 @@ function planner_notice(array $r,string $event,string $reason,int $late=0): void
  $policy=planner_notice_sender();
  foreach($r['recipients']as$email){$id=hash('sha256',$r['id'].'|'.$r['version'].'|'.$event.'|'.$email);if(comm_get('planner.mail.'.$id))continue;comm_put('planner.mail.'.$id,['id'=>$id,'user'=>$r['user'],'item'=>$r['id'],'to'=>$email,'title'=>$r['title'],'event'=>$event,'reason'=>$reason,'late'=>$late,'start'=>$r['start'],'timezone'=>$r['timezone'],'state'=>$policy['hold']!==''?'manual_review':'pending','sender_fingerprint'=>$policy['fingerprint'],'hold_reason'=>$policy['hold'],'created'=>time()]);}
 }
+function planner_notice_exceptions(int $uid,int $now,string $selected,array $program):array {
+ $groups=[];
+ foreach(comm_records('planner.mail',5000)as$j){
+  if((int)($j['user']??0)!==$uid)continue;
+  $state=$j['state']??'';
+  if(!in_array($state,['manual_review','unconfirmed','pending','sending'],true))continue;
+  if(in_array($state,['pending','sending'],true)&&(int)($j['created']??0)>$now-900)continue;
+  $id=$j['item']??'';if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))continue;
+  $p=$program[$id]??null;$entity=$p?portfolio_record_context($p):'unassigned';
+  if($selected!=='all'&&$selected!==$entity)continue;
+  $key=$id.'|'.$state;
+  if(!isset($groups[$key])){
+   $href='/write/program';if($p){$date=(new DateTimeImmutable('@'.$p['start']))->setTimezone(comm_zone($p['timezone']))->format('Y-m-d');$href.='?date='.$date.'&edit='.$id.'#notice-delivery';}
+   $groups[$key]=['kind'=>'programme correspondence','title'=>$p['title']??'Retained programme notice','entity'=>$entity,'reason'=>$state==='manual_review'?'Sender or institutional policy requires personal handling. Do not automatically resend.':($state==='unconfirmed'||$state==='sending'?'Original delivery outcome unconfirmed. Check the original provider; no blind replay.':'Requested notice remains pending; review configured sender and worker status.'),'url'=>$href,'critical'=>true,'due_sort'=>(int)($j['created']??PHP_INT_MAX),'count'=>0];
+  }
+  $groups[$key]['count']++;
+ }
+ return array_values($groups);
+}
 function planner_change(int $uid,array $in): void {
  $id=planner_text($in['id']??'','Item',32,true);$action=$in['action']??'';
  comm_lock('planner.'.$uid,function()use($uid,$id,$action,$in){$r=planner_owned($uid,$id);if((int)($in['version']??0)!==$r['version'])throw new RuntimeException('This item changed. Reload before updating.');
