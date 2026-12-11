@@ -63,3 +63,38 @@ echo "PASS: staged reminder delivery, exact-once stages, late reconnect collapse
 
 $pair=planner_save($uid,['title'=>'Paired reminder fixture','start'=>'2026-11-08T10:00','end'=>'2026-11-08T11:00','request_id'=>str_repeat('4',32),'reminder'=>20,'reminder_sequence'=>'paired']);$before=$pushes;$s=$pair['start'];planner_work($s-1200,$fake);planner_work($s-1180,$fake);planner_work($s-600,$fake);planner_work($s-580,$fake);planner_work($s,$fake);pd($pushes===$before+2,'Twenty and ten minute reminder stages each accepted once, no start-time alert');
 echo "PASS: paired reminder persistent delivery.\n";
+
+
+// Meeting intelligence: structured source-bound draft, manual review, safe outputs and local action handoff.
+$mn=workspace_note_save($uid,['request_id'=>str_repeat('2',32),'title'=>'Meeting <fixture> & notes','date'=>'2026-12-11','notes'=>"Isaac agreed to review the document by 2026-12-15.\nDiscuss a possible new project.",'report'=>'']);
+$draft=['summary'=>'Document review and a possible new project.','discussion'=>'Discussed possibilities.','decisions'=>'Review the document.','questions'=>'What project scope?','actions'=>[['title'=>'Review document','classification'=>'agreed','owner'=>'Isaac','due'=>'2026-12-15','evidence'=>'Isaac agreed to review the document by 2026-12-15.'],['title'=>'=HYPERLINK("https://example.invalid")','classification'=>'proposed','owner'=>'','due'=>'','evidence'=>'']],'slides'=>[['title'=>'Meeting <fixture>','points'=>['Review the document','Proposed new project']]]];
+$clean=meeting_validate($draft,$mn,[],false,true);
+pd(count($clean['actions'])===2&&count($clean['slides'])===1,'Structured meeting draft preserves decisions and proposals');
+$bad=$draft;$bad['actions'][0]['evidence']='Invented quotation';px(fn()=>meeting_validate($bad,$mn,[],false,true));
+$bad=$draft;$bad['actions'][0]['due']='2026-02-30';px(fn()=>meeting_validate($bad,$mn,[],false,true));
+$bad=$draft;$bad['actions'][0]['evidence']='';px(fn()=>meeting_validate($bad,$mn,[],false,true));
+$mr=meeting_store($uid,$mn,[],$clean,'draft','manual');px(fn()=>meeting_reviewed($mr,$mn,1));
+$form=$clean+['id'=>$mn['id'],'revision'=>'1','source_digest'=>meeting_source_digest($mn),'form_complete'=>'1','approve'=>'1'];
+$form['slides'][0]['points']="Review the document\nProposed new project";
+$mr=meeting_save($uid,$form);
+pd($mr['state']==='reviewed'&&$mr['revision']===2&&$mr['actions'][0]['id']===$clean['actions'][0]['id'],'Exact revision reviewed without changing action identity');
+px(fn()=>meeting_save($uid,$form));px(fn()=>meeting_reviewed($mr,$mn,1));meeting_reviewed($mr,$mn,2);
+$csv=meeting_csv($mr);pd(str_contains($csv,"'=HYPERLINK")&&str_contains($csv,'2026-12-15'),'Action CSV neutralizes formulas');
+$html=meeting_deck_html($mn,$mr);pd(str_contains($html,'Meeting &lt;fixture&gt;')&&!str_contains($html,'<fixture>')&&str_contains($html,'slide-1'),'Private deck escapes source text and renders slide anchors');
+$report=meeting_print_html($mn,$mr);pd(str_contains($report,'Executive summary')&&str_contains($report,'Meeting &lt;fixture&gt;'),'Printable report escapes source');
+$docx=meeting_docx($mn,$mr);$temp=tempnam(sys_get_temp_dir(),'meeting-docx-');file_put_contents($temp,$docx);
+try{$zip=new ZipArchive();pd($zip->open($temp)===true,'Word output is an actual ZIP package');$xml=$zip->getFromName('word/document.xml');pd(is_string($xml)&&str_contains($xml,'Meeting &lt;fixture&gt;')&&$zip->locateName('[Content_Types].xml')!==false,'Native Word document contains escaped reviewed content and package metadata');$dom=new DOMDocument();pd($dom->loadXML($xml,LIBXML_NONET),'Word XML well formed');$zip->close();}finally{unlink($temp);}
+$start=(new DateTimeImmutable('tomorrow 09:00',comm_zone('Africa/Nairobi')))->format('Y-m-d\TH:i');$end=(new DateTimeImmutable('tomorrow 09:30',comm_zone('Africa/Nairobi')))->format('Y-m-d\TH:i');
+$pi=['id'=>$mn['id'],'revision'=>'2','action_id'=>$mr['actions'][0]['id'],'timezone'=>'Africa/Nairobi','start'=>$start,'end'=>$end,'confirm_plan'=>'1'];$count=count(planner_rows($uid));$plan=meeting_plan($uid,$pi);
+pd($plan['title']==='Review document'&&$plan['recipients']===[]&&count(planner_rows($uid))===$count+1,'Reviewed action becomes one private local program item');
+pd(meeting_plan($uid,$pi)['id']===$plan['id']&&count(planner_rows($uid))===$count+1,'Repeated action handoff does not duplicate or overwrite');
+$pi2=$pi;$pi2['action_id']=$mr['actions'][1]['id'];px(fn()=>meeting_plan($uid,$pi2));
+$voice=['id'=>str_repeat('3',32),'user'=>$uid,'version'=>2,'title'=>'Discussion clip'];
+$updated=workspace_note_append_voice($uid,$mn['id'],$mn['version'],$voice,'A further discussion was captured.');
+pd(str_contains($updated['notes'],'A further discussion was captured.')&&isset($updated['voice_sources'][$voice['id']])&&!meeting_current($mr,$updated),'Attaching voice invalidates earlier meeting review');
+pd(workspace_note_append_voice($uid,$mn['id'],$mn['version'],$voice,'A further discussion was captured.')['version']===$updated['version'],'Duplicate clip does not append again');
+px(fn()=>meeting_reviewed($mr,$updated,2));px(fn()=>meeting_plan($uid,$pi));
+$saved=workspace_note_save($uid,['id'=>$updated['id'],'request_id'=>str_repeat('5',32),'version'=>$updated['version'],'title'=>$updated['title'],'date'=>$updated['date'],'notes'=>$updated['notes'],'report'=>'']);
+pd(isset($saved['voice_sources'][$voice['id']]),'Regular note edits retain attached recording provenance');
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Meeting drafts, exports and local plans do not create email outbox entries');
+echo "PASS: source-bound meeting review, safe DOCX/CSV/HTML exports, private action planning, transcript deduplication and stale-review protection.\n";
