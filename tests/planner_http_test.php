@@ -167,7 +167,9 @@ try{
  $recPage=ph_request($recPath);ph_check(str_contains($recPage['body'],'HTTP recurrence fixture')&&str_contains($recPage['body'],'Occurrence register'),'Exact recurring series renders');
  $generate=array_replace(ph_form($recPage['body'],'generate'),['confirm'=>'1']);ph_check(ph_request($recPath,$generate)['status']===302,'Explicit local recurrence generation');
  $recPage=ph_request($recPath);ph_check(str_contains($recPage['body'],'Open original activity'),'Generated activity linked to original occurrence');
- $slotCommit=followup_manual($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'HTTP scheduling fixture','responsible'=>'','entity'=>'ubunifu-institute','due'=>$today,'timezone'=>'Africa/Nairobi','confirm'=>'1']);
+ $sourcePage=ph_request('/write/followups?entity=ubunifu-institute');$sourceForm=array_replace(ph_form($sourcePage['body'],'create'),['title'=>'HTTP scheduling fixture','responsible'=>'','entity'=>'ubunifu-institute','due'=>$today,'confirm'=>'1']);
+ ph_check(ph_request('/write/followups?entity=ubunifu-institute',$sourceForm)['status']===302,'Create exact source commitment for work slot');
+ $slotCommit=array_values(array_filter(comm_records('followup.commitment.'.$actor,5000),static fn($r)=>$r['title']==='HTTP scheduling fixture'))[0];
  $slotPath='/write/program/suggest?commitment='.$slotCommit['id'];$slotPage=ph_request($slotPath);
  ph_check($slotPage['status']===200&&str_contains($slotPage['body'],'HTTP scheduling fixture'),'Exact commitment work-slot page renders');
  $previewFields=array_replace(ph_form($slotPage['body'],'preview'),['first'=>$today,'duration'=>'30','day_start'=>'10:00','day_end'=>'12:00']);$slotPage=ph_request($slotPath,$previewFields);
@@ -175,7 +177,7 @@ try{
  $slotSave=array_replace(ph_form($slotPage['body'],'save'),['slot'=>'0','confirm'=>'1']);
  ph_check(ph_request($slotPath,$slotSave)['status']===302,'Exact reviewed local slot saved');
  $slotPage=ph_request($slotPath);ph_check(str_contains($slotPage['body'],'An activity is already linked'),'Existing linked activity avoids duplicate scheduling');
- ph_check(followup_owned($actor,$slotCommit['id'])['state']==='open','Scheduling does not mark source complete');
+ ph_check(comm_get('followup.commitment.'.$actor.'.'.$slotCommit['id'])['state']==='open','Scheduling does not mark source complete');
  ph_check(ph_request('/write/program/recurring?id='.str_repeat('9',32))['status']===404,'Unknown private series is unavailable');
 
  $jarText=file_get_contents($jar);ph_check(str_contains($jarText,'wn_trust'),'Persistent trust cookie issued');
