@@ -23,6 +23,28 @@ $r=planner_save($uid,$in);pd(planner_save($uid,$in)['id']===$r['id'],'Double sub
 px(fn()=>planner_owned($uid+1,$r['id']));px(fn()=>planner_save($uid,array_replace($in,['id'=>$r['id'],'version'=>0])));
 planner_change($uid,['action'=>'late','id'=>$r['id'],'version'=>1,'reason'=>'Traffic delay','late_minutes'=>10,'notify'=>'1']);
 $r=planner_owned($uid,$r['id']);pd($r['late_reason']==='Traffic delay','Late reason retained');pd(count(comm_records('planner.mail',5000))===1,'Only explicit notice queued');
+
+$originalNotice=comm_records('planner.mail',5000)[0];
+pd($originalNotice['state']==='manual_review'&&isset($originalNotice['sender_fingerprint']),'Unknown or disabled sender retained for personal notice review');
+planner_notice($r,'late','Traffic delay',10);
+pd(comm_get('planner.mail.'.$originalNotice['id'])===$originalNotice,'Repeated notice request preserves original delivery receipt');
+$savedMailConfig=$CONFIG['mail']??null;
+try{
+ $CONFIG['mail']=['transport'=>'smtp','from'=>'site@example.invalid','smtp_username'=>'site@example.invalid','smtp_host'=>'smtp.example.invalid'];
+ $configured=planner_notice_sender();pd($configured['hold']===''&&planner_notice_hold(['sender_fingerprint'=>$configured['fingerprint']])==='','Exact previously configured noninstitutional sender remains eligible');
+ pd(planner_notice_hold([])!=='','Historical jobs without bound sender require personal review');
+ $CONFIG['mail']['from']='other@example.invalid';
+ pd(str_contains(planner_notice_hold(['sender_fingerprint'=>$configured['fingerprint']]),'changed'),'Changed sender cannot automatically release original queued notice');
+ foreach(['isaac@ubunifuinstitute.com','isaac@goblisfoundation.org','isaac@afritracelink.com']as$protectedSender){
+  $CONFIG['mail']['from']=$protectedSender;pd(str_contains(planner_notice_sender()['hold'],'Institutional mailbox'),'Protected sender and confirmed alias held');
+ }
+ $CONFIG['mail']['from']='site@example.invalid';$CONFIG['mail']['smtp_username']='isaac@goblisfoundation.org';
+ pd(str_contains(planner_notice_sender()['hold'],'Institutional mailbox'),'Protected SMTP login cannot be used through alternate From address');
+}finally{if($savedMailConfig===null)unset($CONFIG['mail']);else $CONFIG['mail']=$savedMailConfig;}
+$noticeExceptions=planner_notice_exceptions($uid,time(),'all',[$r['id']=>$r]);
+pd(count($noticeExceptions)===1&&$noticeExceptions[0]['critical']&&str_contains($noticeExceptions[0]['url'],'#notice-delivery'),'Held notice links to exact owner source review');
+pd(planner_notice_exceptions($uid+1,time(),'all',[])===[],'Notice evidence is private to originating writer');
+
 px(fn()=>planner_change($uid,['action'=>'cancel','id'=>$r['id'],'version'=>$r['version'],'reason'=>'']));
 planner_change($uid,['action'=>'cancel','id'=>$r['id'],'version'=>$r['version'],'reason'=>'Rescheduled project visit']);$r=planner_owned($uid,$r['id']);pd($r['status']==='cancelled','Cancelled item retained with audit');
 $parsed=planner_parse("2026-11-03 | 09:00 | 09:30 | Imported program | Nairobi",'text','Africa/Nairobi');$stage=str_repeat('b',32);comm_put('planner.import.'.$uid.'.'.$stage,$parsed+['digest'=>str_repeat('c',64),'expires'=>time()+3600]);
