@@ -132,7 +132,7 @@ px(fn()=>planner_export_prepare($uid+1,$item['id'],['destination'=>$key,'version
 px(fn()=>planner_export_prepare($uid,$item['id'],['destination'=>'invented-destination','version'=>1,'revision'=>0]));
 $proposal=planner_export_prepare($uid,$item['id'],['destination'=>$key,'version'=>1,'revision'=>0]);
 $payload=planner_export_payload($proposal);
-pd($proposal['state']==='draft'&&$payload['visibility']==='private'&&$payload['transparency']==='opaque'&&$payload['reminders']===['useDefault'=>false]&&!isset($payload['attendees'],$payload['description'],$payload['location'],$payload['conferenceData']),'Private proposal contains title/times only, not recipients, notes, location, guests or Google reminders');
+pd($proposal['state']==='draft'&&$payload['visibility']==='private'&&$payload['transparency']==='opaque'&&$payload['reminders']===['useDefault'=>false]&&!isset($payload['attendees'])&&!isset($payload['description'])&&!isset($payload['location'])&&!isset($payload['conferenceData']),'Private proposal contains title/times only, not recipients, notes, location, guests or Google reminders');
 pd(preg_match('/^[a-v0-9]{5,1024}$/D',$payload['id'])===1,'Stable provider-compatible event identifier');
 $provider=['calls'=>0,'writes'=>0,'events'=>[],'busy'=>false,'wrong_subject'=>false,'ambiguous'=>false,'missing_calendar'=>false];
 $token=static function(array $a)use($aid){pd((int)$a['id']===$aid,'Provider credential tied to selected fixture account');return 'fixture-only';};
@@ -150,7 +150,7 @@ $http=static function(string $method,string $url,array $headers=[],?array $body=
   return ['data'=>$provider['events'][$id]];
  }
  if($method==='POST'&&$url===$base.'?sendUpdates=none'){
-  pd($mutation===true&&!isset($body['attendees'],$body['description'],$body['location'])&&$body['reminders']===['useDefault'=>false],'Only explicit private event creation with notifications disabled');
+  pd($mutation===true&&!isset($body['attendees'])&&!isset($body['description'])&&!isset($body['location'])&&$body['reminders']===['useDefault'=>false],'Only explicit private event creation with notifications disabled');
   $provider['writes']++;$provider['events'][$body['id']]=$body+['status'=>'confirmed','organizer'=>['self'=>true],'etag'=>'"fixture-etag"'];
   if($provider['ambiguous'])throw new PublishingRemoteException('Synthetic interrupted write',0,true);
   return ['data'=>$provider['events'][$body['id']]];
@@ -173,7 +173,9 @@ $pending=planner_export_read($uid,$item['id']);pd($pending['state']==='unconfirm
 px(fn()=>planner_export_prepare($uid,$item['id'],['destination'=>$key,'version'=>1,'revision'=>$pending['revision']]));
 px(fn()=>planner_export_execute($uid,$item['id'],array_replace($approval,['revision'=>$pending['revision']]),$http,$token));
 pd($provider['writes']===1,'Unconfirmed creation cannot be retried or replaced');
-$verified=planner_export_reconcile($uid,$item['id'],['revision'=>$pending['revision']],$http,$token);
+// Same Google subject/calendar may be reconnected for readback without authorizing a new mutation.
+db()->prepare('UPDATE google_calendar_accounts SET verified_at=DATE_ADD(verified_at,INTERVAL 1 SECOND) WHERE id=? AND user_id=?')->execute([$aid,$uid]);
+$verified=planner_export_reconcile($uid,$item['id'],['revision'=>$pending['revision']],$http,$token);$key=array_key_first(planner_export_choices($uid));
 pd($verified['state']==='verified'&&$provider['writes']===1,'Read-only reconciliation verifies original event without replay');
 $links=planner_export_links($uid,planner_rows($uid));$remote=['calendar_id'=>$calendarId,'event_id'=>$verified['event_id'],'source'=>'google','title'=>$item['title'],'start'=>$item['start'],'end'=>$item['end'],'etag'=>$verified['etag']];
 pd(planner_export_duplicate($links,$remote),'Matching verified copy suppressed in combined agenda');
