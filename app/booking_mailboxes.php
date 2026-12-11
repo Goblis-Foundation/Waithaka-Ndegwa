@@ -73,9 +73,19 @@ function booking_mailbox_mime(array $payload,string $from,string $key): string {
  $mail=new \PHPMailer\PHPMailer\PHPMailer(true);$mail->CharSet='UTF-8';$mail->setFrom($from,'Waithaka Ndegwa');$mail->addReplyTo($from,'Waithaka Ndegwa');$mail->addAddress($payload['to']);$mail->MessageID='<'.$key.'@'.substr(strrchr($from,'@'),1).'>';$mail->isHTML(true);$mail->Subject=$payload['subject'];$mail->Body=$payload['html'];$mail->AltBody=email_design_text($payload['html']);if(!$mail->preSend())throw new RuntimeException('Booking email could not be prepared.');return $mail->getSentMIMEMessage();
 }
 /** These two institutional mailboxes require individual owner action, not standing send consent. */
+function booking_protected_sender(mixed $address): bool {
+ return is_string($address)&&in_array(strtolower(trim($address)),['isaac@ubunifuinstitute.com','isaac@goblisfoundation.org'],true);
+}
 function booking_mailbox_manual_delivery(array $b): bool {
- $sender=strtolower(trim((string)($b['host_mailbox']['email']??app_config('mail.from'))));
- return in_array($sender,['isaac@ubunifuinstitute.com','isaac@goblisfoundation.org'],true);
+ return booking_protected_sender($b['host_mailbox']['email']??app_config('mail.from'));
+}
+/** Calendar-generated invitations must not circumvent the protected sender rule. */
+function booking_calendar_private(array $b,array $connection): bool {
+ if(booking_mailbox_manual_delivery($b)||!empty($b['calendar_private'])||booking_protected_sender($connection['selected_resource']??null))return true;
+ $metadata=json_decode((string)($connection['metadata_json']??'{}'),true);
+ if(is_array($metadata)&&booking_protected_sender($metadata['email']??null))return true;
+ $name=explode(' · ',(string)($connection['display_name']??''));
+ return booking_protected_sender(end($name));
 }
 function booking_mailbox_deliver(array $b,array $cfg,array $payload,string $key): string {
  if(booking_mailbox_manual_delivery($b))throw new RuntimeException('Institutional booking email is held for Isaac to handle personally.');
