@@ -1,10 +1,21 @@
 <?php
 declare(strict_types=1);
-function planner_reminder_sequence(mixed $value): string {if(!is_string($value)||!in_array($value,['inherit','single','staggered'],true))throw new InvalidArgumentException('Choose a reminder sequence.');return $value;}
+function planner_reminder_sequence(mixed $value): string {if(!is_string($value)||!in_array($value,['inherit','single','staggered','paired'],true))throw new InvalidArgumentException('Choose a reminder sequence.');return $value;}
 function planner_reminder_times(array $r,string $sequence): array {
  $lead=(int)($r['reminder']??0);if($lead<=0)return [];
- $minutes=$sequence==='staggered'?array_values(array_unique([$lead,min(5,$lead),0])):[$lead];$times=array_map(static fn($m)=>(int)$r['start']-$m*60,$minutes);
+ $minutes=$sequence==='paired'?[20,10]:($sequence==='staggered'?array_values(array_unique([$lead,min(5,$lead),0])):[$lead]);$times=array_map(static fn($m)=>(int)$r['start']-$m*60,$minutes);
  if(!empty($r['snooze_until'])){$times=array_values(array_filter($times,static fn($t)=>$t>=(int)$r['snooze_until']));$times[]=(int)$r['snooze_until'];}sort($times,SORT_NUMERIC);return array_values(array_unique($times));
+}
+/** Preserve notification opt-out, per-item overrides and other owner preferences. */
+function planner_default_preferences():array {return ['timezone'=>'Africa/Nairobi','sync'=>false,'booking_reminder'=>20,'reminder_sequence'=>'paired'];}
+function planner_effective_preferences(int $uid):array {return array_replace(planner_default_preferences(),comm_get('planner.preferences.'.$uid,[]));}
+function planner_pair_preference_migration(array $prefs):array {
+ if(!empty($prefs['paired_reminder_policy_20261211']))return $prefs;
+ $prefs=array_replace(planner_default_preferences(),$prefs);
+ $prefs['reminder_sequence']='paired';
+ if((int)$prefs['booking_reminder']!==0)$prefs['booking_reminder']=20;
+ $prefs['paired_reminder_policy_20261211']=true;
+ return $prefs;
 }
 function planner_reminder_latest(array $times,int $now): ?int {$past=array_values(array_filter($times,static fn($t)=>$t<=$now));return $past?max($past):null;}
 function planner_remote_times(array $current,array $in,string $zone): array {

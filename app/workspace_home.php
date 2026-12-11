@@ -1,23 +1,32 @@
 <?php
 declare(strict_types=1);
 
+function workspace_home_agenda(array $rows,int $now):array {
+ usort($rows,static fn($a,$b)=>[$a['start'],$a['end'],(string)($a['id']??'')]<=>[$b['start'],$b['end'],(string)($b['id']??'')]);
+ $active=[];$done=[];$counts=['earlier'=>0,'now'=>0,'upcoming'=>0];
+ foreach($rows as$r){
+  if(in_array($r['status']??'',['cancelled','completed','declined'],true)){$done[]=$r;continue;}
+  $phase=$r['end']<=$now?'earlier':($r['start']<=$now?'now':'upcoming');
+  $r['phase']=$phase;$counts[$phase]++;$active[]=$r;
+ }
+ return ['activities'=>array_slice($active,0,30),'active_total'=>count($active),'completed'=>array_slice($done,0,30),'completed_total'=>count($done),'agenda_counts'=>$counts];
+}
 /** Dashboard reads saved local records only; it never refreshes or activates a provider. */
 function workspace_home_snapshot(int $uid): array {
     $cfg=comm_config();$owner=(int)($cfg['owner']??0);
     $out=['can_communicate'=>$owner===0||$owner===$uid,'is_owner'=>$owner>0&&$owner===$uid,
         'open'=>null,'overdue'=>null,'devices'=>null,'activities'=>null,'active_total'=>null,
-        'timezone'=>'Africa/Nairobi','calendar_observed'=>null];
+        'timezone'=>'Africa/Nairobi','calendar_observed'=>null,'calendar_incomplete'=>null,'completed'=>null,'completed_total'=>null,'agenda_counts'=>null,'reminder_sequence'=>null,'reminder_enabled'=>null,'worker_heartbeat'=>null,'worker_enabled'=>!empty($cfg['worker']),'observed_at'=>time()];
     if($out['can_communicate'])try{$r=reader_operations_summary();$out['open']=(int)$r['enquiries_open'];$out['overdue']=(int)$r['enquiries_overdue'];}catch(Throwable){}
     try{$out['devices']=count(array_filter(comm_user_devices($uid),static fn($d)=>!empty($d['enabled'])));}catch(Throwable){}
     try{
         $prefs=comm_get('planner.preferences.'.$uid,['timezone'=>'Africa/Nairobi']);$zone=comm_zone($prefs['timezone']??'Africa/Nairobi');
         $out['timezone']=$zone->getName();$date=(new DateTimeImmutable('now',$zone))->format('Y-m-d');
-        $rows=array_values(array_filter(planner_day($uid,$date,$out['timezone']),static fn($r)=>!in_array($r['status'],['cancelled','completed'],true)));
-        $out['active_total']=count($rows);
-        // Ongoing/upcoming work takes priority; past activities remain in the full program.
-        $rows=array_values(array_filter($rows,static fn($r)=>$r['end']>time()));
-        usort($rows,static fn($a,$b)=>$a['start']<=>$b['start']);$out['activities']=array_slice($rows,0,3);
-        $snapshot=comm_get('planner.calendar.'.$uid);$out['calendar_observed']=$snapshot['observed']??null;
+        $out=array_replace($out,workspace_home_agenda(planner_day($uid,$date,$out['timezone']),$out['observed_at']));
+        $snapshot=comm_get('planner.calendar.'.$uid);$out['calendar_observed']=$snapshot['observed']??null;$out['calendar_incomplete']=!empty($snapshot['errors'])||!empty($snapshot['truncated']);
+        $out['reminder_sequence']=$prefs['reminder_sequence']??'paired';
+        $notify=comm_get('preferences.'.$uid,[]);$out['reminder_enabled']=!empty($notify['enabled'])&&in_array('planner',$notify['categories']??[],true);
+        if($out['is_owner'])$out['worker_heartbeat']=comm_get('planner.worker',[])['heartbeat']??null;
     }catch(Throwable){/* Unavailable is not an empty day. */}
     return $out;
 }
