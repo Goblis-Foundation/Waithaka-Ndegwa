@@ -213,7 +213,7 @@ try{
  ph_check(str_contains(ph_request('/write/continuity',$decision)['body'],'Confirm that you reviewed'),'No recovery record without confirmation');
  $decision['confirm']='1';$saved=ph_request('/write/continuity',$decision);ph_check($saved['status']===302,'Reviewed local recovery saved');
  $receiptPath=parse_url($saved['headers']['location'],PHP_URL_PATH).'?'.parse_url($saved['headers']['location'],PHP_URL_QUERY);
- $page=ph_request($receiptPath);ph_check($page['status']===200&&str_contains($page['body'],'Retained recovery receipt')&&str_contains($page['body'],'Open linked commitment'),'Original recovery receipt links to retained obligation');
+ $receiptPage=ph_request($receiptPath);ph_check($receiptPage['status']===200&&str_contains($receiptPage['body'],'Retained recovery receipt')&&str_contains($receiptPage['body'],'Open linked commitment'),'Original recovery receipt links to retained obligation');
  $again=ph_request('/write/continuity',$decision);ph_check($again['status']===302&&$again['headers']['location']===$saved['headers']['location'],'Duplicate reviewed submission reopens same receipt');
  $conflicting=ph_request('/write/continuity',array_replace($recovery,['evidence'=>'Different evidence']));ph_check(str_contains($conflicting['body'],'already records different evidence'),'Conflicting stable reference rejected');
  $rows=comm_records('continuity.receipt.'.$actor,2000);ph_check(count($rows)===1&&$rows[0]['disposition']==='new','One receipt retained');
