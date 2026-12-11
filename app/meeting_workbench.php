@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/meeting_office_exports.php';
+require_once __DIR__.'/followups.php';
 
 /** Meeting intelligence is a separate revisioned record attached to an owned note.
  * AI may suggest content only. Nothing here sends mail, invites guests, changes
@@ -82,8 +83,8 @@ function meeting_source_guard(array $note,array $in):void {
 }
 function meeting_store(int $uid,array $note,array $old,array $content,string $state,string $origin):array {
  $r=$content+['owner'=>$uid,'note_id'=>$note['id'],'source_digest'=>meeting_source_digest($note),'source_version'=>$note['version'],'revision'=>(int)($old['revision']??0)+1,'state'=>$state,'origin'=>$origin,'updated'=>time()];
- if($state==='reviewed')$r['reviewed_at']=time();
- comm_put(meeting_key($uid,$note['id']),$r);return $r;
+ if($state==='reviewed'){$r['reviewed_at']=time();$r['entity']=portfolio_record_context($note);$r['commitment_timezone']=followup_timezone($uid);}
+ followup_store_review($uid,$note,$r,meeting_key($uid,$note['id']),$old);return $r;
 }
 function meeting_generate(int $uid,array $in,bool $ai):array {
  $id=meeting_text_value($in['id']??'','Note',32,true);$note=workspace_note_owned($uid,$id);meeting_source_guard($note,$in);$old=meeting_load($uid,$note);meeting_revision($old,$in);
