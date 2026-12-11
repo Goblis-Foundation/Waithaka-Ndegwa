@@ -168,6 +168,7 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
  try{$ops=followup_operational_sources($uid,$selected,$now);array_push($exceptions,...$ops['rows']);array_push($errors,...$ops['errors']);}catch(Throwable){$errors[]='Publishing and financial exception coverage unavailable.';}
  try{array_push($exceptions,...recurrence_exceptions($uid,$now,$selected,$program));}catch(Throwable){$errors[]='Recurring activity coverage unavailable.';}
  try{array_push($exceptions,...planner_notice_exceptions($uid,$now,$selected,$program));}catch(Throwable){$errors[]='Programme correspondence review coverage unavailable.';}
+ if(function_exists('gcs_local_exceptions'))try{array_push($exceptions,...gcs_local_exceptions($uid,$now,$selected));}catch(Throwable){$errors[]='Selected Google recovery coverage unavailable.';}
  if(function_exists('msdelta_exceptions'))try{array_push($exceptions,...msdelta_exceptions($uid,$now,$selected));}catch(Throwable){$errors[]='Selected Outlook recovery coverage unavailable.';}
  foreach($exceptions as$e)if($e['critical'])$critical++;
  usort($visible,static fn($a,$b)=>[followup_rank($a),$a['due']?:'9999-12-31',$a['created'],$a['id']]<=>[followup_rank($b),$b['due']?:'9999-12-31',$b['created'],$b['id']]);
