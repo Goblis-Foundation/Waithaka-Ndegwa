@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/portfolio.php';
+require_once __DIR__.'/meeting_office_exports.php';
 
 /** Meeting intelligence is a separate revisioned record attached to an owned note.
  * AI may suggest content only. Nothing here sends mail, invites guests, changes
@@ -222,6 +223,8 @@ function meeting_output(array $note,array $record,string $format):array {
   'txt'=>['mime'=>'text/plain; charset=UTF-8','name'=>'meeting-report.txt','bytes'=>meeting_plain_report($note,$record),'download'=>true],
   'csv'=>['mime'=>'text/csv; charset=UTF-8','name'=>'meeting-actions.csv','bytes'=>meeting_csv($record),'download'=>true],
   'docx'=>['mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','name'=>'meeting-report.docx','bytes'=>meeting_docx($note,$record),'download'=>true],
+  'xlsx'=>['mime'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','name'=>'meeting-actions.xlsx','bytes'=>meeting_xlsx($note,$record),'download'=>true],
+  'pptx'=>['mime'=>'application/vnd.openxmlformats-officedocument.presentationml.presentation','name'=>'meeting-presentation.pptx','bytes'=>meeting_pptx($note,$record),'download'=>true],
   'report'=>['mime'=>'text/html; charset=UTF-8','name'=>'meeting-report.html','bytes'=>meeting_print_html($note,$record),'download'=>false],
   'presentation','deck'=>['mime'=>'text/html; charset=UTF-8','name'=>'meeting-presentation.html','bytes'=>meeting_deck_html($note,$record),'download'=>$format==='deck'],
   default=>throw new InvalidArgumentException('Choose a supported meeting output.')
