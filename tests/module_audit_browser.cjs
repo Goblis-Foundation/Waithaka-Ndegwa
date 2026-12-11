@@ -72,6 +72,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('#import-preview').count()===1,'Device import has an explicit review step');
  ok(await page.locator('button[value="confirm_import"]').isVisible(),'Reviewed file requires explicit confirmation');
  await page.goto(host+'module-dashboard-populated.html');
+ ok(await page.locator('.dashboard-day-timeline li').count()===2,'Dashboard keeps earlier unfinished and upcoming activities');
+ ok((await page.locator('.dashboard-day-timeline li').first().textContent()).includes('Synthetic earlier activity'),'Agenda is chronological');
+ ok(await page.locator('.dashboard-day-actions a[href$="#program-intake"]').count()>=1,'Direct upload/camera entry point');
+ ok((await page.locator('#attention').textContent()).includes('20 and 10 minutes before'),'Paired default displayed without claiming delivery');
+ await page.goto(host+'module-program.html');
+ ok(await page.locator('input[type=file][name=program_camera][capture=environment]').count()===1,'Native rear-camera request and photo-picker fallback');
+ ok(await page.locator('input[type=file][name=program]').count()===1,'Separate document/photo upload retained');
+ await page.goto(host+'module-dashboard-populated.html');
  ok(await page.locator('[data-writer-post]:visible').count()===6,'Dashboard starts with six recent articles');
  await page.locator('[data-writer-more]').click();
  ok(await page.locator('[data-writer-post]:visible').count()===18,'Show more expands the library');

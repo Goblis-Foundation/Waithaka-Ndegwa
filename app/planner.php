@@ -23,7 +23,7 @@ function planner_fields(array $in,string $zone): array {
  if($end<=$start||$end-$start>7*86400)throw new InvalidArgumentException('End must follow start, within seven days.');
  $kind=$in['kind']??'task';if(!in_array($kind,['meeting','task','focus','travel','project','personal'],true))throw new InvalidArgumentException('Choose an activity type.');
  $priority=$in['priority']??'normal';if(!in_array($priority,['low','normal','high'],true))throw new InvalidArgumentException('Choose a priority.');
- $minutes=filter_var($in['reminder']??15,FILTER_VALIDATE_INT);if(!in_array($minutes,[0,5,10,15,30,60,120],true))throw new InvalidArgumentException('Choose a reminder interval.');
+ $minutes=filter_var($in['reminder']??20,FILTER_VALIDATE_INT);if(!in_array($minutes,[0,5,10,15,20,30,60,120],true))throw new InvalidArgumentException('Choose a reminder interval.');
  $emails=[];$raw=planner_text($in['recipients']??'','Notification recipients',2000);
  foreach(array_filter(array_map('trim',explode(',',$raw)))as$email){if(!filter_var($email,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$email))throw new InvalidArgumentException('Review the notification email addresses.');$emails[]=strtolower($email);}
  if(count($emails)>10)throw new InvalidArgumentException('Use at most ten notification recipients.');
@@ -179,9 +179,18 @@ function planner_ai_document(string $bytes,string $mime,string $zone,string $pro
  foreach($parsed['rows']as$i=>$r){try{$rows[]=planner_fields(array_replace($r,['recipients'=>'']),$zone);}catch(Throwable){$warnings[]='Entry '.($i+1).' needs a valid date/time before scheduling.';}}
  if(!$rows)throw new InvalidArgumentException('No complete dated entries could be interpreted. Use CSV or dated text.');return ['rows'=>$rows,'warnings'=>$warnings];
 }
-function planner_upload(array $file,string $zone,bool $ai,string $provider='gemini'): array {
+/** A capture and a selected file are the same untrusted intake, never two jobs. */
+function planner_import_source(array $files,mixed $text):string {
+ $supplied=[];
+ foreach(['program','program_camera']as$key){$file=$files[$key]??null;if($file===null)continue;if(!is_array($file)||!is_int($file['error']??null))throw new InvalidArgumentException('Review the selected program attachment.');if($file['error']!==UPLOAD_ERR_NO_FILE)$supplied[]=$key;}
+ if(is_string($text)&&trim($text)!=='')$supplied[]='text';
+ if(count($supplied)!==1)throw new InvalidArgumentException('Choose one document, one photo, or pasted program text.');
+ return $supplied[0];
+}
+function planner_upload(array $file,string $zone,bool $ai,string $provider='gemini',bool $camera=false): array {
  if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name']??'')||($file['size']??0)>4*1024*1024)throw new InvalidArgumentException('Upload one program up to 4 MB.');
- $bytes=file_get_contents($file['tmp_name']);$ext=strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION));
+ $bytes=file_get_contents($file['tmp_name']);if(!is_string($bytes)||$bytes===''||strlen($bytes)>4*1024*1024)throw new InvalidArgumentException('Upload one non-empty program up to 4 MB.');$ext=strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION));
+ if($camera){$mime=(new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);$ext=match($mime){'image/jpeg'=>'jpg','image/png'=>'png',default=>throw new InvalidArgumentException('Capture or select a JPEG or PNG photo up to 4 MB.')};}
  if(in_array($ext,['pdf','png','jpg','jpeg'],true)){if(!$ai)throw new InvalidArgumentException('Allow this file to be sent to the selected AI provider, or use CSV/ICS/text.');$mime=(new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);if(!in_array($mime,['application/pdf','image/png','image/jpeg'],true))throw new InvalidArgumentException('The file content does not match a supported document.');return planner_ai_document($bytes,$mime,$zone,$provider)+['digest'=>hash('sha256',$bytes),'ai'=>true];}
  if($ext==='docx'){
   $zip=new ZipArchive();if($zip->open($file['tmp_name'])!==true)throw new InvalidArgumentException('Unable to read this Word document.');$stat=$zip->statName('word/document.xml');if(!$stat||$stat['size']>2*1024*1024){$zip->close();throw new InvalidArgumentException('Word text is missing or too large.');}$xml=$zip->getFromName('word/document.xml',2*1024*1024+1);$zip->close();if(preg_match('/<!DOCTYPE|<!ENTITY/i',$xml))throw new InvalidArgumentException('Unsupported Word document.');
@@ -204,13 +213,13 @@ function planner_import_commit(int $uid,string $id,array $selected,array $change
 function planner_work(?int $at=null,?callable $push=null): void {
  $cfg=comm_config();if(empty($cfg['worker']))return;
  $at??=time();$push??='comm_push_send';comm_lock('planner.worker',function()use($cfg,$at,$push){$now=$at;$uid=(int)$cfg['owner'];if(!$uid)return;
-  $prefs=comm_get('planner.preferences.'.$uid,['timezone'=>'Africa/Nairobi']);$snapshot=comm_get('planner.calendar.'.$uid);foreach(comm_records('planner.import.'.$uid,1000)as$preview)if(($preview['expires']??0)<$now-3600&&preg_match('/^[a-f0-9]{32}$/D',(string)($preview['id']??'')))db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.import.'.$uid.'.'.$preview['id']]);
-  if(!empty($prefs['sync'])&&($snapshot['attempted']??0)<$now-900){try{planner_sync($uid);}catch(Throwable){}}
-  $rows=planner_rows($uid);$bookingEvents=[];foreach(comm_records('booking')as$b)if($b['status']==='confirmed'&&!empty($b['event_id']))$bookingEvents[($b['calendar']??'').'|'.$b['event_id']]=true;foreach(comm_get('planner.calendar.'.$uid)['events']??[]as$r)if(($snapshot['observed']??0)>=$now-900&&empty($r['stale'])&&!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])){$r['version']=hash('sha256',$r['start'].'|'.$r['end']);$rows[]=$r;}
-  foreach(comm_records('booking')as$b)if($b['status']==='confirmed')$rows[]=['id'=>'booking-'.$b['id'],'version'=>$b['version'],'start'=>$b['start'],'end'=>$b['end'],'status'=>'planned','reminder'=>(int)($prefs['booking_reminder']??15)];
+  $prefs=planner_effective_preferences($uid);$snapshot=comm_get('planner.calendar.'.$uid);foreach(comm_records('planner.import.'.$uid,1000)as$preview)if(($preview['expires']??0)<$now-3600&&preg_match('/^[a-f0-9]{32}$/D',(string)($preview['id']??'')))db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.import.'.$uid.'.'.$preview['id']]);
+  if(!empty($prefs['sync'])&&($snapshot['attempted']??0)<$now-900){try{planner_sync($uid);$snapshot=comm_get('planner.calendar.'.$uid);}catch(Throwable){}}
+  $rows=planner_rows($uid);$bookingEvents=[];foreach(comm_records('booking')as$b)if($b['status']==='confirmed'&&!empty($b['event_id']))$bookingEvents[($b['calendar']??'').'|'.$b['event_id']]=true;foreach($snapshot['events']??[]as$r)if(($snapshot['observed']??0)>=$now-900&&empty($r['stale'])&&empty($r['all_day'])&&!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])){$r['version']=hash('sha256',$r['start'].'|'.$r['end']);$rows[]=$r;}
+  foreach(comm_records('booking')as$b)if($b['status']==='confirmed')$rows[]=['id'=>'booking-'.$b['id'],'version'=>$b['version'],'start'=>$b['start'],'end'=>$b['end'],'status'=>'planned','reminder'=>(int)($prefs['booking_reminder']??20)];
   $p=comm_get('preferences.'.$uid,comm_preferences([]));$attempts=0;
   foreach($rows as$r){if(!in_array($r['status'],['planned','confirmed'],true)||empty($r['reminder'])||($r['end']??$r['start']+3600)<=$now)continue;
-   $sequence=$r['reminder_sequence']??'inherit';if($sequence==='inherit')$sequence=$prefs['reminder_sequence']??'single';
+   $sequence=$r['reminder_sequence']??'inherit';if($sequence==='inherit')$sequence=$prefs['reminder_sequence']??'paired';
    $times=planner_reminder_times($r,$sequence);$due=planner_reminder_latest($times,$now);if($due===null)continue;
    foreach($times as$older)if($older<$due){$oldKey=hash('sha256',$uid.'|'.$r['id'].'|'.$r['version'].'|'.$older);if(!comm_get('planner.alert.'.$oldKey))comm_put('planner.alert.'.$oldKey,['state'=>'superseded','at'=>$now,'item'=>$r['id']]);}
    $key=hash('sha256',$uid.'|'.$r['id'].'|'.$r['version'].'|'.$due);$prior=comm_get('planner.alert.'.$key);if($prior&&($prior['state']??'')!=='partial')continue;
@@ -230,7 +239,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
  });
 }
 function planner_dispatch(string $path): bool {
- if(preg_match('~^/write/program/(\d{4}-\d{2}-\d{2})$~D',$path,$matched))$_GET['date']=$matched[1];elseif($path!=='/write/program')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$prefs=comm_get('planner.preferences.'.$uid,['timezone'=>'Africa/Nairobi','sync'=>false,'booking_reminder'=>15]);$stage=null;$edit=null;
+ if(preg_match('~^/write/program/(\d{4}-\d{2}-\d{2})$~D',$path,$matched))$_GET['date']=$matched[1];elseif($path!=='/write/program')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$prefs=planner_effective_preferences($uid);$stage=null;$edit=null;
  try{$date=comm_date($_GET['date']??(new DateTimeImmutable('now',comm_zone($prefs['timezone'])))->format('Y-m-d'));}catch(Throwable){$date=(new DateTimeImmutable('now',comm_zone($prefs['timezone'])))->format('Y-m-d');}
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??'';
@@ -240,10 +249,10 @@ function planner_dispatch(string $path): bool {
   elseif(in_array($action,['complete','cancel','late','snooze','reopen'],true)){planner_change($uid,$_POST);flash('success','Program updated. Any requested notices are queued separately.');}
   elseif(in_array($action,['remote_cancel','remote_late'],true)){planner_remote_change($uid,$_POST);flash('success','Google accepted the event update and guest notification request. Delivery is separate.');}
   elseif($action==='sync'){planner_sync($uid);flash('success','Connected calendars checked. Review any access warnings.');}
-  elseif($action==='preferences'){$zone=comm_zone($_POST['timezone']??'Africa/Nairobi')->getName();$reminder=filter_var($_POST['booking_reminder']??15,FILTER_VALIDATE_INT);if(!in_array($reminder,[0,5,10,15,30,60,120],true))throw new InvalidArgumentException('Choose a reminder interval.');comm_put('planner.preferences.'.$uid,['timezone'=>$zone,'sync'=>!empty($_POST['sync']),'booking_reminder'=>$reminder,'reminder_sequence'=>planner_reminder_sequence($_POST['reminder_sequence']??'single')]);flash('success','Planning preferences saved.');}
+  elseif($action==='preferences'){$zone=comm_zone($_POST['timezone']??'Africa/Nairobi')->getName();$reminder=filter_var($_POST['booking_reminder']??20,FILTER_VALIDATE_INT);if(!in_array($reminder,[0,5,10,15,20,30,60,120],true))throw new InvalidArgumentException('Choose a reminder interval.');$sequence=planner_reminder_sequence($_POST['reminder_sequence']??'paired');if($sequence==='inherit')throw new InvalidArgumentException('Choose an actual default reminder sequence.');comm_lock('planner.preferences.'.$uid,static function()use($uid,$zone,$reminder,$sequence){comm_put('planner.preferences.'.$uid,array_replace(planner_effective_preferences($uid),['timezone'=>$zone,'sync'=>!empty($_POST['sync']),'booking_reminder'=>$reminder,'reminder_sequence'=>$sequence,'paired_reminder_policy_20261211'=>true]));});flash('success','Planning preferences saved.');}
   elseif($action==='import'){
    if(!journeys_rate_limit('program-import',(string)$uid,10,3600))throw new RuntimeException('Please wait before interpreting more programs.');
-   $parsed=!empty($_FILES['program']['name'])?planner_upload($_FILES['program'],$prefs['timezone'],($_POST['ai_consent']??'')==='1',studio_ai_provider($_POST['ai_provider']??'gemini')):planner_parse(planner_text($_POST['program_text']??'','Program text',100000,true),'text',$prefs['timezone'])+['digest'=>hash('sha256',(string)$_POST['program_text']),'ai'=>false];
+   $source=planner_import_source($_FILES,$_POST['program_text']??'');$parsed=$source!=='text'?planner_upload($_FILES[$source],$prefs['timezone'],($_POST['ai_consent']??'')==='1',studio_ai_provider($_POST['ai_provider']??'gemini'),$source==='program_camera'):planner_parse(planner_text($_POST['program_text']??'','Program text',100000,true),'text',$prefs['timezone'])+['digest'=>hash('sha256',(string)$_POST['program_text']),'ai'=>false];
    $id=bin2hex(random_bytes(16));$stage=$parsed+['id'=>$id,'expires'=>time()+86400,'consumed'=>false];comm_put('planner.import.'.$uid.'.'.$id,$stage);
   }elseif($action==='import_confirm'){if(($_POST['program_complete']??'')!=='1')throw new InvalidArgumentException('The edited preview was truncated. Use a smaller program; no entries were imported.');$n=planner_import_commit($uid,planner_text($_POST['stage']??'','Preview',32,true),(array)($_POST['selected']??[]),(array)($_POST['rows']??[]));flash('success',$n.' program entries imported.');}
   else throw new InvalidArgumentException('Choose a supported program action.');

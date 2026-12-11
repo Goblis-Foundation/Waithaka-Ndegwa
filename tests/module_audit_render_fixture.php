@@ -95,7 +95,7 @@ require_once dirname(__DIR__).'/app/workspace_home.php';
 $_SERVER['REQUEST_URI']='/write';
 $fixturePosts=[];
 foreach(range(1,20)as$i)$fixturePosts[]=['id'=>$i,'title'=>'Synthetic article '.$i,'standfirst'=>'Private draft summary','status'=>$i===2?'scheduled':($i===3?'published':'draft'),'_is_public'=>$i===3,'published_at'=>$i===2?'2099-01-01 10:00:00':'2026-01-01 10:00:00','slug'=>'synthetic-'.$i,'updated_at'=>'2026-10-30 10:00:00','category_name'=>'Enterprise','is_selected'=>$i===3,'_has_draft'=>$i===3];
-$dashBase=['can_communicate'=>true,'is_owner'=>true,'open'=>2,'overdue'=>1,'devices'=>0,'activities'=>[['title'=>'Synthetic next activity','start'=>1793350800,'end'=>1793354400,'source'=>'program']],'active_total'=>1,'timezone'=>'Africa/Nairobi','calendar_observed'=>null];
+$dashBase=['can_communicate'=>true,'is_owner'=>true,'open'=>2,'overdue'=>1,'devices'=>0,'activities'=>[['title'=>'Synthetic earlier activity','start'=>1793347200,'end'=>1793350800,'source'=>'program','status'=>'planned','phase'=>'earlier'],['title'=>'Synthetic next activity','start'=>1793350800,'end'=>1793354400,'source'=>'program','status'=>'planned','phase'=>'upcoming']],'active_total'=>2,'agenda_counts'=>['earlier'=>1,'now'=>0,'upcoming'=>1],'completed'=>[['title'=>'Synthetic completed activity','status'=>'completed']],'completed_total'=>1,'reminder_sequence'=>'paired','reminder_enabled'=>false,'timezone'=>'Africa/Nairobi','calendar_observed'=>null];
 foreach(['populated','empty','unknown','collaborator']as$variant){
  $dashboard=$dashBase;$posts=$variant==='empty'?[]:$fixturePosts;
  if($variant==='empty')$dashboard['activities']=[];
