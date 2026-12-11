@@ -24,7 +24,7 @@ function publishing_dispatch(string $path): bool {
         http_response_code(403);echo 'Owner access required for personal account integrations and publishing approvals.';return true;
     }
     $back=str_starts_with($path,'/write/connections')?'/write/connections':'/write/publishing';
-    if(preg_match('~^/write/connections/(?:callback/)?(meetings_[a-z]+)(?:/(?:start|confirm|disconnect))?$~',$path,$meetingMatch)&&($meetingDefinition=meetings_definition($meetingMatch[1])))$back='/write/meetings#'.$meetingDefinition['provider'];
+    if(preg_match('~^/write/connections/(?:callback/)?(meetings_[a-z_]+)(?:/(?:start|confirm|disconnect))?$~',$path,$meetingMatch)&&($meetingDefinition=meetings_definition($meetingMatch[1])))$back=isset(mart_services()[$meetingMatch[1]])?'/write/meetings/artifacts':'/write/meetings#'.$meetingDefinition['provider'];
     try {
         if (is_post()) verify_csrf();
         if ($path==='/write/connections'&&!is_post()) {
@@ -61,12 +61,12 @@ function publishing_dispatch(string $path): bool {
             if(!empty($_GET['error']))throw new RuntimeException('Authorization was declined or cancelled. Existing publication drafts have not changed.');
             $code=(string)($_GET[$service==='tiktok_business'?'auth_code':'code']??'');if($code===''||strlen($code)>8000)throw new RuntimeException('The provider did not return an authorization code.');
             publishing_oauth_complete($service,$code,$state,$userId);
-            flash('success','The provider returned an account. Confirm the actual destination before using this connection.');redirect(url($service==='google_booking_mail'?'/write/booking-mailboxes':($service==='google_calendar'?'/write/google#calendars':(meetings_definition($service)?'/write/meetings#'.publishing_services()[$service]['provider']:'/write/connections#'.$service))));
+            flash('success','The provider returned an account. Confirm the actual destination before using this connection.');redirect(url($service==='google_booking_mail'?'/write/booking-mailboxes':($service==='google_calendar'?'/write/google#calendars':(isset(mart_services()[$service])?'/write/connections#'.$service:(meetings_definition($service)?'/write/meetings#'.publishing_services()[$service]['provider']:'/write/connections#'.$service)))));
         }
         if (preg_match('~^/write/connections/([a-z_]+)/confirm$~',$path,$m)&&is_post()) {
             if(empty($_POST['confirm_identity']))throw new RuntimeException('Confirm that the returned account and selected destination are yours to use.');
             publishing_confirm_connection($m[1],(string)($_POST['resource']??''),$userId);
-            flash('success','Account and destination confirmed. Use its authorized features below; publishing routes are selected separately.');redirect(url(meetings_definition($m[1])?'/write/meetings#'.publishing_services()[$m[1]]['provider']:'/write/connections#'.$m[1]));
+            flash('success','Account and destination confirmed. Use its authorized features below; publishing routes are selected separately.');redirect(url(isset(mart_services()[$m[1]])?'/write/meetings/artifacts':(meetings_definition($m[1])?'/write/meetings#'.publishing_services()[$m[1]]['provider']:'/write/connections#'.$m[1])));
         }
         if ($path==='/write/connections/facebook_pages/refresh'&&is_post()) {
             if(!journeys_rate_limit('facebook-page-discovery',(string)$userId,6,3600))throw new RuntimeException('Please wait before refreshing Facebook Page discovery again.');
