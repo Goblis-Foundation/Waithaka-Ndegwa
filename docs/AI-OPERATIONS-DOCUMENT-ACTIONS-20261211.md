@@ -30,4 +30,8 @@ Primary technical references checked 11 December:
 - https://developers.google.com/workspace/calendar/api/guides/extended-properties
 - https://learn.microsoft.com/en-us/graph/api/calendar-post-events?view=graph-rest-1.0
 
+## Institutional mailbox delivery boundary
+
+For the two protected institutional sender identities, booking receipts, owner brief notices, confirmations, changes, cancellations and reminders are stored as manual-review communication records rather than submitted to Gmail. Existing pending jobs are checked before provider access, and the transport independently refuses those sender identities. No automatic fallback to a different mailbox, no Gmail draft, no automatic release of held records, and no mailbox writes. Booking status remains available in the protected workspace and the visitor's private management link. This is an application-level guard; real Google Calendar organiser/guest notification behaviour must still be independently reconciled before authenticated acceptance. Other configured sender policies remain unchanged. Regression covers new and historical queued mail and the direct delivery boundary.
+
 No live document, calendar event, sender grant, signature or institutional mailbox was changed by this design.
