@@ -11,10 +11,10 @@ function msdelta_policy(string $slot,int $uid):array {
  return comm_get(msdelta_key($slot,$uid,'policy'),['enabled'=>false]);
 }
 function msdelta_grant(array $r):string {
- return hash('sha256',publishing_json([(int)($r['owner']??0),$r['identity']['id']??'',$r['verified_at']??0,$r['sync_grant']??'',$r['status']??'',ms_has_scope($r['scopes']??[],'Calendars.Read')]));
+ return hash('sha256',publishing_json([(int)($r['owner']??0),$r['identity']['id']??'',$r['verified_at']??0,$r['sync_grant']??'',$r['status']??'',ms_has_scope($r['scopes']??[],'Calendars.Read'),ms_has_scope($r['scopes']??[],'User.Read')]));
 }
 function msdelta_ready(array $r):bool {
- return ($r['status']??'')==='connected'&&is_string($r['identity']['id']??null)&&$r['identity']['id']!==''&&ms_has_scope($r['scopes']??[],'Calendars.Read');
+ return ($r['status']??'')==='connected'&&is_string($r['identity']['id']??null)&&$r['identity']['id']!==''&&ms_has_scope($r['scopes']??[],'Calendars.Read')&&ms_has_scope($r['scopes']??[],'User.Read');
 }
 function msdelta_current(string $slot,int $uid,array $policy):bool {
  $r=ms_record($slot,$uid);return $uid===(int)(comm_config()['owner']??0)&&!empty($policy['enabled'])&&msdelta_ready($r)&&($policy['grant']??'')===msdelta_grant($r)&&msdelta_policy($slot,$uid)===$policy;
@@ -67,13 +67,13 @@ function msdelta_fetch(array $old,int $now,array $headers,callable $http):array 
  $initial='https://graph.microsoft.com/v1.0/me/calendarView/delta?'.http_build_query(['startDateTime'=>$from.'T00:00:00Z','endDateTime'=>$until.'T00:00:00Z'],'','&',PHP_QUERY_RFC3986);
  $incremental=($old['from']??'')===$from&&($old['until']??'')===$until&&!empty($old['cursor']);
  for($attempt=0;$attempt<2;$attempt++){
-  $events=$incremental?($old['events']??[]):[];$url=$incremental?msdelta_cursor($old['cursor'],'delta'):$initial;$seen=[];$reset=false;
+  $events=$incremental?($old['events']??[]):[];$url=$incremental?msdelta_cursor($old['cursor'],'delta'):$initial;$seen=[];$changes=[];$reset=false;
   try{
    for($page=0;$page<8;$page++){
     if(isset($seen[$url]))throw new MicrosoftWorkspaceException('Repeated Outlook continuation; no partial cache saved.');
     $seen[$url]=true;$data=$http('GET',$url,array_merge($headers,['Prefer: outlook.timezone="UTC"','Prefer: odata.maxpagesize=250']))['data']??null;
     if(!is_array($data)||!is_array($data['value']??null)||!array_is_list($data['value']))throw new MicrosoftWorkspaceException('Incomplete Outlook calendar response.');
-    foreach($data['value']as$r){if(!is_array($r))throw new MicrosoftWorkspaceException('Invalid Outlook event record.');[$key,$value]=msdelta_event($r,$min,$max);if($value===null)unset($events[$key]);else $events[$key]=$value;if(count($events)>1800)throw new MicrosoftWorkspaceException('Outlook calendar exceeds the bounded cache; no partial snapshot saved.');}
+    foreach($data['value']as$r){if(!is_array($r))throw new MicrosoftWorkspaceException('Invalid Outlook event record.');[$key,$value]=msdelta_event($r,$min,$max);if(array_key_exists($key,$changes)&&$changes[$key]!==$value){if($incremental&&$attempt===0){$incremental=false;$reset=true;break 2;}throw new MicrosoftWorkspaceException('Conflicting Outlook versions in the same refresh; no partial snapshot saved.');}$changes[$key]=$value;if(count($changes)>3600)throw new MicrosoftWorkspaceException('Outlook change set exceeds the safe bound.');if($value===null)unset($events[$key]);else $events[$key]=$value;if(count($events)>1800)throw new MicrosoftWorkspaceException('Outlook calendar exceeds the bounded cache; no partial snapshot saved.');}
     $next=$data['@odata.nextLink']??null;$delta=$data['@odata.deltaLink']??null;
     if($next!==null&&$delta!==null)throw new MicrosoftWorkspaceException('Ambiguous Outlook continuation.');
     if($next!==null){$url=msdelta_cursor($next,'next');continue;}
@@ -107,11 +107,11 @@ function msdelta_work(?int $now=null,?callable $http=null):array {
    $old['generation']=$p['generation'];$old['attempted']=$now;$old['state']='refreshing';
    if(!msdelta_commit($slot,$uid,$p,$old))return;
    try{
-    $token=ms_token($slot,$uid);if(!msdelta_current($slot,$uid,$p))return;
+    $token=ms_token($slot,$uid);if(!msdelta_current($slot,$uid,$p)){if(!empty(msdelta_policy($slot,$uid)['enabled']))$result['failed']++;return;}
     $headers=publishing_bearer($token);
     $who=$http('GET','https://graph.microsoft.com/v1.0/me?$select=id,displayName,mail,userPrincipalName',$headers)['data']??[];
     $identity=ms_identity($who,$slot);if($identity['id']!==ms_record($slot,$uid)['identity']['id'])throw new MicrosoftWorkspaceException('Outlook identity changed.');
-    if(!msdelta_current($slot,$uid,$p))return;
+    if(!msdelta_current($slot,$uid,$p)){if(!empty(msdelta_policy($slot,$uid)['enabled']))$result['failed']++;return;}
     $new=msdelta_fetch($old,$now,$headers,$http);$new['generation']=$p['generation'];
     if(msdelta_commit($slot,$uid,$p,$new))$result['checked']++;
    }catch(Throwable $e){if(msdelta_commit($slot,$uid,$p,msdelta_failure($old,$e,$now)))$result['failed']++;}
@@ -127,6 +127,7 @@ function msdelta_status(string $slot,int $uid,int $now):array {
  $out['observed']=(int)($cache['observed']??0);$out['retry_at']=(int)($cache['retry_at']??0);$out['state']=$cache['state']??'not observed';
  $out['fresh']=$out['state']==='checked'&&$out['observed']>=$now-900&&$out['observed']<=$now+60&&($cache['from']??'9999')<=gmdate('Y-m-d',$now-86400)&&($cache['until']??'')>=gmdate('Y-m-d',$now+15*86400);
  $out['mode']=$cache['mode']??'not observed';$out['error']=$cache['error']??'';$out['events']=array_values($cache['events']??[]);
+ if(!msdelta_current($slot,$uid,$p))return array_replace($out,['fresh'=>false,'state'=>'connection changed — review policy','events'=>[],'observed'=>0,'retry_at'=>0,'mode'=>'not observed','error'=>'']);
  usort($out['events'],static fn($a,$b)=>$a['start']<=>$b['start']);return $out;
 }
 /** Use only fresh selected observations for additional local conflict checks.
