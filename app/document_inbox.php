@@ -153,7 +153,7 @@ function docbox_note_handoff(int $uid,string $id,array $in):array {
   $r=docbox_owned($uid,$id);docbox_version($r,$in);
   if($r['state']!=='reviewed'||($in['confirm']??'')!=='1')throw new InvalidArgumentException('Review and confirm the current document interpretation first.');
   $request=substr(hash('sha256','document-note|'.$id),0,32);$text="Reviewed document interpretation (source statements and proposals, not independently verified).\nDocument reference: ".$id."\nOriginal SHA-256: ".$r['sha256']."\n\n".$r['report'];
-  return workspace_note_save($uid,['request_id'=>$request,'title'=>mb_substr($r['title'],0,240),'date'=>gmdate('Y-m-d'),'notes'=>$text,'report'=>'','entity'=>$r['entity']]);
+  return workspace_note_save($uid,['request_id'=>$request,'title'=>mb_substr($r['title'],0,240),'date'=>(new DateTimeImmutable('now',comm_zone(planner_effective_preferences($uid)['timezone'])))->format('Y-m-d'),'notes'=>$text,'report'=>'','entity'=>$r['entity']]);
  });
 }
 function docbox_program_ids(array $r):array {
