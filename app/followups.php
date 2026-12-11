@@ -224,5 +224,5 @@ function followup_dispatch(string $path):bool {
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The follow-up could not be updated. Existing records remain available.';}}
  $view=followup_snapshot($uid,time(),$selected);$prefs=followup_preferences($uid);$isOwner=(int)(comm_config()['owner']??0)===$uid;$worker=$isOwner?comm_get('followup.worker.'.$uid):[];$zone=followup_timezone($uid);
  $page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>500]]);if($page===false)$page=1;$page=min($page,max(1,(int)ceil(max(count($view['rows']),count($view['exceptions']))/30)));
- render_write('followups',['writeTitle'=>'Commitments & deadlines','view'=>$view,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error,'page'=>$page]);return true;
+ render_write('followups',['writeTitle'=>'Commitments & deadlines','followupView'=>$view,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error,'page'=>$page]);return true;
 }
