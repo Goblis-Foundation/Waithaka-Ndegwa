@@ -56,10 +56,10 @@ function followup_atomic(callable $work):mixed {
  if(db()->inTransaction())return $work();
  db()->beginTransaction();try{$result=$work();db()->commit();return $result;}catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
 }
-function followup_store_review(int $uid,array $note,array $record,string $key):void {
- if(($record['state']??'')!=='reviewed'){comm_put($key,$record);return;}
- comm_lock('followup.'.$uid,function()use($uid,$note,$record,$key){
-  followup_atomic(function()use($uid,$note,$record,$key){followup_capture_review($uid,$record,$note);comm_put($key,$record);});
+function followup_store_review(int $uid,array $note,array $record,string $key,array $prior=[]):void {
+ if(($record['state']??'')!=='reviewed'&&($prior['state']??'')!=='reviewed'){comm_put($key,$record);return;}
+ comm_lock('followup.'.$uid,function()use($uid,$note,$record,$key,$prior){
+  followup_atomic(function()use($uid,$note,$record,$key,$prior){followup_capture_review($uid,$prior,$note);followup_capture_review($uid,$record,$note);comm_put($key,$record);});
  });
 }
 /** Reconcile old records, never regenerate an already retained action.
@@ -120,9 +120,9 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
  try{foreach(comm_records('notes.'.$uid,2000)as$n)if((int)($n['user']??0)===$uid)$notes[$n['id']]=$n;}catch(Throwable){$errors[]='Meeting notes unavailable.';}
  try{foreach(comm_records('meeting.workbench.'.$uid,2000)as$r)if((int)($r['owner']??0)===$uid)$reviews[$r['note_id']]=$r;}catch(Throwable){$errors[]='Meeting reviews unavailable.';}
  try{foreach(planner_rows($uid)as$p)if((int)($p['user']??0)===$uid)$program[$p['id']]=$p;}catch(Throwable){$errors[]='Program activities unavailable.';}
- $seen=[];$counts=['open'=>0,'overdue'=>0,'today'=>0,'soon'=>0,'undated'=>0,'closed'=>0,'source_changed'=>0];$visible=[];
+ $counts=['open'=>0,'overdue'=>0,'today'=>0,'soon'=>0,'undated'=>0,'closed'=>0,'source_changed'=>0];$visible=[];
  foreach($rows as$r){
-  if(!portfolio_match($r,$selected))continue;$seen[$r['id']]=true;$r['deadline']=followup_deadline($r,$now);$r['source_state']=followup_source_state($r,$notes,$reviews);$r['plan']=null;
+  if(!portfolio_match($r,$selected))continue;$r['deadline']=followup_deadline($r,$now);$r['source_state']=followup_source_state($r,$notes,$reviews);$r['plan']=null;
   if($r['kind']==='meeting'){
    $s=$r['source'];$planId=substr(hash('sha256',$uid.'|'.meeting_plan_request($s['note'],$s['action'])),0,32);
    if(isset($program[$planId]))$r['plan']=$program[$planId];
@@ -219,5 +219,6 @@ function followup_dispatch(string $path):bool {
   redirect(url('/write/followups?entity='.$selected));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The follow-up could not be updated. Existing records remain available.';}}
  $view=followup_snapshot($uid,time(),$selected);$prefs=followup_preferences($uid);$isOwner=(int)(comm_config()['owner']??0)===$uid;$worker=$isOwner?comm_get('followup.worker.'.$uid):[];$zone=followup_timezone($uid);
- render_write('followups',['writeTitle'=>'Commitments & deadlines','view'=>$view,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error]);return true;
+ $page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>500]]);if($page===false)$page=1;
+ render_write('followups',['writeTitle'=>'Commitments & deadlines','view'=>$view,'selected'=>$selected,'prefs'=>$prefs,'isOwner'=>$isOwner,'worker'=>$worker,'zone'=>$zone,'error'=>$error,'page'=>$page]);return true;
 }
