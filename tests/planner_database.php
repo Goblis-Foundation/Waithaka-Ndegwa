@@ -113,3 +113,77 @@ $view=portfolio_summary($uid,'ubunifu-institute',time());pd($view['totals']['not
 $foreign=portfolio_summary($uid+1,'all',time());pd($foreign['totals']['notes']===0&&$foreign['totals']['open']===0&&$foreign['booking']===[],'Another writer cannot see owner records or booking identities');
 $stage=bin2hex(random_bytes(16));$parsed=planner_parse('2026-12-11 | 10:00 | 11:00 | Labelled program fixture','text','Africa/Nairobi');comm_put('planner.import.'.$uid.'.'.$stage,$parsed+['id'=>$stage,'digest'=>hash('sha256','portfolio-import-fixture'),'expires'=>time()+3600,'entity'=>'labl-group']);pd(planner_import_commit($uid,$stage,[1],[1=>['entity'=>'goblis-group']])===1,'Selected program import saved');$v=portfolio_summary($uid,'labl-group',time());pd($v['totals']['open']===1&&$v['activities'][0]['title']==='Labelled program fixture','Import uses frozen user-selected context and ignores injected edits');
 echo "PASS: organisation classification, legacy compatibility, owner isolation and frozen import context.\n";
+
+
+// Reviewed private calendar export: real isolated DB state, entirely synthetic provider.
+require_once dirname(__DIR__).'/app/google_workspace.php';
+$calendarId='calendar-fixture@example.invalid';$subject='program-calendar-subject';
+$calendarScopes=['https://www.googleapis.com/auth/calendar.readonly','https://www.googleapis.com/auth/calendar.events.owned'];
+google_calendar_observed(['access_token'=>'fixture-only','expires_at'=>time()+3600],$calendarScopes,['id'=>$subject,'name'=>'Fixture calendar account','metadata'=>['email'=>$calendarId],'resources'=>[['id'=>$calendarId,'name'=>'Fixture calendar','access'=>'owner','timezone'=>'Africa/Nairobi'],['id'=>'shared@example.invalid','name'=>'Shared calendar','access'=>'writer','timezone'=>'Africa/Nairobi']]],$uid);
+$a=google_calendar_accounts($uid)[0];$aid=(int)$a['id'];
+db()->prepare("UPDATE google_calendar_accounts SET status='connected',selected_json=? WHERE id=? AND user_id=?")->execute([publishing_json([$calendarId,'shared@example.invalid']),$aid,$uid]);
+$choices=planner_export_choices($uid);
+pd(count($choices)===1&&reset($choices)['calendar_id']===$calendarId,'Only selected owned calendars with an existing write grant are eligible');
+pd(planner_export_choices($uid+1)===[],'Calendar destinations are owner-scoped');
+$key=array_key_first($choices);$start=(new DateTimeImmutable('+7 days 09:00',comm_zone('Africa/Nairobi')))->format('Y-m-d\TH:i');$end=(new DateTimeImmutable('+7 days 10:00',comm_zone('Africa/Nairobi')))->format('Y-m-d\TH:i');
+$input=['title'=>'Private fixture activity','start'=>$start,'end'=>$end,'timezone'=>'Africa/Nairobi','request_id'=>bin2hex(random_bytes(16)),'notes'=>'Private text never exported','recipients'=>'fixture@example.invalid','location'=>'Private location','entity'=>'ubunifu-institute'];
+$item=planner_save($uid,$input);
+px(fn()=>planner_export_prepare($uid+1,$item['id'],['destination'=>$key,'version'=>1,'revision'=>0]));
+px(fn()=>planner_export_prepare($uid,$item['id'],['destination'=>'invented-destination','version'=>1,'revision'=>0]));
+$proposal=planner_export_prepare($uid,$item['id'],['destination'=>$key,'version'=>1,'revision'=>0]);
+$payload=planner_export_payload($proposal);
+pd($proposal['state']==='draft'&&$payload['visibility']==='private'&&$payload['transparency']==='opaque'&&$payload['reminders']===['useDefault'=>false]&&!isset($payload['attendees'],$payload['description'],$payload['location'],$payload['conferenceData']),'Private proposal contains title/times only, not recipients, notes, location, guests or Google reminders');
+pd(preg_match('/^[a-v0-9]{5,1024}$/D',$payload['id'])===1,'Stable provider-compatible event identifier');
+$provider=['calls'=>0,'writes'=>0,'events'=>[],'busy'=>false,'wrong_subject'=>false,'ambiguous'=>false,'missing_calendar'=>false];
+$token=static function(array $a)use($aid){pd((int)$a['id']===$aid,'Provider credential tied to selected fixture account');return 'fixture-only';};
+$http=static function(string $method,string $url,array $headers=[],?array $body=null,bool $form=false,bool $mutation=false)use(&$provider,$subject,$calendarId){
+ $provider['calls']++;pd(in_array('Authorization: Bearer fixture-only',$headers,true),'Fixture requests use only fixture token');
+ if($method==='GET'&&$url==='https://openidconnect.googleapis.com/v1/userinfo')return ['data'=>['sub'=>$provider['wrong_subject']?'different-subject':$subject,'email_verified'=>true,'email'=>$calendarId]];
+ if($method==='GET'&&$url==='https://www.googleapis.com/calendar/v3/users/me/calendarList/'.rawurlencode($calendarId))return ['data'=>['id'=>$calendarId,'accessRole'=>'owner']];
+ if($method==='POST'&&$url==='https://www.googleapis.com/calendar/v3/freeBusy'){
+  $out=[];foreach($body['items']as$requested){$id=$requested['id'];if($provider['missing_calendar']&&$id==='shared@example.invalid')continue;$out[$id]=['busy'=>$provider['busy']?[['start'=>$body['timeMin'],'end'=>$body['timeMax']]]:[]];}
+  return ['data'=>['calendars'=>$out]];
+ }
+ $base=planner_export_base($calendarId);
+ if($method==='GET'&&str_starts_with($url,$base.'/')){
+  $id=substr($url,strlen($base)+1);if(!isset($provider['events'][$id]))throw new PublishingRemoteException('Fixture event not found',404);
+  return ['data'=>$provider['events'][$id]];
+ }
+ if($method==='POST'&&$url===$base.'?sendUpdates=none'){
+  pd($mutation===true&&!isset($body['attendees'],$body['description'],$body['location'])&&$body['reminders']===['useDefault'=>false],'Only explicit private event creation with notifications disabled');
+  $provider['writes']++;$provider['events'][$body['id']]=$body+['status'=>'confirmed','organizer'=>['self'=>true],'etag'=>'"fixture-etag"'];
+  if($provider['ambiguous'])throw new PublishingRemoteException('Synthetic interrupted write',0,true);
+  return ['data'=>$provider['events'][$body['id']]];
+ }
+ throw new LogicException('Unexpected fixture provider operation');
+};
+$approval=['revision'=>$proposal['revision'],'digest'=>$proposal['digest'],'confirm'=>'1'];
+px(fn()=>planner_export_execute($uid,$item['id'],array_replace($approval,['confirm'=>'0']),$http,$token));
+pd($provider['calls']===0,'Unapproved proposal makes no provider request');
+$provider['wrong_subject']=true;px(fn()=>planner_export_execute($uid,$item['id'],$approval,$http,$token));$provider['wrong_subject']=false;
+pd($provider['writes']===0&&planner_export_read($uid,$item['id'])['state']==='draft','Wrong account blocks before mutation');
+$provider['missing_calendar']=true;px(fn()=>planner_export_execute($uid,$item['id'],$approval,$http,$token));$provider['missing_calendar']=false;
+$provider['busy']=true;px(fn()=>planner_export_execute($uid,$item['id'],$approval,$http,$token));$provider['busy']=false;
+pd($provider['writes']===0,'Missing or busy selected calendar blocks creation');
+$overlap=planner_save($uid,array_replace($input,['title'=>'Conflicting fixture','request_id'=>bin2hex(random_bytes(16))]));
+px(fn()=>planner_export_execute($uid,$item['id'],$approval,$http,$token));pd($provider['writes']===0,'Local overlapping activity prevents provider mutation');
+planner_change($uid,['id'=>$overlap['id'],'version'=>$overlap['version'],'action'=>'cancel','reason'=>'Synthetic conflict resolved']);
+$provider['ambiguous']=true;px(fn()=>planner_export_execute($uid,$item['id'],$approval,$http,$token));$provider['ambiguous']=false;
+$pending=planner_export_read($uid,$item['id']);pd($pending['state']==='unconfirmed'&&$provider['writes']===1,'Interrupted write retained as unconfirmed');
+px(fn()=>planner_export_prepare($uid,$item['id'],['destination'=>$key,'version'=>1,'revision'=>$pending['revision']]));
+px(fn()=>planner_export_execute($uid,$item['id'],array_replace($approval,['revision'=>$pending['revision']]),$http,$token));
+pd($provider['writes']===1,'Unconfirmed creation cannot be retried or replaced');
+$verified=planner_export_reconcile($uid,$item['id'],['revision'=>$pending['revision']],$http,$token);
+pd($verified['state']==='verified'&&$provider['writes']===1,'Read-only reconciliation verifies original event without replay');
+$links=planner_export_links($uid,planner_rows($uid));$remote=['calendar_id'=>$calendarId,'event_id'=>$verified['event_id'],'source'=>'google','title'=>$item['title'],'start'=>$item['start'],'end'=>$item['end'],'etag'=>$verified['etag']];
+pd(planner_export_duplicate($links,$remote),'Matching verified copy suppressed in combined agenda');
+pd(!planner_export_duplicate($links,array_replace($remote,['etag'=>'changed']))&&planner_export_duplicate($links,array_replace($remote,['etag'=>'changed']),true),'Unmatched provider revision remains visible but identical-time reminder stays local');
+pd(!planner_export_duplicate($links,array_replace($remote,['start'=>$remote['start']+60]),true),'Changed remote time is not hidden');
+$otherInput=array_replace($input,['title'=>'Second calendar fixture','start'=>(new DateTimeImmutable('+8 days 09:00',comm_zone('Africa/Nairobi')))->format('Y-m-d\TH:i'),'end'=>(new DateTimeImmutable('+8 days 10:00',comm_zone('Africa/Nairobi')))->format('Y-m-d\TH:i'),'request_id'=>bin2hex(random_bytes(16))]);
+$second=planner_save($uid,$otherInput);$draft2=planner_export_prepare($uid,$second['id'],['destination'=>$key,'version'=>1,'revision'=>0]);
+planner_save($uid,array_replace($otherInput,['id'=>$second['id'],'version'=>1,'title'=>'Changed after review']));
+px(fn()=>planner_export_execute($uid,$second['id'],['revision'=>$draft2['revision'],'digest'=>$draft2['digest'],'confirm'=>'1'],$http,$token));
+pd($provider['writes']===1,'Changed source version invalidates proposal');
+pd(planner_export_protected_notice(['display_name'=>'Isaac · isaac@goblisfoundation.org'],'some-calendar')&&planner_export_protected_notice(['display_name'=>'Other'],'isaac@ubunifuinstitute.com'),'Protected institutional guest updates require personal handling');
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Calendar export fixtures create no email');
+echo "PASS: private Google Calendar proposal, verified identity, conflicts, no blind retry, original-event reconciliation and reminder deduplication.\n";
