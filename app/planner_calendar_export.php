@@ -44,7 +44,7 @@ function planner_export_prepare(int $uid,string $id,array $in):array {
  });
 }
 function planner_export_state(array $r,string $state):array {
- $r['state']=$state;$r['revision']++;$r['updated_at']=time();$r['audit'][]=['state'=>$state,'at'=>time()];
+ $r['state']=$state;$r['revision']++;$r['updated_at']=time();$r['audit'][]=['state'=>$state,'at'=>time()];$r['audit']=array_slice($r['audit'],-100);
  comm_put(planner_export_key((int)$r['owner'],$r['item']),$r);return $r;
 }
 function planner_export_payload(array $r):array {
@@ -58,13 +58,13 @@ function planner_export_time(mixed $value):int {
 function planner_export_matches(array $r,array $e):bool {
  try{return ($e['id']??'')===$r['event_id']&&($e['status']??'')==='confirmed'&&($e['summary']??'')===$r['title']&&planner_export_time($e['start']['dateTime']??null)===$r['start']&&planner_export_time($e['end']['dateTime']??null)===$r['end']&&($e['visibility']??'')==='private'&&($e['transparency']??'opaque')==='opaque'&&!empty($e['organizer']['self'])&&empty($e['attendees'])&&empty($e['attendeesOmitted'])&&empty($e['recurrence'])&&empty($e['conferenceData'])&&empty($e['attachments'])&&empty($e['description'])&&empty($e['location'])&&($e['reminders']['useDefault']??null)===false&&empty($e['reminders']['overrides'])&&($e['extendedProperties']['private']['wnPlannerItem']??'')===$r['item']&&($e['extendedProperties']['private']['wnPlannerDigest']??'')===$r['digest']&&is_string($e['etag']??null)&&$e['etag']!=='';}catch(Throwable){return false;}
 }
-function planner_export_account(array $r):array {
+function planner_export_account(array $r,bool $readOnlyReconcile=false):array {
  $a=google_calendar_owned((int)$r['destination']['account_id'],(int)$r['owner']);
- $d=$r['destination'];if($a['status']!=='connected'||!hash_equals($d['subject'],$a['google_sub'])||!hash_equals($d['fingerprint'],planner_export_fingerprint($a))||!planner_calendar_write_allowed(publishing_decode($a['scopes_json']))||!in_array($d['calendar_id'],publishing_decode($a['selected_json']),true))throw new RuntimeException('The calendar account, selection or grant changed. Prepare or reconcile with the original account; never switch automatically.');
+ $d=$r['destination'];if($a['status']!=='connected'||!hash_equals($d['subject'],$a['google_sub'])||(!$readOnlyReconcile&&(!hash_equals($d['fingerprint'],planner_export_fingerprint($a))||!planner_calendar_write_allowed(publishing_decode($a['scopes_json']))))||!in_array($d['calendar_id'],publishing_decode($a['selected_json']),true))throw new RuntimeException('The calendar account, selection or grant changed. Prepare or reconcile with the original account; never switch automatically.');
  return $a;
 }
-function planner_export_headers(array $r,callable $http,callable $token):array {
- $a=planner_export_account($r);$h=publishing_bearer($token($a));planner_export_account($r);
+function planner_export_headers(array $r,callable $http,callable $token,bool $readOnlyReconcile=false):array {
+ $a=planner_export_account($r,$readOnlyReconcile);$h=publishing_bearer($token($a));planner_export_account($r,$readOnlyReconcile);
  $who=$http('GET','https://openidconnect.googleapis.com/v1/userinfo',$h)['data']??[];
  if(($who['sub']??null)!==$r['destination']['subject']||($who['email_verified']??null)!==true)throw new RuntimeException('Calendar identity could not be independently verified.');
  owner_identity_require_primary((string)($who['email']??''));
@@ -146,7 +146,8 @@ function planner_export_reconcile(int $uid,string $id,array $in,?callable $http=
  return comm_lock('planner.'.$uid,function()use($uid,$id,$in,$http,$token){
   planner_owned($uid,$id);$r=planner_export_read($uid,$id);
   if(!$r||!in_array($r['state'],['attempting','unconfirmed','verified','needs_review'],true)||(string)$r['revision']!==(string)($in['revision']??''))throw new RuntimeException('Reload the existing calendar operation.');
-  $h=planner_export_headers($r,$http,$token);$event=planner_export_lookup($r,$h,$http);
+  // Reauthorization may refresh the grant, but read-only reconciliation may only use the original subject and exact selected owned calendar.
+  $h=planner_export_headers($r,$http,$token,true);$event=planner_export_lookup($r,$h,$http);
   if($event===null||!planner_export_matches($r,$event))return planner_export_state($r,'needs_review');
   $r['etag']=$event['etag'];return planner_export_state($r,'verified');
  });
