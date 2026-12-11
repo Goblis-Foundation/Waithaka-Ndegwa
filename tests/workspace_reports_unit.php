@@ -120,3 +120,59 @@ wc(wise_giving_link('https://wise.com/pay/business/fixture')==='https://wise.com
 wc(wise_giving_link('https://wise.com/pay/me/fixture')==='https://wise.com/pay/me/fixture','Personal Wisetag link accepted');
 foreach(['https://wise.com.evil.invalid/pay/me/a','https://evil.invalid/pay/me/a','javascript:alert(1)','https://wise.com/pay/me/a?token=secret','https://user@wise.com/pay/me/a']as$bad)wx(fn()=>wise_giving_link($bad));
 echo "PASS: hosted Wise receiving links reject foreign hosts, credentials and query parameters.\n";
+
+
+// Native reviewed meeting exports are editable packages, not renamed CSV/HTML.
+// No provider, network, mail or external application operation.
+$meetingNote=['title'=>'Reviewed & <literal> meeting','date'=>'2026-12-11','entity'=>'ubunifu-institute'];
+$longDiscussion=str_repeat("Paragraph α — source discussion.\n",100);
+$meetingRecord=['revision'=>3,'summary'=>'Summary with café, 日本語 and literal _x0041_.','discussion'=>$longDiscussion,'decisions'=>'Review the plan.','questions'=>'What remains?','actions'=>[
+ ['title'=>'=HYPERLINK("https://example.invalid")','classification'=>'proposed','owner'=>'','due'=>'','evidence'=>''],
+ ['title'=>'Review <document> & plan','classification'=>'agreed','owner'=>'Isaac','due'=>'2026-12-15','evidence'=>'Confirmed & reviewed.'],
+],'slides'=>[
+ ['title'=>'Executive <review>','points'=>['First reviewed point','Use café and 日本語','Literal _x0041_']],
+ ['title'=>'Next steps','points'=>["Two lines\nof a reviewed point",str_repeat('Long point ',21)]],
+]];
+function office_fixture_read(string $bytes,string $format,callable $inspect):array {
+ $path=tempnam(sys_get_temp_dir(),'reviewed-office-');if($path===false)throw new RuntimeException('Cannot create fixture.');
+ try{
+  wc(file_put_contents($path,$bytes)===strlen($bytes),'Write bounded synthetic fixture');
+  $z=new ZipArchive();wc($z->open($path,ZipArchive::RDONLY)===true,'Native Office output is a ZIP package');
+  try{
+   for($i=0;$i<$z->numFiles;$i++){
+    $name=$z->getNameIndex($i);$data=$z->getFromIndex($i);
+    wc(is_string($name)&&is_string($data)&&!str_contains($name,'..')&&!str_contains($name,'\\')&&!preg_match('/vbaProject|embeddings|activeX/i',$name),'No unsafe package part');
+    $dom=new DOMDocument();wc($dom->loadXML($data,LIBXML_NONET)&&$dom->doctype===null,'Every emitted package part is well-formed inert XML');
+    if(str_ends_with($name,'.rels')){
+     foreach($dom->getElementsByTagNameNS('http://schemas.openxmlformats.org/package/2006/relationships','Relationship')as$rel){
+      wc($rel->getAttribute('TargetMode')!=='External'&&!preg_match('~^[a-z]+:~i',$rel->getAttribute('Target')),'All package relationships are internal');
+     }
+    }
+   }
+   $inspect($z);
+  }finally{$z->close();}
+  return planner_office_extract($path,$format);
+ }finally{unlink($path);}
+}
+$xlsx=meeting_output($meetingNote,$meetingRecord,'xlsx');wc($xlsx['download']&&$xlsx['name']==='meeting-actions.xlsx'&&str_contains($xlsx['mime'],'spreadsheetml.sheet'),'Native workbook MIME and attachment name');
+$workbook=office_fixture_read($xlsx['bytes'],'xlsx',function(ZipArchive $z){
+ $sheet=$z->getFromName('xl/worksheets/sheet1.xml');wc(str_contains($sheet,'<pane ySplit="1"')&&str_contains($sheet,'<autoFilter ref="A1:F3"')&&!str_contains($sheet,'<f>'),'Workbook has frozen headings, filtering and no formulas');
+ wc(str_contains($sheet,'t="inlineStr"'),'Text cells are explicitly literal');
+});
+wc(array_column($workbook['sheets'],'name')===['Actions','Meeting'],'Action and meeting overview sheets preserve order');
+$actionRows=$workbook['sheets'][0]['rows'];wc($actionRows[1]['values']['B']===$meetingRecord['actions'][0]['title']&&$actionRows[1]['metadata']['B']['type']==='inlineStr'&&!isset($actionRows[1]['metadata']['B']['formula']),'Formula-shaped action title remains inert');
+wc($actionRows[2]['values']['E']==='2026-12-15'&&$actionRows[2]['values']['F']==='Confirmed & reviewed.','Dates and reviewed source excerpts remain literal');
+$overview=$workbook['sheets'][1]['rows'];$joined='';foreach($overview as$row)if(str_starts_with($row['values']['A'],'Discussion'))$joined.=$row['values']['B'];
+wc($joined===$longDiscussion,'Long summary passages split without loss');
+wc(meeting_office_text('_x0041_',true)==='_x005F_x0041_'&&meeting_office_text('_x0041_')==='_x0041_','Literal Excel escape syntax is preserved without changing slide text');
+$pptx=meeting_output($meetingNote,$meetingRecord,'pptx');wc($pptx['download']&&$pptx['name']==='meeting-presentation.pptx'&&str_contains($pptx['mime'],'presentationml.presentation'),'Native deck MIME and attachment name');
+$deck=office_fixture_read($pptx['bytes'],'pptx',function(ZipArchive $z){
+ wc($z->locateName('ppt/slideMasters/slideMaster1.xml')!==false&&$z->locateName('ppt/slideLayouts/slideLayout1.xml')!==false&&$z->locateName('ppt/theme/theme1.xml')!==false,'Presentation contains master, layout and theme');
+ $presentation=$z->getFromName('ppt/presentation.xml');wc(str_contains($presentation,'cx="12192000" cy="6858000"'),'Widescreen presentation dimensions');
+});
+wc(json_decode($deck['sources']['S1:P2'],true)==='Executive <review>'&&json_decode($deck['sources']['S2:P2'],true)==='Next steps','Editable slide text and order round-trip');
+wc(str_contains($deck['text'],'日本語')&&str_contains($deck['text'],'Literal _x0041_')&&str_contains($deck['text'],'Ubunifu Institute'),'Unicode and entity context retained');
+wc(in_array("Two lines\nof a reviewed point",array_map(static fn($s)=>json_decode($s,true),$deck['sources']),true),'Reviewed multi-line presentation text preserved');
+wx(fn()=>meeting_pptx($meetingNote,array_replace($meetingRecord,['slides'=>[]])));
+wx(fn()=>meeting_office_text("bad\x01value",true));
+echo "PASS: native editable XLSX/PPTX package integrity, inert literal text, internal relationships, Unicode and native extraction round-trip.\n";
