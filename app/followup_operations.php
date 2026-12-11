@@ -50,11 +50,11 @@ function followup_payment_exception(array $r,int $now):?array {
  $next=followup_payment_timestamp($r['next_attempt_at']??null);$created=followup_payment_timestamp($r['created_at']??null);
  $reason='';$urgent=false;
  if($state==='review'){$reason='Payment evidence or provider identity needs review.';$urgent=true;}
- elseif($state==='reversed'){$reason='A verified reversal is retained. Review the financial record and any associated receipt; no refund or replacement is initiated here.';$urgent=true;}
+ elseif($state==='reversed'){$reason='A verified reversal is retained. Review the financial record and any associated receipt if needed; this does not establish an outstanding refund obligation.';}
  elseif($state==='retry'){$reason='A verification attempt remains unconfirmed.';$urgent=$next===null||$next<=$now-900;}
  elseif($status==='completed'){
-  if($state!=='verified'||($r['provider_environment']??'')!=='live'){$reason='Completed local status lacks verified live reconciliation evidence.';$urgent=true;}
-  elseif(!in_array($r['verification_level']??'',['amount_currency_status'],true)){$reason='The recorded verification is limited; verify amount, currency and receipt evidence before treating this as fully reconciled.';$urgent=true;}
+  if($state!=='verified'||($r['provider_environment']??'')!=='live'){$reason='Completed local status lacks verified live reconciliation evidence.';$urgent=($r['provider_environment']??'')!=='sandbox';}
+  elseif(($r['verification_level']??'')!=='amount_currency_status'){$reason='The ledger has limited verification. Review any separate statement-backed receipt before treating the contribution as fully reconciled.';}
  }elseif($state==='pending'&&$status==='pending'&&($created===null||$created<=$now-3600)&&($next===null||$next<=$now-900)){
   $reason='Pending checkout verification is overdue. This is not evidence of money received or a debt owed.';$urgent=true;
  }
@@ -62,12 +62,14 @@ function followup_payment_exception(array $r,int $now):?array {
  return ['kind'=>'payment reconciliation','title'=>'Contribution #'.$id.' · '.(in_array($method,['paypal','pesapal','mpesa'],true)?$method:'payment'),'entity'=>'personal','reason'=>$reason,'url'=>'/write/payment-review?id='.$id,'critical'=>$urgent,'due_sort'=>$next??$created??PHP_INT_MAX];
 }
 function followup_monthly_exception(array $r,int $now):?array {
- $id=$r['id']??null;if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)||empty($r['subscription']))return null;
+ $id=$r['id']??null;if(!is_string($id)||!preg_match('/^MONTHLY-[A-F0-9]{24}$/D',$id))return null;
  $state=$r['status']??'';$failed=max(0,(int)($r['failed_payments']??0));$review=!empty($r['review']);$notice=!empty($r['refresh_due']);$next=(int)($r['next_check']??0);
- $stale=!in_array($state,['CANCELLED','EXPIRED'],true)&&$next>0&&$next<=$now-900;
- if(!$review&&!$notice&&!$stale&&$state!=='SUSPENDED'&&$failed===0)return null;
- $parts=[];if($review)$parts[]='Saved refund or reversal notice requires review.';if($notice)$parts[]='Provider status refresh requested.';if($stale)$parts[]='Saved status check is overdue.';if($state==='SUSPENDED')$parts[]='Subscription suspended.';if($failed)$parts[]=$failed.' recorded failed payment(s).';
- return ['kind'=>'monthly support','title'=>'Subscription record '.$id,'entity'=>'personal','reason'=>implode(' ',$parts).' A mandate is not evidence that any instalment was paid.','url'=>'/write/monthly-support','critical'=>$review||$stale||$state==='SUSPENDED'||$failed>0,'due_sort'=>$next>0?$next:PHP_INT_MAX];
+ $creationUnknown=$state==='CREATION_UNCONFIRMED'||($state==='CREATING'&&(int)($r['created']??0)<=$now-900);
+ $closed=in_array($state,['CANCELLED','EXPIRED'],true);$stale=!$closed&&$next>0&&$next<=$now-900;
+ if($closed&&!$review&&!$notice)return null;
+ if(!$creationUnknown&&!$review&&!$notice&&!$stale&&$state!=='SUSPENDED'&&$failed===0)return null;
+ $parts=[];if($creationUnknown)$parts[]='Original subscription setup outcome is uncertain; do not blindly create another subscription.';if($review)$parts[]='Saved refund or reversal notice requires review.';if($notice)$parts[]='Provider status refresh requested.';if($stale)$parts[]='Saved status check is overdue.';if($state==='SUSPENDED')$parts[]='Subscription suspended.';if($failed)$parts[]=$failed.' recorded failed payment(s).';
+ return ['kind'=>'monthly support','title'=>'Subscription record '.$id,'entity'=>'personal','reason'=>implode(' ',$parts).' A mandate is not evidence that any instalment was paid.','url'=>'/write/monthly-support?id='.$id,'critical'=>$creationUnknown||$review||$stale||$state==='SUSPENDED'||$failed>0,'due_sort'=>$next>0?$next:PHP_INT_MAX];
 }
 function followup_operational_sources(int $uid,string $selected,int $now):array {
  $rows=[];$errors=[];
@@ -85,7 +87,8 @@ function followup_operational_sources(int $uid,string $selected,int $now):array 
   foreach($bounded($q->fetchAll(),500,'Newsletter coverage')as$r)if($x=followup_newsletter_exception($r,$now))$rows[]=$x;
  }catch(Throwable){$errors[]='Newsletter delivery evidence unavailable.';}
  try{
-  $q=db()->query("SELECT c.id,c.method,c.status,c.created_at,r.state reconciliation_state,r.provider_environment,r.verification_level,r.next_attempt_at FROM contributions c LEFT JOIN payment_reconciliation r ON r.contribution_id=c.id WHERE r.state IN ('review','retry','reversed') OR c.status='completed' OR (c.status='pending' AND r.state='pending') ORDER BY c.id LIMIT 1001");
+  $local=static fn(int $t)=>(new DateTimeImmutable('@'.$t))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('Y-m-d H:i:s');
+  $q=db()->prepare("SELECT c.id,c.method,c.status,c.created_at,r.state reconciliation_state,r.provider_environment,r.verification_level,r.next_attempt_at FROM contributions c LEFT JOIN payment_reconciliation r ON r.contribution_id=c.id WHERE r.state IN ('review','retry','reversed') OR (c.status='completed' AND (COALESCE(r.state,'')<>'verified' OR COALESCE(r.provider_environment,'')<>'live' OR COALESCE(r.verification_level,'')<>'amount_currency_status')) OR (c.status='pending' AND r.state='pending' AND (c.created_at IS NULL OR c.created_at<=?) AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?)) ORDER BY CASE WHEN r.state='review' THEN 0 WHEN r.state='retry' THEN 1 WHEN r.state='reversed' THEN 3 ELSE 2 END,c.id LIMIT 1001");$q->execute([$local($now-3600),$local($now-900)]);
   foreach($bounded($q->fetchAll(),1000,'Payment reconciliation coverage')as$r)if($x=followup_payment_exception($r,$now))$rows[]=$x;
  }catch(Throwable){$errors[]='Contribution reconciliation evidence unavailable.';}
  try{
