@@ -98,3 +98,18 @@ $saved=workspace_note_save($uid,['id'=>$updated['id'],'request_id'=>str_repeat('
 pd(isset($saved['voice_sources'][$voice['id']]),'Regular note edits retain attached recording provenance');
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Meeting drafts, exports and local plans do not create email outbox entries');
 echo "PASS: source-bound meeting review, safe DOCX/CSV/HTML exports, private action planning, transcript deduplication and stale-review protection.\n";
+
+// Personal organisation classification is explicit and grants no external access.
+px(fn()=>portfolio_context('all'));px(fn()=>portfolio_context(['ubunifu-institute']));px(fn()=>portfolio_context('unknown-entity'));
+pd(portfolio_record_context([])==='unassigned','Legacy records stay unclassified');
+$tagged=workspace_note_save($uid,['request_id'=>str_repeat('1',32),'title'=>'Portfolio fixture','date'=>'2026-12-11','notes'=>'Private portfolio source.','report'=>'','entity'=>'ubunifu-institute']);
+$untaggedDigest=meeting_source_digest(array_replace($tagged,['entity'=>'unassigned']));
+pd($untaggedDigest===hash('sha256',json_encode([$tagged['id'],$tagged['title'],$tagged['date'],$tagged['notes']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)),'Unclassified legacy meeting digests remain compatible');
+pd(meeting_source_digest($tagged)!==$untaggedDigest,'Changing entity invalidates meeting source review');
+$t=workspace_note_save($uid,['id'=>$tagged['id'],'request_id'=>str_repeat('1',32),'version'=>$tagged['version'],'title'=>$tagged['title'],'date'=>$tagged['date'],'notes'=>$tagged['notes'],'report'=>'']);pd($t['entity']==='ubunifu-institute','Existing context survives a legacy note update');
+$program=planner_save($uid,['title'=>'Foundation portfolio fixture','start'=>'2026-10-01T09:00','end'=>'2026-10-01T10:00','request_id'=>str_repeat('0',32),'entity'=>'goblis-foundation']);
+$view=portfolio_summary($uid,'goblis-foundation',time());pd($view['totals']['open']===1&&$view['totals']['overdue']===1&&$view['totals']['notes']===0&&$view['activities'][0]['id']===$program['id'],'Portfolio filters explicitly tagged open and past-end activities');
+$view=portfolio_summary($uid,'ubunifu-institute',time());pd($view['totals']['notes']===1&&$view['notes'][0]['id']===$tagged['id']&&$view['totals']['open']===0,'Per-entity notes and activities are not conflated');
+$foreign=portfolio_summary($uid+1,'all',time());pd($foreign['totals']['notes']===0&&$foreign['totals']['open']===0&&$foreign['booking']===[],'Another writer cannot see owner records or booking identities');
+$stage=bin2hex(random_bytes(16));$parsed=planner_parse('2026-12-11 | 10:00 | 11:00 | Labelled program fixture','text','Africa/Nairobi');comm_put('planner.import.'.$uid.'.'.$stage,$parsed+['id'=>$stage,'digest'=>hash('sha256','portfolio-import-fixture'),'expires'=>time()+3600,'entity'=>'labl-group']);pd(planner_import_commit($uid,$stage,[1],[1=>['entity'=>'goblis-group']])===1,'Selected program import saved');$v=portfolio_summary($uid,'labl-group',time());pd($v['totals']['open']===1&&$v['activities'][0]['title']==='Labelled program fixture','Import uses frozen user-selected context and ignores injected edits');
+echo "PASS: organisation classification, legacy compatibility, owner isolation and frozen import context.\n";
