@@ -66,6 +66,21 @@ function workspace_note_save(int $uid,array $in): array {
  return comm_lock('notes.'.$uid,function()use($uid,$in,$id){$old=comm_get('notes.'.$uid.'.'.$id);if($old&&empty($in['id']))return $old;if(!empty($in['id'])&&!$old)throw new InvalidArgumentException('Note unavailable.');if($old&&(int)$in['version']!==(int)$old['version'])throw new RuntimeException('This note changed. Reload before editing.');if(!$old&&count(comm_records('notes.'.$uid,2000))>=2000)throw new RuntimeException('Archive older notes first.');
  $n=['id'=>$id,'user'=>$uid,'title'=>reader_text($in['title']??'','Title',240,true),'date'=>comm_date($in['date']??''),'notes'=>reader_text($in['notes']??'','Notes',18000,true),'report'=>reader_text($in['report']??'','Report',18000),'version'=>($old['version']??0)+1,'updated'=>time(),'created'=>$old['created']??time()];$n['report_state']=$n['report']===''?'not drafted':(($in['approve_report']??'')==='1'?'reviewed':'draft');if(isset($old['voice_sources']))$n['voice_sources']=$old['voice_sources'];comm_put('notes.'.$uid.'.'.$id,$n);return $n;});
 }
+/** Append a reviewed transcript once without overwriting earlier meeting notes. */
+function workspace_note_append_voice(int $uid,string $id,int $version,array $voice,string $text):array {
+ return comm_lock('notes.'.$uid,function()use($uid,$id,$version,$voice,$text){
+  $n=workspace_note_owned($uid,$id);$vid=voice_id($voice['id']??null);
+  if((int)($voice['user']??0)!==$uid)throw new InvalidArgumentException('Recording unavailable.');
+  $sources=$n['voice_sources']??[];if(isset($sources[$vid]))return $n;
+  if($n['version']!==$version)throw new RuntimeException('The meeting notes changed. Reload before attaching the transcript.');
+  if(count($sources)>=40)throw new RuntimeException('This meeting has reached its 40-recording limit. Keep the remaining transcript in a separate note.');
+  $combined=$n['notes']."\n\n--- Discussion transcript: ".$voice['title']." ---\n".$text;
+  $n['notes']=reader_text($combined,'Combined meeting notes',18000,true);
+  $n['voice_sources'][$vid]=['recording_id'=>$vid,'recording_version'=>(int)$voice['version'],'attached'=>time(),'text_sha256'=>hash('sha256',$text)];
+  $n['report_state']=$n['report']===''?'not drafted':'draft';$n['version']++;$n['updated']=time();
+  comm_put('notes.'.$uid.'.'.$id,$n);return $n;
+ });
+}
 function workspace_note_email(int $uid,array $in): int {
  if(booking_protected_sender(app_config('mail.from')))throw new RuntimeException('Use the reviewed report download and handle correspondence from this institutional mailbox personally.');
  $n=workspace_note_owned($uid,reader_text($in['id']??'','Note',32,true));if($n['version']!==(int)($in['version']??0)||$n['report_state']!=='reviewed'||$n['report']==='')throw new RuntimeException('Save and review the current report before sending.');
