@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/owner_identity_aliases.php';
+require_once __DIR__.'/microsoft_calendar_delta.php';
 
 /** Per-account delegated grants, never a tenant-wide application permission. */
 final class MicrosoftWorkspaceException extends RuntimeException {}
@@ -57,7 +58,8 @@ function ms_complete(array $flow,string $code,int $uid): void {
  $who=publishing_http('GET','https://graph.microsoft.com/v1.0/me?$select=id,displayName,mail,userPrincipalName',publishing_bearer($token['access_token']))['data'];$identity=ms_identity($who,$flow['slot']);
  comm_lock('ms365-'.$uid.'-'.$flow['slot'],static function()use($flow,$uid,$identity,$token,$scopes){
   if(!hash_equals((string)$flow['revision'],ms_revision(ms_record($flow['slot'],$uid))))throw new MicrosoftWorkspaceException('This account changed during authorization. Start a fresh connection.');
-  $old=ms_record($flow['slot'],$uid);comm_put(ms_key($flow['slot']),['owner'=>$uid,'identity'=>$identity,'token'=>$token,'scopes'=>$scopes,'status'=>'pending_confirmation','verified_at'=>time(),'booking_conflicts'=>!empty($old['booking_conflicts'])]);
+  $old=ms_record($flow['slot'],$uid);comm_put(ms_key($flow['slot']),['owner'=>$uid,'identity'=>$identity,'token'=>$token,'scopes'=>$scopes,'status'=>'pending_confirmation','verified_at'=>time(),'sync_grant'=>bin2hex(random_bytes(16)),'booking_conflicts'=>!empty($old['booking_conflicts'])]);
+  msdelta_revoke_locked($flow['slot'],$uid);
  });
 }
 function ms_token(string $slot,int $uid): string {
@@ -108,7 +110,9 @@ function ms_dispatch(string $path): bool {
   if($callback){if(ms_callback_replay($state,$uid))redirect(url(in_array($_SESSION['ms_workspace_consumed']['purpose']??'', ['drafts','calendar'],true)?'/write/microsoft/actions':'/write/microsoft'));$flow=ms_consume($state,$uid);if(!empty($_GET['error']))throw new MicrosoftWorkspaceException('Microsoft authorization was not completed. Your existing meeting connection was retained.');$code=is_string($_GET['code']??null)?$_GET['code']:'';if($code===''||strlen($code)>12000)throw new MicrosoftWorkspaceException('Microsoft did not return a valid authorization. Start again.');ms_complete($flow,$code,$uid);flash('success','Microsoft returned the requested identity. Confirm it before using this permission.');redirect(url(isset($flow['purpose'])?'/write/microsoft/actions':'/write/microsoft#'.$flow['slot']));}
   if(is_post()){
    verify_csrf();if(!journeys_rate_limit('ms365-owner',(string)$uid,30,300))throw new MicrosoftWorkspaceException('Please wait before another Microsoft request.');$action=is_string($_POST['action']??null)?$_POST['action']:'';
-   if($action==='agenda'){foreach(ms_accounts()as$slot=>$email){if((ms_record($slot,$uid)['status']??'')!=='connected')continue;try{$agenda[]=['slot'=>$slot,'report'=>ms_read($slot,'calendar',$uid)];}catch(Throwable){$agenda[]=['slot'=>$slot,'error'=>'This account could not be read. Its availability remains unknown.'];}}}
+   if($action==='delta_policy'){$slot=is_string($_POST['account']??null)?$_POST['account']:'';ms_key($slot);msdelta_set($slot,$uid,$_POST);flash('success','Private calendar observation policy saved. No Outlook event was changed.');redirect(url('/write/microsoft#calendar-continuity'));}
+   elseif($action==='delta_refresh'){$res=msdelta_work();flash('success',$res['checked'].' due calendar(s) refreshed; '.$res['failed'].' require review. Existing retry limits apply.');redirect(url('/write/microsoft#calendar-continuity'));}
+   elseif($action==='agenda'){foreach(ms_accounts()as$slot=>$email){if((ms_record($slot,$uid)['status']??'')!=='connected')continue;try{$agenda[]=['slot'=>$slot,'report'=>ms_read($slot,'calendar',$uid)];}catch(Throwable){$agenda[]=['slot'=>$slot,'error'=>'This account could not be read. Its availability remains unknown.'];}}}
    else{$slot=is_string($_POST['account']??null)?$_POST['account']:'';ms_key($slot);
     if($action==='connect')redirect(ms_authorize($slot,$uid));
     elseif($action==='read')$report=ms_read($slot,is_string($_POST['feature']??null)?$_POST['feature']:'',$uid);
@@ -117,7 +121,7 @@ function ms_dispatch(string $path): bool {
       if($action==='confirm'){if(($r['status']??'')!=='pending_confirmation'||($_POST['confirm_identity']??'')!=='1')throw new MicrosoftWorkspaceException('Confirm the returned account first.');$r['status']='connected';}
       elseif($action==='disconnect'){if(!empty($r['booking_conflicts']))throw new MicrosoftWorkspaceException('First remove this calendar from booking conflict checks.');$r=['owner'=>$uid,'status'=>'disconnected','removed_at'=>time()];}
       else{$enabled=($_POST['booking_conflicts']??'')==='1';if($enabled&&(($r['status']??'')!=='connected'||!ms_has_scope($r['scopes']??[],'Calendars.Read')))throw new MicrosoftWorkspaceException('Connect calendar read access first.');$r['booking_conflicts']=$enabled;}
-      comm_put(ms_key($slot),$r);
+      comm_put(ms_key($slot),$r);if($action==='disconnect')msdelta_revoke_locked($slot,$uid);
      });flash('success',$action==='confirm'?'Microsoft account confirmed.':($action==='disconnect'?'Saved Microsoft access removed.':'Booking conflict calendar choice saved.'));redirect(url('/write/microsoft#'.$slot));
     }else throw new MicrosoftWorkspaceException('Choose a supported Microsoft action.');
    }
@@ -126,5 +130,6 @@ function ms_dispatch(string $path): bool {
  catch(PublishingRemoteException $e){$error='Microsoft could not complete this check'.($e->httpStatus?' (HTTP '.$e->httpStatus.')':'').'. Check account eligibility, permissions and licence. No Microsoft content was changed.';}
  catch(Throwable $e){$error='This Microsoft request could not be completed. The existing meeting connection is retained.';error_log('Microsoft workspace failure: '.get_class($e));}
  if($callback&&$error!==''){flash('error',$error);redirect(url('/write/microsoft'));}
- $accounts=[];foreach(ms_accounts()as$slot=>$email)$accounts[$slot]=['email'=>$email,'record'=>ms_record($slot,$uid)];render_write('microsoft_workspace',compact('accounts','error','report','agenda')+['writeTitle'=>'Microsoft 365 workspace']);return true;
+ $accounts=[];foreach(ms_accounts()as$slot=>$email)$accounts[$slot]=['email'=>$email,'record'=>ms_record($slot,$uid)];$deltaRows=[];foreach(ms_accounts()as$slot=>$email)try{$deltaRows[$slot]=msdelta_status($slot,$uid,time());}catch(Throwable){$deltaRows[$slot]=['slot'=>$slot,'enabled'=>false,'eligible'=>false,'fresh'=>false,'state'=>'Saved observation unavailable','events'=>[],'observed'=>0,'retry_at'=>0];}
+ render_write('microsoft_workspace',compact('accounts','error','report','agenda','deltaRows')+['writeTitle'=>'Microsoft 365 workspace']);return true;
 }
