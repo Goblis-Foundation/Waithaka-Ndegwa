@@ -25,7 +25,7 @@ function ph_form(string $body,string $action):array{
 function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessionIds)as$id)db()->prepare('DELETE FROM app_sessions WHERE id=?')->execute([$id]);}
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
- ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');
+ ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');
  $login=ph_request('/write/login');ph_check(ph_request('/write/login',ph_form($login['body'],'login')+['email'=>$email,'password'=>$password,'trust_device'=>'1'])['status']===302,'Remembered fixture sign-in');
  $page=ph_request('/write/program?date=2026-11-02');ph_check($page['status']===200&&(str_contains($page['body'],'Daily &amp; weekly program')||str_contains($page['body'],'Daily & weekly program')),'Daily program renders');ph_check(str_contains($page['headers']['cache-control']??'','no-store'),'Private program not cacheable');
  $save=ph_form($page['body'],'save');$save=array_replace($save,['title'=>'REVIEWED PRIVATE PROGRAM','start'=>'2026-11-02T09:00','end'=>'2026-11-02T09:30','timezone'=>'Africa/Nairobi','kind'=>'project','location'=>'Nairobi','reminder'=>'15']);
@@ -70,6 +70,28 @@ try{
  ph_check(ph_request($workPath,$copy+['confirm_report_copy'=>'1'])['status']===302,'Reviewed minutes can enter existing report sharing review without sending');
  $source=comm_get('notes.'.$actor.'.'.$source['id']);ph_check($source['report_state']==='draft'&&str_contains($source['report'],'Reviewed fixture summary'),'Report handoff remains a local unapproved draft');
 
+
+ // Durable document intake through actual owner-only routes; no real provider call.
+ $inbox=ph_request('/write/documents?entity=goblis-foundation');ph_check($inbox['status']===200&&str_contains($inbox['body'],'Private document inbox')&&str_contains($inbox['headers']['cache-control']??'','no-store'),'Private document inbox renders');
+ $upload=ph_form($inbox['body'],'upload');$docText='2026-11-03 | 13:00 | 14:00 | HTTP RETAINED SOURCE FIXTURE | Nairobi';
+ $upload=array_replace($upload,['title'=>'HTTP retained source','entity'=>'goblis-foundation','source_text'=>$docText]);
+ $denied=ph_request('/write/documents',$upload);ph_check($denied['status']===200&&str_contains($denied['body'],'authorised to retain'),'Retaining a source requires explicit consent');
+ $upload['storage_consent']='1';$savedDoc=ph_request('/write/documents',$upload);ph_check($savedDoc['status']===302,'Pasted source retained through real form');
+ $docPath=parse_url($savedDoc['headers']['location'],PHP_URL_PATH).'?'.parse_url($savedDoc['headers']['location'],PHP_URL_QUERY);parse_str((string)parse_url($docPath,PHP_URL_QUERY),$docQuery);
+ $docId=$docQuery['id'];$docPage=ph_request($docPath);
+ ph_check(str_contains($docPage['body'],'HTTP retained source')&&str_contains($docPage['body'],'Goblis Foundation'),'Retained source entity and title visible');
+ $download=ph_request('/write/documents/download?id='.$docId);ph_check($download['status']===200&&$download['body']===$docText&&str_contains($download['headers']['content-disposition']??'','attachment')&&str_contains($download['headers']['cache-control']??'','no-store'),'Original is byte-verified private attachment');
+ $sourceView=ph_request('/write/documents/source?id='.$docId);ph_check($sourceView['status']===200&&str_contains($sourceView['body'],'L1 |')&&str_contains($sourceView['body'],'HTTP RETAINED SOURCE FIXTURE'),'Native source extraction includes evidence references');
+ $generateDoc=ph_form($docPage['body'],'generate');$denied=ph_request($docPath,$generateDoc+['provider'=>'openai']);ph_check($denied['status']===200&&str_contains($denied['body'],'Confirm sending'),'Document AI call requires explicit provider consent');
+ $saveDoc=ph_form($docPage['body'],'save');ph_check(ph_request($docPath,$saveDoc+['report'=>'Reviewed HTTP source interpretation','approve'=>'1'])['status']===302,'Document interpretation explicitly reviewed');
+ $docPage=ph_request($docPath);$handoff=ph_form($docPage['body'],'note');$handoffResponse=ph_request($docPath,$handoff+['confirm'=>'1']);ph_check($handoffResponse['status']===302&&str_contains($handoffResponse['headers']['location'],'/write/notes?id='),'Reviewed interpretation hands off to private note');
+ $programDoc=ph_form($docPage['body'],'program');$prepare=ph_request($docPath,$programDoc+['provider'=>'openai']);ph_check($prepare['status']===302,'Retained original prepares local programme');
+ $previewPath=parse_url($prepare['headers']['location'],PHP_URL_PATH).'?'.parse_url($prepare['headers']['location'],PHP_URL_QUERY);$previewPage=ph_request($previewPath);ph_check($previewPage['status']===200&&str_contains($previewPage['body'],'HTTP RETAINED SOURCE FIXTURE')&&str_contains($previewPage['body'],'Open source document'),'Existing editable review opens from durable source');
+ $reviewDoc=ph_form($previewPage['body'],'import_confirm');$reviewDoc['selected']=[1];$reviewDoc['rows']=[1=>['title'=>'HTTP REVIEWED RETAINED ACTIVITY','start'=>'2026-11-03T13:00','end'=>'2026-11-03T14:00','location'=>'Nairobi','project'=>'','notes'=>'']];
+ ph_check(ph_request($previewPath,$reviewDoc)['status']===302,'Selected reviewed retained activity imports through actual form');
+ $receipt=comm_get('document.program.receipt.'.$actor.'.'.$docId);ph_check(($receipt['imported']??0)===1,'Durable local import receipt created');
+ $docPage=ph_request($docPath);$again=ph_request($docPath,ph_form($docPage['body'],'program')+['provider'=>'openai']);ph_check($again['status']===200&&str_contains($again['body'],'import receipt'),'Duplicate programme handoff refused');
+
  $portfolio=ph_request('/write/portfolio?entity=unassigned');ph_check($portfolio['status']===200&&str_contains($portfolio['body'],'Executive portfolio')&&str_contains($portfolio['body'],'SYNTHETIC MEETING NOTE')&&str_contains($portfolio['headers']['cache-control']??'','no-store'),'Private executive portfolio shows unclassified saved records');
  $portfolio=ph_request('/write/portfolio?entity=ubunifu-institute');ph_check($portfolio['status']===200&&!str_contains($portfolio['body'],'SYNTHETIC MEETING NOTE')&&str_contains($portfolio['body'],'/write/notes?entity=ubunifu-institute'),'Entity filter excludes unclassified records and preselects new notes');
  $tagged=ph_request('/write/notes?entity=ubunifu-institute');ph_check(str_contains($tagged['body'],'value="ubunifu-institute" selected'),'New note form preselects explicitly chosen context');
@@ -92,7 +114,7 @@ try{
  echo 'Program and trusted-device HTTP checks: '.$checks.' passed.'.PHP_EOL;
 }finally{
  ph_expire_sessions();
- if($actor){foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
+ if($actor){foreach(comm_records('document.inbox.'.$actor,200)as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['document.inbox.','document.program.receipt.','planner.import.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
  if(is_file($jar))unlink($jar);
 }
 
