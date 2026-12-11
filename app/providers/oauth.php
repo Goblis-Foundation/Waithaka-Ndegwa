@@ -17,7 +17,7 @@ require_once __DIR__.'/tiktok_business.php';
  */
 function publishing_services(): array {
     $identity = ['openid', 'profile', 'email'];
-    return [
+    return mart_services()+[
         'meetings_zoom'=>['name'=>'Zoom meetings','provider'=>'zoom','scopes'=>['user:read:user','meeting:read:list_meetings'],'description'=>'Read scheduled meetings for your own Zoom account.'],
         'meetings_microsoft'=>['name'=>'Teams & Outlook calendar','provider'=>'microsoft','scopes'=>['User.Read','Calendars.Read','offline_access'],'description'=>'Read your Outlook calendar and Teams links for your personal, work or school account.'],
         'meetings_webex'=>['name'=>'Webex meetings','provider'=>'webex','scopes'=>['spark:people_read','meeting:schedules_read'],'description'=>'Read scheduled meetings for your own Webex account.'],
@@ -74,7 +74,7 @@ function publishing_client(string $provider): array {
 function publishing_client_namespace(string $service): string {
     $definition = publishing_services()[$service] ?? null;
     if (!$definition) throw new RuntimeException('Unknown connection service.');
-    return $service === 'facebook_profile' ? 'facebook_profile' : $definition['provider'];
+    return $service === 'facebook_profile'||isset(mart_services()[$service]) ? $service : $definition['provider'];
 }
 function publishing_service_client(string $service): array {
     return publishing_client(publishing_client_namespace($service));
