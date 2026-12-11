@@ -24,7 +24,9 @@ function chatlaunch_get(int $uid):array {
  if(($r['owner']??null)!==$uid||!is_array($r['links']??null)||count($r['links'])>200)throw new RuntimeException('Private ChatGPT directory needs review.');
  return $r;
 }
-function chatlaunch_label(mixed $v,string $field,int $max,bool $required=false):string {return reader_text($v??'',$field,$max,$required);}
+function chatlaunch_label(mixed $v,string $field,int $max,bool $required=false):string {
+ try{return reader_text($v??'',$field,$max,$required);}catch(ReaderValidationException $e){throw new InvalidArgumentException($e->getMessage());}
+}
 function chatlaunch_parse(array $in):array {
  $text=$in['links']??null;
  if(!is_string($text)||strlen($text)>30000||!mb_check_encoding($text,'UTF-8'))throw new InvalidArgumentException('Paste up to 40 original addresses, one per line.');
@@ -112,7 +114,7 @@ function chatlaunch_bridge_policy(int $uid):array {return comm_get('chatgpt.brid
 function chatlaunch_bridge_set(int $uid,array $in):void {
  if($uid<1||($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm the selected read-only connection policy.');
  $entity=portfolio_context($in['bridge_entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Choose a specific organisation or personal context.');
- comm_put('chatgpt.bridge.policy.'.$uid,['owner'=>$uid,'entity'=>$entity,'enabled'=>($in['enabled']??'')==='1','updated'=>time()]);
+ comm_put('chatgpt.bridge.policy.'.$uid,['owner'=>$uid,'entity'=>$entity,'enabled'=>($in['enabled']??'')==='1','updated'=>time(),'revision'=>bin2hex(random_bytes(16))]);
 }
 function chatlaunch_dispatch(string $path):bool {
  if($path!=='/write/chatgpt')return false;
