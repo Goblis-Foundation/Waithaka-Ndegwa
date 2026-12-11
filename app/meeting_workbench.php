@@ -84,6 +84,7 @@ function meeting_store(int $uid,array $note,array $old,array $content,string $st
 }
 function meeting_generate(int $uid,array $in,bool $ai):array {
  $id=meeting_text_value($in['id']??'','Note',32,true);$note=workspace_note_owned($uid,$id);meeting_source_guard($note,$in);$old=meeting_load($uid,$note);meeting_revision($old,$in);
+ if($old&&($in['replace_ack']??'')!=='1')throw new InvalidArgumentException('Confirm replacing the previous workbench draft.');
  $provider='manual';
  if($ai){
   if(($in['ai_consent']??'')!=='1')throw new InvalidArgumentException('Consent to sending these saved notes to the selected AI provider is required.');
@@ -92,6 +93,7 @@ function meeting_generate(int $uid,array $in,bool $ai):array {
  }else $data=meeting_blank();
  return comm_lock('notes.'.$uid,function()use($uid,$in,$id,$data,$provider){
   $note=workspace_note_owned($uid,$id);meeting_source_guard($note,$in);$old=meeting_load($uid,$note);meeting_revision($old,$in);
+  if($old&&($in['replace_ack']??'')!=='1')throw new InvalidArgumentException('Confirm replacing the previous workbench draft.');
   $content=meeting_validate($data,$note,$old,false,$provider!=='manual');
   return meeting_store($uid,$note,$old,$content,'draft',$provider);
  });
