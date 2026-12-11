@@ -15,10 +15,10 @@ function meeting_office_types(array $parts):string {
  foreach($parts as$part=>$type)$xml.='<Override PartName="/'.meeting_xml($part).'" ContentType="application/vnd.openxmlformats-officedocument.'.meeting_xml($type).'+xml"/>';
  return $xml.'</Types>';
 }
-function meeting_office_text(string $text):string {
+function meeting_office_text(string $text,bool $spreadsheet=false):string {
  if(!mb_check_encoding($text,'UTF-8')||preg_match('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u',$text))throw new InvalidArgumentException('The reviewed text contains unsupported Office characters. Edit the text and review again.');
  // Escape the literal OOXML escape pattern itself before XML escaping.
- $text=preg_replace('/_x([0-9a-fA-F]{4})_/','_x005F_x$1_',$text);
+ if($spreadsheet)$text=preg_replace('/_x([0-9a-fA-F]{4})_/','_x005F_x$1_',$text);
  return meeting_xml($text);
 }
 function meeting_xlsx_styles():string {
@@ -42,7 +42,7 @@ function meeting_xlsx_sheet(array $rows,array $widths,bool $filter=false):string
   // Excel row height is bounded. Long meeting sections are split into rows by the caller.
   $height=$i===0?28:min(409, max(24,15*$lines+8));
   $xml.='<row r="'.$number.'" ht="'.$height.'" customHeight="1">';
-  foreach($row as$j=>$value){$address=chr(65+$j).$number;$xml.='<c r="'.$address.'" s="'.($i===0?1:0).'" t="inlineStr"><is><t xml:space="preserve">'.meeting_office_text((string)$value).'</t></is></c>';}
+  foreach($row as$j=>$value){$address=chr(65+$j).$number;$xml.='<c r="'.$address.'" s="'.($i===0?1:0).'" t="inlineStr"><is><t xml:space="preserve">'.meeting_office_text((string)$value,true).'</t></is></c>';}
   $xml.='</row>';
  }
  $xml.='</sheetData>';if($filter&&count($rows)>1)$xml.='<autoFilter ref="A1:'.$last.'"/>';
@@ -56,7 +56,7 @@ function meeting_xlsx(array $note,array $r):string {
  // truncating an exported section. Preserve newlines and original order.
  foreach(['summary'=>'Executive summary','discussion'=>'Discussion','decisions'=>'Decisions','questions'=>'Open questions']as$key=>$label){
   $value=$r[$key]!==''?$r[$key]:'Not recorded.';$first=true;
-  while($value!==''){$part=mb_substr($value,0,1200);$value=mb_substr($value,mb_strlen($part));$overview[]=[$first?$label:$label.' (continued)',$part];$first=false;}
+  while($value!==''){$part=mb_substr($value,0,1200);$lines=explode("\n",$part);if(count($lines)>16)$part=implode("\n",array_slice($lines,0,16))."\n";$value=mb_substr($value,mb_strlen($part));$overview[]=[$first?$label:$label.' (continued)',$part];$first=false;}
  }
  $ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';$rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
  $parts=[
@@ -83,7 +83,7 @@ function meeting_pptx_text(int $id,string $name,int $x,int $y,int $w,int $h,arra
   // Explicit drawing line breaks retain multi-line reviewed text inside each bullet.
   $pPr=$bullets?'<a:pPr marL="340000" indent="-280000"><a:spcAft><a:spcPts val="1000"/></a:spcAft><a:buChar char="&#8226;"/></a:pPr>':'<a:pPr><a:buNone/></a:pPr>';
   $rPr='<a:rPr lang="en-US" sz="'.$font.'"'.($bold?' b="1"':'').'><a:solidFill><a:srgbClr val="'.$color.'"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr>';
-  $xml.='<a:p>'.$pPr;$first=true;foreach(explode("\n",(string)$line)as$segment){if(!$first)$xml.='<a:br/> ';$first=false;$xml.='<a:r>'.$rPr.'<a:t>'.meeting_office_text($segment).'</a:t></a:r>';}$xml.='<a:endParaRPr lang="en-US" sz="'.$font.'"/></a:p>';
+  $xml.='<a:p>'.$pPr;$first=true;foreach(explode("\n",(string)$line)as$segment){if(!$first)$xml.='<a:br/>';$first=false;$xml.='<a:r>'.$rPr.'<a:t>'.meeting_office_text($segment).'</a:t></a:r>';}$xml.='<a:endParaRPr lang="en-US" sz="'.$font.'"/></a:p>';
  }
  return $xml.'</p:txBody></p:sp>';
 }
