@@ -5,6 +5,8 @@ require_once __DIR__.'/planner_office.php';
 require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/planner_calendar_export.php';
 require_once __DIR__.'/followups.php';
+require_once __DIR__.'/planner_recurrence.php';
+require_once __DIR__.'/planner_commitment_slots.php';
 /** Private daily programs. No raw document or AI result can create an invitation. */
 function planner_text(mixed $v,string $name,int $max,bool $required=false): string {return reader_text($v,$name,$max,$required);}
 function planner_time(mixed $value,string $zone): int {
@@ -58,6 +60,7 @@ function planner_save(int $uid,array $in): array {
   if(!$prior&&count(planner_rows($uid))>=5000)throw new RuntimeException('Archive older programs before adding more.');
   $entity=portfolio_context(array_key_exists('entity',$in)?$in['entity']:($prior['entity']??null));
   $r=$fields+['entity'=>$entity,'id'=>$id,'user'=>$uid,'status'=>'planned','created'=>$prior['created']??time(),'updated'=>time(),'version'=>($prior['version']??0)+1,'history'=>$prior['history']??[]];
+  foreach(['series_source','commitment_source']as$key)if(isset($prior[$key]))$r[$key]=$prior[$key];
   $moved=$prior&&($prior['start']!==$r['start']||$prior['end']!==$r['end']);$changeReason=planner_text($in['change_reason']??'','Schedule change reason',1000,$moved&&!empty($in['notify_change']));if($moved){$r['previous_start']=$prior['start'];$r['previous_end']=$prior['end'];}
   $r['history'][]=['at'=>time(),'action'=>$moved?'rescheduled':($prior?'edited':'created'),'reason'=>$changeReason,'previous_start'=>$prior['start']??null,'previous_end'=>$prior['end']??null,'start'=>$r['start'],'end'=>$r['end']];$r['history']=array_slice($r['history'],-50);
   comm_put('planner.item.'.$uid.'.'.$id,$r);if($moved&&!empty($in['notify_change'])&&$r['recipients'])planner_notice($r,'rescheduled',$changeReason);return $r;
@@ -233,6 +236,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
  $at??=time();$push??='comm_push_send';comm_lock('planner.worker',function()use($cfg,$at,$push){$now=$at;$uid=(int)$cfg['owner'];if(!$uid)return;
   $prefs=planner_effective_preferences($uid);$snapshot=comm_get('planner.calendar.'.$uid);foreach(comm_records('planner.import.'.$uid,1000)as$preview)if(($preview['expires']??0)<$now-3600&&preg_match('/^[a-f0-9]{32}$/D',(string)($preview['id']??'')))db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.import.'.$uid.'.'.$preview['id']]);
   if(!empty($prefs['sync'])&&($snapshot['attempted']??0)<$now-900){try{planner_sync($uid);$snapshot=comm_get('planner.calendar.'.$uid);}catch(Throwable){}}
+  recurrence_work($uid,$now);
   $rows=planner_rows($uid);$exportLinks=planner_export_links($uid,$rows);$bookingEvents=[];foreach(comm_records('booking')as$b)if($b['status']==='confirmed'&&!empty($b['event_id']))$bookingEvents[($b['calendar']??'').'|'.$b['event_id']]=true;foreach($snapshot['events']??[]as$r)if(($snapshot['observed']??0)>=$now-900&&empty($r['stale'])&&empty($r['all_day'])&&!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])&&!planner_export_duplicate($exportLinks,$r,true)){$r['version']=hash('sha256',$r['start'].'|'.$r['end']);$rows[]=$r;}
   foreach(comm_records('booking')as$b)if($b['status']==='confirmed')$rows[]=['id'=>'booking-'.$b['id'],'version'=>$b['version'],'start'=>$b['start'],'end'=>$b['end'],'status'=>'planned','reminder'=>(int)($prefs['booking_reminder']??20)];
   $p=comm_get('preferences.'.$uid,comm_preferences([]));$attempts=0;
@@ -258,7 +262,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
  });
 }
 function planner_dispatch(string $path): bool {
- if(planner_export_dispatch($path))return true;
+ if(recurrence_dispatch($path)||commitment_slot_dispatch($path)||planner_export_dispatch($path))return true;
  if(preg_match('~^/write/program/(\d{4}-\d{2}-\d{2})$~D',$path,$matched))$_GET['date']=$matched[1];elseif($path!=='/write/program')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$prefs=planner_effective_preferences($uid);$stage=null;$edit=null;
  try{$date=comm_date($_GET['date']??(new DateTimeImmutable('now',comm_zone($prefs['timezone'])))->format('Y-m-d'));}catch(Throwable){$date=(new DateTimeImmutable('now',comm_zone($prefs['timezone'])))->format('Y-m-d');}
  if(is_post()){verify_csrf();try{
