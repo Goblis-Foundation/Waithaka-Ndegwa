@@ -237,3 +237,42 @@ pd($provider['writes']===1,'Changed source version invalidates proposal');
 pd(planner_export_protected_notice(['display_name'=>'Isaac · isaac@goblisfoundation.org'],'some-calendar')&&planner_export_protected_notice(['display_name'=>'Other'],'isaac@ubunifuinstitute.com'),'Protected institutional guest updates require personal handling');
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Calendar export fixtures create no email');
 echo "PASS: private Google Calendar proposal, verified identity, conflicts, no blind retry, original-event reconciliation and reminder deduplication.\n";
+
+
+// Unified meeting workbench links provider observations to owner-private notes.
+require_once dirname(__DIR__).'/app/meetings.php';require_once dirname(__DIR__).'/app/google_meet.php';
+$previousSnapshot=comm_get('planner.calendar.'.$uid);$now=time();$meetingFixtures=[];
+foreach(['google'=>'https://meet.google.com/abc-defg-hij','zoom'=>'https://zoom.us/j/123?pwd=fixture-participant','webex'=>'https://fixture.webex.com/meet/fixture','microsoft'=>'https://teams.microsoft.com/l/meetup-join/fixture']as$p=>$join){
+ $meetingFixtures[]=['id'=>substr(hash('sha256',$p),0,32),'source'=>$p,'title'=>'Fixture '.$p,'start'=>$now+3600,'end'=>$now+8100,'join'=>$join,'source_account'=>'fixture-account','provider_reference'=>hash('sha256',$p),'end_estimated'=>false,'all_day'=>false];
+}
+$meetingFixtures[]=['id'=>str_repeat('f',32),'source'=>'google','title'=>'Ordinary calendar appointment','start'=>$now+3600,'end'=>$now+7200,'join'=>'','all_day'=>false];
+comm_put('planner.calendar.'.$uid,['events'=>$meetingFixtures,'observed'=>$now,'errors'=>[],'truncated'=>false]);
+$agenda=meeting_bridge_snapshot($uid);pd(count($agenda['rows'])===4&&count(meeting_bridge_snapshot($uid+1)['rows'])===0,'Only own four platform observations, not ordinary Google appointments');
+foreach($agenda['rows']as$selected=>$row){
+ $params=['kind'=>'schedule','selection'=>$selected,'entity'=>'ubunifu-institute','confirm'=>'1'];
+ px(fn()=>meeting_bridge_note($uid,array_replace($params,['confirm'=>'0'])));
+ px(fn()=>meeting_bridge_note($uid+1,$params));
+ $n=meeting_bridge_note($uid,$params);pd($n['entity']==='ubunifu-institute'&&$n['meeting_source']['provider']===$row['provider']&&$n['meeting_source']['kind']==='schedule','Selected platform and organisation retained');
+ pd(str_contains($n['notes'],'does not establish attendance')&&!str_contains($n['notes'],'fixture-participant')&&!str_contains($n['notes'],'https://'),'Join credentials and URLs are not copied into source notes');
+ pd(meeting_bridge_note($uid,$params)['id']===$n['id'],'Duplicate schedule handoff reopens existing note');
+ $edited=workspace_note_save($uid,['id'=>$n['id'],'request_id'=>bin2hex(random_bytes(16)),'version'=>$n['version'],'title'=>$n['title'],'date'=>$n['date'],'notes'=>'Actual discussion recorded after meeting.','report'=>'','meeting_source'=>['provider'=>'spoof']]);
+ pd($edited['meeting_source']===$n['meeting_source'],'Ordinary form edits cannot replace server provenance');
+}
+$oldSelection=array_key_first($agenda['rows']);comm_put('planner.calendar.'.$uid,['events'=>$meetingFixtures,'observed'=>$now+1]);px(fn()=>meeting_bridge_note($uid,['kind'=>'schedule','selection'=>$oldSelection,'confirm'=>'1']));
+$manual=['kind'=>'manual','provider'=>'webex','entity'=>'labl-group','title'=>'User-supplied discussion','date'=>'2026-12-11','notes'=>'Discussed future activities.','request_id'=>bin2hex(random_bytes(16)),'confirm'=>'1'];
+$manualNote=meeting_bridge_note($uid,$manual);pd($manualNote['meeting_source']['kind']==='manual'&&$manualNote['meeting_source']['provider']==='webex'&&$manualNote['entity']==='labl-group','Manual provider material is clearly classified, not falsely labelled API transcript');
+px(fn()=>meeting_bridge_note($uid,array_replace($manual,['provider'=>'arbitrary'])));
+$copyId=hash('sha256','bridge-transcript|'.$uid);$copy=['id'=>$copyId,'owner'=>$uid,'imported_at'=>$now,'artifact'=>['start'=>'2026-12-11T09:00:00Z'],'entries'=>[
+ ['speaker'=>1,'start'=>'2026-12-11T09:00:00Z','text'=>'Speaker first statement.'],
+ ['speaker'=>2,'start'=>'2026-12-11T09:00:01Z','text'=>'Second <literal> statement.'],
+ ['speaker'=>1,'start'=>'2026-12-11T09:00:02Z','text'=>str_repeat('x',18000)],
+]];
+comm_put('meet.copy.'.$copyId,$copy);
+$input=['kind'=>'google_transcript','copy'=>$copyId,'title'=>'Reviewed transcript range','first'=>1,'last'=>2,'entity'=>'goblis-foundation','confirm'=>'1'];
+px(fn()=>meeting_bridge_note($uid+1,$input));px(fn()=>meeting_bridge_note($uid,array_replace($input,['last'=>3])));px(fn()=>meeting_bridge_note($uid,array_replace($input,['first'=>0])));
+$note=meeting_bridge_note($uid,$input);pd($note['meeting_source']['first']===1&&$note['meeting_source']['last']===2&&$note['meeting_source']['total']===3&&str_contains($note['notes'],'Second <literal> statement.')&&!str_contains($note['notes'],str_repeat('x',50)),'Exact selected transcript range with provenance, no silent truncation');
+pd(meeting_bridge_note($uid,$input)['id']===$note['id'],'Same transcript range reopens note');
+comm_put('meet.copy.'.$copyId,[]);pd(workspace_note_owned($uid,$note['id'])['meeting_source']['reference']===$copyId,'Separately retained note provenance remains after removing original copy');
+comm_put('planner.calendar.'.$uid,$previousSnapshot);
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Meeting handoff performs no email or provider mutation');
+echo "PASS: unified meeting source ownership, exact observation and transcript handoff, immutable provenance and duplicate protection.\n";
