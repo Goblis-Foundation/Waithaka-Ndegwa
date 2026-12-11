@@ -1,0 +1,12 @@
+{
+  "revision": "20261210-humboldt-context-v1",
+  "policy": "Reuse an exact source-reviewed maritime photograph as historical comparative thematic context only.",
+  "assignments": [
+    {
+      "scope": "opportunities",
+      "slug": "humboldt-residency-oceanic-horizons-2027",
+      "photo_id": "mombasa-container-ship",
+      "caption": "A container ship leaving Mombasa Port, Kenya, photographed between 2016 and 2022 (exact date unknown). Comparative ocean-economy and maritime commerce context for the Oceanic Horizons theme; not a photograph of the German residency, its venues or participants."
+    }
+  ]
+}

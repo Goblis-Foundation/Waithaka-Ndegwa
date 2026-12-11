@@ -45,6 +45,7 @@ function ep_context_assignments(): array {
         ['editorial-photo-context-assignments-20261209b.json','20261209-context-v1'],
         ['editorial-photo-context-assignments-20261210.json','20261210-context-v1'],
         ['editorial-photo-delivery-article-assignment-20261210.json','20261210-delivery-article-context-v1'],
+        ['editorial-photo-humboldt-context-20261210.json','20261210-humboldt-context-v1'],
     ];
     foreach($sources as[$filename,$revision]){
         $data=json_decode((string)file_get_contents(__DIR__.'/content/'.$filename),true,32,JSON_THROW_ON_ERROR);

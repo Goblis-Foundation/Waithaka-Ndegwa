@@ -1,0 +1,76 @@
+{
+  "release": "humboldt-individual-residency-20261210",
+  "checked_on": "2026-12-10",
+  "review_through": "2026-12-13",
+  "guidance_note": "Independent preparation guidance, not an additional application condition. Confirm the current official call.",
+  "entries": [
+    {
+      "type": "fellowship",
+      "topic": "innovation",
+      "deadline_mode": "unknown",
+      "deadline_iso": null,
+      "routing": "personal_only",
+      "slug": "humboldt-residency-oceanic-horizons-2027",
+      "aliases": [
+        "humboldt-residency-oceanic-horizons-2027",
+        "humboldt-residency-programme-2027",
+        "humboldt-residency-programme-oceanic-horizons-2027"
+      ],
+      "source_file": "global-personal-opportunities-reviewed-20261209.json",
+      "source_key": "humboldt:residency:oceanic-horizons:2027",
+      "programme_id": "DE:AVH:HUMBOLDT-RESIDENCY:2027",
+      "title": "Humboldt Residency Programme 2027: Oceanic Horizons",
+      "organisation": "Alexander von Humboldt Foundation / Cultural Foundation Schloss Wiepersdorf",
+      "sectors": "Marine conservation, coastal livelihoods, ocean governance, blue economy, social entrepreneurship and science communication",
+      "summary": "The 2027 Humboldt Residency brings together twelve individuals to explore ocean health and human activity. Four places are allocated to civil-society practitioners and creatives, including social entrepreneurs and NGO representatives with previous work relevant to the theme.",
+      "support": "Funded participation: allowance for the six-week residency, travel allowance to and from Germany, accommodation, and a budget for agreed programme outputs. The exact civil-society honorarium is not published.",
+      "deadline_date": "2026-12-14",
+      "deadline_label": "14 December 2026; exact closing time not specified by the official call",
+      "countries": "International civil-society practitioners, including eligible applicants in Kenya and other African countries. The research categories have separate eligibility rules.",
+      "apply_url": "https://www.humboldt-foundation.de/en/apply/sponsorship-programmes/humboldt-residency-programme/humboldt-residency-programme-call-for-applications",
+      "notice": "This listing describes the individual civil-society route. Applicants must establish a genuine professional connection to the ocean theme and must not hold an academic position. The organiser specifies a closing date, not an hour. Apply promptly; this is not an institutional grant.",
+      "asset_permissions": "Reviewed photograph: Ian Kiptoo; CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); https://commons.wikimedia.org/wiki/File:Container_ship_exiting_Mombasa_port.jpg. Resized and fitted without cropping; comparative thematic context only.",
+      "benefits": [
+        "Allowance during the six weeks of in-person residency; the organiser does not specify a fixed individual honorarium amount in its call.",
+        "Travel allowance and accommodation in Brandenburg and Berlin; a budget for public communication and programme outputs."
+      ],
+      "eligibility": [
+        "Civil-society practitioners and creatives with demonstrable work related to the ocean, including social entrepreneurs, NGO representatives, consultants, journalists and artists.",
+        "Ability to translate the residency's ideas into wider societal engagement; applicants in this category must not currently hold an academic position.",
+        "English communication ability and availability for the full in-person period; applicants in the academic categories should consult their distinct criteria."
+      ],
+      "conditions": [
+        "Full in-person participation from 2 August to 10 September 2027 is mandatory. The wider programme includes virtual meetings and work on outputs between June and October.",
+        "Funding applies to participation rather than an unrestricted project or enterprise grant. Confirm individual award terms and any dependent-family arrangements with the organiser.",
+        "The official call gives a date only. No local time, extension or guaranteed personal eligibility is inferred."
+      ],
+      "steps": [
+        "Read the official call and choose the civil-society practitioner category if it matches your actual professional background.",
+        "Prepare a PDF CV of no more than three pages and a horizontal introduction video of no more than 60 seconds.",
+        "Upload the video to the service specified in the call and complete the online application with its link before the deadline. Confirm submission through the organiser's portal."
+      ],
+      "sources": [
+        [
+          "Official 2027 residency call and application",
+          "https://www.humboldt-foundation.de/en/apply/sponsorship-programmes/humboldt-residency-programme/humboldt-residency-programme-call-for-applications"
+        ],
+        [
+          "Official programme overview",
+          "https://www.humboldt-foundation.de/en/apply/sponsorship-programmes/humboldt-residency-programme"
+        ]
+      ],
+      "guide": {
+        "context": "The annual theme considers the relationship between ocean ecosystems and society. A civil-society applicant from a coastal community may contribute practical experience of marine conservation, sustainable livelihoods or responsible coastal enterprise. The programme is a collaborative residency for individuals, not a funding competition for their organisations.",
+        "fit": "Begin with your own documented work rather than the general reputation of an employer. For example, a founder working with coastal communities might explain a particular challenge in fisheries, waste management or adapting livelihoods, the communities involved and what has been learned from actual implementation. The civil-society category is distinct from the researcher and alumni routes.",
+        "prepare": [
+          "Identify one genuine project or body of professional work connected to the ocean theme.",
+          "Prepare a concise three-page CV and verify all dates and claims.",
+          "Record a clear one-minute introduction in landscape format and check the video link.",
+          "Confirm full in-person availability and any practical travel or family arrangements before accepting an offer."
+        ],
+        "strategy": "Use a short introduction that explains a concrete problem, relevant experience and a question you would explore with people from other disciplines. Show how you could share the results with a community, professional network or public audience. Avoid suggesting that the residency is guaranteed funding for an existing enterprise.",
+        "commitment": "Plan for six weeks away from normal duties in August and September, followed by remote collaboration on outputs. The wider programme starts with a virtual meeting on 29 June and concludes with a virtual wrap-up on 26 October. Do not commit to non-refundable travel or rely on an assumed honorarium before formal selection and funding confirmation."
+      }
+    }
+  ]
+}
