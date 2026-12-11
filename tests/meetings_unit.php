@@ -38,3 +38,18 @@ mt_check(meeting_bridge_time('tomorrow','UTC')===null,'Relative time never becom
 $fixture=static function($method,$url,$headers){mt_check(in_array('Prefer: outlook.timezone="UTC"',$headers,true)&&str_contains($url,'id%2Csubject'),'Graph requests UTC times and provider event identity');return ['data'=>['value'=>[['id'=>'fixture','subject'=>'Timed Teams meeting','start'=>['dateTime'=>'2026-12-11T09:00:00.0000000','timeZone'=>'UTC'],'end'=>['dateTime'=>'2026-12-11T10:30:00.0000000','timeZone'=>'UTC'],'onlineMeeting'=>['joinUrl'=>'https://teams.microsoft.com/l/meetup-join/test']]]]];};
 $r=meetings_read('microsoft',1,$fixture);mt_check($r['rows'][0]['end_ts']-$r['rows'][0]['start_ts']===5400,'Meeting read exposes verified duration without changing existing grant');
 echo "PASS: all provider meeting interval normalisation and uncertain-time boundaries.\n";
+
+
+// Advanced grants never replace the existing scheduled-meeting access.
+foreach(mart_services()as$service=>$def){
+ $d=meetings_definition($service);mt_check($d['provider']===$def['provider']&&$d['scopes']===$def['scopes'],'Separate artifact OAuth definition preserves exact delegated scope list');
+ mart_scope_check($service,$def['scopes']);
+ $rejected=false;try{mart_scope_check($service,array_merge($def['scopes'],['arbitrary:admin:write']));}catch(RuntimeException){$rejected=true;}mt_check($rejected,'Excessive artifact permission rejected');
+ $rejected=false;try{mart_scope_check($service,[]);}catch(RuntimeException){$rejected=true;}mt_check($rejected,'Missing artifact permission rejected');
+}
+$spec=mart_content_request('meetings_webex_transcripts','meeting_I_123','transcript_M_456','vtt');
+mt_check($spec['url']==='https://webexapis.com/v1/meetingTranscripts/transcript_M_456/download?meetingId=meeting_I_123&format=vtt','Exact official Webex transcript resource');
+$spec=mart_content_request('meetings_microsoft_transcripts','meeting-id','transcript-id','unattributed');
+mt_check($spec['url']==='https://graph.microsoft.com/v1.0/me/onlineMeetings/meeting-id/transcripts/transcript-id/content'&&$spec['accept']==='application/vnd.microsoft.graph.transcript+text','Teams non-speaker format obeys explicit choice');
+foreach(['../other','https://evil.invalid/path','a%2fb','a?x=1','a/b']as$bad){$rejected=false;try{mart_content_request('meetings_webex_transcripts',$bad,'safe','vtt');}catch(InvalidArgumentException){$rejected=true;}mt_check($rejected,'Unsafe artifact IDs never form provider paths');}
+echo "PASS: separate provider artifact grants and fixed content destinations.\n";
