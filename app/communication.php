@@ -70,15 +70,16 @@ function comm_queue_mail(array $b,string $event): void {
     $key=$b['id'].'.'.$b['version'].'.'.$event;$manual=booking_mailbox_manual_delivery($b);comm_put('mail.'.$key,['id'=>$key,'booking'=>$b['id'],'version'=>$b['version'],'event'=>$event,'status'=>$manual?'manual_review':'pending','created'=>time()]+($manual?['reason'=>'institutional_mailbox_manual_only']:[]));
 }
 function comm_event(string $category,string $record): void {comm_put('signal',['category'=>$category,'record'=>$record,'at'=>time(),'id'=>bin2hex(random_bytes(8))]);}
-function comm_provider_event(array $b,array $cfg): array {
-    $c=comm_writer_connection($cfg);$token=publishing_access_token($c);$eventId=booking_event_id($b);$base='https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($c['selected_resource']).'/events';
-    $body=booking_calendar_body($b,$cfg);
-    try{return publishing_http('POST',$base.'?conferenceDataVersion=1&sendUpdates=all',['Authorization: Bearer '.$token],$body,false,true)['data'];}
-    catch(PublishingRemoteException $e){if($e->httpStatus===409){$r=publishing_http('GET',$base.'/'.$eventId,['Authorization: Bearer '.$token])['data'];if(($r['extendedProperties']['private']['websiteBooking']??'')===$b['id'])return $r;}throw $e;}
+function comm_provider_event(array $b,array $cfg,?array $connection=null): array {
+    $c=$connection??comm_writer_connection($cfg);$privateCalendar=booking_calendar_private($b,$c);$token=publishing_access_token($c);$eventId=booking_event_id($b);$base='https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($c['selected_resource']).'/events';
+    $body=booking_calendar_body($b,$cfg,$privateCalendar);
+    try{$r=publishing_http('POST',$base.'?conferenceDataVersion=1&sendUpdates='.($privateCalendar?'none':'all'),['Authorization: Bearer '.$token],$body,false,true)['data'];}
+    catch(PublishingRemoteException $e){if($e->httpStatus!==409)throw $e;$r=publishing_http('GET',$base.'/'.$eventId,['Authorization: Bearer '.$token])['data'];if(($r['extendedProperties']['private']['websiteBooking']??'')!==$b['id'])throw $e;}
+    if($privateCalendar&&(!empty($r['attendees'])||!empty($r['attendeesOmitted'])))throw new RuntimeException('Calendar invitation state needs personal review.');return $r;
 }
 function comm_confirm(array $b,array $cfg): array {
     $b['conference_status']='pending';$b['conference_attempts']=0;$b['conference_checked']=0;$b['status']='creating';comm_put('booking.'.$b['id'],$b);
-    try{$r=comm_provider_event($b,$cfg);$b['event_id']=$r['id'];$b['calendar']=comm_writer_connection($cfg)['selected_resource'];$b['join']=($b['platform']??'google_meet')==='google_meet'?meetings_event_join($r):($b['approved_join']??'');$b['conference_status']=$b['join']!==''?'ready':(($b['platform']??'google_meet')==='google_meet'?'pending':'not_applicable');$b['status']='confirmed';$b['version']++;comm_put('booking.'.$b['id'],$b);comm_queue_mail($b,'confirmed');comm_event('bookings',$b['id']);return $b;}
+    try{$connection=comm_writer_connection($cfg);$b['calendar_private']=booking_calendar_private($b,$connection);$r=comm_provider_event($b,$cfg,$connection);$b['event_id']=$r['id'];$b['calendar']=$connection['selected_resource'];$b['join']=($b['platform']??'google_meet')==='google_meet'?meetings_event_join($r):($b['approved_join']??'');$b['conference_status']=$b['join']!==''?'ready':(($b['platform']??'google_meet')==='google_meet'?'pending':'not_applicable');$b['status']='confirmed';$b['version']++;comm_put('booking.'.$b['id'],$b);comm_queue_mail($b,'confirmed');comm_event('bookings',$b['id']);return $b;}
     catch(Throwable $e){$b['status']='review';comm_put('booking.'.$b['id'],$b);comm_event('connections',$b['id']);throw new RuntimeException('Your request was saved, but calendar confirmation needs review. Please do not submit it again.');}
 }
 function comm_conference_result(array $b,array $event): array {
@@ -107,6 +108,9 @@ function comm_make_booking(array $cfg,array $input,?array $scopedIdentity=null):
 }
 function comm_change_booking(string $id,string $action,?int $newStart=null,string $reason='',int $late=0,string $actor='owner',?int $expectedVersion=null): array {
     return comm_lock('reservations',function()use($id,$action,$newStart,$reason,$late,$actor,$expectedVersion){$b=comm_get('booking.'.$id);$cfg=comm_config();if(!$b)throw new InvalidArgumentException('Booking not found.');if($expectedVersion!==null&&$b['version']!==$expectedVersion)throw new RuntimeException('This booking changed. Reload before changing its schedule.');
+        // Calendar updates to protected appointments may notify guests if attendees have been added manually.
+        // Keep the current reservation unchanged until Isaac reviews that external event personally.
+        if(!empty($b['event_id'])&&in_array($action,['cancel','decline','reschedule'],true)&&booking_calendar_private($b,comm_writer_connection($cfg)))throw new RuntimeException('This appointment requires personal calendar review. Please contact Waithaka; the existing reservation is unchanged.');
         if(in_array($action,['cancel','decline','late','reschedule'],true)){
             $reason=reader_text($reason,'Reason',1000,true);$b['change_reason']=$reason;$b['change_actor']=$actor;
         }
