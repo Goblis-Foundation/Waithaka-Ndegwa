@@ -96,18 +96,19 @@ function docbox_bytes(array $r):string {
  }else throw new RuntimeException('Private document storage is unavailable.');
  if(!is_string($bytes)||strlen($bytes)!==$size||!hash_equals($r['sha256'],hash('sha256',$bytes)))throw new RuntimeException('Original document integrity could not be verified.');return $bytes;
 }
-function docbox_store(int $uid,array $in,string $bytes,string $name,bool $camera=false):array {
+function docbox_store(int $uid,array $in,string $bytes,string $name,bool $camera=false,?array $providerSource=null):array {
  if(($in['storage_consent']??'')!=='1')throw new InvalidArgumentException('Confirm you are authorised to retain this document privately.');
  $request=docbox_id($in['request_id']??null);$id=substr(hash('sha256','docbox|'.$uid.'|'.$request),0,32);$entity=portfolio_context($in['entity']??null);$format=docbox_format($bytes,$name,$camera);
  $title=reader_text($in['title']??'','Document title',240);$name=docbox_file_name($name,$format['format']);if($title==='')$title=$name;
  $sha=hash('sha256',$bytes);
  // Validate bounded Office structure and plain-text extraction locally before retention.
  $source=docbox_source($bytes,$format);
- return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$entity,$format,$title,$name,$bytes,$sha,$source){
-  $prior=comm_get(docbox_key($uid,$id));if($prior){if(!hash_equals($prior['sha256'],$sha)||$prior['entity']!==$entity)throw new RuntimeException('This upload form was already used for a different document. Reload it.');docbox_bytes($prior);return $prior;}
-  $rows=docbox_records($uid);foreach($rows as$r)if($r['entity']===$entity&&hash_equals($r['sha256'],$sha)){docbox_bytes($r);return $r;}
+ return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$entity,$format,$title,$name,$bytes,$sha,$source,$providerSource){
+  $prior=comm_get(docbox_key($uid,$id));if($prior){if(!hash_equals($prior['sha256'],$sha)||$prior['entity']!==$entity||($prior['provider_source']['reference']??null)!==($providerSource['reference']??null))throw new RuntimeException('This upload form was already used for a different document. Reload it.');docbox_bytes($prior);return $prior;}
+  $rows=docbox_records($uid);foreach($rows as$r)if($r['entity']===$entity&&hash_equals($r['sha256'],$sha)&&($r['provider_source']['reference']??null)===($providerSource['reference']??null)){docbox_bytes($r);return $r;}
   if(count($rows)>=200||array_sum(array_column($rows,'size'))+strlen($bytes)>100*1024*1024)throw new RuntimeException('Private document capacity reached (200 sources or 100 MB). Review retention before adding more.');
   $r=$format+['id'=>$id,'owner'=>$uid,'entity'=>$entity,'title'=>$title,'name'=>$name,'sha256'=>$sha,'size'=>strlen($bytes),'driver'=>app_config('media.driver','local'),'storage_key'=>'release-proofs/executive-documents/'.gmdate('Y/m').'/'.$id.'-'.$sha.'.bin','created'=>time(),'updated'=>time(),'version'=>1,'state'=>'stored','report'=>'','origin'=>'manual','warnings'=>$source['warnings'],'archived'=>false];
+  if($providerSource!==null)$r['provider_source']=$providerSource;
   docbox_write_bytes($r,$bytes);docbox_bytes($r);comm_put(docbox_key($uid,$id),$r);return $r;
  });
 }
@@ -152,7 +153,7 @@ function docbox_note_handoff(int $uid,string $id,array $in):array {
  return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
   $r=docbox_owned($uid,$id);docbox_version($r,$in);
   if($r['state']!=='reviewed'||($in['confirm']??'')!=='1')throw new InvalidArgumentException('Review and confirm the current document interpretation first.');
-  $request=substr(hash('sha256','document-note|'.$id),0,32);$text="Reviewed document interpretation (source statements and proposals, not independently verified).\nDocument reference: ".$id."\nOriginal SHA-256: ".$r['sha256']."\n\n".$r['report'];
+  $request=substr(hash('sha256','document-note|'.$id),0,32);$text="Reviewed document interpretation (source statements and proposals, not independently verified).\nDocument reference: ".$id."\nOriginal SHA-256: ".$r['sha256'].(isset($r['provider_source'])?"\nProvider transcript source: ".meeting_bridge_platforms()[$r['provider_source']['provider']]."\nProvider reference: ".$r['provider_source']['reference']."\nFormat: ".$r['provider_source']['format']:'')."\n\n".$r['report'];
   return workspace_note_save($uid,['request_id'=>$request,'title'=>mb_substr($r['title'],0,240),'date'=>(new DateTimeImmutable('now',comm_zone(planner_effective_preferences($uid)['timezone'])))->format('Y-m-d'),'notes'=>$text,'report'=>'','entity'=>$r['entity']]);
  });
 }

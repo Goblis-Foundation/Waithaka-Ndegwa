@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/meeting_bridge.php';
+require_once __DIR__.'/meeting_artifacts.php';
 
 /** User-delegated meeting access only. No organization-wide grants or meeting mutations. */
 function meetings_providers(): array {
@@ -12,7 +13,7 @@ function meetings_providers(): array {
 }
 function meetings_service(string $provider): string {return 'meetings_'.$provider;}
 function meetings_definition(string $service): ?array {
-    foreach(meetings_providers() as$p=>$d)if(meetings_service($p)===$service)return $d+['provider'=>$p];return null;
+    foreach(meetings_providers() as$p=>$d)if(meetings_service($p)===$service)return $d+['provider'=>$p];return mart_definition($service);
 }
 function meetings_validate_client(string $provider,array $client): void {
     if($provider!=='microsoft')return;
@@ -34,14 +35,14 @@ function meetings_remote_error(string $provider,string $stage,int $status): stri
 }
 function meetings_authorize(string $service,string $state,string $verifier): string {
     $d=meetings_definition($service);if(!$d)throw new InvalidArgumentException('Unknown meeting provider.');
-    $client=publishing_client($d['provider']);meetings_validate_client($d['provider'],$client);
+    $client=isset(mart_services()[$service])?publishing_service_client($service):publishing_client($d['provider']);meetings_validate_client($d['provider'],$client);
     $params=['response_type'=>'code','client_id'=>$client['client_id'],'redirect_uri'=>publishing_callback_url($service),'state'=>$state,'scope'=>implode(' ',$d['scopes'])];
     if($d['provider']==='microsoft')$params+=['prompt'=>'select_account','code_challenge'=>rtrim(strtr(base64_encode(hash('sha256',$verifier,true)),'+/','-_'),'='),'code_challenge_method'=>'S256'];
     return $d['authorize'].'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
 }
-function meetings_token_request(string $provider,array $grant): array {
+function meetings_token_request(string $provider,array $grant,?string $service=null): array {
     $d=meetings_providers()[$provider]??throw new InvalidArgumentException('Unknown meeting provider.');
-    $client=publishing_client($provider);meetings_validate_client($provider,$client);$headers=[];$body=$client+$grant;
+    $client=$service!==null&&isset(mart_services()[$service])?publishing_service_client($service):publishing_client($provider);meetings_validate_client($provider,$client);$headers=[];$body=$client+$grant;
     if($provider==='zoom'){$headers[]='Authorization: Basic '.base64_encode($client['client_id'].':'.$client['client_secret']);unset($body['client_id'],$body['client_secret']);}
     try{$r=publishing_http('POST',$d['token'],$headers,$body,true)['data'];}catch(PublishingRemoteException $e){throw new PublishingRemoteException(meetings_remote_error($provider,'token',$e->httpStatus),$e->httpStatus);}
     if(empty($r['access_token'])||!is_string($r['access_token']))throw new RuntimeException('No access token returned. Reconnect this meeting account.');
@@ -51,9 +52,10 @@ function meetings_complete(string $service,string $code,array $state,int $uid): 
     $d=meetings_definition($service);if(!$d)throw new InvalidArgumentException('Unknown meeting provider.');
     $grant=['grant_type'=>'authorization_code','code'=>$code,'redirect_uri'=>publishing_callback_url($service)];
     if($d['provider']==='microsoft')$grant['code_verifier']=decrypt_secret($state['verifier_encrypted']);
-    $token=meetings_token_request($d['provider'],$grant);
+    $token=meetings_token_request($d['provider'],$grant,$service);
     $scopes=isset($token['scope'])?preg_split('/[ ,]+/',trim((string)$token['scope'])):$d['scopes'];
     foreach($d['scopes'] as$s)if($s!=='offline_access'&&!in_array(strtolower($s),array_map('strtolower',$scopes),true))throw new RuntimeException('A required read permission was declined.');
+    if(isset(mart_services()[$service]))mart_scope_check($service,$scopes);
     $headers=publishing_bearer($token['access_token']);
     $endpoint=match($d['provider']){'zoom'=>'https://api.zoom.us/v2/users/me','microsoft'=>'https://graph.microsoft.com/v1.0/me?$select=id,displayName,mail,userPrincipalName','webex'=>'https://webexapis.com/v1/people/me'};
     try{$who=publishing_http('GET',$endpoint,$headers)['data'];}catch(PublishingRemoteException $e){throw new PublishingRemoteException(meetings_remote_error($d['provider'],'identity',$e->httpStatus),$e->httpStatus);}$id=(string)($who['id']??'');
@@ -63,15 +65,17 @@ function meetings_complete(string $service,string $code,array $state,int $uid): 
     $name=mb_substr(trim($name.' · '.$email),0,255);
     publishing_save_observed_connection($service,$token,$scopes,['id'=>$id,'name'=>$name,'resources'=>[['id'=>$id,'name'=>$name,'type'=>'personal_meeting_account']]],$uid);
 }
-function meetings_access_token(string $provider,int $uid): string {
-    $service=meetings_service($provider);$lock='meeting-token-'.$service;
+function meetings_access_token(string $provider,int $uid,?string $service=null): string {
+    $service??=meetings_service($provider);$definition=meetings_definition($service);if(!$definition||$definition['provider']!==$provider)throw new InvalidArgumentException('Choose the correct meeting connection.');$lock='meeting-token-'.$service;
     $q=db()->prepare('SELECT GET_LOCK(?,3)');$q->execute([$lock]);if(!(int)$q->fetchColumn())throw new RuntimeException('The account is refreshing. Try again shortly.');
     try{
         $c=publishing_connection($service);if(!$c||$c['status']!=='connected'||(int)$c['connected_by']!==$uid||$c['selected_resource']!==$c['external_id'])throw new RuntimeException('Connect and confirm your meeting account first.');
+        if(isset(mart_services()[$service]))mart_scope_check($service,publishing_decode($c['scopes_json']??'[]'));
         $token=publishing_credentials($c);
         if((int)($token['expires_at']??0)<=time()+120){
             if(empty($token['refresh_token']))throw new RuntimeException('Reconnect this meeting account.');
-            $token=array_merge($token,meetings_token_request($provider,['grant_type'=>'refresh_token','refresh_token'=>$token['refresh_token']]));
+            $token=array_merge($token,meetings_token_request($provider,['grant_type'=>'refresh_token','refresh_token'=>$token['refresh_token']],$service));
+            if(isset(mart_services()[$service])&&isset($token['scope']))mart_scope_check($service,preg_split('/[ ,]+/',trim((string)$token['scope'])));
             $q=db()->prepare("UPDATE publishing_connections SET credentials_encrypted=? WHERE id=? AND credentials_encrypted=? AND status='connected'");$q->execute([encrypt_secret(publishing_json($token)),$c['id'],$c['credentials_encrypted']]);
             if($q->rowCount()!==1)throw new RuntimeException('The connection changed. Reload and review it.');
         }
@@ -114,7 +118,7 @@ function meetings_read(string $provider,int $uid,?callable $transport=null): arr
     return ['provider'=>meetings_providers()[$provider]['name'],'rows'=>$rows,'limited'=>count($rows)>=100||!empty($data['next_page_token'])||!empty($data['@odata.nextLink'])||!empty($response['headers']['link']),'observed'=>gmdate('c')];
 }
 function meetings_dispatch(string $path): bool {
-    if(meeting_bridge_dispatch($path))return true;
+    if(mart_dispatch($path)||meeting_bridge_dispatch($path))return true;
     if($path!=='/write/meetings')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
     $uid=(int)current_user()['id'];$error='';$report=null;
     try{if(is_post()){

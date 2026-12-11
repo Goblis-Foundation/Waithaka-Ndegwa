@@ -9,7 +9,7 @@
 'google'=>['name'=>'Google','intro'=>'Connect each Google capability separately, with the access it needs.','services'=>array_values(array_filter(array_keys($services),static fn($s)=>str_starts_with($s,'google_')))],
 'finance'=>['name'=>'Finance','intro'=>'Receiving accounts, payment providers and verification. Bank instructions and API access are separate.','services'=>[]],
 'microsoft'=>['name'=>'Microsoft 365','intro'=>'Personal and organisation accounts, with aliases grouped.','services'=>[]],
-'meetings'=>['name'=>'Meetings','intro'=>'Zoom, Microsoft Teams / Outlook and Webex.','services'=>['meetings_zoom','meetings_microsoft','meetings_webex']],
+'meetings'=>['name'=>'Meetings','intro'=>'Zoom, Microsoft Teams / Outlook and Webex.','services'=>array_merge(['meetings_zoom','meetings_microsoft','meetings_webex'],array_keys(mart_services()))],
 'communities'=>['name'=>'Communities','intro'=>'Threads, Telegram, Discord and private Signal workflows. Each destination is separately confirmed.','services'=>['threads','telegram','discord','signal']],
 'social'=>['name'=>'Other social platforms','intro'=>'Your personal LinkedIn, X and TikTok accounts, plus optional Buffer.','services'=>['linkedin','linkedin_analytics','x','x_media','tiktok_read','tiktok_business','buffer']],
 'ai'=>['name'=>'AI & tools','intro'=>'Private drafting, research and notification tools.','services'=>[]]

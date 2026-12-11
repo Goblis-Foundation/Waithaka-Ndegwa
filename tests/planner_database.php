@@ -276,3 +276,64 @@ comm_put('meet.copy.'.$copyId,[]);pd(workspace_note_owned($uid,$note['id'])['mee
 comm_put('planner.calendar.'.$uid,$previousSnapshot);
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Meeting handoff performs no email or provider mutation');
 echo "PASS: unified meeting source ownership, exact observation and transcript handoff, immutable provenance and duplicate protection.\n";
+
+
+// Selected provider artifacts: isolated account fixtures and private original retention.
+$CONFIG['media']['driver']='local';$artifactDocs=[];
+try{
+ foreach(mart_services()as$service=>$def){
+  $client=$def['provider']==='microsoft'?'00000000-0000-4000-8000-000000000123':'fixture-'.$def['provider'].'-app';
+  set_setting('publishing.'.$service.'.client_id',$client);set_setting('publishing.'.$service.'.client_secret','fixture-artifact-secret',true);
+  pd(publishing_client_namespace($service)===$service,'Separate artifact app credentials never replace calendar credentials');
+  parse_str((string)parse_url(publishing_oauth_start($service,$uid),PHP_URL_QUERY),$query);
+  pd($query['client_id']===$client&&$query['scope']===implode(' ',$def['scopes'])&&str_ends_with($query['redirect_uri'],'/callback/'.$service),'Exact separate callback and read scope request');
+  $account='artifact-fixture-'.$def['provider'];
+  publishing_save_observed_connection($service,['access_token'=>'fixture-artifact-token','expires_at'=>time()+3600],$def['scopes'],['id'=>$account,'name'=>'Artifact fixture account','resources'=>[['id'=>$account,'name'=>'Fixture','type'=>'personal_meeting_account']]],$uid);
+  publishing_confirm_connection($service,$account,$uid);
+  px(fn()=>mart_ready($service,$uid+1));
+ }
+ $calls=0;$rawCalls=0;$wrongIdentity=false;$tokenFn=static fn($c)=>'fixture-artifact-token';
+ $join='https://teams.microsoft.com/l/meetup-join/fixture';
+ $http=static function($method,$url,$headers)use(&$calls,&$wrongIdentity,$join){
+  $calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'All artifact API reads are authenticated GETs');
+  if($url==='https://api.zoom.us/v2/users/me')return ['data'=>['id'=>'artifact-fixture-zoom']];
+  if($url==='https://webexapis.com/v1/people/me')return ['data'=>['id'=>$wrongIdentity?'wrong-account':'artifact-fixture-webex']];
+  if($url==='https://graph.microsoft.com/v1.0/me?$select=id')return ['data'=>['id'=>'artifact-fixture-microsoft']];
+  if(str_starts_with($url,'https://api.zoom.us/v2/users/me/recordings?'))return ['data'=>['meetings'=>[['topic'=>'Fixture recording','start_time'=>'2026-12-11T09:00:00Z','password'=>'secret-fixture','recording_files'=>[['file_type'=>'TRANSCRIPT','status'=>'completed','download_url'=>'https://evil.invalid/secret']]]],'next_page_token'=>'next']];
+  if(str_starts_with($url,'https://webexapis.com/v1/meetingTranscripts?')){parse_str(parse_url($url,PHP_URL_QUERY),$q);pd($q['meetingId']==='meeting_I_123','Webex query uses selected meeting instance');return ['data'=>['items'=>[['id'=>'transcript_M_456','meetingId'=>'meeting_I_123','startTime'=>'2026-12-11T09:00:00Z','vttDownloadLink'=>'https://evil.invalid/never-follow']]]];}
+  if(str_starts_with($url,'https://graph.microsoft.com/v1.0/me/onlineMeetings?')){parse_str(parse_url($url,PHP_URL_QUERY),$q);pd($q['$filter']==="JoinWebUrl eq '".$join."'",'Teams exact URL passed only as encoded filter');return ['data'=>['value'=>[['id'=>'teams-meeting','joinWebUrl'=>$join,'subject'=>'Teams fixture']]]];}
+  if($url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/teams-meeting/transcripts')return ['data'=>['value'=>[['id'=>'teams-transcript','meetingId'=>'teams-meeting','createdDateTime'=>'2026-12-11T09:00:00Z','transcriptContentUrl'=>'https://evil.invalid/never-follow']]]];
+  throw new LogicException('Unexpected provider artifact URL');
+ };
+ $raw="WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n<v Speaker>Fixture discussion & literal <source></v>\n";
+ $content=static function($service,$meeting,$id,$format,$headers)use(&$rawCalls,$raw){
+  $rawCalls++;pd($format==='vtt'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Only selected transcript format is downloaded');
+  pd(($service==='meetings_webex_transcripts'&&$meeting==='meeting_I_123'&&$id==='transcript_M_456')||($service==='meetings_microsoft_transcripts'&&$meeting==='teams-meeting'&&$id==='teams-transcript'),'Exact selected resource identity reaches bounded transport');
+  return ['type'=>'text/vtt; charset=utf-8','bytes'=>$raw];
+ };
+ $zoom=mart_discover('meetings_zoom_recordings',$uid,[],$http,$tokenFn);
+ pd($zoom['limited']&&$zoom['rows'][0]['files'][0]['type']==='TRANSCRIPT'&&!str_contains(json_encode($zoom),'secret')&&!str_contains(json_encode($zoom),'download_url'),'Zoom inventory strips recording credentials and foreign URLs');
+ pd($rawCalls===0,'Listing never downloads artifact content');
+ $before=$calls;px(fn()=>mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'../other'],$http,$tokenFn));pd($calls===$before,'Invalid meeting resource is refused before provider calls');
+ $wrongIdentity=true;px(fn()=>mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'meeting_I_123'],$http,$tokenFn));$wrongIdentity=false;
+ $webex=mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'meeting_I_123'],$http,$tokenFn);
+ $input=['selection'=>array_key_first($webex['rows']),'revision'=>$webex['revision'],'format'=>'vtt','entity'=>'ubunifu-institute','confirm'=>'1'];
+ $before=$calls;px(fn()=>mart_import('meetings_webex_transcripts',$uid,array_replace($input,['confirm'=>'0']),$http,$tokenFn,$content));px(fn()=>mart_import('meetings_webex_transcripts',$uid+1,$input,$http,$tokenFn,$content));pd($calls===$before&&$rawCalls===0,'No consent or wrong owner blocks before provider read');
+ $d=mart_import('meetings_webex_transcripts',$uid,$input,$http,$tokenFn,$content);$artifactDocs[]=$d;
+ pd(docbox_bytes($d)===$raw&&$d['provider_source']['provider']==='webex'&&$d['entity']==='ubunifu-institute'&&$d['state']==='stored','Direct transcript original retained exactly with provider context, without AI');
+ $before=$calls;pd(mart_import('meetings_webex_transcripts',$uid,$input,$http,$tokenFn,$content)['id']===$d['id']&&$rawCalls===1&&$calls===$before,'Duplicate import reopens verified local original without provider calls');
+ $teams=mart_discover('meetings_microsoft_transcripts',$uid,['join'=>$join],$http,$tokenFn);
+ $ti=['selection'=>array_key_first($teams['rows']),'revision'=>$teams['revision'],'format'=>'vtt','entity'=>'ubunifu-institute','confirm'=>'1'];
+ $d2=mart_import('meetings_microsoft_transcripts',$uid,$ti,$http,$tokenFn,$content);$artifactDocs[]=$d2;
+ pd($d2['id']!==$d['id']&&$d2['provider_source']['provider']==='microsoft'&&docbox_bytes($d2)===$raw,'Identical bytes from different providers retain independent source provenance');
+ $manual=docbox_store($uid,['storage_consent'=>'1','request_id'=>bin2hex(random_bytes(16)),'entity'=>'ubunifu-institute','title'=>'Fixture manual transcript'],$raw,'manual.txt');$artifactDocs[]=$manual;
+ pd($manual['id']!==$d['id']&&$manual['id']!==$d2['id']&&!isset($manual['provider_source']),'Manual source never impersonates provider provenance');
+ px(fn()=>mart_import('meetings_webex_transcripts',$uid,array_replace($input,['revision'=>'changed']),$http,$tokenFn,$content));
+ px(fn()=>mart_content_validate(['type'=>'text/html','bytes'=>$raw],'vtt'));
+ px(fn()=>mart_content_validate(['type'=>'text/vtt','bytes'=>'not a transcript'],'vtt'));
+ px(fn()=>mart_content_validate(['type'=>'text/vtt','bytes'=>str_repeat('a',200001)],'vtt'));
+ pd(mart_content_validate(['type'=>'application/vnd.microsoft.graph.transcript+text','bytes'=>'00:00:01.000 Synthetic unattributed discussion'],'unattributed')==='00:00:01.000 Synthetic unattributed discussion','Explicit unattributed Teams format supported');
+ $fresh=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));$fresh['expires']=time()-1;comm_put(mart_stage_key('meetings_webex_transcripts',$uid),$fresh);px(fn()=>mart_import('meetings_webex_transcripts',$uid,$input,$http,$tokenFn,$content));
+ pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Artifact reads and retention do not create correspondence');
+ echo "PASS: separated OAuth app setup, bounded Zoom inventory, exact Webex/Teams retrieval, source provenance and owner/consent/expiry boundaries.\n";
+}finally{foreach($artifactDocs as$d){$path=dirname(__DIR__).'/storage/'.docbox_storage_key($d);if(is_file($path))unlink($path);}}
