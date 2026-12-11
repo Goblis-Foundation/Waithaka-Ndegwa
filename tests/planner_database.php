@@ -112,6 +112,54 @@ $view=portfolio_summary($uid,'goblis-foundation',time());pd($view['totals']['ope
 $view=portfolio_summary($uid,'ubunifu-institute',time());pd($view['totals']['notes']===1&&$view['notes'][0]['id']===$tagged['id']&&$view['totals']['open']===0,'Per-entity notes and activities are not conflated');
 $foreign=portfolio_summary($uid+1,'all',time());pd($foreign['totals']['notes']===0&&$foreign['totals']['open']===0&&$foreign['booking']===[],'Another writer cannot see owner records or booking identities');
 $stage=bin2hex(random_bytes(16));$parsed=planner_parse('2026-12-11 | 10:00 | 11:00 | Labelled program fixture','text','Africa/Nairobi');comm_put('planner.import.'.$uid.'.'.$stage,$parsed+['id'=>$stage,'digest'=>hash('sha256','portfolio-import-fixture'),'expires'=>time()+3600,'entity'=>'labl-group']);pd(planner_import_commit($uid,$stage,[1],[1=>['entity'=>'goblis-group']])===1,'Selected program import saved');$v=portfolio_summary($uid,'labl-group',time());pd($v['totals']['open']===1&&$v['activities'][0]['title']==='Labelled program fixture','Import uses frozen user-selected context and ignores injected edits');
+
+ 
+// Retained originals use only disposable local fixture storage; no external model or provider.
+require_once dirname(__DIR__).'/app/journeys.php';require_once dirname(__DIR__).'/app/studio.php';
+$CONFIG['media']['driver']='local';$docFixture=[];
+try{
+ $source="2026-12-12 | 09:00 | 09:30 | Retained document activity | Nairobi\n2026-12-12 | 10:00 | 11:00 | Retained second activity | Kilifi";
+ $input=['request_id'=>bin2hex(random_bytes(16)),'title'=>'Retained fixture','entity'=>'goblis-foundation','storage_consent'=>'1'];
+ px(fn()=>docbox_store($uid,array_replace($input,['storage_consent'=>'0']),$source,'fixture.txt'));
+ px(fn()=>docbox_format("not a PDF",'forged.pdf'));
+ px(fn()=>docbox_format("a\x00b",'binary.txt'));
+ $d=docbox_store($uid,$input,$source,'fixture.txt');$docFixture[]=$d;
+ pd($d['state']==='stored'&&$d['report']===''&&docbox_bytes($d)===$source&&$d['sha256']===hash('sha256',$source),'Original is verified before saved, with no AI call');
+ pd(docbox_records($uid+1)===[],'Retained sources are owner isolated');px(fn()=>docbox_owned($uid+1,$d['id']));
+ pd(docbox_store($uid,array_replace($input,['request_id'=>bin2hex(random_bytes(16))]),$source,'another.txt')['id']===$d['id'],'Same entity and original deduplicate without overwriting');
+ px(fn()=>docbox_store($uid,$input,'different source','fixture.txt'));
+ $other=docbox_store($uid,array_replace($input,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'ubunifu-institute']),$source,'fixture.txt');$docFixture[]=$other;
+ pd($other['id']!==$d['id']&&$other['entity']==='ubunifu-institute','Different entity classification does not silently reuse another source record');
+ $extracted=docbox_source(docbox_bytes($d),$d);pd(array_keys($extracted['sources'])===['L1','L2']&&str_contains($extracted['text'],'Retained document activity'),'Local source reference labels preserve evidence');
+ $docx=docbox_office(meeting_docx($mn,$mr),'docx');pd(!empty($docx['sources']),'Native reviewed Word output is also readable in the retained inbox');
+ $aiCalls=0;$fakeDocAi=static function($record,$source,$bytes,$provider)use(&$aiCalls){$aiCalls++;pd($provider==='openai'&&!$source['visual']&&isset($source['sources']['L1']),'Only selected provider and bounded source');return 'Draft analysis from L1.';};
+ px(fn()=>docbox_generate($uid,$d['id'],['version'=>1,'provider'=>'openai'],$fakeDocAi));pd($aiCalls===0,'No interpretation before explicit consent');
+ $draft=docbox_generate($uid,$d['id'],['version'=>1,'provider'=>'openai','ai_consent'=>'1'],$fakeDocAi);
+ pd($aiCalls===1&&$draft['state']==='draft'&&$draft['version']===2,'AI results saved as revisioned draft only');
+ px(fn()=>docbox_note_handoff($uid,$d['id'],['version'=>2,'confirm'=>'1']));
+ $reviewed=docbox_save_review($uid,$d['id'],['version'=>2,'report'=>'Reviewed document interpretation from L1 and L2.','approve'=>'1']);
+ px(fn()=>docbox_save_review($uid,$d['id'],['version'=>2,'report'=>'stale','approve'=>'1']));
+ $note=docbox_note_handoff($uid,$d['id'],['version'=>$reviewed['version'],'confirm'=>'1']);
+ pd($note['entity']==='goblis-foundation'&&str_contains($note['notes'],$d['id'])&&str_contains($note['notes'],$d['sha256']),'Reviewed interpretation enters local notes with original reference and entity');
+ pd(docbox_note_handoff($uid,$d['id'],['version'=>$reviewed['version'],'confirm'=>'1'])['id']===$note['id'],'Notes handoff is idempotent');
+ $preview=docbox_prepare_program($uid,$d['id'],['version'=>$reviewed['version'],'provider'=>'openai']);
+ $stageRow=comm_get('planner.import.'.$uid.'.'.$preview);
+ pd($stageRow['entity']==='goblis-foundation'&&$stageRow['source_document']===$d['id']&&count($stageRow['rows'])===2&&!$stageRow['ai'],'Local program preview uses immutable retained source with no AI');
+ pd(docbox_prepare_program($uid,$d['id'],['version'=>$reviewed['version'],'provider'=>'openai'])===$preview,'Reopening the active preview does not reinterpret or duplicate');
+ docbox_archive($uid,$d['id'],['version'=>$reviewed['version'],'confirm'=>'1']);
+ $archived=docbox_owned($uid,$d['id']);pd($archived['archived']&&docbox_bytes($archived)===$source,'Archive retains original bytes');px(fn()=>planner_import_commit($uid,$preview,[1]));px(fn()=>docbox_prepare_program($uid,$d['id'],['version'=>$archived['version']]));
+ docbox_archive($uid,$d['id'],['version'=>$archived['version'],'confirm'=>'1']);$restored=docbox_owned($uid,$d['id']);
+ $preview=docbox_prepare_program($uid,$d['id'],['version'=>$restored['version'],'provider'=>'openai']);pd(planner_import_commit($uid,$preview,[1],[1=>['title'=>'Reviewed retained source activity','entity'=>'labl-group']])===1,'Only explicitly selected reviewed entries import');
+ $receipt=comm_get('document.program.receipt.'.$uid.'.'.$d['id']);pd($receipt['imported']===1&&$receipt['selected']===1,'Durable receipt records actual local import');
+ $items=array_values(array_filter(planner_rows($uid),static fn($r)=>($r['history'][0]['source_document']??null)===$d['id']));pd(count($items)===1&&$items[0]['entity']==='goblis-foundation'&&$items[0]['title']==='Reviewed retained source activity'&&$items[0]['recipients']===[],'Imported item retains source and entity without external recipients');
+ px(fn()=>docbox_prepare_program($uid,$d['id'],['version'=>$restored['version'],'provider'=>'openai']));
+ db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.import.'.$uid.'.'.$preview]);px(fn()=>docbox_prepare_program($uid,$d['id'],['version'=>$restored['version'],'provider'=>'openai']));
+ pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Retaining, reviewing and planning documents creates no external email');
+ echo "PASS: private original integrity, entity isolation, consent, version review, archive and durable duplicate-import protection.\n";
+}finally{
+ foreach($docFixture as$d){$path=dirname(__DIR__).'/storage/'.docbox_storage_key($d);if(is_file($path))unlink($path);}
+}
+
 echo "PASS: organisation classification, legacy compatibility, owner isolation and frozen import context.\n";
 
 
