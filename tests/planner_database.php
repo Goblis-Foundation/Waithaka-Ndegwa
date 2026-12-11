@@ -337,3 +337,67 @@ try{
  pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Artifact reads and retention do not create correspondence');
  echo "PASS: separated OAuth app setup, bounded Zoom inventory, exact Webex/Teams retrieval, source provenance and owner/consent/expiry boundaries.\n";
 }finally{foreach($artifactDocs as$d){$path=dirname(__DIR__).'/storage/'.docbox_storage_key($d);if(is_file($path))unlink($path);}}
+
+
+// Durable meeting commitments, historical reconciliation and daily briefing.
+// All source/provider/notification data in this test is synthetic.
+$fnote=workspace_note_save($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Follow-through fixture','date'=>'2026-12-11','notes'=>'Agreed: deliver the report. Discuss a possible collaboration.','report'=>'','entity'=>'goblis-foundation']);
+$fcontent=meeting_blank();$fcontent['summary']='Reviewed obligation fixture';$fcontent['actions']=[
+ ['title'=>'Deliver the report','owner'=>'Fixture owner','classification'=>'agreed','due'=>'2026-12-12','evidence'=>'Agreed: deliver the report.'],
+ ['title'=>'Possible collaboration','owner'=>'','classification'=>'proposed','due'=>'','evidence'=>'']
+];
+$fcontent=meeting_validate($fcontent,$fnote,[],false,true);
+$faction=$fcontent['actions'][0];$fid=followup_meeting_id($fnote['id'],$faction);
+$draft=meeting_store($uid,$fnote,[],$fcontent,'draft','manual');
+pd(!comm_get(followup_key($uid,$fid)),'An unreviewed action does not create an obligation');
+$review=meeting_store($uid,$fnote,$draft,$fcontent,'reviewed','manual');
+$commitment=followup_owned($uid,$fid);
+pd($commitment['state']==='open'&&$commitment['entity']==='goblis-foundation'&&$commitment['due']==='2026-12-12'&&$commitment['source']['revision']===$review['revision'],'Agreed action retained with original deadline, entity and review identity');
+pd(!comm_get(followup_key($uid,followup_meeting_id($fnote['id'],$fcontent['actions'][1]))),'Proposals are not automatically obligations');
+px(fn()=>followup_owned($uid+1,$fid));px(fn()=>followup_change($uid+1,['id'=>$fid,'version'=>1,'state'=>'completed','reason'=>'not owner','confirm'=>'1']));
+$again=meeting_store($uid,$fnote,$review,$fcontent,'reviewed','manual');
+pd(followup_owned($uid,$fid)===$commitment,'Unchanged reviewed actions do not duplicate or reset the retained commitment');
+$next=$fcontent;$next['actions'][0]['due']='2026-12-15';$next=meeting_validate($next,$fnote,$again,false,true);
+$nextReview=meeting_store($uid,$fnote,$again,$next,'reviewed','manual');$newId=followup_meeting_id($fnote['id'],$next['actions'][0]);
+pd($newId!==$fid&&followup_owned($uid,$newId)['due']==='2026-12-15'&&followup_owned($uid,$fid)['state']==='open','Changed deadline creates a separate reviewed version; original obligation remains open');
+$when=(new DateTimeImmutable('2026-12-13T08:00:00+03:00'))->getTimestamp();
+$fv=followup_snapshot($uid,$when,'goblis-foundation');$byId=array_column($fv['rows'],null,'id');
+pd($byId[$fid]['deadline']==='overdue'&&$byId[$fid]['source_state']==='action changed or removed'&&$byId[$newId]['deadline']==='soon','Changed action remains overdue and visibly linked to the revised source');
+pd(count(array_filter($fv['exceptions'],static fn($x)=>$x['kind']==='proposed action'&&$x['title']==='Possible collaboration'))===1,'Reviewed proposal remains a decision exception');
+px(fn()=>followup_change($uid,['id'=>$fid,'version'=>1,'state'=>'superseded','reason'=>'','confirm'=>'1']));
+$closed=followup_change($uid,['id'=>$fid,'version'=>1,'state'=>'superseded','reason'=>'Verified revised deadline against the source','confirm'=>'1']);
+pd($closed['state']==='superseded'&&$closed['version']===2&&count($closed['history'])===2,'Explicit disposition preserves the prior obligation and decision reason');
+px(fn()=>followup_change($uid,['id'=>$fid,'version'=>1,'state'=>'completed','reason'=>'stale','confirm'=>'1']));
+$reopened=followup_change($uid,['id'=>$fid,'version'=>2,'state'=>'open','reason'=>'Further verification required','confirm'=>'1']);
+pd($reopened['state']==='open'&&$reopened['due']==='2026-12-12','Reopen does not rewrite the original deadline');
+$before=followup_owned($uid,$newId);$fnew=workspace_note_save($uid,['id'=>$fnote['id'],'request_id'=>bin2hex(random_bytes(16)),'version'=>$fnote['version'],'title'=>$fnote['title'],'date'=>$fnote['date'],'notes'=>'Source changed after review.','report'=>'','entity'=>'goblis-foundation']);
+$rows=array_column(followup_snapshot($uid,$when,'goblis-foundation')['rows'],null,'id');pd($rows[$newId]['state']==='open'&&$rows[$newId]['source_state']==='source changed','Editing a note cannot silently complete or delete reviewed obligations');
+$legacy=workspace_note_save($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Legacy reviewed fixture','date'=>'2026-12-11','notes'=>'Agreed: complete legacy work.','report'=>'']);
+$legacyContent=meeting_blank();$legacyContent['summary']='Legacy summary';$legacyContent['actions']=[['title'=>'Complete legacy work','owner'=>'','classification'=>'agreed','due'=>'','evidence'=>'Agreed: complete legacy work.']];$legacyContent=meeting_validate($legacyContent,$legacy,[],false,true);
+$legacyRecord=$legacyContent+['owner'=>$uid,'note_id'=>$legacy['id'],'source_digest'=>meeting_source_digest($legacy),'source_version'=>$legacy['version'],'revision'=>1,'state'=>'reviewed','reviewed_at'=>time(),'origin'=>'manual','updated'=>time()];
+comm_put(meeting_key($uid,$legacy['id']),$legacyRecord);$legacyId=followup_meeting_id($legacy['id'],$legacyContent['actions'][0]);
+pd(!comm_get(followup_key($uid,$legacyId)),'Historical fixture predates durable capture');
+$view=followup_snapshot($uid,$when);pd(count(array_filter($view['exceptions'],static fn($x)=>$x['kind']==='uncaptured commitment'&&$x['title']==='Complete legacy work'))===1,'Legacy reviewed obligation visible before backfill');
+meeting_store($uid,$legacy,$legacyRecord,meeting_blank(),'draft','manual');
+pd(followup_owned($uid,$legacyId)['state']==='open','Replacing a legacy reviewed record captures its previous obligation atomically first');
+followup_reconcile($uid);pd(followup_reconcile($uid)===0,'Reconciliation replays safely');
+$manualInput=['request_id'=>bin2hex(random_bytes(16)),'title'=>'Manual deadline fixture','responsible'=>'Fixture owner','entity'=>'labl-group','timezone'=>'Africa/Nairobi','due'=>'2026-12-13','confirm'=>'1'];
+px(fn()=>followup_manual($uid,array_replace($manualInput,['confirm'=>'0'])));
+$manual=followup_manual($uid,$manualInput);pd(followup_manual($uid,$manualInput)['id']===$manual['id'],'Repeated manual submission is idempotent');
+px(fn()=>followup_manual($uid,array_replace($manualInput,['due'=>'2026-12-14'])));
+pd(followup_deadline($manual,(new DateTimeImmutable('2026-12-13T23:59:59+03:00'))->getTimestamp())==='today'&&followup_deadline($manual,(new DateTimeImmutable('2026-12-14T00:00:00+03:00'))->getTimestamp())==='overdue','Date-only deadline stays due through the whole captured local date');
+pd(followup_snapshot($uid+1,$when)['counts']['open']===0,'Other writers cannot view retained commitments');
+$priorPrefs=comm_get('preferences.'.$uid);$priorFollowup=followup_preferences($uid);
+followup_set_preferences($uid,['enabled'=>'1','hour'=>'07:00']);
+comm_put('preferences.'.$uid,['timezone'=>'Africa/Nairobi','enabled'=>true,'categories'=>['planner'],'quiet_start'=>'00:00','quiet_end'=>'23:59']);
+$fakeBriefs=0;$fakeBrief=static function(array $device)use(&$fakeBriefs):int{$fakeBriefs++;return 201;};
+$future=(new DateTimeImmutable('+5 days 08:00',comm_zone('Africa/Nairobi')))->getTimestamp();
+followup_worker($uid,$future,$fakeBrief);pd($fakeBriefs===0,'Quiet hours prevent daily briefing');
+comm_put('preferences.'.$uid,['timezone'=>'Africa/Nairobi','enabled'=>true,'categories'=>['planner'],'quiet_start'=>'00:00','quiet_end'=>'00:00']);
+$expectedDevices=count(array_filter(comm_user_devices($uid),static fn($d)=>!empty($d['enabled'])));
+followup_worker($uid,$future+901,$fakeBrief);$day=(new DateTimeImmutable('@'.$future))->setTimezone(comm_zone('Africa/Nairobi'))->format('Y-m-d');
+$receipt=comm_get(followup_daily_key($uid,$day));pd($expectedDevices>0&&$fakeBriefs===$expectedDevices&&$receipt['state']==='provider accepted','Daily briefing uses registered devices and stores receipt without claiming delivery');
+followup_worker($uid,$future+1802,$fakeBrief);pd($fakeBriefs===$expectedDevices,'Daily briefing never blindly repeats an accepted or uncertain attempt');
+comm_put('preferences.'.$uid,$priorPrefs);comm_put('followup.preferences.'.$uid,$priorFollowup);
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Commitments, reconciliation and briefing create no email');
+echo "PASS: reviewed commitment retention, versioned source changes, historical recovery, owner isolation, date-only deadlines, explicit dispositions and deduplicated private briefings.\n";
