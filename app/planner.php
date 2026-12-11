@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/planner_updates.php';
 require_once __DIR__.'/planner_office.php';
 require_once __DIR__.'/portfolio.php';
+require_once __DIR__.'/planner_calendar_export.php';
 /** Private daily programs. No raw document or AI result can create an invitation. */
 function planner_text(mixed $v,string $name,int $max,bool $required=false): string {return reader_text($v,$name,$max,$required);}
 function planner_time(mixed $value,string $zone): int {
@@ -63,9 +64,10 @@ function planner_save(int $uid,array $in): array {
 }
 function planner_day(int $uid,string $date,string $zone): array {
  comm_date($date);$begin=(new DateTimeImmutable($date.' 00:00:00',comm_zone($zone)))->getTimestamp();$end=(new DateTimeImmutable($date.' 00:00:00',comm_zone($zone)))->modify('+1 day')->getTimestamp();$out=[];$bookingEvents=[];
- foreach(planner_rows($uid)as$r)if(comm_overlap($begin,$end,$r['start'],$r['end'])){$r['source']='program';$out[]=$r;}
+ $items=planner_rows($uid);$exportLinks=planner_export_links($uid,$items);
+ foreach($items as$r)if(comm_overlap($begin,$end,$r['start'],$r['end'])){$r['source']='program';$out[]=$r;}
  $cfg=comm_config();$bookingOwner=(int)($cfg['owner']??0);if($bookingOwner>0&&$bookingOwner===$uid)foreach(comm_records('booking')as$b)if(comm_overlap($begin,$end,$b['start'],$b['end'])&&!in_array($b['status'],['cancelled','declined'],true)){$bookingEvents[($b['calendar']??'').'|'.($b['event_id']??'')]=true;$out[]=['id'=>$b['id'],'source'=>'booking','title'=>$cfg['types'][$b['type']]['name'].' · '.$b['first'].' '.$b['last'],'start'=>$b['start'],'end'=>$b['end'],'status'=>$b['status'],'kind'=>'meeting','location'=>'','project'=>'','join'=>$b['join'],'priority'=>'normal'];}
- $snapshot=comm_get('planner.calendar.'.$uid);foreach($snapshot['events']??[]as$r)if(!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])&&comm_overlap($begin,$end,$r['start'],$r['end'])){if(($snapshot['observed']??0)<time()-900)$r['stale']=true;$out[]=$r;}
+ $snapshot=comm_get('planner.calendar.'.$uid);foreach($snapshot['events']??[]as$r)if(!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])&&!planner_export_duplicate($exportLinks,$r)&&comm_overlap($begin,$end,$r['start'],$r['end'])){if(($snapshot['observed']??0)<time()-900)$r['stale']=true;$out[]=$r;}
  usort($out,static fn($a,$b)=>$a['start']<=>$b['start']);return $out;
 }
 function planner_conflicts(array $rows): array {
@@ -120,11 +122,13 @@ function planner_remote_change(int $uid,array $in): void {
   $row=null;foreach($snapshot['events']??[]as$r)if($r['id']===$id&&$r['source']==='google')$row=$r;
   if(!$row||!empty($row['stale'])||empty($row['organizer_self']))throw new InvalidArgumentException('Only current Google events you organise can be changed here.');
   $account=google_calendar_owned((int)$row['account_id'],$uid);$scopes=publishing_decode($account['scopes_json']);
+  if(planner_export_protected_notice($account,$row['calendar_id']))throw new RuntimeException('Handle this institutional calendar change personally; automatic guest notification is not available.');
   if(!planner_calendar_write_allowed($scopes))throw new RuntimeException('This account has read-only calendar access. Open the source event to change it, or reconnect with event-edit permission.');
   if(!in_array($row['calendar_id'],publishing_decode($account['selected_json']),true))throw new RuntimeException('This calendar is no longer selected.');
   $operation='planner.operation.'.$uid.'.'.$id.'.'.$action;$prior=comm_get($operation);if(in_array($prior['state']??'',['attempting','unconfirmed'],true))throw new RuntimeException('An earlier update is unconfirmed. Check the source calendar before another attempt.');
   $url='https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($row['calendar_id']).'/events/'.rawurlencode($row['event_id']);$headers=publishing_bearer(google_calendar_token($account));
   $current=publishing_http('GET',$url,$headers)['data'];if(empty($current['organizer']['self'])||empty($current['etag'])||($current['status']??'')==='cancelled')throw new RuntimeException('The event changed or you are not its organiser. Refresh and review it.');
+  if(isset($current['extendedProperties']['private']['wnPlannerItem'])||booking_protected_sender($current['organizer']['email']??null))throw new RuntimeException('Review this private or institutional event directly in its original calendar. No guest notification was requested.');
   if(!hash_equals((string)$row['etag'],(string)$current['etag']))throw new RuntimeException('The event has changed since your snapshot. Refresh before updating.');
   if(!empty($current['recurrence'])&&empty($current['originalStartTime']))throw new RuntimeException('Open this recurring series in Google Calendar to change the series. Individual occurrences can be changed here.');
   $description=(string)($current['description']??'');$description.="\n\n".($action==='remote_cancel'?'Cancellation reason: ':($action==='remote_reschedule'?'Schedule change reason: ':'Expected delay: '.$late.' minutes. Reason: ')).e($reason);
@@ -226,7 +230,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
  $at??=time();$push??='comm_push_send';comm_lock('planner.worker',function()use($cfg,$at,$push){$now=$at;$uid=(int)$cfg['owner'];if(!$uid)return;
   $prefs=planner_effective_preferences($uid);$snapshot=comm_get('planner.calendar.'.$uid);foreach(comm_records('planner.import.'.$uid,1000)as$preview)if(($preview['expires']??0)<$now-3600&&preg_match('/^[a-f0-9]{32}$/D',(string)($preview['id']??'')))db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.import.'.$uid.'.'.$preview['id']]);
   if(!empty($prefs['sync'])&&($snapshot['attempted']??0)<$now-900){try{planner_sync($uid);$snapshot=comm_get('planner.calendar.'.$uid);}catch(Throwable){}}
-  $rows=planner_rows($uid);$bookingEvents=[];foreach(comm_records('booking')as$b)if($b['status']==='confirmed'&&!empty($b['event_id']))$bookingEvents[($b['calendar']??'').'|'.$b['event_id']]=true;foreach($snapshot['events']??[]as$r)if(($snapshot['observed']??0)>=$now-900&&empty($r['stale'])&&empty($r['all_day'])&&!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])){$r['version']=hash('sha256',$r['start'].'|'.$r['end']);$rows[]=$r;}
+  $rows=planner_rows($uid);$exportLinks=planner_export_links($uid,$rows);$bookingEvents=[];foreach(comm_records('booking')as$b)if($b['status']==='confirmed'&&!empty($b['event_id']))$bookingEvents[($b['calendar']??'').'|'.$b['event_id']]=true;foreach($snapshot['events']??[]as$r)if(($snapshot['observed']??0)>=$now-900&&empty($r['stale'])&&empty($r['all_day'])&&!isset($bookingEvents[($r['calendar_id']??'').'|'.($r['event_id']??'')])&&!planner_export_duplicate($exportLinks,$r,true)){$r['version']=hash('sha256',$r['start'].'|'.$r['end']);$rows[]=$r;}
   foreach(comm_records('booking')as$b)if($b['status']==='confirmed')$rows[]=['id'=>'booking-'.$b['id'],'version'=>$b['version'],'start'=>$b['start'],'end'=>$b['end'],'status'=>'planned','reminder'=>(int)($prefs['booking_reminder']??20)];
   $p=comm_get('preferences.'.$uid,comm_preferences([]));$attempts=0;
   foreach($rows as$r){if(!in_array($r['status'],['planned','confirmed'],true)||empty($r['reminder'])||($r['end']??$r['start']+3600)<=$now)continue;
@@ -250,6 +254,7 @@ function planner_work(?int $at=null,?callable $push=null): void {
  });
 }
 function planner_dispatch(string $path): bool {
+ if(planner_export_dispatch($path))return true;
  if(preg_match('~^/write/program/(\d{4}-\d{2}-\d{2})$~D',$path,$matched))$_GET['date']=$matched[1];elseif($path!=='/write/program')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$prefs=planner_effective_preferences($uid);$stage=null;$edit=null;
  try{$date=comm_date($_GET['date']??(new DateTimeImmutable('now',comm_zone($prefs['timezone'])))->format('Y-m-d'));}catch(Throwable){$date=(new DateTimeImmutable('now',comm_zone($prefs['timezone'])))->format('Y-m-d');}
  if(is_post()){verify_csrf();try{
