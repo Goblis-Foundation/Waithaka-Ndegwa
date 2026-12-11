@@ -41,7 +41,7 @@ function commitment_slot_preview(int $uid,string $id,array $in,int $now):array {
  if(commitment_slot_existing($uid,$r,$items))throw new InvalidArgumentException('An existing activity is linked to this commitment. Review that activity instead of duplicating it.');
  $duration=filter_var($in['duration']??null,FILTER_VALIDATE_INT);
  if($duration===false||!is_string($in['first']??null)||!is_string($in['day_start']??null)||!is_string($in['day_end']??null))throw new InvalidArgumentException('Choose a planning window and duration.');
- $snapshot=comm_get('planner.calendar.'.$uid);$busy=recurrence_busy($uid,$items,comm_config(),$snapshot);
+ $snapshot=comm_get('planner.calendar.'.$uid);$busy=recurrence_busy($uid,$items,comm_config(),$snapshot,$now);
  $slots=commitment_slot_candidates($r,$busy,$now,$in['first'],$in['day_start'],$in['day_end'],$duration);
  $preview=['owner'=>$uid,'source'=>$id,'version'=>$r['version'],'revision'=>bin2hex(random_bytes(16)),'expires'=>$now+600,'slots'=>$slots,'observed'=>$snapshot['observed']??0,'incomplete'=>empty($snapshot['observed'])||!empty($snapshot['errors'])||!empty($snapshot['truncated'])||($snapshot['observed']??0)<$now-900];
  comm_put('planner.commitment.preview.'.$uid,$preview);return $preview;
@@ -63,7 +63,7 @@ function commitment_slot_save(int $uid,string $id,array $in,int $now):array {
     $tz=comm_zone($r['timezone']);$s=$slot['start'];$e=$slot['end'];
     $localEnd=(new DateTimeImmutable('@'.$e))->setTimezone($tz);$localStart=(new DateTimeImmutable('@'.$s))->setTimezone($tz);
     if($s<=$now||($r['due']!==''&&$localEnd->format('Y-m-d')>$r['due']))throw new RuntimeException('The suggested slot passed or exceeds the recorded deadline.');
-    $busy=recurrence_busy($uid,$items,comm_config(),comm_get('planner.calendar.'.$uid));if(recurrence_overlap($busy,$s,$e))throw new RuntimeException('The saved schedule changed. Request fresh suggestions.');
+    $busy=recurrence_busy($uid,$items,comm_config(),comm_get('planner.calendar.'.$uid),$now);if(recurrence_overlap($busy,$s,$e))throw new RuntimeException('The saved schedule changed. Request fresh suggestions.');
     if(count($items)>=5000)throw new RuntimeException('Planner capacity reached.');
     $fields=planner_fields(['title'=>$r['title'],'start'=>$localStart->format('Y-m-d\TH:i:sP'),'end'=>$localEnd->format('Y-m-d\TH:i:sP'),'kind'=>'task','priority'=>'high','reminder'=>20,'reminder_sequence'=>'paired','recipients'=>''],$r['timezone']);
     $pid=$r['kind']==='meeting'?substr(hash('sha256',$uid.'|'.meeting_plan_request($r['source']['note'],$r['source']['action'])),0,32):substr(hash('sha256','commitment-work-slot|'.$uid.'|'.$id),0,32);
