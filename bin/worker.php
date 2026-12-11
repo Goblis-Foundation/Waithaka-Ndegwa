@@ -58,7 +58,7 @@ if($APP_INSTALLED && app_config('app_env')==='production'){
     try { background_stage('opportunity',static fn()=>opportunity_automation_work()); } catch(Throwable $e) { error_log('Opportunity automation needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
-    try { preparation_stage('calendars',static fn()=>gcs_work()); } catch(Throwable $e) { error_log('Private calendar refresh needs review.'); }
+    try { preparation_stage('calendars',static fn()=>calendar_refresh_work()); } catch(Throwable $e) { error_log('Private calendar refresh needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
     try { preparation_stage('search',static fn()=>srs_work()); } catch(Throwable) { error_log('Scheduled search review needs attention.'); }
