@@ -23,7 +23,7 @@ require dirname(__DIR__).'/app/newsletter.php';
 function ss(bool $ok,string $message):void{$GLOBALS['checks']++;if(!$ok)throw new RuntimeException($message);}
 function ss_denied(callable $work,string $message):void{try{$work();}catch(NewsletterValidationException|NewsletterConflictException){ss(true,$message);return;}throw new RuntimeException($message);}
 ss(newsletter_sender()['postal_address']==='Deployment fixture address','Initial deployments keep the configured address without any mutation.');
-$snapshot=['sender'=>newsletter_sender(),'site_url'=>base_url()];newsletter_assert_snapshot_current($snapshot);
+$snapshot=['sender'=>newsletter_sender(),'site_url'=>base_url(),'brand_version'=>email_design_brand_version()];newsletter_assert_snapshot_current($snapshot);
 $input=['version'=>'0','postal_address'=>"Reviewed <address>\r\nPostal line",'confirm_public_footer'=>'1'];
 ss_denied(fn()=>newsletter_postal_save($input,43),'Another Writer cannot change the footer.');ss(!$records,'Rejected owner cannot create a record.');
 ss_denied(fn()=>newsletter_postal_save(array_replace($input,['confirm_public_footer'=>'']),42),'Explicit newsletter footer review is required.');
@@ -32,7 +32,7 @@ newsletter_postal_save($input,42);ss(newsletter_sender()['postal_address']==="Re
 ss(count($records)===1&&$records['newsletter.sender-postal']['version']===1,'Only the single sender configuration is written.');
 ss_denied(fn()=>newsletter_assert_snapshot_current($snapshot),'A changed footer invalidates previously approved sender snapshots before delivery.');
 ss_denied(fn()=>newsletter_postal_save($input,42),'Stale tabs cannot overwrite the newer footer.');
-$current=['sender'=>newsletter_sender(),'site_url'=>base_url()];newsletter_assert_snapshot_current($current);
+$current=['sender'=>newsletter_sender(),'site_url'=>base_url(),'brand_version'=>email_design_brand_version()];newsletter_assert_snapshot_current($current);
 newsletter_postal_save(['version'=>'1','postal_address'=>'','confirm_public_footer'=>'1'],42);ss(newsletter_sender()['postal_address']==='','An explicit blank overrides deployment fallback and blocks address-dependent approval.');
 ss_denied(fn()=>newsletter_assert_snapshot_current($current),'Removing the address holds an earlier approved sender too.');
 $record=$records['newsletter.sender-postal'];$owner=43;try{newsletter_sender();throw new LogicException('Cross-owner sender accepted');}catch(RuntimeException $e){ss(!($e instanceof LogicException),'A new owner cannot inherit another owner’s footer disclosure.');}$owner=42;
