@@ -19,6 +19,7 @@ require_once dirname(__DIR__).'/app/field_operations.php';
 require_once dirname(__DIR__).'/app/speeches.php';
 require_once dirname(__DIR__).'/app/letters.php';
 require_once dirname(__DIR__).'/app/knowledge.php';
+require_once dirname(__DIR__).'/app/followups.php';
 require_once dirname(__DIR__).'/app/agreements.php';
 require_once dirname(__DIR__).'/app/custom_jobs.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
