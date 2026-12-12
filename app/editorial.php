@@ -338,6 +338,15 @@ function editorial_public_post(int $postId): array {
     $q=db()->prepare("SELECT m.public_json FROM posts p LEFT JOIN editorial_post_meta m ON m.post_id=p.id WHERE p.id=? AND p.status IN ('published','scheduled') AND p.published_at IS NOT NULL AND p.published_at<=? LIMIT 1");$q->execute([$postId,editorial_now()]);$row=$q->fetch();if(!$row)return ['evidence'=>[],'updates'=>[]];
     $public=editorial_decode($row['public_json']);$q=db()->prepare('SELECT update_kind,note,published_at FROM editorial_post_updates WHERE post_id=? AND published_at<=? ORDER BY published_at DESC,id DESC');$q->execute([$postId,editorial_now()]);return ['evidence'=>is_array($public['evidence']??null)?$public['evidence']:[],'updates'=>$q->fetchAll()];
 }
+/** Lightweight sitemap projection: only published article rows and approved
+ * editorial update dates. No content bodies or private updated_at timestamps. */
+function editorial_article_sitemap_entries():array {
+ $sql="SELECT p.slug,p.published_at,(SELECT MAX(u.published_at) FROM editorial_post_updates u WHERE u.post_id=p.id AND u.published_at<=?) meaningful_modified FROM posts p WHERE ".editorial_public_where()." ORDER BY p.published_at DESC,p.id DESC LIMIT 5000";
+ $q=db()->prepare($sql);$q->execute([editorial_now()]);$out=[];
+ foreach($q->fetchAll()as$p){$date=$p['meaningful_modified']?:$p['published_at'];$stamp=strtotime($date);$entry=['loc'=>url('/my-thoughts/'.$p['slug'])];if($stamp!==false)$entry['lastmod']=date(DATE_ATOM,$stamp);$out[]=$entry;}
+ return $out;
+}
+
 /** An editorial correction/update is meaningful; an autosave or private draft timestamp is not. */
 function editorial_article_modified(array $post): ?string {
     if(empty($post['id'])||!journeys_post_is_public($post))return null;
