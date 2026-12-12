@@ -60,6 +60,9 @@ $crumbs=ux_breadcrumbs(['title'=>'A useful idea · Waithaka Ndegwa','canonical'=
 uxcheck(ux_breadcrumbs($seo,'/client/workspace/private',true)===[]&&ux_breadcrumbs($seo,'/write/desk')===[],'No private breadcrumb metadata.');
 $schema=ux_breadcrumb_schema($crumbs);uxcheck($schema['@type']==='BreadcrumbList'&&$schema['itemListElement'][2]['position']===3,'Visible breadcrumbs have matching structured data.');
 uxcheck(count(ux_journeys())===5&&count(ux_workspace_groups())===6,'Distinct public and owner task paths remain available.');
+uxcheck(ux_journeys()[0]['links']['/enterprises']==='My Enterprise Journey profiles'&&!str_contains(json_encode(ux_journeys(),JSON_THROW_ON_ERROR),'progress toward 30'),'Public discovery keeps enterprise profiles without the withdrawn numerical commitment.');
+require_once dirname(__DIR__).'/app/goal_retirement.php';
+uxcheck(retired_goal_mentions('My enterprises &amp; progress toward 30')&&!retired_goal_mentions('An independent incubator invites 30 startups to apply.'),'Recognize the exact withdrawn navigation label without suppressing legitimate external opportunities.');
 foreach(ux_journeys()as$j)foreach($j['links']as$href=>$label)uxcheck(str_starts_with($href,'/')&&!str_starts_with($href,'//')&&!str_contains($href,'token='),'Journey destinations are ordinary local routes, not capabilities.');
 $locationValues=[];$locationPrefix='unit-profile';ob_start();include dirname(__DIR__).'/views/partials_location_fields.php';$html=ob_get_clean();
 uxcheck(str_contains($html,'value="Kenya" selected')&&str_contains($html,'value="+254"'),'Rendered profile defaults are correct.');
