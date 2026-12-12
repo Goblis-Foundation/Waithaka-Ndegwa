@@ -5,7 +5,7 @@ declare(strict_types=1);
 function knowledge_owner(int $uid):void {
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new InvalidArgumentException('Private executive records are unavailable.');
 }
-function knowledge_kinds():array{return ['project'=>'Projects','commitment'=>'Commitments','document'=>'Documents','folder'=>'Correspondence folders','letter'=>'Letters','job'=>'Commercial jobs','rate'=>'Rate cards','speech'=>'Speeches','trip'=>'Travel','session'=>'Field production','note'=>'Notes and reports','voice'=>'Voice notes','relationship'=>'Relationships'];}
+function knowledge_kinds():array{return ['project'=>'Projects','commitment'=>'Commitments','agreement'=>'Agreements','document'=>'Documents','folder'=>'Correspondence folders','letter'=>'Letters','job'=>'Commercial jobs','rate'=>'Rate cards','speech'=>'Speeches','trip'=>'Travel','session'=>'Field production','note'=>'Notes and reports','voice'=>'Voice notes','relationship'=>'Relationships'];}
 function knowledge_path(string $kind,string $id):string{
  if($kind==='letter'){
   if(!preg_match('/^([a-f0-9]{32})\.([a-f0-9]{32})$/D',$id,$m))throw new InvalidArgumentException('Invalid letter selector.');
@@ -13,7 +13,7 @@ function knowledge_path(string $kind,string $id):string{
  }
  field_nonce($id);
  return match($kind){
-  'project'=>'/write/projects?id='.$id,'commitment'=>'/write/followups?id='.$id,'document'=>'/write/documents?id='.$id,'folder'=>'/write/letters?id='.$id,
+  'project'=>'/write/projects?id='.$id,'commitment'=>'/write/followups?id='.$id,'agreement'=>'/write/agreements?id='.$id,'document'=>'/write/documents?id='.$id,'folder'=>'/write/letters?id='.$id,
   'job'=>'/write/jobs?kind=job&id='.$id,'rate'=>'/write/jobs?kind=rate&id='.$id,'speech'=>'/write/speeches?id='.$id,
   'trip'=>'/write/travel?id='.$id,'session'=>'/write/live-studio?id='.$id,'note'=>'/write/notes?id='.$id,'voice'=>'/write/voice?id='.$id,
   'relationship'=>'/write/relationships?id='.$id,default=>throw new InvalidArgumentException('Unsupported source.')
@@ -38,6 +38,8 @@ function knowledge_row(string $kind,array $r,?array $folder=null):array{
   $id=$folder['id'].'.'.$id;$entity='personal';$title=knowledge_text($r['subject']??'');$party=knowledge_text($folder['recipient_identity']['name']??$folder['title']);
   $ref=knowledge_text($r['reference']??'',40);$version=(int)($r['revision']??0);$updated=(int)($folder['updated']??0);
   $archived=!empty($folder['archived']);$state=$archived?'archived':(!empty($r['delivery'])?'delivery recorded':(letter_reviewed($r)?'reviewed':'draft'));
+ }elseif($kind==='agreement'){
+  $party=knowledge_text($r['counterparty']??'');
  }elseif($kind==='job'){
   $party=knowledge_text($r['quote']['client']['name']??'');$state=knowledge_text($r['quote_state']??'',80);
  }elseif($kind==='relationship'){
@@ -52,7 +54,7 @@ function knowledge_owned(int $uid,string $kind,string $id):array{
  knowledge_owner($uid);knowledge_path($kind,$id);
  if($kind==='letter'){[$fid,$lid]=explode('.',$id);$f=letter_owned($uid,$fid);return knowledge_row($kind,letter_entry($f,$lid),$f);}
  $r=match($kind){
-  'project'=>execproj_owned($uid,$id),'commitment'=>followup_owned($uid,$id),'document'=>docbox_owned($uid,$id),
+  'project'=>execproj_owned($uid,$id),'commitment'=>followup_owned($uid,$id),'agreement'=>agreement_owned($uid,$id),'document'=>docbox_owned($uid,$id),
   'folder'=>letter_owned($uid,$id),'job','rate'=>cj_owned($uid,$kind,$id),'speech'=>speech_owned($uid,$id),
   'trip','session'=>field_owned($uid,$kind,$id),'note'=>workspace_note_owned($uid,$id),'voice'=>voice_owned($uid,$id),
   'relationship'=>relation_owned($uid,$id),default=>throw new InvalidArgumentException('Unsupported source.')
@@ -64,7 +66,7 @@ function knowledge_collection(int $uid,string $kind):array{
   $out=[];foreach(letter_folders($uid)as$f)foreach($f['letters']as$l)$out[]=knowledge_row($kind,$l,$f);return $out;
  }
  $rows=match($kind){
-  'project'=>execproj_rows($uid),'commitment'=>followup_rows($uid),'document'=>docbox_records($uid),'folder'=>letter_folders($uid),
+  'project'=>execproj_rows($uid),'commitment'=>followup_rows($uid),'agreement'=>agreement_rows($uid),'document'=>docbox_records($uid),'folder'=>letter_folders($uid),
   'job','rate'=>cj_rows($uid,$kind),'speech'=>speech_rows($uid),'trip','session'=>field_rows($uid,$kind),
   'note'=>array_values(array_filter(comm_records('notes.'.$uid,2000),static fn($r)=>(int)($r['user']??0)===$uid)),
   'voice'=>array_values(array_filter(comm_records('voice.'.$uid,200),static fn($r)=>(int)($r['user']??0)===$uid)),
