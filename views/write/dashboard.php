@@ -1,13 +1,69 @@
 <?php
-$dashCanCommunicate=$dashboard['can_communicate'];$dashDevices=$dashboard['devices'];
-$recentDraft=null;foreach($posts as$working)if($working['status']==='draft'||!empty($working['_has_draft'])){$recentDraft=$working;break;}
-$dashAttention=$workspace['attention']??null;$dashOpen=$dashboard['open'];$dashOverdue=$dashboard['overdue'];
+$dashCanCommunicate=$dashboard['can_communicate'];$dashDevices=$dashboard['devices'];$dashOpen=$dashboard['open'];$dashOverdue=$dashboard['overdue'];
+$todayZone=comm_zone($dashboard['timezone']);$today=(new DateTimeImmutable('@'.(int)$dashboard['observed_at']))->setTimezone($todayZone);
+$metrics=[
+ ['Open commitments',$dashboard['commitments_open'],'/write/followups','Retained obligations'],
+ ['Due or overdue',$dashboard['commitments_due'],'/write/followups','Due within 3 days, including overdue'],
+ ['Active projects',$dashboard['projects_active'],'/write/projects','Projects marked active'],
+ ['Documents to review',$dashboard['documents_review'],'/write/documents','Unarchived sources awaiting review'],
+];
+$groups=[
+ ['AI & capture','Work in your original projects or capture and review new information.',[
+  ['/write/chatgpt','ChatGPT workspace','Original projects, native AI and the private connection'],
+  ['/write/documents','Document inbox','Upload and interpret documents, images and source evidence'],
+  ['/write/program#program-intake','Program from document','Review a schedule from a document or direct photo'],
+  ['/write/voice','Voice capture','Record, transcribe and organise your own notes'],
+  ['/write/notes','Notes & reports','Prepare reviewed records and reports'],
+  ['/write/studio','AI studio','Develop ideas and prepare drafts'],
+ ]],
+ ['Projects & organisations','Work across organisations without mixing source records.',[
+  ['/write/portfolio','Executive portfolio','Personal and institutional contexts'],
+  ['/write/projects','Projects & milestones','Dependencies, actions and progress'],
+  ['/write/followups','Commitments & deadlines','Follow through on retained obligations'],
+  ['/write/program/recurring','Recurring activities','Review and maintain scheduled work'],
+  ['/write/foundation-access','Foundation access','Institutional access and reconciliation'],
+  ['/write/impact','Goal 2030 reporting','Approved evidence and source status'],
+ ]],
+ ['Meetings & communication','Prepare meetings, manage bookings and review communications.',[
+  ['/write/meetings','Meetings & booking','Google Meet, Zoom, Teams and Webex'],
+  ['/write/meetings/workbench','Meeting workbench','Review minutes, decisions and agreed actions'],
+  ['/write/program','Daily & weekly program','Calendar, activities and reminders'],
+  ['/write/booking-mailboxes','Booking identities','Review organisation-specific booking configuration'],
+  ['/write/communication?tab=inbox','Communication Centre','Review enquiries and next steps'],
+  ['/write/correspondence','Email & response log','Retained correspondence and delivery evidence'],
+ ]],
+ ['Publishing & opportunities','Manage public content in separate workspaces.',[
+  ['/write/articles','Article library','Search, edit, schedule and review published writing'],
+  ['/write/media-centre','Media centre','Social accounts and publishing activity'],
+  ['/write/publishing','Social publishing','Review scheduled posts and delivery'],
+  ['/write/newsletter','Newsletters','Review editions and subscriber communications'],
+  ['/write/editorial','Resources & evidence','Learning materials and source evidence'],
+  ['/write/desk','Publishing desk','Partner features and commercial briefs'],
+ ]],
+ ['Connections & continuity','Review provider access, recovery and the system itself.',[
+  ['/write/connections','Integrations','Connection inventory and capability boundaries'],
+  ['/write/google','Google workspace','Connected Google capabilities'],
+  ['/write/microsoft','Microsoft 365','Connected Outlook and Microsoft capabilities'],
+  ['/write/continuity','Independent access & recovery','Continue in original workspaces during downtime'],
+  ['/write/app','App & notifications','Review devices and reminder preferences'],
+  ['/write/security','Account security','Devices, sign-in and passkeys'],
+ ]],
+];
+if(!$dashCanCommunicate)$groups[2][2]=array_values(array_filter($groups[2][2],static fn($r)=>!in_array($r[0],['/write/communication?tab=inbox','/write/correspondence','/write/booking-mailboxes'],true)));
+if($dashboard['is_owner']){
+ $groups[3][2][]=['/write/opportunities','Opportunities','Research and review individual opportunities'];
+ $groups[3][2][]=['/write/applications','Personal applications','Track submission and outcome evidence'];
+ $groups[4][2][]=['/write/activation','Launch readiness','Review unresolved provider and deployment gates'];
+ $groups[4][2][]=['/write/reconciliation','Implementation register','Retain all tracked workstreams'];
+}
 ?>
-<main class="write-main writer-dashboard dashboard-home">
-  <div class="writer-head dashboard-heading"><div><span class="writer-kicker">Personal workspace</span><h1>My day</h1><p class="muted">Activities, meetings, documents and decisions in one workspace.</p><span class="admin-day-label"><?=e((new DateTimeImmutable('now',new DateTimeZone('Africa/Nairobi')))->format('l, j F Y'))?> · Nairobi</span></div><div class="dashboard-day-actions"><a class="wbtn primary" href="<?=url('/write/chatgpt')?>">ChatGPT workspace</a><a class="wbtn" href="<?=url('/write/continuity')?>">Independent access &amp; recovery</a><a class="wbtn" href="<?=url('/write/program#program-intake')?>">Upload or take a photo</a><a class="wbtn" href="<?=url('/write/program')?>">Plan an activity</a><a class="wbtn" href="<?=url('/write/portfolio')?>">Executive portfolio</a><a class="wbtn" href="<?=url('/write/documents')?>">Document inbox</a><a class="wbtn" href="<?=url('/write/meetings/workbench')?>">Meeting workbench</a><a class="wbtn" href="<?=url('/write/notes')?>">Meeting notes &amp; AI</a><a class="wbtn" href="<?=url('/write/voice')?>">Capture voice</a></div></div>
-  <?php foreach(flashes() as $f):?><div class="notice <?=$f['type']==='error'?'error':''?>"><?=e($f['message'])?></div><?php endforeach;?>
-  <nav class="dashboard-jump" data-page-outline aria-label="Dashboard sections"><a href="#day">Today</a><a href="#attention">Needs attention</a><a href="#create">Create & publish</a><a href="#library">Article library</a></nav>
-
+<main class="write-main writer-dashboard dashboard-home executive-home">
+  <div class="writer-head dashboard-heading"><div><span class="writer-kicker">Executive operations</span><h1>My day</h1><p class="muted">Plan, capture, decide and follow through across your workspaces.</p><span class="admin-day-label"><?=e($today->format('l, j F Y'))?> · <?=e($dashboard['timezone'])?></span></div><div class="dashboard-day-actions"><a class="wbtn primary" href="<?=url('/write/program')?>">Plan an activity</a><a class="wbtn" href="<?=url('/write/chatgpt')?>">ChatGPT workspace</a><a class="wbtn" href="<?=url('/write/program#program-intake')?>">Upload or take a photo</a><a class="wbtn" href="<?=url('/write/voice')?>">Capture voice</a></div></div>
+  <?php foreach(flashes()as$f):?><div class="notice <?=$f['type']==='error'?'error':''?>"><?=e($f['message'])?></div><?php endforeach;?>
+  <nav class="dashboard-jump" data-page-outline aria-label="Dashboard sections"><a href="#day">Today</a><a href="#attention">Needs attention</a><a href="#workspaces">Workspaces</a><a href="#library">Publishing</a></nav>
+  <section class="admin-dashboard-metrics executive-metrics" aria-label="Executive work overview">
+    <?php foreach($metrics as[$label,$value,$href,$description]):?><a class="admin-dashboard-metric" href="<?=url($href)?>"><span><?=e($label)?></span><strong><?=$value===null?'—':number_format($value)?></strong><small><?=e($value===null?'Saved count unavailable':$description)?></small></a><?php endforeach;?>
+  </section>
   <div class="dashboard-day-grid" id="day">
     <section class="dashboard-today" aria-labelledby="today-title">
       <div class="dashboard-section-heading"><div><span class="writer-kicker">Daily schedule</span><h2 id="today-title">Today's activities</h2><p class="muted"><?=e($dashboard['timezone'])?> · Saved program and connected-calendar snapshot</p></div><a class="wbtn" href="<?=url('/write/program')?>">Full program</a></div>
@@ -23,55 +79,25 @@ $dashAttention=$workspace['attention']??null;$dashOpen=$dashboard['open'];$dashO
     </section>
     <aside class="dashboard-attention" id="attention" aria-labelledby="attention-title">
       <span class="writer-kicker">Keep things moving</span><h2 id="attention-title">Needs attention</h2>
-      <a class="dashboard-task" href="<?=url('/write/followups')?>"><span><strong>Commitments &amp; deadlines</strong><small>Reviewed actions, overdue work and unresolved outcomes. <?php if(!empty($dashboard['followup_checked'])):?>Last scan <?=e(gmdate('j M H:i',$dashboard['followup_checked']))?> UTC<?=($dashboard['followup_state']??'')!=='checked'?' · review coverage':''?>.<?php else:?>Scan not yet verified.<?php endif;?></small></span><b><?=($dashboard['followup_critical']??null)===null?'—':intval($dashboard['followup_critical'])?></b></a>
-      <a class="dashboard-task" href="<?=url('/write/publishing')?>"><span><strong>Social deliveries</strong><small><?=$dashAttention===null?'Saved delivery status unavailable.':($dashAttention?'Review assisted posts, failures or account issues.':'No saved social deliveries flagged for review.')?></small></span><b><?=$dashAttention===null?'—':intval($dashAttention)?></b></a>
-      <?php if($dashCanCommunicate):?><a class="dashboard-task" href="<?=url('/write/communication?tab=inbox')?>"><span><strong>Open conversations</strong><small><?=$dashOverdue?intval($dashOverdue).' overdue follow-ups':'Review messages and next steps.'?></small></span><b><?=$dashOpen===null?'—':intval($dashOpen)?></b></a><?php endif;?>
-      <a class="dashboard-task" href="<?=url('/write/program#planning-preferences')?>"><span><strong>Activity reminders</strong><small><?=($dashboard['reminder_sequence']??'paired')==='paired'?'20 and 10 minutes before · individual overrides retained':'Custom reminder sequence · review preferences'?></small></span><span class="dashboard-chip"><?=!empty($dashboard['reminder_enabled'])&&!empty($dashboard['worker_enabled'])&&!empty($dashboard['devices'])?'Configured':'Check setup'?></span></a><a class="dashboard-task" href="<?=url('/write/app')?>"><span><strong>Device notifications</strong><small><?=$dashDevices===null?'Device inventory could not be loaded.':($dashDevices?'Review your devices and reminder preferences.':'Connect your phone or computer to receive reminders.')?></small></span><span class="dashboard-chip"><?=$dashDevices===null?'Unknown':($dashDevices?intval($dashDevices).' connected':'Set up')?></span></a>
-      <a class="dashboard-task" href="<?=url('/write/journeys/founders')?>"><span><strong>Founder reviews</strong><small>Track approval rounds and returned stories.</small></span><span aria-hidden="true">→</span></a>
-      <?php if($dashboard['is_owner']):?><a class="dashboard-task" href="<?=url('/write/activation')?>"><span><strong>Launch readiness</strong><small>Account permissions, delivery and remaining acceptance tasks.</small></span><span aria-hidden="true">→</span></a><?php endif;?>
-      <p class="dashboard-footnote">Counts reflect saved workspace records. Open a workspace for current provider status.</p>
+      <a class="dashboard-task" href="<?=url('/write/followups')?>"><span><strong>Commitments &amp; deadlines</strong><small><?php if(!empty($dashboard['followup_checked'])):?>Last worker scan <?=e(gmdate('j M H:i',$dashboard['followup_checked']))?> UTC<?=($dashboard['followup_state']??'')!=='checked'?' · review coverage':''?>.<?php else:?>Worker scan not yet verified.<?php endif;?></small></span><b><?=$dashboard['followup_critical']===null?'—':intval($dashboard['followup_critical'])?></b></a>
+      <div class="executive-deadlines"><h3>Next commitments</h3>
+      <?php if($dashboard['commitment_queue']===null):?><p class="dashboard-footnote">Saved obligations could not be read.</p><?php elseif(!$dashboard['commitment_queue']):?><p class="dashboard-footnote">No open obligations in the retained register.</p><?php else:?><ol>
+        <?php foreach($dashboard['commitment_queue']as$r):?><li><a href="<?=url('/write/followups?id='.$r['id'])?>"><strong><?=e($r['title'])?></strong><small><?=e(portfolio_label($r))?> · <?=e($r['due']!==''?$r['due'].' · '.$r['timezone']:'No due date')?></small><span class="executive-deadline-state" data-deadline="<?=e($r['deadline'])?>"><?=e(ucfirst($r['deadline']))?></span></a></li><?php endforeach;?>
+      </ol><?php endif;?><a href="<?=url('/write/followups')?>">Review all commitments →</a></div>
+      <?php if($dashCanCommunicate):?><a class="dashboard-task" href="<?=url('/write/communication?tab=inbox')?>"><span><strong>Open conversations</strong><small><?=$dashOverdue===null?'Saved count unavailable':($dashOverdue?intval($dashOverdue).' overdue follow-ups':'Review messages and next steps.')?></small></span><b><?=$dashOpen===null?'—':intval($dashOpen)?></b></a><?php endif;?>
+      <a class="dashboard-task" href="<?=url('/write/program#planning-preferences')?>"><span><strong>Activity reminders</strong><small><?=($dashboard['reminder_sequence']??'paired')==='paired'?'20 and 10 minutes before · individual overrides retained':'Custom reminder sequence · review preferences'?></small></span><span class="dashboard-chip"><?=!empty($dashboard['reminder_enabled'])&&!empty($dashboard['worker_enabled'])&&!empty($dashboard['devices'])?'Configured':'Check setup'?></span></a>
+      <a class="dashboard-task" href="<?=url('/write/app')?>"><span><strong>Device notifications</strong><small><?=$dashDevices===null?'Device inventory could not be loaded.':($dashDevices?'Review your devices and reminder preferences.':'Connect your phone or computer to receive reminders.')?></small></span><span class="dashboard-chip"><?=$dashDevices===null?'Unknown':($dashDevices?intval($dashDevices).' connected':'Set up')?></span></a>
+      <?php if($dashboard['is_owner']):?><a class="dashboard-task" href="<?=url('/write/activation')?>"><span><strong>Launch readiness</strong><small>Provider permissions, delivery and acceptance tasks.</small></span><span aria-hidden="true">→</span></a><?php endif;?>
+      <p class="dashboard-footnote">Counts describe retained records and saved worker observations, not live provider checks.</p>
     </aside>
   </div>
-
-  <section class="dashboard-create" id="create" aria-labelledby="create-title">
-    <div class="dashboard-section-heading"><div><span class="writer-kicker">From idea to audience</span><h2 id="create-title">Create & publish</h2></div><a href="<?=url('/write/media-centre')?>">Open media centre →</a></div>
-    <div class="dashboard-action-grid">
-    <?php foreach([
-      ['/write/studio','✦','Studio & AI','Capture notes, develop ideas and draft with AI.'],
-      ['/write/new','✎','Write a thought','Open the editor and start an article.'],
-      ['/write/publishing/new','＋','Create a social post','Prepare content for your professional accounts.'],
-      ['/write/social-operations','◎','Social Operations','Plan, measure, report and manage first-party social workflows.'],
-      ['/write/newsletter','↗','Prepare a newsletter','Prepare an email for your subscribers.']
-    ]as$tool):?><a class="dashboard-action" href="<?=url($tool[0])?>"><span aria-hidden="true"><?=e($tool[1])?></span><strong><?=e($tool[2])?></strong><small><?=e($tool[3])?></small></a><?php endforeach;?>
+  <section class="executive-workspaces" id="workspaces" aria-labelledby="workspace-title">
+    <div class="dashboard-section-heading"><div><span class="writer-kicker">Workspaces</span><h2 id="workspace-title">Everything in its place</h2><p class="muted">Go directly to the original module and authoritative record. No duplicated activity or article feed.</p></div><?php if($dashboard['is_owner']):?><a href="<?=url('/write/control-centre')?>">Full directory →</a><?php endif;?></div>
+    <div class="executive-workspace-grid">
+    <?php foreach($groups as[$label,$description,$links]):?><section class="executive-workspace-card" <?=$label==='Publishing & opportunities'?'id="library"':''?>><h3><?=e($label)?></h3><p><?=e($description)?></p><ul><?php foreach($links as[$href,$name,$detail]):?><li><a href="<?=url($href)?>"><span><strong><?=e($name)?></strong><small><?=e($detail)?></small></span><span aria-hidden="true">→</span></a></li><?php endforeach;?></ul></section><?php endforeach;?>
     </div>
   </section>
-
-  <div class="dashboard-progress-grid">
-    <section class="dashboard-continue"><span class="writer-kicker"><?=$recentDraft?'Continue writing':'Make room for a new idea'?></span><h2><?=e($recentDraft['title']??'What is on your mind?')?></h2><p><?=e($recentDraft?($recentDraft['standfirst']?:'Your private draft is ready to continue.'):'Capture a question, an observation or a voice-dictated note.')?></p><a class="wbtn" href="<?=url($recentDraft?'/write/edit/'.$recentDraft['id']:'/write/capture')?>"><?=$recentDraft?'Continue draft':'Capture an idea'?> →</a></section>
-    <section class="dashboard-pipeline" aria-labelledby="pipeline-title"><h2 id="pipeline-title">Publishing overview</h2><div class="dashboard-grid writer-stats">
-      <?php foreach(['draft'=>['Drafts','Private articles'],'scheduled'=>['Scheduled','Future articles'],'published'=>['Published','Publicly available'],'selected'=>['Selected','Featured articles']]as$key=>$labels):?><button class="stat" type="button" aria-pressed="false" data-writer-filter="<?=e($key)?>"><strong><?=intval($counts[$key]??0)?></strong><span><?=e($labels[0])?></span><small><?=e($labels[1])?></small></button><?php endforeach;?>
-      </div><p><?=intval($workspace['scheduled']??0)?> scheduled social deliveries · <?=intval($workspace['connected']??0)?> of <?=count(publishing_networks())?> platforms with saved account access</p><a href="<?=url('/write/media-centre#connect')?>">Manage social connections →</a></section>
-  </div>
-
   <details class="dashboard-journeys"><summary>Website &amp; workspace · manage each visitor journey</summary><p>Public pages serve visitors. Reviews, personal information and delivery controls stay in the protected workspace.</p><div class="dashboard-destination-grid">
     <?php foreach(workspace_home_journeys()as[$label,$public,$private,$flow]):?><article><h3><?=e($label)?></h3><small><?=e($flow)?></small><div><a href="<?=url($public)?>" target="_blank" rel="noopener noreferrer">View public page<span class="sr-only">: <?=e($label)?></span> ↗</a> · <a href="<?=url($private)?>">Manage<span class="sr-only"> <?=e($label)?></span> →</a></div></article><?php endforeach;?>
   </div><p><a class="wbtn" href="<?=url('/write/control-centre')?>">All workspaces →</a></p></details>
-  <section class="writer-library" id="library">
-    <div class="writer-library-head"><div><span class="writer-kicker">Library</span><h2>Your article library.</h2></div><div class="writer-library-tools"><label class="writer-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Filter articles on this page" placeholder="Filter this page" data-writer-search autocomplete="off"></label><select data-writer-status aria-label="Filter posts by status"><option value="all">All statuses</option><option value="draft">Drafts</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="selected">Selected</option><option value="held">Held from public view</option></select></div></div>
-
-    <form class="dashboard-library-search" method="get" action="<?=url('/write#library')?>"><label for="library-query">Search the whole library</label><div><input id="library-query" name="q" type="search" maxlength="120" value="<?=e($libraryQuery??'')?>" placeholder="Title, topic or saved draft"><button class="wbtn" type="submit">Search all</button><?php if(($libraryQuery??'')!==''):?><a href="<?=url('/write#library')?>">Clear search</a><?php endif;?></div></form>
-    <p class="dashboard-footnote">Page <?=intval($libraryPage??1)?> · Most recently updated <?=count($posts)?> of <?=intval($counts['total']??count($posts))?> articles. Counts above cover the whole library; quick filters apply to this page.</p><p class="dashboard-footnote" data-writer-results aria-live="polite"></p>
-    <div class="writer-post-list" data-writer-list>
-      <?php if(!$posts):?><div class="writer-empty"><strong><?=($libraryQuery??'')!==''?'No articles match this search.':(($libraryPage??1)>1?'No more articles on this page.':'Your first thought starts here.')?></strong><p>Search another phrase, return to an earlier page or start a new draft.</p><a class="wbtn primary" href="<?=url('/write/new')?>">Start a thought</a></div><?php endif;?>
-      <?php foreach($posts as $p):$libraryStatus=!empty($p['_is_public'])?'published':(in_array($p['status'],['published','scheduled'],true)&&!empty($p['published_at'])&&strtotime($p['published_at'])>time()?'scheduled':(in_array($p['status'],['published','scheduled'],true)?'held':$p['status']));?>
-        <article class="writer-post-row" data-writer-post data-status="<?=e($libraryStatus)?>" data-selected="<?=!empty($p['is_selected'])?'1':'0'?>" data-search="<?=e(mb_strtolower(($p['title']??'').' '.($p['standfirst']??'').' '.($p['category_name']??'')))?>">
-          <a class="writer-post-main" href="<?=url('/write/edit/'.$p['id'])?>"><span class="status <?=e($libraryStatus)?>"><?=e($libraryStatus)?></span><?php if(!empty($p['_has_draft'])):?><small> · Saved working draft</small><?php endif;?><h3><?=e($p['title'] ?: 'Untitled')?></h3><p><?=e($p['standfirst'] ?: 'No standfirst yet.')?></p></a>
-          <div class="writer-post-meta"><span><?=e($p['category_name']??'No topic')?></span><?php if(!empty($p['is_selected'])):?><span class="selected-mark">Selected</span><?php endif;?><small>Updated <?=e(format_date($p['updated_at']))?></small></div>
-          <div class="writer-post-actions"><a href="<?=url('/write/edit/'.$p['id'])?>">Edit</a><a href="<?=url('/write/preview/'.$p['id'])?>">Preview</a><?php if(!empty($p['_is_public'])):?><a href="<?=url('/my-thoughts/'.$p['slug'])?>" target="_blank" rel="noopener noreferrer">View live ↗</a><?php endif;?></div>
-        </article>
-      <?php endforeach;?>
-      <div class="writer-empty" data-writer-empty hidden><strong>No thoughts match that filter.</strong><p>Try another status or a broader search phrase.</p></div>
-    </div><button class="wbtn" type="button" data-writer-more hidden>Show more articles</button>
-    <?php if(($libraryPage??1)>1||count($posts)===200):?><nav class="dashboard-library-pages" aria-label="Article library pages"><?php if(($libraryPage??1)>1):?><a class="wbtn" href="<?=url('/write?'.http_build_query(['page'=>$libraryPage-1,'q'=>$libraryQuery??'']).'#library')?>">← Previous page</a><?php endif;?><?php if(count($posts)===200):?><a class="wbtn" href="<?=url('/write?'.http_build_query(['page'=>($libraryPage??1)+1,'q'=>$libraryQuery??'']).'#library')?>">Next page →</a><?php endif;?></nav><?php endif;?>
-  </section>
 </main>
