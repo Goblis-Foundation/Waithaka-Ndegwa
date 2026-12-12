@@ -312,6 +312,7 @@ try {
                   'preparation_status_unit.php'=>'Private preparation monitoring and privacy',
                   'openai_unit.php'=>'Stateless OpenAI output and safe failure boundaries',
                   'gemini_unit.php'=>'Stateless Gemini document and model boundaries',
+                  'executive_ai_unit.php'=>'Owner-scoped multi-provider AI routing and safe output boundaries',
                   'communication_mail_unit.php'=>'Mailbox privacy and draft header boundaries',
                   'app_security_unit.php'=>'Passkey origin, challenge and assertion verification',
                   'communication_unit.php'=>'Availability, DST and notification boundaries','booking_public_alias_unit.php'=>'Permanent organisation booking identity and fail-closed link routing',
