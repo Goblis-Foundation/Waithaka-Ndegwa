@@ -84,7 +84,7 @@ function ux_clean_sitemap_entries(array $entries):array {
 }
 function ux_breadcrumbs(array $seo,string $path,bool $private=false): array {
  if($private||$path==='/'||str_contains(strtolower((string)($seo['robots']??'')),'noindex')||(http_response_code()?:200)>=400||str_starts_with($path,'/write')||str_starts_with($path,'/client'))return [];
- $known=['/my-thoughts'=>'My Thoughts','/startup-journeys'=>'Startup Journeys','/founders'=>'Founder Stories','/resources'=>'Resources','/watch'=>'Watch','/partner-stories'=>'Partner stories','/monthly-roundup'=>'Monthly roundups','/enterprises'=>'Enterprise areas','/explore'=>'Explore','/advertise'=>'Sponsored publishing','/advertising-policy'=>'Advertising policy','/about'=>'About','/start-here'=>'Start here','/professional-information'=>'Professional information'];
+ $known=['/my-thoughts'=>'My Thoughts','/startup-journeys'=>'Startup Journeys','/founders'=>'Founder Stories','/resources'=>'Resources','/watch'=>'Watch','/partner-stories'=>'Partner stories','/monthly-roundup'=>'Monthly roundups','/enterprises'=>'Enterprise areas','/explore'=>'Explore','/advertise'=>'Sponsored publishing','/advertising-policy'=>'Advertising policy','/about'=>'About','/start-here'=>'Start here','/professional-information'=>'Professional information','/opportunities'=>'Opportunities'];
  $parts=explode('/',trim($path,'/'));$root='/'.($parts[0]??'');if(!isset($known[$root]))return [];
  $out=[['name'=>'Home','url'=>url('/')]];$out[]=['name'=>$known[$root],'url'=>url($root)];
  if($path!==$root){$name=preg_replace('/\s*[·|—]\s*Waithaka Ndegwa.*$/u','',(string)($seo['title']??''));if(!$name)return [];$out[]=['name'=>mb_substr(strip_tags($name),0,160),'url'=>(string)($seo['canonical']??url($path))];}
@@ -132,6 +132,7 @@ function ux_seo_review(array $rows):array {
  return $out;
 }
 function ux_seo_audit(): array {
+ require_once __DIR__.'/article_banner_policy.php';require_once __DIR__.'/editorial_banners.php';
  $q=db()->query('SELECT p.id,p.title,p.slug,p.standfirst,p.seo_title,p.seo_description,p.content_html,p.featured_image,p.featured_image_alt,p.featured_image_caption FROM posts p WHERE '.editorial_public_where().' ORDER BY p.published_at DESC,p.id DESC LIMIT 200');
  $rows=[];foreach($q->fetchAll()as$p){$image=abp_post_image($p);$p['url']=url('/my-thoughts/'.$p['slug']);$p['image_ready']=$image['url']!=='';$p['image_alt_ready']=!empty($image['real_photo'])&&trim((string)$image['alt'])!==''||$p['image_ready']&&trim((string)$p['featured_image_alt'])!=='';$rows[]=$p;}
  // Public desk records use the frozen public fields and article, never the
