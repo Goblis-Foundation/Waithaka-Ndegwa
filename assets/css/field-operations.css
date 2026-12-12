@@ -12,3 +12,11 @@
 .field-operations [hidden]{display:none!important}
 .field-operations a:focus-visible,.field-operations button:focus-visible,.field-operations input:focus-visible{outline:3px solid #073b6a;outline-offset:3px}
 @media(max-width:760px){.field-operations .field-grid{grid-template-columns:minmax(0,1fr)}}
+
+.field-operations .field-edit{border-top:1px solid #dce7e2;padding:12px 0;margin:10px 0}
+.field-operations .field-edit summary{cursor:pointer;font-weight:700;color:#073b6a;padding:8px 0;min-height:32px}
+.field-operations .field-expenses{border-top:1px solid #dce7e2;margin:24px 0;padding:18px 0}
+.field-operations .field-table-scroll{overflow-x:auto}
+.field-operations table{width:100%;border-collapse:collapse;text-align:left}
+.field-operations th,.field-operations td{padding:10px;border-bottom:1px solid #dce7e2;white-space:nowrap}
+.field-operations .field-history{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:12px;border-radius:8px}

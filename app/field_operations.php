@@ -59,7 +59,7 @@ function field_leg_add(int $uid,string $id,array $in):array{
   field_revision($r,$in);if($r['archived'])throw new InvalidArgumentException('Reopen the journey first.');
   if(count($r['legs'])>=30)throw new InvalidArgumentException('Use at most 30 legs per journey.');
   $r['legs'][$legId]=$fields+['id'=>$legId,'digest'=>$digest];uasort($r['legs'],static fn($a,$b)=>[$a['start'],$a['id']]<=>[$b['start'],$b['id']]);
-  $r['version']++;$r['updated']=time();comm_put(field_key($uid,'trip',$id),$r);return $r;
+  $r['version']++;$r['updated']=time();if(strlen(json_encode($r,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>500000)throw new RuntimeException('This record is too large for another leg. Retain the original.');comm_put(field_key($uid,'trip',$id),$r);return $r;
  });
 }
 /** Retain the original revision rather than overwriting evidence or bookings. */
@@ -129,7 +129,7 @@ function field_expense_add(int $uid,string $id,array $in):array{
   field_revision($r,$in);if($r['archived'])throw new InvalidArgumentException('Reopen the journey before recording expenses.');
   if(count($rows)>=80)throw new InvalidArgumentException('Use at most 80 retained expense entries per journey.');
   $rows[$expense]=$fields+['id'=>$expense,'digest'=>$digest,'void'=>false];$r['expenses']=$rows;
-  $r['version']++;$r['updated']=time();comm_put(field_key($uid,'trip',$id),$r);return $r;
+  $r['version']++;$r['updated']=time();if(strlen(json_encode($r,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>500000)throw new RuntimeException('This record is too large for another expense. Retain the original.');comm_put(field_key($uid,'trip',$id),$r);return $r;
  });
 }
 function field_expense_void(int $uid,string $id,array $in):array{
