@@ -98,14 +98,60 @@ function ux_sitemap_entries(): array {
  foreach(comm_records('roundup.edition',240)as$r)if(!empty($r['public'])&&is_int($r['published_at']??null)&&$r['published_at']<=time()&&preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D',$r['key']??''))$entries[]=['loc'=>url('/monthly-roundup/'.$r['key']),'lastmod'=>gmdate(DATE_ATOM,$r['published_at'])];
  return ux_clean_sitemap_entries($entries);
 }
+/** Shared authoritative sitemap inventory. Reader-facing sitemap and editorial
+ * link review use the same visibility and canonical boundary. */
+function ux_primary_sitemap_entries():array {
+ $entries=[];foreach(['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence','/photo-credits']as$p)$entries[]=['loc'=>url($p)];
+ foreach(categories()as$c)$entries[]=['loc'=>url('/topic/'.$c['slug'])];
+ foreach(article_editable_groups()as$definition)$entries[]=['loc'=>url($definition['path'])];
+ $entries=array_merge($entries,editorial_article_sitemap_entries());
+ if(function_exists('app_sitemap_entries'))$entries=array_merge($entries,app_sitemap_entries());
+ $entries=array_merge($entries,enterprise_sitemap(),opportunity_sitemap(),ux_sitemap_entries());
+ if(ubie_public_state()['events'])$entries[]=['loc'=>url('/events')];
+ return ux_clean_sitemap_entries($entries);
+}
+/** Offline contextual link checks. Absence from the sitemap does not prove a
+ * broken link; no requests, redirects, raw unknown URLs or credentials. */
+function ux_contextual_links(string $source,string $html,array $inventory):array {
+ $result=['coverage'=>'complete','targets'=>[],'unknown'=>0,'noncanonical'=>0,'private'=>0,'generic'=>0];
+ if(strlen($html)>262144){$result['coverage']='unavailable';return $result;}
+ if(trim($html)==='')return $result;
+ $dom=new DOMDocument();$prior=libxml_use_internal_errors(true);
+ try{$ok=$dom->loadHTML('<?xml encoding="UTF-8"?>'.$html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);}catch(Throwable){$ok=false;}finally{libxml_clear_errors();libxml_use_internal_errors($prior);}
+ if(!$ok){$result['coverage']='unavailable';return $result;}
+ $origin=parse_url(base_url());$host=strtolower((string)($origin['host']??''));$links=$dom->getElementsByTagName('a');$targets=[];
+ if($links->length>500){$result['coverage']='partial';}
+ for($i=0;$i<min(500,$links->length);$i++){
+  $a=$links->item($i);if(!$a||!$a->hasAttribute('href'))continue;
+  $href=trim($a->getAttribute('href'));if($href===''||str_starts_with($href,'#'))continue;
+  if(preg_match('/[\x00-\x20\x7f\\\\]/',$href)){$result['noncanonical']++;continue;}
+  $p=parse_url($href);if(!$p){$result['noncanonical']++;continue;}
+  if(isset($p['scheme'])&&!in_array(strtolower($p['scheme']),['http','https'],true))continue;
+  if(isset($p['host'])&&strtolower($p['host'])!==$host)continue;
+  if(!isset($p['host'])&&!str_starts_with($href,'/')){$result['noncanonical']++;continue;}
+  $path=$p['path']??'/';
+  if(preg_match('~^/(?:write|client|app|storage|install|payments|consent|webhooks)(?:/|$)~i',$path)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence|submit|suggest))(?:/|$)~i',$path)){$result['private']++;continue;}
+  $canonical=url($path);
+  if(isset($p['query'])||isset($p['user'])||isset($p['pass'])||str_contains($path,'%')||str_contains($path,'..')||isset($p['host'])&&(($p['scheme']??'')!==($origin['scheme']??'')||($p['port']??null)!==($origin['port']??null))){$result['noncanonical']++;continue;}
+  if($canonical===$source)continue;
+  if(!isset($inventory[$canonical])){$result['unknown']++;continue;}
+  $targets[$canonical]=true;
+  $label=trim(preg_replace('/\s+/u',' ',$a->textContent)??'');
+  if($label===''){foreach($a->getElementsByTagName('img')as$img)$label.=' '.$img->getAttribute('alt');$label=trim($label);}
+  if($label===''||preg_match('/^(?:click here|here|read more|learn more|more|link|website|this|continue)(?:\s*[.!:→↗])?$/iu',$label))$result['generic']++;
+ }
+ $result['targets']=array_keys($targets);return $result;
+}
+
 function ux_pending_counts(): array {
  $queries=['Enquiries awaiting a next step'=>"SELECT COUNT(*) FROM reader_enquiries WHERE status IN ('new','waiting')",'Email needing attention'=>"SELECT COUNT(*) FROM email_outbox WHERE status IN ('failed','ambiguous')",'Publishing jobs needing review'=>"SELECT COUNT(*) FROM publishing_jobs WHERE status IN ('failed','ambiguous','reconnect')",'Private article drafts'=>"SELECT COUNT(*) FROM posts WHERE status='draft'"];
  $out=[];foreach($queries as$label=>$sql)try{$out[$label]=(int)db()->query($sql)->fetchColumn();}catch(Throwable){$out[$label]=null;}return $out;
 }
 /** Check effective public metadata, not private desk draft fields. All
  * findings are editorial prompts, never inferred Google ranking penalties. */
-function ux_seo_review(array $rows):array {
- $seenTitles=[];$seenDescriptions=[];
+function ux_seo_review(array $rows,?array $sitemap=null):array {
+ $seenTitles=[];$seenDescriptions=[];$links=[];$incoming=[];$inventory=[];
+ if($sitemap!==null){foreach($sitemap as$entry)if(isset($entry['loc']))$inventory[$entry['loc']]=true;foreach($rows as$r){$source=(string)$r['url'];$summary=ux_contextual_links($source,(string)($r['content_html']??''),$inventory);$links[$source]=$summary;foreach($summary['targets']as$target)$incoming[$target][$source]=true;}}
  $prepared=[];
  foreach($rows as$r){
   $title=plain_text((string)($r['seo_title']??''))?:plain_text((string)($r['title']??''));
@@ -127,17 +173,26 @@ function ux_seo_review(array $rows):array {
   if(mb_strlen($description)>220)$notes[]='Review the preview description for focus; length is not a ranking rule.';
   if(empty($r['image_ready']))$notes[]='Approved relevant photograph is missing or awaiting review.';
   elseif(empty($r['image_alt_ready']))$notes[]='Write an accurate featured-image description instead of a fallback title.';
-  $out[]=['id'=>(int)$r['id'],'title'=>$r['title'],'url'=>$r['url'],'effective_title'=>$title,'effective_description'=>$description,'notes'=>$notes];
+  $linkSummary=null;if($sitemap!==null){
+   $l=$links[$r['url']];$linkSummary=['coverage'=>$l['coverage'],'outbound'=>count($l['targets']),'inbound_sample'=>count($incoming[$r['url']]??[]),'unknown'=>$l['unknown'],'noncanonical'=>$l['noncanonical'],'private'=>$l['private'],'generic'=>$l['generic']];
+   if($l['coverage']!=='complete')$notes[]='Contextual link scan was incomplete; review the article body manually.';
+   elseif(!$l['targets'])$notes[]='Consider a useful contextual link to a related canonical article or resource when relevant.';
+   if($l['unknown'])$notes[]='Verify local links outside the current sitemap inventory; these are not confirmed broken links.';
+   if($l['noncanonical'])$notes[]='Review relative, parameterized or noncanonical local links.';
+   if($l['private'])$notes[]='Review possible private-route links in the public article urgently.';
+   if($l['generic'])$notes[]='Use descriptive, concise link text where it helps readers.';
+  }
+  $out[]=['id'=>(int)$r['id'],'title'=>$r['title'],'url'=>$r['url'],'effective_title'=>$title,'effective_description'=>$description,'notes'=>$notes,'links'=>$linkSummary];
  }
  return $out;
 }
 function ux_seo_audit(): array {
  require_once __DIR__.'/article_banner_policy.php';require_once __DIR__.'/editorial_banners.php';
- $q=db()->query('SELECT p.id,p.title,p.slug,p.standfirst,p.seo_title,p.seo_description,p.content_html,p.featured_image,p.featured_image_alt,p.featured_image_caption FROM posts p WHERE '.editorial_public_where().' ORDER BY p.published_at DESC,p.id DESC LIMIT 200');
+ $q=db()->query('SELECT p.id,p.title,p.slug,p.standfirst,p.seo_title,p.seo_description,p.content_html,p.featured_image,p.featured_image_alt,p.featured_image_caption FROM posts p WHERE '.editorial_public_where().' ORDER BY p.published_at DESC,p.id DESC LIMIT 120');
  $rows=[];foreach($q->fetchAll()as$p){$image=abp_post_image($p);$p['url']=url('/my-thoughts/'.$p['slug']);$p['image_ready']=$image['url']!=='';$p['image_alt_ready']=!empty($image['real_photo'])&&trim((string)$image['alt'])!==''||$p['image_ready']&&trim((string)$p['featured_image_alt'])!=='';$rows[]=$p;}
  // Public desk records use the frozen public fields and article, never the
  // current writer draft. Keep each original canonical opportunity URL.
- foreach(['opportunity','sponsored']as$kind)foreach(desk_public_list($kind)as$r){
+ foreach(['opportunity'=>60,'sponsored'=>20]as$kind=>$limit){$count=0;foreach(desk_public_list($kind)as$r){
   if($kind==='opportunity'&&!opportunity_person_visible_record($r))continue;
   $p=$r['public']['article']??null;if(!is_array($p))continue;
   $publicRecord=$r;$publicRecord['fields']=$r['public']['fields'];
@@ -146,9 +201,9 @@ function ux_seo_audit(): array {
   // not optional private writer SEO overrides.
   $p['seo_title']='';$p['seo_description']='';if($kind==='sponsored')$p['standfirst']='Sponsored feature. '.($p['standfirst']?:excerpt($p['content_html'],220));
   $p['image_ready']=!empty($image['url'])||$kind==='sponsored'&&!empty($p['featured_image']);$p['image_alt_ready']=!empty($image['alt'])||$kind==='sponsored'&&!empty($p['featured_image_alt']);$rows[]=$p;
-  if(count($rows)>=200)break 2;
- }
- return ux_seo_review(array_slice($rows,0,200));
+  if(++$count>=$limit)break;
+ }}
+ return ux_seo_review($rows,ux_primary_sitemap_entries());
 }
 function ux_dispatch(string $path): bool {
  if($path==='/publishing-sitemap.xml'){journeys_method(['GET','HEAD']);header('Content-Type: application/xml; charset=utf-8');if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo sitemap_xml(ux_sitemap_entries());return true;}
