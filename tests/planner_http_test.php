@@ -382,6 +382,30 @@ try{
   $draft=cj_owned($actor,'job',$draftId);$draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
   $taxOut=ph_request($draftOut);ph_check($taxOut['status']===200&&str_contains($taxOut['body'],'NOT A TAX INVOICE')&&str_contains($taxOut['body'],'Different Synthetic Client')&&str_contains($taxOut['body'],'KES 2,088.00')&&!str_contains($taxOut['body'],'FIXTURE123')&&!str_contains($taxOut['body'],'000000000002'),'Worksheet includes exact accepted amounts and omits personal identity and bank account');
   $job=cj_owned($actor,'job',$jid);ph_check(ph_request('/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'].'&type=kra-worksheet&format=txt')['status']===409,'Already invoiced job cannot prepare another fiscal invoice worksheet');
+
+  // A durable local fiscal intent protects the exact accepted quote and uncertain external handoff.
+  $dp=ph_request($draftPath);$prep=ph_form($dp['body'],'kra-intent-prepare')+['solution'=>'online_portal','fiscal_evidence'=>'Synthetic classified quote review','confirm'=>'1','classification_review'=>'1'];
+  ph_check(ph_request($draftPath,$prep)['status']===200&&!isset(cj_owned($actor,'job',$draftId)['kra_intent']),'Fiscal preparation requires duplicate check');
+  $prep['duplicate_review']='1';ph_check(ph_request($draftPath,array_replace($prep,['quote_hash'=>str_repeat('0',64)]))['status']===200,'Changed quote digest rejected');
+  ph_check(ph_request($draftPath,$prep)['status']===302,'Fiscal preparation saved locally');
+  $draft=cj_owned($actor,'job',$draftId);$intent=$draft['kra_intent'];ph_check($intent['state']==='prepared'&&$intent['amount']===208800&&cj_kra_intent_current($draft,$intent),'Exact accepted quote and taxpayer retained');
+  ph_check(ph_request($draftPath,array_replace($prep,['version'=>(string)$draft['version']]))['status']===200&&cj_owned($actor,'job',$draftId)['kra_intent']['id']===$intent['id'],'Second preparation blocked');
+  $dp=ph_request($draftPath);$hold=ph_form($dp['body'],'kra-intent-hold')+['fiscal_evidence'=>'Synthetic external attempt uncertain','confirm'=>'1'];
+  ph_check(ph_request($draftPath,$hold)['status']===302,'External attempt held before repeat');
+  $draft=cj_owned($actor,'job',$draftId);
+  ph_check($draft['kra_intent']['state']==='awaiting'&&ph_request('/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt')['status']===409,'Uncertain handoff blocks another worksheet');
+  $dp=ph_request($draftPath);$clear=ph_form($dp['body'],'kra-intent-clear')+['fiscal_evidence'=>'Synthetic official absence check','confirm'=>'1'];
+  ph_check(ph_request($draftPath,$clear)['status']===200&&cj_owned($actor,'job',$draftId)['kra_intent']['state']==='awaiting','Cannot clear without actual absence confirmation');
+  $clear['absence_confirm']='1';ph_check(ph_request($draftPath,$clear)['status']===302,'Reviewed absence permits a fresh local preparation');
+  $dp=ph_request($draftPath);$prep=array_replace($prep,ph_form($dp['body'],'kra-intent-prepare'));
+  ph_check(ph_request($draftPath,$prep)['status']===302,'Reprepare after reviewed absence');
+  $draft=cj_owned($actor,'job',$draftId);
+  ph_check($draft['kra_intent']['id']!==$intent['id']&&count($draft['kra_intent_history'])===1&&$draft['kra_intent_history'][0]['state']==='cleared','Cleared intent history preserved');
+  $dp=ph_request($draftPath);$inv=ph_form($dp['body'],'invoice')+['issue_date'=>$today,'due_date'=>$today,'account_confirm'=>'1','confirm'=>'1','official_confirm'=>'1','source'=>'etims','external_reference'=>'SYNTH-ETIMS-FISCAL-REVIEW','evidence'=>'Synthetic actual original reference'];
+  ph_check(ph_request($draftPath,$inv)['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'Exact fiscal intent requires separate reconciliation');
+  $inv['intent_reconcile']='1';$inv['actual_solution']='ecitizen_lite';ph_check(ph_request($draftPath,$inv)['status']===200,'Wrong fiscal solution cannot be substituted');
+  $inv['actual_solution']='online_portal';ph_check(ph_request($draftPath,$inv)['status']===302,'Actual official invoice evidence linked to matching fiscal intent');
+  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['kra_intent']['state']==='linked'&&$draft['invoice']['fiscal_intent_id']===$draft['kra_intent']['id']&&$draft['invoice']['etims_solution']==='online_portal','Local linkage retains exact solution, reference and intent');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailBefore,'Commercial workflow neither sends nor queues mail');
 
 
