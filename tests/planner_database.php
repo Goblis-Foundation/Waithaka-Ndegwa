@@ -576,6 +576,7 @@ $remDone=execproj_milestone_state($uid,$rid,$transition($remSaved,$remId,'comple
 pd($remDone['milestones'][$remId]['audit_source']===$remMilestone['audit_source']&&$remDone['milestones'][$remId]['state']==='completed','Completion retains the immutable audit provenance');
 pd(!array_filter(execproj_exceptions($uid,$when,'labl-group',[],[]),static fn($r)=>$r['url']==='/write/projects?id='.$rid.'#milestone-'.$remId),'Resolved remediation leaves open critical queue');
 pd(executive_ai_reviews($uid,$rid)===[$remAudit],'Accepting a finding never edits the retained audit');
+foreach([execproj_key($uid,$rid),executive_ai_review_key($uid,$rid)]as$fixtureKey)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureKey]);
 
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Project and source links create no correspondence');
 echo "PASS: durable private projects, exact source links, cycle detection, transitive prerequisites, cancellation and reopening, explicit closure and deadline exceptions.\n";
