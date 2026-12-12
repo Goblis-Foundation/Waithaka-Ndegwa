@@ -478,6 +478,16 @@ $p=execproj_milestone_create($uid,$pid,$bInput);$b=array_key_last($p['milestones
 $cInput=array_replace($bInput,['version'=>$p['version'],'request_id'=>bin2hex(random_bytes(16)),'title'=>'Final milestone','dependencies'=>[$b],'due'=>'2026-12-15']);
 $p=execproj_milestone_create($uid,$pid,$cInput);$c=array_key_last($p['milestones']);
 pd(execproj_blockers($p['milestones'][$b],$p['milestones'])===[$a],'Open prerequisite blocks dependent milestone');
+$aiPreview=executive_ai_project_preview($uid,$pid);
+pd($aiPreview['id']===$pid&&$aiPreview['version']===$p['version']&&$aiPreview['entity']==='labl-group','AI review pins the exact private project revision and organisation');
+pd(str_contains($aiPreview['source'],'First prerequisite')&&str_contains($aiPreview['source'],'Dependent milestone')&&str_contains($aiPreview['source'],'prerequisites: M1')&&str_contains($aiPreview['source'],'dependency chain: Unresolved'),'Project projection includes milestone dependency evidence');
+foreach(['Fixture lead','Project-linked commitment fixture','Project-linked activity fixture',$commit['id'],$activity['id']]as$private)pd(!str_contains($aiPreview['source'],$private),'Project preview excludes linked records, private IDs and responsibility fields');
+executive_ai_project_assert($aiPreview,(string)$p['version'],'labl-group');
+px(fn()=>executive_ai_project_assert($aiPreview,(string)($p['version']-1),'labl-group'));
+px(fn()=>executive_ai_project_assert($aiPreview,(string)$p['version'],'goblis-foundation'));
+px(fn()=>executive_ai_project_preview($uid+1,$pid));
+pd(execproj_owned($uid,$pid)===$p,'Local AI preview leaves authoritative project unchanged');
+
 $transition=static fn($p,$mid,$state)=>['version'=>$p['version'],'milestone'=>$mid,'state'=>$state,'reason'=>'Synthetic verified decision','confirm'=>'1'];
 px(fn()=>execproj_milestone_state($uid,$pid,$transition($p,$b,'completed')));
 px(fn()=>execproj_milestone_state($uid,$pid,$transition($p,$b,'in_progress')));
