@@ -108,3 +108,6 @@ body.workspace-auth .ux-card .ux-action-list a{font-size:.85rem;min-height:44px;
 @media(max-width:800px){.workspace-auth .dashboard-projects-grid{grid-template-columns:minmax(0,1fr)}}
 
 .workspace-auth .dashboard-projects .executive-workspace-card>p>a{display:inline-flex;align-items:center;min-height:32px;padding:4px 0;}
+
+.workspace-auth .dashboard-projects .project-list-secondary{padding:0 0 8px 32px}
+.workspace-auth .dashboard-projects .project-list-secondary a{display:inline-flex;min-height:40px;padding:4px 0;font-size:.78rem;color:#53677b;overflow-wrap:anywhere}

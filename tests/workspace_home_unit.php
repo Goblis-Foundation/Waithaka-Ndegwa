@@ -20,9 +20,9 @@ function portfolio_record_context(array $r):string{return $r['entity'];}
 function execproj_id(string $id):string{return $id;}
 function execproj_rows(int $uid):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return $uid===7?[['user'=>7,'state'=>'active','id'=>str_repeat('a',32),'title'=>'Current local plan','entity'=>'personal','due'=>'','updated'=>10],['user'=>7,'state'=>'completed','id'=>str_repeat('b',32),'title'=>'Retained completed plan','entity'=>'personal','due'=>'','updated'=>20],['user'=>8,'state'=>'active','id'=>str_repeat('c',32),'title'=>'Other writer private plan','entity'=>'personal','due'=>'','updated'=>30]]:[];}
 function chatlaunch_list(int $uid,string $entity,string $q,bool $archived):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');if($uid!==7)return [];return [
- ['kind'=>'project','title'=>'Pinned native project','url'=>'https://chatgpt.com/g/g-p-'.str_repeat('a',32).'/project','entity'=>'personal','pinned'=>true,'workspace'=>'Fixture'],
+ ['kind'=>'project','title'=>'Pinned native project','url'=>'https://chatgpt.com/g/g-p-'.str_repeat('a',32).'/project','entity'=>'personal','pinned'=>true,'workspace'=>'Fixture','id'=>str_repeat('d',32),'local_project'=>str_repeat('a',32)],
  ['kind'=>'conversation','title'=>'Native conversation not a project','url'=>'https://chatgpt.com/c/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','entity'=>'personal','pinned'=>false,'workspace'=>'Fixture'],
- ['kind'=>'project','title'=>'Second native project','url'=>'https://chatgpt.com/g/g-p-'.str_repeat('b',32).'/project','entity'=>'personal','pinned'=>false,'workspace'=>'Fixture']
+ ['kind'=>'project','title'=>'Second native project','url'=>'https://chatgpt.com/g/g-p-'.str_repeat('b',32).'/project','entity'=>'personal','pinned'=>false,'workspace'=>'Fixture','id'=>str_repeat('e',32),'local_project'=>str_repeat('c',32)]
 ];}
 function docbox_records(int $uid):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return $uid===7?[['owner'=>7,'state'=>'stored'],['owner'=>7,'state'=>'reviewed'],['owner'=>7,'state'=>'stored','archived'=>true],['owner'=>8,'state'=>'stored']]:[];}
 
@@ -46,6 +46,8 @@ home_check(workspace_home_journeys()[0][2]==='/write/articles','Writing journey 
 $GLOBALS['fail']=false;$directory=workspace_home_projects(7);
 home_check(array_column($directory['native_projects'],'title')===['Pinned native project','Second native project'],'Native directory retains project shortcuts only, preserving pin order.');
 home_check(array_column($directory['local_projects'],'title')===['Current local plan','Retained completed plan'],'Retained local plans remain distinct, current plans first, other owner excluded.');
+home_check($directory['native_projects'][0]['local_project']===str_repeat('a',32)&&$directory['native_projects'][0]['link_state']==='linked','Linked native project resolves to owned local working plan.');
+home_check($directory['native_projects'][1]['local_project']===null&&$directory['native_projects'][1]['link_state']==='review','Unavailable or other-writer plan is never exposed through a native shortcut.');
 home_check(workspace_home_projects(8)===['native_projects'=>[],'local_projects'=>[]],'Project inventory is writer isolated.');
 $GLOBALS['fail']=true;home_check(workspace_home_projects(7)===['native_projects'=>null,'local_projects'=>null],'Unavailable inventory is not a verified empty list.');
 echo "PASS: dashboard unknown-state, owner privacy, daily priorities and public/private journey boundaries.\n";
