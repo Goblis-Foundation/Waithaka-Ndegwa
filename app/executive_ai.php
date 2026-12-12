@@ -92,7 +92,10 @@ function executive_ai_http(string $url,array $headers,array $payload):array {
 }
 function executive_ai_generate(string $provider,array $config,string $instructions,string $source,?callable $transport=null):string {
  if($provider==='openai')return openai_generate($config['key'],$config['model'],$instructions,$source,1800);
- if($provider==='gemini')return google_gemini_generate($instructions,$source,1800);
+ if($provider==='gemini'){
+  try{$response=publishing_http('POST','https://generativelanguage.googleapis.com/v1beta/interactions',['x-goog-api-key: '.$config['key']],google_gemini_interaction_body($config['model'],$instructions,$source,1800))['data'];}catch(Throwable){throw new ExecutiveAiException('Gemini did not return a completed interpretation.');}
+  return google_gemini_interaction_text($response);
+ }
  $payload=executive_ai_payload($provider,$config['model'],$instructions,$source);
  if($provider==='anthropic')$response=($transport??'executive_ai_http')('https://api.anthropic.com/v1/messages',['x-api-key: '.$config['key'],'anthropic-version: 2026-10-21'],$payload);
  elseif($provider==='foundry')$response=($transport??'executive_ai_http')($config['endpoint'],['api-key: '.$config['key']],$payload);
