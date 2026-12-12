@@ -61,6 +61,8 @@ class AuditTests(unittest.TestCase):
         self.assertIn("Retired slogan in public presentation",findings)
         current=fixture('<a href="/contact">Contact</a><a href="/enterprises">My Enterprise Journey profiles</a><a href="https://other.example.org/media-centre" target="_blank" rel="noopener noreferrer">Source</a>')
         self.assertEqual(a.document_findings("/explore",current),[])
+        legacy=fixture('<a href="/writing">Archive</a><a href="/writing/example">Article</a><a href="https://other.example.org/writing" target="_blank" rel="noopener noreferrer">External</a>')
+        self.assertEqual(sum("Retired public writing link" in f for f in a.document_findings("/explore",legacy)),2)
     def test_public_download_contract(self):
         path="/resources/first-customer-checklist/download"
         self.assertEqual(a.public_route(path),path)
