@@ -120,14 +120,24 @@ db()->prepare("INSERT INTO publishing_connections(service,provider,status,extern
     ->execute([encrypt_secret(json_encode(['access_token'=>'SYNTHETIC_PRIVATE_TOKEN'])),json_encode($scopes),json_encode($resources),$resource,$actor]);
 $requestCount=0;$fixture=static function(string $endpoint,array $body)use(&$requestCount):array {
     $requestCount++;discovery_db_check($endpoint==='https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awaithakandegwa.com/searchAnalytics/query','Google request targets the confirmed property in a fixed documented endpoint.');
-    discovery_db_check($body['dataState']==='final' && $body['type']==='web' && $body['aggregationType']==='byProperty','Only finalized property-level web-search data is requested.');
+    $isPage=$body['dimensions']===['page'];
+    discovery_db_check($body['dataState']==='final' && $body['type']==='web' && $body['aggregationType']===($isPage?'auto':'byProperty'),'Finalized web-search requests distinguish page and property aggregation.');
+    if($isPage)discovery_db_check($body['rowLimit']===500,'Page sample has an explicit 500-row limit.');
     $current=$requestCount%2===1;$keys=$body['dimensions']===[]?[]:[$body['dimensions'][0].($current?'-current':'-previous')];
+    if($isPage)$keys=[url($current?'/opportunities/country/kenya':'/my-thoughts/previous-page')];
     return ['rows'=>[['keys'=>$keys,'clicks'=>$keys===[]?($current?500:400):5,'impressions'=>$keys===[]?5000:50,'ctr'=>0.1,'position'=>4.0]]];
 };
 $reportId=discovery_gsc_refresh(28,$actor,$fixture);$saved=discovery_gsc_latest(28);
-discovery_db_check($requestCount===8 && (int)$saved['success']['id']===$reportId,'One complete report saves all eight documented period/dimension reads.');
+discovery_db_check($requestCount===10 && (int)$saved['success']['id']===$reportId,'One complete report saves all ten documented period/dimension reads.');
 discovery_db_check($saved['success']['data']['totals']['current']['clicks']==500 && $saved['success']['data']['totals']['previous']['clicks']==400,'Property totals come from their own requests, not a sum of truncated query rows.');
 discovery_db_check($saved['success']['data']['dimensions']['query'][0]['previous']===null,'A current-only query is not invented as zero in the previous period.');
+$pages=$saved['success']['data']['dimensions']['page'];
+discovery_db_check(count($pages)===2&&$pages[0]['key']===url('/opportunities/country/kenya')&&$pages[0]['previous']===null&&$pages[1]['current']===null,'Page performance includes supported opportunity paths and preserves absent period observations.');
+$beforeUnauthorized=$requestCount;
+discovery_db_reject(fn()=>discovery_gsc_refresh(28,$actor+1,$fixture),'A different Writer cannot use the confirmed Google connection.');
+discovery_db_check($requestCount===$beforeUnauthorized&&discovery_gsc_latest(28,$actor+1)['success']===null&&discovery_gsc_latest(28,$actor+1)['connection']===null,'Other Writers cannot request or read the connected Writer reports.');
+discovery_db_check((int)discovery_gsc_latest(28,$actor)['success']['id']===$reportId,'The connected Writer can still read the exact retained report.');
+
 discovery_db_check(!str_contains(json_encode($saved,JSON_THROW_ON_ERROR),'SYNTHETIC_PRIVATE_TOKEN') && !isset($saved['connection']['credentials_encrypted']),'Report projections never include provider credentials.');
 discovery_db_reject(fn()=>discovery_gsc_refresh(28,$actor,fn()=>throw new RuntimeException('SYNTHETIC_SENSITIVE_PROVIDER_BODY')),'Provider failures become explicit failed report attempts.');
 $failed=discovery_gsc_latest(28);discovery_db_check($failed['latest']['status']==='failed' && (int)$failed['success']['id']===$reportId && $failed['latest']['payload_json']===null,'A failed refresh preserves the last successful snapshot instead of fabricating zero data.');
