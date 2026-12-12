@@ -88,3 +88,12 @@ planner_office_fixture($pptx,function($path){
 });
 $schema=planner_openai_schema(true);pc(in_array('source_ref',$schema['properties']['rows']['items']['required'],true),'Office AI structured response must contain a source reference');
 echo "PASS: bounded Office extraction, literal worksheet import, source references, archive safety and no external actions.\n";
+
+
+$coverage=planner_coverage_intervals([[30,50],[5,25],[20,35],[50,60],[80,120],[0,5],[100,150]],10,100);
+pc($coverage===['blocks'=>[[10,60],[80,100]],'total'=>2],'Calendar coverage clips to local day, merges overlap/adjacency and excludes outside intervals');
+$intervals=[];for($i=0;$i<15;$i++)$intervals[]=[$i*10,$i*10+5];
+$coverage=planner_coverage_intervals($intervals,0,200);pc($coverage['total']===15&&count($coverage['blocks'])===12,'Calendar coverage retains exact block count with bounded display');
+pc(planner_coverage_intervals([[0,10],[100,110]],10,100)===['blocks'=>[],'total'=>0],'Exclusive day boundaries do not create phantom busy blocks');
+$rejected=false;try{planner_coverage_intervals([[20,10]],0,100);}catch(RuntimeException){$rejected=true;}pc($rejected,'Invalid intervals cannot be shown as empty availability');
+echo "PASS: read-only calendar coverage clipping, coalescing, display bounds and invalid interval handling.\n";

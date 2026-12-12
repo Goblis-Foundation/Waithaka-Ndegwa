@@ -90,6 +90,33 @@ function recurrence_busy(int $uid,array $items,array $cfg,array $snapshot,?int $
  if(function_exists('msdelta_local_busy'))foreach(msdelta_local_busy($uid,$now??time())as[$s,$e])$add($s,$e,'selected Outlook observation');
  return $out;
 }
+/** Time-only observation summary: merge overlapping/adjacent busy intervals
+ * within one provider, never infer event identity or create an activity. */
+function planner_coverage_intervals(array $intervals,int $begin,int $end):array {
+ $out=[];foreach($intervals as$r){if(!is_array($r)||!is_int($r[0]??null)||!is_int($r[1]??null)||$r[1]<=$r[0])throw new RuntimeException('Calendar observation timing needs review.');$s=max($begin,$r[0]);$e=min($end,$r[1]);if($s<$e)$out[]=[$s,$e];}
+ usort($out,static fn($a,$b)=>$a<=>$b);$merged=[];foreach($out as[$s,$e]){$i=count($merged)-1;if($i>=0&&$s<=$merged[$i][1])$merged[$i][1]=max($e,$merged[$i][1]);else $merged[]=[$s,$e];}
+ return ['blocks'=>array_slice($merged,0,12),'total'=>count($merged)];
+}
+function planner_calendar_coverage(int $uid,string $date,string $zone,int $now):array {
+ if($uid<1||$uid!==(int)(comm_config()['owner']??0))return [];
+ $tz=comm_zone($zone);$day=(new DateTimeImmutable('@'.$now))->setTimezone($tz)->format('Y-m-d');comm_date($date);
+ $last=(new DateTimeImmutable($day.'T12:00:00Z'))->modify('+13 days')->format('Y-m-d');
+ $begin=(new DateTimeImmutable($date.' 00:00:00',$tz))->getTimestamp();$end=(new DateTimeImmutable($date.' 00:00:00',$tz))->modify('+1 day')->getTimestamp();
+ $sources=[
+  ['name'=>'Google Calendar','href'=>'/write/google/sync','enabled'=>static fn()=>!empty(gcs_config($uid)['enabled']),'read'=>static fn()=>gcs_local_busy($uid,$now)],
+  ['name'=>'Outlook','href'=>'/write/microsoft#calendar-continuity','enabled'=>static function()use($uid){foreach(ms_accounts()as$slot=>$email)if(!empty(msdelta_policy($slot,$uid)['enabled']))return true;return false;},'read'=>static fn()=>msdelta_local_busy($uid,$now)],
+ ];
+ $rows=[];foreach($sources as$source){
+  $row=['name'=>$source['name'],'href'=>$source['href'],'state'=>'review','blocks'=>[],'total'=>0];
+  try{
+   if(!$source['enabled']())$row['state']='disabled';
+   elseif($date<$day||$date>$last)$row['state']='outside';
+   else $row=array_replace($row,planner_coverage_intervals($source['read'](),$begin,$end),['state'=>'observed']);
+  }catch(Throwable){/* Never disclose a provider error, title, account or token. */}
+  $rows[]=$row;
+ }
+ return $rows;
+}
 function recurrence_overlap(array $busy,int $s,int $e):?string {
  foreach($busy as[$a,$b,$kind])if(comm_overlap($s,$e,$a,$b))return $kind;return null;
 }
