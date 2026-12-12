@@ -59,4 +59,34 @@ $GLOBALS['worker_account']['verified_at']='reviewed-again';$result=gcs_work($now
 // A competing worker may commit after the queue is built but before this worker acquires its lock.
 $GLOBALS['hook_key']=$key;$GLOBALS['lock_hook']=static function()use($key,$now){$GLOBALS['store'][$key]['attempted']=$now+1000;$GLOBALS['store'][$key]['retry_at']=$now+2000;};
 $result=gcs_work($now+1000,$failure);check($callCount===2&&$result['failed']===0,'Worker rechecks retry eligibility after acquiring the calendar lock');
+// Private scheduling uses complete observations for every selected Google calendar.
+$store=[];$GLOBALS['worker_account']=$a+['calendars_json'=>'[{"id":"selected","timezone":"Africa/Nairobi"}]'];
+gcs_preferences(7,true,false);
+denied(fn()=>gcs_local_busy(7,$now),'Opted-in selected calendar cannot be assumed free before refresh');
+check(count(gcs_local_exceptions(7,$now,'all'))===1&&gcs_local_exceptions(7,$now,'goblis-group')===[],'Recovery exception remains in shared owner context only');
+$allDay=['id'=>'all-day','start'=>['date'=>'2026-10-29'],'end'=>['date'=>'2026-10-30']];
+$withZone=['id'=>'timed-zone','start'=>['dateTime'=>'2026-10-29T16:00:00','timeZone'=>'Africa/Nairobi'],'end'=>['dateTime'=>'2026-10-29T17:00:00','timeZone'=>'Africa/Nairobi']];
+gcs_work($now,static fn()=>['data'=>['items'=>[fixture_event(),$allDay,$withZone],'nextSyncToken'=>'planning-token']]);
+$busy=gcs_local_busy(7,$now);
+check(in_array([strtotime('2026-10-29T07:00:00Z'),strtotime('2026-10-29T08:00:00Z')],$busy,true),'Selected timed event contributes exact busy interval');
+check(in_array([strtotime('2026-10-28T21:00:00Z'),strtotime('2026-10-29T21:00:00Z')],$busy,true),'All-day event respects actual calendar timezone and exclusive end');
+check(in_array([strtotime('2026-10-29T13:00:00Z'),strtotime('2026-10-29T14:00:00Z')],$busy,true),'Offsetless zoned timed event retains correct offset');
+check(gcs_local_busy(8,$now)===[]&&gcs_local_exceptions(8,$now,'all')===[],'Collaborators cannot receive owner calendar coverage');
+check(gcs_local_exceptions(7,$now,'all')===[],'Fresh complete selected coverage clears recovery exception');
+$saved=$store[$key];$store[$key]['until']='2026-11-01';
+denied(fn()=>gcs_local_busy(7,$now),'Short observation cannot cover planning horizon');
+$store[$key]=$saved;$store[$key]['attempted']=$now+1;
+denied(fn()=>gcs_local_busy(7,$now+1),'In-flight newer refresh cannot establish complete availability');
+$store[$key]=$saved;$store[$key.'.notice']=['number'=>'2','at'=>$now+1];
+denied(fn()=>gcs_local_busy(7,$now+1),'Newer notification requires reconciliation before scheduling');
+unset($store[$key.'.notice']);
+denied(fn()=>gcs_local_busy(7,$now+901),'Stale selected coverage blocks automated planning');
+$GLOBALS['worker_account']['verified_at']='new-grant';
+denied(fn()=>gcs_local_busy(7,$now),'Reconnected grant must refresh selected calendars');
+$GLOBALS['worker_account']['verified_at']=$a['verified_at'];$GLOBALS['worker_account']['selected_json']='[]';
+denied(fn()=>gcs_local_busy(7,$now),'Enabled refresh without selected coverage requires review');
+gcs_preferences(7,false,false);
+check(gcs_local_busy(7,$now)===[]&&gcs_local_exceptions(7,$now,'all')===[],'Disabled policy never adds scheduling constraints');
+denied(fn()=>gcs_local_interval($allDay,''),'All-day event without known calendar timezone requires review');
+denied(fn()=>gcs_local_interval(['id'=>'mixed','start'=>['date'=>'2026-10-29'],'end'=>['dateTime'=>'2026-10-30T00:00:00Z']],'UTC'),'Mixed all-day and timed boundaries require review');
 echo 'PASS: '.$checks." incremental-calendar, bounded-cache and authenticated-notification checks. No provider called.\n";

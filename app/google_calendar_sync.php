@@ -157,6 +157,45 @@ function gcs_cached(array $a,string $calendar,string $start,string $end,?int $no
     foreach($r['events']??[]as$e){$s=strtotime($e['start']['dateTime']??$e['start']['date'].'T00:00:00Z');$t=strtotime($e['end']['dateTime']??$e['end']['date'].'T00:00:00Z');if($s<$max&&$t>$min)$items[]=$e;}
     return ['items'=>$items];
 }
+/** Selected Google observations must cover the whole local 14-date planning
+ * horizon. Never fetch or write to a provider from a scheduling decision. */
+function gcs_local_interval(array $event,string $calendarZone): ?array {
+    $item=gcs_event($event);if($item===null)return null;
+    $allDay=isset($item['start']['date']);if($allDay!==isset($item['end']['date'])||isset($item['start']['dateTime'])===$allDay||isset($item['end']['dateTime'])===$allDay)throw new RuntimeException('Selected Google event timing needs review.');
+    $times=[];foreach(['start','end']as$key){
+        $t=$item[$key];$zone=$t['timeZone']??$calendarZone;
+        if($allDay&&$zone==='')throw new RuntimeException('Selected Google all-day calendar timezone needs review.');
+        $d=new DateTimeImmutable($t['dateTime']??$t['date'],new DateTimeZone($zone!==''?$zone:'UTC'));
+        $times[]=$d->getTimestamp();
+    }
+    if($times[1]<=$times[0])throw new RuntimeException('Selected Google event timing needs review.');
+    return $times;
+}
+function gcs_local_busy(int $uid,int $now): array {
+    if($uid<1||$uid!==(int)(comm_config()['owner']??0))return [];
+    $cfg=gcs_config($uid);if(empty($cfg['enabled']))return [];
+    $busy=[];$selected=0;
+    foreach(google_calendar_accounts($uid)as$a){
+        $ids=publishing_decode($a['selected_json']);
+        if(!$ids)continue;
+        if($a['status']!=='connected')throw new RuntimeException('Selected Google calendar connection needs review.');
+        $zones=array_column(publishing_decode($a['calendars_json']??'[]'),'timezone','id');
+        foreach($ids as$id){
+            if(++$selected>30)throw new RuntimeException('Selected Google calendar coverage exceeds its bound.');
+            $key=gcs_key((int)$a['id'],$id);$cache=comm_get($key);$notice=comm_get($key.'.notice');
+            if(!empty($cache['error'])||!is_int($cache['observed']??null)||$cache['observed']<$now-900||$cache['observed']>$now+60||($cache['attempted']??0)>$cache['observed']||($cache['revision']??'')!==gcs_revision($a)||($cache['owner']??0)!==$uid||($cache['key']??'')!==$key||($cache['calendar']??'')!==$id||empty($cache['sync_token'])||!is_array($cache['events']??null)||($cache['from']??'9999')>gmdate('Y-m-d',$now-86400)||($cache['until']??'')<gmdate('Y-m-d',$now+15*86400)||($notice&&hash('sha256',publishing_json($notice))!==($cache['notice_seen']??'')))throw new RuntimeException('Selected Google calendar observation is stale or incomplete. Review calendar continuity before generating more work.');
+            if(count($cache['events'])>2000)throw new RuntimeException('Selected Google calendar coverage exceeds its bound.');
+            foreach($cache['events']as$e){if(!is_array($e))throw new RuntimeException('Selected Google event timing needs review.');$interval=gcs_local_interval($e,(string)($zones[$id]??''));if($interval!==null)$busy[]=$interval;}
+            if(!gcs_context_current($a,$id,$cfg)||comm_get($key.'.notice')!==$notice)throw new RuntimeException('Selected Google calendar changed during observation. Review again.');
+        }
+    }
+    if($selected===0||gcs_config($uid)!==$cfg)throw new RuntimeException('Selected Google calendar coverage needs review.');
+    return $busy;
+}
+function gcs_local_exceptions(int $uid,int $now,string $selected): array {
+    if($selected!=='all'||$uid!==(int)(comm_config()['owner']??0)||empty(gcs_config($uid)['enabled']))return [];
+    try{gcs_local_busy($uid,$now);return [];}catch(Throwable){return [['kind'=>'Google calendar recovery','title'=>'Selected Google calendar observations require review','entity'=>'unassigned','reason'=>'Calendar coverage is stale, incomplete or changed. Review the selected calendars before relying on local availability.','url'=>'/write/google/sync','critical'=>true]];}
+}
 function gcs_dispatch(string $path): bool {
     if($path!=='/write/google/sync')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
     if($uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'Owner access required.';return true;}
