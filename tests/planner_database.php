@@ -487,6 +487,20 @@ px(fn()=>executive_ai_project_assert($aiPreview,(string)($p['version']-1),'labl-
 px(fn()=>executive_ai_project_assert($aiPreview,(string)$p['version'],'goblis-foundation'));
 px(fn()=>executive_ai_project_preview($uid+1,$pid));
 pd(execproj_owned($uid,$pid)===$p,'Local AI preview leaves authoritative project unchanged');
+$aiRequest=bin2hex(random_bytes(16));$aiReceiptKey='executive.ai.receipts.'.$uid;$aiReceiptsBefore=comm_get($aiReceiptKey,[]);
+$aiOutput="Synthetic Claude review\nVerify source and tests.";
+$aiReceipt=['at'=>time(),'provider'=>'anthropic','entity'=>'labl-group','task'=>'technical','state'=>'completed suggestion','project'=>$pid,'project_version'=>$p['version'],'output_digest'=>hash('sha256',$aiOutput)];
+comm_put($aiReceiptKey,$aiReceiptsBefore+[$aiRequest=>$aiReceipt]);
+$aiSave=['project'=>$pid,'request_id'=>$aiRequest,'response'=>$aiOutput,'confirm'=>'1'];
+px(fn()=>executive_ai_review_save($uid,array_replace($aiSave,['confirm'=>'0'])));
+px(fn()=>executive_ai_review_save($uid,array_replace($aiSave,['response'=>'Altered suggestion'])));
+px(fn()=>executive_ai_review_save($uid+1,$aiSave));
+$aiSaved=executive_ai_review_save($uid,$aiSave);
+pd($aiSaved['response']===$aiOutput&&$aiSaved['provider']==='anthropic'&&$aiSaved['project_version']===$p['version'],'Exact confirmed Claude suggestion retained with provenance');
+pd(executive_ai_review_save($uid,$aiSave)===$aiSaved&&executive_ai_reviews($uid,$pid)===[$aiSaved],'Saving same result does not duplicate private review');
+pd(execproj_owned($uid,$pid)===$p,'Saved AI suggestion never changes the project or milestones');
+comm_put($aiReceiptKey,$aiReceiptsBefore);
+
 
 $transition=static fn($p,$mid,$state)=>['version'=>$p['version'],'milestone'=>$mid,'state'=>$state,'reason'=>'Synthetic verified decision','confirm'=>'1'];
 px(fn()=>execproj_milestone_state($uid,$pid,$transition($p,$b,'completed')));
