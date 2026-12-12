@@ -1,0 +1,17 @@
+(()=>{'use strict';
+const root=document.querySelector('[data-speech-rehearsal]');if(!root)return;
+const q=s=>root.querySelector(s),panel=q('[data-prompt-panel]'),controls=q('[data-prompt-controls]'),start=q('[data-prompt-start]'),reset=q('[data-prompt-reset]'),full=q('[data-prompt-fullscreen]'),size=q('[data-prompt-size]'),speed=q('[data-prompt-speed]'),scroll=q('[data-prompt-scroll]'),text=q('[data-prompt-text]'),time=q('[data-prompt-time]'),status=q('[data-prompt-status]'),seconds=q('[data-prompt-seconds]');
+if(![panel,controls,start,reset,full,size,speed,scroll,text,time,status,seconds].every(Boolean))return;
+let running=false,frame=0,last=null,elapsed=0,position=0;
+const update=()=>{const s=Math.min(14400,Math.floor(elapsed/1000));time.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(s>0)seconds.value=String(s);};
+const pause=message=>{running=false;if(frame)cancelAnimationFrame(frame);frame=0;last=null;start.textContent='Start scrolling';status.textContent=message;update();};
+const tick=now=>{if(!running)return;const dt=last===null?0:Math.max(0,Math.min(200,now-last));last=now;elapsed+=dt;position+=Number(speed.value)*dt/1000;scroll.scrollTop=position;update();if(scroll.scrollTop>=Math.max(0,scroll.scrollHeight-scroll.clientHeight)-1||elapsed>=14400000){pause('End of scroll. Review the elapsed time and coverage.');return;}frame=requestAnimationFrame(tick);};
+start.addEventListener('click',()=>{if(running){pause('Paused.');return;}if(scroll.scrollTop>=Math.max(0,scroll.scrollHeight-scroll.clientHeight)-1){status.textContent='At the end. Reset or scroll back to continue.';return;}position=scroll.scrollTop;last=null;running=true;start.textContent='Pause';status.textContent='Scrolling.';frame=requestAnimationFrame(tick);});
+reset.addEventListener('click',()=>{pause('Reset.');elapsed=0;position=0;scroll.scrollTop=0;seconds.value='';update();});
+size.addEventListener('input',()=>{if(running)pause('Paused for text-size change.');text.style.fontSize=Math.max(24,Math.min(72,Number(size.value)||40))+'px';});
+full.addEventListener('click',async()=>{try{if(document.fullscreenElement===panel)await document.exitFullscreen();else if(panel.requestFullscreen)await panel.requestFullscreen();}catch(_){status.textContent='Full screen is unavailable on this device.';}});
+if(!panel.requestFullscreen)full.hidden=true;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause('Paused while hidden.');});window.addEventListener('pagehide',()=>{if(running)pause('Paused.');});
+scroll.addEventListener('wheel',()=>{if(running)pause('Paused for manual scrolling.');},{passive:true});scroll.addEventListener('touchstart',()=>{if(running)pause('Paused for manual scrolling.');},{passive:true});scroll.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)&&running)pause('Paused for manual scrolling.');});
+controls.hidden=false;
+})();

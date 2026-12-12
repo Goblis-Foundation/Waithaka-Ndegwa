@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/meeting_office_exports.php';
+require_once __DIR__.'/document_brand.php';
 require_once __DIR__.'/followups.php';
 
 /** Meeting intelligence is a separate revisioned record attached to an owned note.
@@ -162,7 +163,7 @@ function meeting_report_lines(array $note,array $r):array {
  return $lines;
 }
 function meeting_plain_report(array $note,array $r):string {
- return implode("\n\n",array_column(meeting_report_lines($note,$r),1))."\n";
+ return wn_document_text(meeting_report_lines($note,$r),'Meeting report','Owner-reviewed revision '.$r['revision']);
 }
 /** Spreadsheet injection guard: reviewed text must not turn into a formula. */
 function meeting_csv_cell(string $s):string {return preg_match('/^[\s\x{FEFF}]*[=+\-@]/u',$s)?"'".$s:$s;}
@@ -175,23 +176,7 @@ function meeting_xml(string $s):string {
  return htmlspecialchars($s,ENT_QUOTES|ENT_XML1|ENT_SUBSTITUTE,'UTF-8');
 }
 /** Native editable Word document; no remote rendering or conversion service. */
-function meeting_docx(array $note,array $r):string {
- $ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
- $paragraphs='';
- foreach(meeting_report_lines($note,$r)as[$kind,$text]){
-  foreach(explode("\n",$text)as$line){
-   $heading=$kind==='heading';$meta=$kind==='meta';
-   $paragraphs.='<w:p><w:pPr><w:spacing w:after="'.($heading?'140':'100').'" w:before="'.($heading?'200':'0').'"/>'.($heading?'<w:keepNext/>':'').'</w:pPr><w:r><w:rPr>'.($heading?'<w:b/><w:color w:val="173B3F"/><w:sz w:val="32"/>':($meta?'<w:color w:val="52636A"/><w:sz w:val="20"/>':'<w:sz w:val="24"/>')).'</w:rPr><w:t xml:space="preserve">'.meeting_xml($line).'</w:t></w:r></w:p>';
-  }
- }
- $xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
- $parts=[
-  '[Content_Types].xml'=>$xml.'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
-  '_rels/.rels'=>$xml.'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-  'word/document.xml'=>$xml.'<w:document xmlns:w="'.$ns.'"><w:body>'.$paragraphs.'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>'
- ];
- return meeting_package($parts);
-}
+function meeting_docx(array $note,array $r):string {return wn_document_docx(meeting_report_lines($note,$r),'Meeting report','Owner-reviewed revision '.$r['revision']);}
 function meeting_package(array $parts):string {
  $path=tempnam(sys_get_temp_dir(),'wk-output-');if($path===false)throw new RuntimeException('Document storage is unavailable.');
  try{
@@ -214,20 +199,16 @@ function meeting_deck_html(array $note,array $r):string {
  }
  return $html.'</body></html>';
 }
-function meeting_print_html(array $note,array $r):string {
- $esc='meeting_html_escape';$html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'.$esc($note['title']).' - Report</title><style>body{font:16px/1.55 system-ui,sans-serif;color:#172d32;margin:32px auto;padding:0 24px;max-width:800px}h1,h2{line-height:1.2;color:#173b3f;break-after:avoid}h2{font-size:1.2rem;margin-top:2rem}p{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#53686c}@media print{@page{size:A4;margin:18mm}body{margin:0;padding:0;max-width:none}h2{break-after:avoid}}</style></head><body>';
- $first=true;foreach(meeting_report_lines($note,$r)as[$kind,$text]){$tag=$kind==='heading'?($first?'h1':'h2'):($kind==='meta'?'small':'p');$html.='<'.$tag.'>'.$esc($text).'</'.$tag.'>';$first=false;}
- return $html.'</body></html>';
-}
+function meeting_print_html(array $note,array $r):string {return wn_document_html(meeting_report_lines($note,$r),'Meeting report','Owner-reviewed revision '.$r['revision']);}
 function meeting_output(array $note,array $record,string $format):array {
  return match($format){
-  'txt'=>['mime'=>'text/plain; charset=UTF-8','name'=>'meeting-report.txt','bytes'=>meeting_plain_report($note,$record),'download'=>true],
-  'csv'=>['mime'=>'text/csv; charset=UTF-8','name'=>'meeting-actions.csv','bytes'=>meeting_csv($record),'download'=>true],
-  'docx'=>['mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','name'=>'meeting-report.docx','bytes'=>meeting_docx($note,$record),'download'=>true],
-  'xlsx'=>['mime'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','name'=>'meeting-actions.xlsx','bytes'=>meeting_xlsx($note,$record),'download'=>true],
-  'pptx'=>['mime'=>'application/vnd.openxmlformats-officedocument.presentationml.presentation','name'=>'meeting-presentation.pptx','bytes'=>meeting_pptx($note,$record),'download'=>true],
-  'report'=>['mime'=>'text/html; charset=UTF-8','name'=>'meeting-report.html','bytes'=>meeting_print_html($note,$record),'download'=>false],
-  'presentation','deck'=>['mime'=>'text/html; charset=UTF-8','name'=>'meeting-presentation.html','bytes'=>meeting_deck_html($note,$record),'download'=>$format==='deck'],
+  'txt'=>['mime'=>'text/plain; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-report.txt','bytes'=>meeting_plain_report($note,$record),'download'=>true],
+  'csv'=>['mime'=>'text/csv; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-actions.csv','bytes'=>meeting_csv($record),'download'=>true],
+  'docx'=>['mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','name'=>'waithaka-ndegwa-meeting-report.docx','bytes'=>meeting_docx($note,$record),'download'=>true],
+  'xlsx'=>['mime'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','name'=>'waithaka-ndegwa-meeting-actions.xlsx','bytes'=>meeting_xlsx($note,$record),'download'=>true],
+  'pptx'=>['mime'=>'application/vnd.openxmlformats-officedocument.presentationml.presentation','name'=>'waithaka-ndegwa-meeting-presentation.pptx','bytes'=>meeting_pptx($note,$record),'download'=>true],
+  'report'=>['mime'=>'text/html; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-report.html','bytes'=>meeting_print_html($note,$record),'download'=>false],
+  'presentation','deck'=>['mime'=>'text/html; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-presentation.html','bytes'=>meeting_deck_html($note,$record),'download'=>$format==='deck'],
   default=>throw new InvalidArgumentException('Choose a supported meeting output.')
  };
 }
@@ -237,7 +218,7 @@ function meeting_dispatch(string $path):bool {
  try{$id=meeting_text_value($_GET['id']??'','Note',32,true);$note=workspace_note_owned($uid,$id);}catch(InvalidArgumentException){not_found();return true;}
  if($path==='/write/notes/meeting/output'){
   try{$r=meeting_load($uid,$note);meeting_reviewed($r,$note,$_GET['revision']??null);$format=$_GET['format']??'';if(!is_string($format))throw new InvalidArgumentException('Choose a supported meeting output.');$out=meeting_output($note,$r,$format);
-   if(str_starts_with($out['mime'],'text/html'))header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+   if(str_starts_with($out['mime'],'text/html'))header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
    header('Content-Type: '.$out['mime']);header('Content-Disposition: '.($out['download']?'attachment':'inline').'; filename="'.$out['name'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($out['bytes']));if($_SERVER['REQUEST_METHOD']!=='HEAD')echo $out['bytes'];
   }catch(InvalidArgumentException|RuntimeException){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested meeting output is unavailable. Review the current saved meeting first.';}
   return true;

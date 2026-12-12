@@ -210,12 +210,44 @@ function field_archive(int $uid,string $kind,string $id,array $in):array{
  });
 }
 function field_time(int $ts,string $zone):string{return (new DateTimeImmutable('@'.$ts))->setTimezone(comm_zone($zone))->format('j M Y · H:i T');}
+/** Export the saved local plan without contacts, provider calls or reservations. */
+function field_document_lines(array $r):array{
+ $isTrip=$r['kind']==='trip';
+ $lines=[['heading',$r['title']],['meta',portfolio_label($r).' | Revision '.$r['version'].' | '.($r['archived']?'Archived':'Active local record')],['body',$r['brief']]];
+ if($isTrip){
+  $lines[]=['heading','Itinerary'];
+  foreach($r['legs']as$leg){$lines[]=['heading',field_types()[$leg['mode']].': '.$leg['origin'].' → '.$leg['destination']];
+   $lines[]=['body',field_time($leg['start'],$leg['from_zone']).' ('.$leg['from_zone'].') → '.field_time($leg['end'],$leg['to_zone']).' ('.$leg['to_zone'].')'."\n".(!empty($leg['cancelled'])?'Cancelled locally; operator cancellation not verified':($leg['state']==='operator_confirmed'?'Owner checked with operator':'Planned; not verified'))."\n".trim($leg['operator'].' '.$leg['service'])."\n".$leg['evidence']];
+  }
+  if(!$r['legs'])$lines[]=['body','No itinerary legs recorded.'];
+  $lines[]=['heading','Expenses and estimates'];
+  foreach(field_expense_totals($r)as$c=>$total)$lines[]=['body',field_money($total['estimate'],$c).' estimated | '.field_money($total['recorded'],$c).' owner-recorded'];
+  foreach($r['expenses']??[]as$row)$lines[]=['body',$row['date'].' | '.$row['description'].' | '.field_money($row['minor'],$row['currency']).' | '.(!empty($row['void'])?'Voided; excluded from totals':($row['state']==='estimate'?'Estimate':'Owner-recorded cost'))."\n".$row['evidence']];
+  $lines[]=['meta','Original currencies are separate. This report does not establish settlement or reservation status.'];
+ }else{
+  $lines[]=['meta',field_formats()[$r['format']].' | Intended destination: '.field_channels()[$r['channel']]];
+  if($s=$r['schedule']??null)$lines[]=['body','Private schedule: '.field_time($s['start'],$s['timezone']).' → '.field_time($s['end'],$s['timezone']).' ('.$s['timezone'].')'];
+  $lines[]=['heading','Interview questions / running order'];$lines[]=['body',$r['questions']];
+  $lines[]=['heading','Private preparation and permissions'];$lines[]=['body',$r['consent_note']];
+  foreach(['permission'=>'Permissions','connectivity'=>'Connectivity','power'=>'Power and storage','audio'=>'Audio and camera','backup'=>'Local backup','review'=>'Audience and publication review']as$key=>$label)$lines[]=['body',$label.': '.(!empty($r['checks'][$key])?'Owner marked reviewed':'Outstanding')];
+  $lines[]=['meta','Private production plan only; not a confirmed event or broadcast.'];
+ }
+ return $lines;
+}
 function field_dispatch(string $path):bool {
- if(!in_array($path,['/write/travel','/write/live-studio'],true))return false;
- require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
+ if(!in_array($path,['/write/travel','/write/live-studio','/write/travel/output','/write/live-studio/output'],true))return false;
+ $output=str_ends_with($path,'/output');if($output)$path=substr($path,0,-7);
+ require_auth();private_response_headers();journeys_method($output?['GET','HEAD']:['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'This private workspace is reserved for its owner.';return true;}
  $kind=$path==='/write/travel'?'trip':'session';$error='';$record=null;
  if(isset($_GET['id']))try{$record=field_owned($uid,$kind,field_nonce($_GET['id']));}catch(Throwable){not_found();return true;}
+ if($output){
+  try{$format=$_GET['format']??null;$version=$_GET['version']??null;
+   if(!$record||!is_string($format)||!is_string($version)||$version!==(string)$record['version'])throw new InvalidArgumentException('Reload the current record.');
+   $label=$kind==='trip'?'Private travel itinerary':'Private production brief';
+   wn_document_serve(wn_document_output(field_document_lines($record),$label,'Local planning record — not independently verified',$format),$kind==='trip'?'travel-itinerary':'production-brief');
+  }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested current planning document is unavailable.';}return true;
+ }
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??'';$id=$record['id']??'';
   if($action==='create')$record=field_create($uid,$kind,$_POST);
