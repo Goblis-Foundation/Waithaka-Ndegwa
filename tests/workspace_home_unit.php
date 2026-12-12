@@ -6,6 +6,20 @@ function comm_user_devices(int $id):array{if(!empty($GLOBALS['fail']))throw new 
 function comm_get(string $key,array $default=[]):array{return $default;}
 function comm_zone(string $zone):DateTimeZone{return new DateTimeZone($zone);}
 function planner_day(int $id,string $date,string $zone):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return [['title'=>'past','start'=>time()-200,'end'=>time()-100,'status'=>'planned'],['title'=>'later','start'=>time()+100,'end'=>time()+200,'status'=>'planned'],['title'=>'cancelled','start'=>time(),'end'=>time()+200,'status'=>'cancelled']];}
+function followup_rows(int $uid):array{
+ if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');
+ if($uid!==7)return [];
+ $out=[];foreach(['later','soon','today','overdue','undated','later','completed']as$i=>$deadline)$out[]=['id'=>str_pad(dechex($i+1),32,'0',STR_PAD_LEFT),'user'=>7,'title'=>'Commitment '.$i,'state'=>$deadline==='completed'?'completed':'open','due'=>$deadline==='undated'?'':'2026-12-'.str_pad((string)($i+10),2,'0',STR_PAD_LEFT),'timezone'=>'Africa/Nairobi','entity'=>'personal','deadline'=>$deadline,'created'=>$i];
+ $out[]=['id'=>str_repeat('e',32),'user'=>8,'state'=>'open','title'=>'Other writer private title','due'=>'2026-12-12','timezone'=>'Africa/Nairobi','entity'=>'personal','deadline'=>'overdue'];
+ return $out;
+}
+function followup_id(string $id):string{return $id;}
+function followup_deadline(array $r,int $now):string{return $r['deadline'];}
+function followup_rank(array $r):int{return ['overdue'=>0,'today'=>1,'soon'=>2,'undated'=>4,'later'=>5][$r['deadline']]??5;}
+function portfolio_record_context(array $r):string{return $r['entity'];}
+function execproj_rows(int $uid):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return $uid===7?[['user'=>7,'state'=>'active'],['user'=>7,'state'=>'completed'],['user'=>8,'state'=>'active']]:[];}
+function docbox_records(int $uid):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return $uid===7?[['owner'=>7,'state'=>'stored'],['owner'=>7,'state'=>'reviewed'],['owner'=>7,'state'=>'stored','archived'=>true],['owner'=>8,'state'=>'stored']]:[];}
+
 require dirname(__DIR__).'/app/workspace_home.php';
 function home_check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 $GLOBALS['reads']=0;$a=workspace_home_snapshot(7);home_check($a['is_owner']&&$a['open']===0&&$a['devices']===1,'Known empty inbox and enabled-device count');home_check(count($a['activities'])===2&&$a['activities'][0]['title']==='past'&&$a['activities'][1]['title']==='later'&&$a['active_total']===2&&$a['agenda_counts']===['earlier'=>1,'now'=>0,'upcoming'=>1]&&$a['completed_total']===1,'Full chronological day retains earlier unfinished and separately lists cancelled work');
@@ -13,4 +27,14 @@ $b=workspace_home_snapshot(8);home_check(!$b['is_owner']&&!$b['can_communicate']
 $GLOBALS['fail']=true;$c=workspace_home_snapshot(7);home_check($c['open']===null&&$c['devices']===null&&$c['activities']===null,'Unavailable inventories stay unknown');
 $now=10000;$many=[];foreach(range(1,35)as$i)$many[]=['id'=>(string)$i,'title'=>'Item '.$i,'status'=>'planned','start'=>$now+$i,'end'=>$now+$i+300];$many[]=['title'=>'In progress','status'=>'confirmed','start'=>$now-1,'end'=>$now+100];$d=workspace_home_agenda(array_reverse($many),$now);home_check(count($d['activities'])===30&&$d['active_total']===36&&$d['activities'][0]['phase']==='now'&&$d['agenda_counts']['upcoming']===35,'Agenda count includes every activity, bounded display and chronology');
 $paths=[];foreach(workspace_home_journeys()as[$name,$public,$private,$flow]){home_check(str_starts_with($public,'/')&&!str_starts_with($public,'/write')&&str_starts_with($private,'/write'),'Public/private routes are separate');$paths[]=$public;}home_check(count(array_unique($paths))===8,'Eight distinct visitor journeys after Opportunities retirement');
+
+$GLOBALS['fail']=false;$work=workspace_home_work(7,10000);
+home_check($work['commitments_open']===6&&$work['commitments_due']===3&&count($work['commitment_queue'])===5,'Bounded priority queue with full retained counts.');
+home_check(array_column($work['commitment_queue'],'deadline')===['overdue','today','soon','undated','later'],'Prioritize deadlines then undated and later obligations.');
+home_check($work['projects_active']===1&&$work['documents_review']===1,'Count active projects and unarchived unreviewed documents only for this writer.');
+home_check(!str_contains(json_encode($work),'Other writer private title'),'No cross-writer title in dashboard.');
+$other=workspace_home_work(8,10000);home_check($other['commitments_open']===0&&$other['projects_active']===0&&$other['documents_review']===0,'Other writer sees their own empty inventory.');
+$GLOBALS['fail']=true;$failed=workspace_home_work(7,10000);home_check($failed['commitments_open']===null&&$failed['commitment_queue']===null&&$failed['projects_active']===null&&$failed['documents_review']===null,'Unavailable workload sources remain unknown.');
+home_check(workspace_home_journeys()[0][2]==='/write/articles','Writing journey points to dedicated library.');
+
 echo "PASS: dashboard unknown-state, owner privacy, daily priorities and public/private journey boundaries.\n";
