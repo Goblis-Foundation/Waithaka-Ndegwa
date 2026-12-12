@@ -209,5 +209,6 @@ function execproj_dispatch(string $path):bool {
  try{$activities=array_column(array_values(array_filter(planner_rows($uid),static fn($r)=>(int)($r['user']??0)===$uid)),null,'id');}catch(Throwable){$coverage[]='Program activity sources unavailable.';}
  $projectAiReviews=null;$canProjectAi=$uid>0&&$uid===(int)(comm_config()['owner']??0);
  if($project&&$canProjectAi)try{$projectAiReviews=executive_ai_reviews($uid,$project['id']);}catch(Throwable){$coverage[]='Saved AI project reviews unavailable.';}
- render_write('executive_projects',['writeTitle'=>'Projects & milestones','project'=>$project,'projects'=>$projects,'commitments'=>$commitments,'activities'=>$activities,'selected'=>$selected,'prefill'=>$prefill,'coverage'=>$coverage,'zone'=>followup_timezone($uid),'canProjectAi'=>$canProjectAi,'projectAiReviews'=>$projectAiReviews,'error'=>$error]);return true;
+ $nativeProjectLink=null;if($project&&function_exists('chatlaunch_native_for_project'))try{$nativeProjectLink=chatlaunch_native_for_project($uid,$project);}catch(Throwable){$coverage[]='Native project association needs review.';}
+ render_write('executive_projects',['writeTitle'=>'Projects & milestones','project'=>$project,'projects'=>$projects,'commitments'=>$commitments,'activities'=>$activities,'selected'=>$selected,'prefill'=>$prefill,'coverage'=>$coverage,'zone'=>followup_timezone($uid),'canProjectAi'=>$canProjectAi,'projectAiReviews'=>$projectAiReviews,'nativeProjectLink'=>$nativeProjectLink,'error'=>$error]);return true;
 }
