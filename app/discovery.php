@@ -354,9 +354,10 @@ function discovery_periods(int $days=28,?DateTimeImmutable $now=null): array {
     return ['days'=>$days,'start'=>$start->format('Y-m-d'),'end'=>$end->format('Y-m-d'),'previous_start'=>$previousStart->format('Y-m-d'),'previous_end'=>$previousEnd->format('Y-m-d'),'timezone'=>'America/Los_Angeles'];
 }
 
-function discovery_gsc_connection(): array {
+function discovery_gsc_connection(?int $actor=null): array {
     $connection=publishing_connection('google_search_console');
     if(!$connection || $connection['provider']!=='google' || $connection['status']!=='connected' || empty($connection['verified_at']) || empty($connection['external_id']))throw new DiscoveryValidationException('Connect Google Search Console and confirm a returned property first.');
+    if($actor!==null&&($actor<1||(int)($connection['connected_by']??0)!==$actor))throw new DiscoveryValidationException('This Search Console connection belongs to another Writer.');
     $scopes=publishing_decode($connection['scopes_json']);
     if(!in_array('https://www.googleapis.com/auth/webmasters.readonly',$scopes,true) && !in_array('https://www.googleapis.com/auth/webmasters',$scopes,true))throw new DiscoveryValidationException('Reconnect Google Search Console with its read permission.');
     $resource=(string)$connection['selected_resource'];$found=false;
@@ -370,7 +371,20 @@ function discovery_gsc_fingerprint(array $connection): string {
 }
 
 /** Missing dimension rows are unknown, not fabricated zeroes. Totals use a separate undimensioned API request. */
-function discovery_gsc_row_limit(?string $dimension): int { return $dimension===null?1:($dimension==='country'?300:100); }
+function discovery_gsc_row_limit(?string $dimension): int { return match($dimension){null=>1,'country'=>300,'page'=>500,default=>100}; }
+/** Use the current canonical site's supported public path patterns for a
+ * bounded historical performance projection. No arbitrary URLs or queries
+ * are stored from the page dimension. This is not an indexability assertion. */
+function discovery_gsc_page_url(string $value):?string {
+ if(strlen($value)>2048||preg_match('/[\x00-\x20\x7f\\\\]/',$value))return null;
+ $p=parse_url($value);$origin=parse_url(base_url());
+ if(!$p||!$origin||isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment'])||($p['scheme']??'')!==($origin['scheme']??'')||($p['host']??'')!==($origin['host']??'')||($p['port']??null)!==($origin['port']??null))return null;
+ $path=$p['path']??'/';if($value!==url($path))return null;
+ if(discovery_public_path($path)||in_array($path,['/professional-information','/opportunities','/opportunities/countries','/opportunities/jobs','/partner-stories','/enterprises','/events','/ubunifu','/explore','/monthly-roundup'],true))return $value;
+ if(preg_match('~^/(?:topic/[a-z0-9-]+|my-thoughts/group/[a-z-]+|opportunities/country/[a-z-]+|opportunities/(?:[a-f0-9]{32}|[a-z0-9]+(?:-[a-z0-9]+)+)|partner-stories/[a-z0-9]+(?:-[a-z0-9]+)+|enterprises/[a-z0-9-]+|monthly-roundup/[0-9]{4}-(?:0[1-9]|1[0-2]))$~D',$path)&&!preg_match('~^/(?:opportunities/(?:review|evidence|submit|suggest)|partner-stories/(?:review|evidence))(?:/|$)~',$path))return $value;
+ return null;
+}
+
 
 function discovery_gsc_rows(array $response,?string $dimension,int $limit): array {
     if(isset($response['error']) || (isset($response['rows']) && (!is_array($response['rows']) || !array_is_list($response['rows']))))throw new RuntimeException('Search Console returned an invalid report.');
@@ -388,6 +402,7 @@ function discovery_gsc_rows(array $response,?string $dimension,int $limit): arra
             if(!isset($row[$metric]) || (!is_int($row[$metric])&&!is_float($row[$metric])) || !is_finite((float)$row[$metric]) || $row[$metric]<0 || ($metric==='ctr' && $row[$metric]>1))throw new RuntimeException('Search Console returned invalid metrics.');
             $metrics[$metric]=(float)$row[$metric];
         }
+        if($dimension==='page'&&discovery_gsc_page_url($key)===null)continue;
         $clean[]=['key'=>$key]+$metrics;
     }
     return $clean;
@@ -399,25 +414,25 @@ function discovery_gsc_comparison(array $current,array $previous): array {
     $rows=array_values($rows);usort($rows,static fn($a,$b)=>(($b['current']['clicks']??-1)<=>($a['current']['clicks']??-1)) ?: strcmp((string)$a['key'],(string)$b['key']));return $rows;
 }
 
-/** Explicit Writer action only: eight documented Search Analytics reads, no notification or indexing mutation. */
+/** Explicit Writer action only: ten documented Search Analytics reads, no notification or indexing mutation. */
 function discovery_gsc_refresh(int $days,int $actor,?callable $testRequest=null): int {
     $testing=app_config('app_env')==='testing';
     if($testRequest!==null && !$testing)throw new RuntimeException('A reporting fixture is restricted to testing.');
     if($testing && $testRequest===null)throw new RuntimeException('Live reports are disabled in tests.');
-    $periods=discovery_periods($days);$connection=discovery_gsc_connection();$fingerprint=discovery_gsc_fingerprint($connection);
+    $periods=discovery_periods($days);$connection=discovery_gsc_connection($actor);$fingerprint=discovery_gsc_fingerprint($connection);
     $lock=db()->query("SELECT GET_LOCK('waithaka_discovery_gsc',0)");if((int)$lock->fetchColumn()!==1)throw new DiscoveryValidationException('A Search Console report is already running.');
     $id=0;
     try {
         db()->prepare("INSERT INTO discovery_gsc_reports(connection_id,connection_fingerprint,property_url,days,period_start,period_end,previous_start,previous_end,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,'running',?,UTC_TIMESTAMP())")
             ->execute([$connection['id'],$fingerprint,$connection['selected_resource'],$days,$periods['start'],$periods['end'],$periods['previous_start'],$periods['previous_end'],$actor]);$id=(int)db()->lastInsertId();
         $endpoint='https://www.googleapis.com/webmasters/v3/sites/'.rawurlencode($connection['selected_resource']).'/searchAnalytics/query';
-        $payload=['periods'=>$periods,'type'=>'web','data_state'=>'final','row_limit'=>100,'row_limits'=>['query'=>100,'country'=>300,'device'=>100],'totals'=>[],'dimensions'=>[]];
+        $payload=['periods'=>$periods,'type'=>'web','data_state'=>'final','row_limit'=>100,'row_limits'=>['query'=>100,'country'=>300,'device'=>100,'page'=>500],'totals'=>[],'dimensions'=>[]];
         $headers=$testing?[]:publishing_bearer(publishing_access_token($connection));
-        foreach(['totals'=>null,'query'=>'query','country'=>'country','device'=>'device']as$name=>$dimension) {
+        foreach(['totals'=>null,'query'=>'query','country'=>'country','device'=>'device','page'=>'page']as$name=>$dimension) {
             $pairs=[];
             foreach(['current','previous']as$period) {
                 $body=['startDate'=>$period==='current'?$periods['start']:$periods['previous_start'],'endDate'=>$period==='current'?$periods['end']:$periods['previous_end'],
-                    'dimensions'=>$dimension===null?[]:[$dimension],'type'=>'web','dataState'=>'final','aggregationType'=>'byProperty','rowLimit'=>discovery_gsc_row_limit($dimension),'startRow'=>0];
+                    'dimensions'=>$dimension===null?[]:[$dimension],'type'=>'web','dataState'=>'final','aggregationType'=>$dimension==='page'?'auto':'byProperty','rowLimit'=>discovery_gsc_row_limit($dimension),'startRow'=>0];
                 $response=$testRequest!==null?$testRequest($endpoint,$body):publishing_http('POST',$endpoint,$headers,$body)['data'];
                 if(!is_array($response))throw new RuntimeException('Search Console returned an invalid report.');
                 $pairs[$period]=discovery_gsc_rows($response,$dimension,discovery_gsc_row_limit($dimension));
@@ -425,7 +440,7 @@ function discovery_gsc_refresh(int $days,int $actor,?callable $testRequest=null)
             if($dimension===null)$payload['totals']=['current'=>$pairs['current'][0]??null,'previous'=>$pairs['previous'][0]??null];
             else $payload['dimensions'][$name]=discovery_gsc_comparison($pairs['current'],$pairs['previous']);
         }
-        if(!hash_equals($fingerprint,discovery_gsc_fingerprint(discovery_gsc_connection())))throw new DiscoveryValidationException('The confirmed Google property changed during this report. Refresh it again.');
+        if(!hash_equals($fingerprint,discovery_gsc_fingerprint(discovery_gsc_connection($actor))))throw new DiscoveryValidationException('The confirmed Google property changed during this report. Refresh it again.');
         db()->prepare("UPDATE discovery_gsc_reports SET status='success',payload_json=?,completed_at=UTC_TIMESTAMP() WHERE id=?")
             ->execute([json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),$id]);return $id;
     }catch(Throwable $exception) {
@@ -435,9 +450,10 @@ function discovery_gsc_refresh(int $days,int $actor,?callable $testRequest=null)
     }finally{db()->query("SELECT RELEASE_LOCK('waithaka_discovery_gsc')");}
 }
 
-function discovery_gsc_latest(?int $days=null): array {
-    try{$connection=discovery_gsc_connection();}catch(DiscoveryValidationException $exception){return ['connection'=>null,'latest'=>null,'success'=>null,'notice'=>$exception->getMessage()];}
+function discovery_gsc_latest(?int $days=null,?int $actor=null): array {
+    try{$connection=discovery_gsc_connection($actor);}catch(DiscoveryValidationException $exception){return ['connection'=>null,'latest'=>null,'success'=>null,'notice'=>$exception->getMessage()];}
     $params=[$connection['id'],discovery_gsc_fingerprint($connection)];$where='connection_id=? AND connection_fingerprint=?';
+    if($actor!==null){$where.=' AND requested_by=?';$params[]=$actor;}
     if($days!==null){$where.=' AND days=?';$params[]=$days;}
     $latest=db()->prepare('SELECT * FROM discovery_gsc_reports WHERE '.$where.' ORDER BY id DESC LIMIT 1');$latest->execute($params);
     $success=db()->prepare("SELECT * FROM discovery_gsc_reports WHERE ".$where." AND status='success' ORDER BY id DESC LIMIT 1");$success->execute($params);
