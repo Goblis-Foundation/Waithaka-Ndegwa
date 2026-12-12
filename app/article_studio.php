@@ -88,6 +88,29 @@ function article_photo_insert(string $html,array $photos):string {
  }
  $out='';foreach($body->childNodes as$n)$out.=$dom->saveHTML($n);return sanitize_html($out);
 }
+/** Normalize a new photograph locally before making it publicly accessible.
+ * Re-encoding strips embedded EXIF/GPS metadata and avoids huge page images. */
+function article_photo_prepare(string $path,string $mime):array {
+ if(!function_exists('imagewebp')||!function_exists('imagecreatefromstring'))throw new InvalidArgumentException('Photo optimisation is unavailable. Use the Media library or try again when image support is configured.');
+ $size=@getimagesize($path);if(!$size||$size[0]<1||$size[1]<1||$size[0]*$size[1]>20000000||!in_array($mime,['image/jpeg','image/png','image/webp'],true)||($size['mime']??'')!==$mime)throw new InvalidArgumentException('Choose a valid photograph up to 20 megapixels.');
+ $bytes=file_get_contents($path);if(!is_string($bytes)||strlen($bytes)>8*1024*1024)throw new InvalidArgumentException('Photo must be 8 MB or smaller.');
+ $image=@imagecreatefromstring($bytes);unset($bytes);if(!$image)throw new InvalidArgumentException('The photograph could not be decoded.');
+ $out=null;$temp=null;
+ try{
+  $scale=min(1,1600/max($size[0],$size[1]));$w=max(1,(int)round($size[0]*$scale));$h=max(1,(int)round($size[1]*$scale));
+  $out=imagecreatetruecolor($w,$h);if(!$out)throw new RuntimeException('Unable to allocate the prepared photograph.');
+  imagealphablending($out,false);imagesavealpha($out,true);
+  if(!imagecopyresampled($out,$image,0,0,0,0,$w,$h,$size[0],$size[1]))throw new RuntimeException('Unable to resize the photograph.');
+  $orientation=1;if($mime==='image/jpeg'&&function_exists('exif_read_data')){$exif=@exif_read_data($path,'IFD0',true,false);$orientation=(int)($exif['IFD0']['Orientation']??1);}
+  if(in_array($orientation,[2,5,7],true))imageflip($out,IMG_FLIP_HORIZONTAL);elseif($orientation===4)imageflip($out,IMG_FLIP_VERTICAL);
+  $angle=match($orientation){3=>180,5,8=>90,6,7=>-90,default=>0};
+  if($angle!==0){$rotated=imagerotate($out,$angle,0);if(!$rotated)throw new RuntimeException('Unable to correct photograph orientation.');imagedestroy($out);$out=$rotated;}
+  $temp=tempnam(sys_get_temp_dir(),'wk-article-photo-');if(!$temp||!imagewebp($out,$temp,82))throw new RuntimeException('Unable to prepare the photograph.');
+  $actual=@getimagesize($temp);if(!$actual||($actual['mime']??'')!=='image/webp'||filesize($temp)<1||filesize($temp)>8*1024*1024)throw new RuntimeException('Prepared photograph is unavailable or too large.');
+  $result=['path'=>$temp,'width'=>$actual[0],'height'=>$actual[1]];$temp=null;return $result;
+ }finally{if($out)imagedestroy($out);imagedestroy($image);if($temp&&is_file($temp))unlink($temp);}
+}
+
 /** Prevalidate the complete batch, then retain approved public media in the
  * existing library. A failed later draft save leaves library assets recoverable. */
 function article_photo_upload(int $uid,array $post,array $in,array $files):array {
@@ -102,16 +125,19 @@ function article_photo_upload(int $uid,array $post,array $in,array $files):array
   $total+=$meta['bytes'];if($total>24*1024*1024)throw new InvalidArgumentException('The combined photo batch must not exceed 24 MB.');
   $size=getimagesize($file['tmp_name']);if(!$size||$size[0]*$size[1]>20000000)throw new InvalidArgumentException('Choose photos no larger than 20 megapixels.');
   $section=$in['photo_section'][$i]??null;if(!is_string($section)||!isset($sections[$section]))throw new InvalidArgumentException('Choose a valid article section for each selected image.');
-  $items[]=['file'=>$file,'section'=>$section,'alt'=>article_studio_text($in['photo_alt'][$i]??null,500,'photo description'),'caption'=>article_studio_text($in['photo_caption'][$i]??'',500,'caption',false),'width'=>$size[0],'height'=>$size[1]];
+  $items[]=['file'=>$file,'section'=>$section,'alt'=>article_studio_text($in['photo_alt'][$i]??null,500,'photo description'),'caption'=>article_studio_text($in['photo_caption'][$i]??'',500,'caption',false),'width'=>$size[0],'height'=>$size[1],'mime'=>$meta['mime']];
  }
  if(!$items)throw new InvalidArgumentException('Select at least one photograph.');
  return comm_lock('article.photos.'.$uid.'.'.$post['id'],function()use($uid,$post,$in,$items){
   $latest=article_studio_post($uid,$post['id']);article_studio_version($latest,$in['version']??null);
-  $placed=[];$ids=[];
+  $placed=[];$ids=[];$prepared=[];
   try{
-   foreach($items as$p){$id=media_library_store($p['file'],['title'=>mb_substr($p['alt'],0,240),'visibility'=>'public','public_ack'=>'1'],$uid);$ids[]=$id;$asset=media_library_approved_asset($id);if($asset['visibility']!=='public'||$asset['public_url']==='')throw new RuntimeException('Saved photo reference is unavailable.');$placed[]=$p+['url'=>$asset['public_url']];}
+   // Prepare every file before publishing any media bytes.
+   foreach($items as$i=>$p)$prepared[$i]=article_photo_prepare($p['file']['tmp_name'],$p['mime']);
+   foreach($items as$i=>$p){$ready=$prepared[$i];$id=media_library_import($ready['path'],$p['file']['name'],['title'=>mb_substr($p['alt'],0,240),'visibility'=>'public','public_ack'=>'1'],$uid);$ids[]=$id;$asset=media_library_approved_asset($id);if($asset['visibility']!=='public'||$asset['public_url']==='')throw new RuntimeException('Saved photo reference is unavailable.');$placed[]=array_replace($p,['url'=>$asset['public_url'],'width'=>$ready['width'],'height'=>$ready['height']]);}
    $fields=article_studio_fields($latest);$fields['content_html']=article_photo_insert($latest['content_html'],$placed);return writer_save_post($fields,$uid,false);
-  }catch(Throwable $e){if($ids)throw new RuntimeException('The article was not updated. Saved public photos remain available in Media library (asset IDs '.implode(', ',$ids).'). Review the current draft before retrying.');throw $e;}
+  }catch(Throwable $e){if($ids)throw new RuntimeException('The article update could not be confirmed. Saved public photos remain available in Media library (asset IDs '.implode(', ',$ids).'). Review the current draft before retrying.');throw $e;}
+  finally{foreach($prepared as$r)if(is_file($r['path']))unlink($r['path']);}
  });
 }
 function article_studio_dispatch(string $path):bool {
