@@ -133,8 +133,11 @@ def document_findings(path,p):
         host=(parsed.hostname or "").lower().removeprefix("www.")
         internal_hosts={"waithakandegwa.com","waithakandegwa.co.ke",(ROOT.hostname or "").lower().removeprefix("www.")}
         external=parsed.scheme.lower() in {"http","https"} and bool(host) and host not in internal_hosts
-        if not external and parsed.path=="/media-centre" and not parsed.query and not parsed.fragment:
-            findings.append("Retired public link should point to Contact: "+href[:180])
+        if not external and not parsed.query and not parsed.fragment:
+            if parsed.path=="/media-centre":
+                findings.append("Retired public link should point to Contact: "+href[:180])
+            elif re.fullmatch(r"/writing(?:/[a-z0-9-]+)?",parsed.path):
+                findings.append("Retired public writing link should point to My Thoughts: "+href[:180])
         if external:
             rel={token.lower() for token in (link.get("rel") or "").split()}
             if target!="_blank":findings.append("External link does not open in a new tab: "+href[:180])
