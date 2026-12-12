@@ -143,9 +143,12 @@ try{
 
  // Payment review is a minimal, owner-only, read-only local evidence page.
  ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
+ $coverageCollaborator=ph_request('/write/program');ph_check($coverageCollaborator['status']===200&&!str_contains($coverageCollaborator['body'],'aria-label="Selected calendar coverage"'),'Collaborator cannot inspect owner calendar coverage');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
   comm_put('config',array_replace($savedOwnerConfig,['owner'=>$actor]));
+  $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
+  $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
   db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();
   db()->prepare("INSERT INTO payment_reconciliation(contribution_id,state,provider_environment,verification_level,detail) VALUES(?,'review','live','none','PRIVATE-PROVIDER-ERROR-FIXTURE')")->execute([$paymentFixtureId]);
   $paymentPath='/write/payment-review?id='.$paymentFixtureId;$paymentPage=ph_request($paymentPath);
