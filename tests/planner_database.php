@@ -488,17 +488,32 @@ px(fn()=>executive_ai_project_assert($aiPreview,(string)$p['version'],'goblis-fo
 px(fn()=>executive_ai_project_preview($uid+1,$pid));
 pd(execproj_owned($uid,$pid)===$p,'Local AI preview leaves authoritative project unchanged');
 $aiRequest=bin2hex(random_bytes(16));$aiReceiptKey='executive.ai.receipts.'.$uid;$aiReceiptsBefore=comm_get($aiReceiptKey,[]);
-$aiOutput="Synthetic Claude review\nVerify source and tests.";
-$aiReceipt=['at'=>time(),'provider'=>'anthropic','entity'=>'labl-group','task'=>'technical','state'=>'completed suggestion','project'=>$pid,'project_version'=>$p['version'],'output_digest'=>hash('sha256',$aiOutput)];
+$aiOutput="Synthetic OpenAI implementation plan\nVerify source and tests.";
+$aiReceipt=['at'=>time(),'provider'=>'openai','entity'=>'labl-group','task'=>'technical','state'=>'completed suggestion','project'=>$pid,'project_version'=>$p['version'],'output_digest'=>hash('sha256',$aiOutput)];
 comm_put($aiReceiptKey,$aiReceiptsBefore+[$aiRequest=>$aiReceipt]);
 $aiSave=['project'=>$pid,'request_id'=>$aiRequest,'response'=>$aiOutput,'confirm'=>'1'];
 px(fn()=>executive_ai_review_save($uid,array_replace($aiSave,['confirm'=>'0'])));
 px(fn()=>executive_ai_review_save($uid,array_replace($aiSave,['response'=>'Altered suggestion'])));
 px(fn()=>executive_ai_review_save($uid+1,$aiSave));
 $aiSaved=executive_ai_review_save($uid,$aiSave);
-pd($aiSaved['response']===$aiOutput&&$aiSaved['provider']==='anthropic'&&$aiSaved['project_version']===$p['version'],'Exact confirmed Claude suggestion retained with provenance');
+pd($aiSaved['response']===$aiOutput&&$aiSaved['provider']==='openai'&&$aiSaved['project_version']===$p['version'],'Exact confirmed OpenAI suggestion retained with provenance');
 pd(executive_ai_review_save($uid,$aiSave)===$aiSaved&&executive_ai_reviews($uid,$pid)===[$aiSaved],'Saving same result does not duplicate private review');
-pd(execproj_owned($uid,$pid)===$p,'Saved AI suggestion never changes the project or milestones');
+$auditSource=executive_ai_audit_source($uid,$aiPreview,$aiRequest);
+pd($auditSource['response']===$aiOutput&&$auditSource['digest']===$aiSaved['digest']&&str_contains(executive_ai_audit_text($aiPreview,$auditSource),$aiOutput),'Linked Claude audit previews the saved OpenAI output locally');
+px(fn()=>executive_ai_audit_source($uid+1,$aiPreview,$aiRequest));
+px(fn()=>executive_ai_audit_source($uid,array_replace($aiPreview,['entity'=>'goblis-foundation']),$aiRequest));
+$auditRequest=bin2hex(random_bytes(16));$auditOutput='Synthetic independent audit: missing regression tests.';
+$auditReceipt=array_replace($aiReceipt,['provider'=>'anthropic','task'=>'audit','output_digest'=>hash('sha256',$auditOutput),'audit_of'=>$aiRequest,'audit_digest'=>$aiSaved['digest']]);
+$auditSave=['project'=>$pid,'request_id'=>$auditRequest,'response'=>$auditOutput,'confirm'=>'1'];
+comm_put($aiReceiptKey,$aiReceiptsBefore+[$aiRequest=>$aiReceipt,$auditRequest=>array_replace($auditReceipt,['provider'=>'openai'])]);
+px(fn()=>executive_ai_review_save($uid,$auditSave));
+comm_put($aiReceiptKey,$aiReceiptsBefore+[$aiRequest=>$aiReceipt,$auditRequest=>array_replace($auditReceipt,['audit_digest'=>str_repeat('f',64)])]);
+px(fn()=>executive_ai_review_save($uid,$auditSave));
+comm_put($aiReceiptKey,$aiReceiptsBefore+[$aiRequest=>$aiReceipt,$auditRequest=>$auditReceipt]);
+$auditSaved=executive_ai_review_save($uid,$auditSave);
+pd($auditSaved['provider']==='anthropic'&&$auditSaved['task']==='audit'&&$auditSaved['audit_of']===$aiRequest&&$auditSaved['audit_digest']===$aiSaved['digest']&&executive_ai_reviews($uid,$pid)===[$auditSaved,$aiSaved],'OpenAI work and independent Claude audit retain distinct provenance');
+px(fn()=>executive_ai_audit_source($uid,$aiPreview,$auditRequest));
+pd(execproj_owned($uid,$pid)===$p,'Saved AI suggestions never change the project or milestones');
 comm_put($aiReceiptKey,$aiReceiptsBefore);
 
 
