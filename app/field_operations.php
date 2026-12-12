@@ -244,6 +244,7 @@ function field_dispatch(string $path):bool {
  if($output){
   try{$format=$_GET['format']??null;$version=$_GET['version']??null;
    if(!$record||!is_string($format)||!is_string($version)||$version!==(string)$record['version'])throw new InvalidArgumentException('Reload the current record.');
+   if($format==='pdf'&&!journeys_rate_limit('private-native-pdf',(string)$uid,30,3600))throw new RuntimeException('PDF export limit reached.');
    $label=$kind==='trip'?'Private travel itinerary':'Private production brief';
    wn_document_serve(wn_document_output(field_document_lines($record),$label,'Local planning record — not independently verified',$format),$kind==='trip'?'travel-itinerary':'production-brief');
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested current planning document is unavailable.';}return true;
