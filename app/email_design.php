@@ -2,6 +2,12 @@
 declare(strict_types=1);
 /** Version the currently approved presentation independently of the durable outbox marker. */
 function email_design_brand_version():string {return '20261212';}
+/** Recognize the verified retired generated wrapper, not editorial quotations
+ * or ordinary body text. Existing encrypted payloads must remain immutable. */
+function email_design_retired_wrapper(string $html):bool {
+    if(!preg_match('~<body\b[^>]*>~i',$html,$m))return false;
+    return str_starts_with($m[0],'<body data-email-design="waithaka-v1" data-brand-version="20261102"');
+}
 /** Shared email design. Callers supply trusted/escaped body HTML, never raw form HTML. */
 function email_design(string $title,string $body,array $options=[]): string {
     $name=trim((string)($options['name']??''));$greeting=$name!==''?'Hello '.mb_substr($name,0,120).',':'Hello,';
