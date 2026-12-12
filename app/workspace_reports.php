@@ -8,6 +8,7 @@ require_once __DIR__.'/chatgpt_launchpad.php';
 require_once __DIR__.'/workspace_continuity.php';
 require_once __DIR__.'/document_inbox.php';
 require_once __DIR__.'/field_operations.php';
+require_once __DIR__.'/speeches.php';
 require_once __DIR__.'/text_editor.php';
 require_once __DIR__.'/wise_giving.php';
 require_once __DIR__.'/visitor_statistics.php';
@@ -123,7 +124,7 @@ function booking_owner_attention(array $b): void {$id=$b['id'].'.'.$b['version']
 function booking_owner_mail(array $b): void {if(empty($b['brief_report']))return;$id=$b['id'].'.'.$b['version'].'.owner_review';if(!comm_get('mail.'.$id))comm_queue_mail($b,'owner_review');}
 function booking_report_ready(array $b): bool {return ($b['brief_status']??'')==='ready'&&trim((string)($b['brief_report']??''))!=='';}
 function workspace_reports_dispatch(string $path): bool {
- if(field_dispatch($path)||continuity_dispatch($path)||chatlaunch_dispatch($path)||followup_payment_dispatch($path)||execproj_dispatch($path)||followup_dispatch($path)||docbox_dispatch($path)||portfolio_dispatch($path)||meeting_dispatch($path)||integration_hub_dispatch($path)||visitor_statistics_dispatch($path)||wise_giving_dispatch($path)||booking_reschedule_dispatch($path)||voice_dispatch($path)||contact_guard_dispatch($path)||booking_mailboxes_dispatch($path))return true;
+ if(speech_dispatch($path)||field_dispatch($path)||continuity_dispatch($path)||chatlaunch_dispatch($path)||followup_payment_dispatch($path)||execproj_dispatch($path)||followup_dispatch($path)||docbox_dispatch($path)||portfolio_dispatch($path)||meeting_dispatch($path)||integration_hub_dispatch($path)||visitor_statistics_dispatch($path)||wise_giving_dispatch($path)||booking_reschedule_dispatch($path)||voice_dispatch($path)||contact_guard_dispatch($path)||booking_mailboxes_dispatch($path))return true;
  if(preg_match('~^(/write/notes/report|/write/booking-review)/([a-f0-9]{32})$~D',$path,$route)){$_GET['id']=$route[2];$path=$route[1];}
  if(!in_array($path,['/write/notes','/write/notes/report','/write/booking-review','/write/booking-document'],true))return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$note=null;$emailStatus='';
  if(str_starts_with($path,'/write/booking-')){
