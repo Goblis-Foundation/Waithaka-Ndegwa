@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/portal_routes.php';
 require_once __DIR__.'/owner_identity_aliases.php';
 require_once __DIR__.'/article_groups.php';
 require_once __DIR__.'/editorial_visibility.php';
@@ -42,7 +43,8 @@ function db(): PDO {
 
 function e(?string $value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function base_url(): string { return rtrim((string)app_config('base_url', 'https://www.waithakandegwa.com'), '/'); }
-function url(string $path = ''): string { return base_url() . '/' . ltrim($path, '/'); }
+function url(string $path = ''): string { return wn_portal_preferred_href(base_url() . '/' . ltrim($path, '/')); }
+function portal_url(string $path = ''): string { return wn_portal_href(base_url() . '/' . ltrim($path, '/')); }
 function asset(string $path): string {
     $path=ltrim($path,'/');$value=url('assets/'.$path);
     if(preg_match('~^(?:css|js)/[a-zA-Z0-9_./-]+\.(?:css|js)$~D',$path)&&!str_contains($path,'..')){
@@ -51,9 +53,9 @@ function asset(string $path): string {
     }
     return $value;
 }
-function path_only(): string { $p = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); return '/' . trim((string)$p, '/'); }
+function path_only(): string { $p = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); return wn_portal_internal_uri('/' . trim((string)$p, '/')); }
 function is_post(): bool { return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'; }
-function redirect(string $to, int $code = 302): never { header('Location: ' . $to, true, $code); exit; }
+function redirect(string $to, int $code = 302): never { header('Location: ' . wn_portal_preferred_href($to), true, $code); exit; }
 
 function setting(string $key, mixed $default = null): mixed {
     static $cache = [];
@@ -137,6 +139,7 @@ function current_user(): ?array {
 function writer_login_destination(mixed $value): string {
     $allowed=['/write/ai','/write/portfolio','/write/documents','/write/articles','/write/meetings/workbench','/write/continuity','/write/chatgpt','/write/followups','/write/projects','/write/program/recurring','/write/applications','/write/foundation-access','/write/contribution-receipts','/write','/write/control-centre','/write/notes','/write/voice','/write/program','/write/communication','/write/correspondence','/write/meetings','/write/booking-mailboxes','/write/studio','/write/capture','/write/new','/write/media-centre','/write/social-operations','/write/publishing','/write/media','/write/desk','/write/desk/orders','/write/desk/reviews','/write/desk/settings','/write/newsletter','/write/monthly-roundup','/write/readers','/write/contact-controls','/write/campaigns','/write/seo-checks','/write/discovery','/write/visitor-statistics','/write/enterprises','/write/journeys','/write/journeys/founders','/write/editorial','/write/releases','/write/impact','/write/connections','/write/google','/write/google/actions','/write/google/sync','/write/microsoft','/write/app','/write/security','/write/security/sign-in','/write/operations','/write/reconciliation','/write/settings','/write/account','/write/activation','/write/activity','/write/publishing/new','/write/publishing/automation','/write/google/youtube','/write/google/youtube/new','/write/google/meet','/write/monthly-support','/write/wise','/write/desk/opportunity/new','/write/desk/sponsored/new'];
     if(!is_string($value)||strlen($value)>250)return '/write';
+    $value=wn_portal_internal_uri($value);
     $path=explode('?', $value, 2)[0];
     if($path==='/write/opportunities')return '/write/desk/reviews';
     // Match read-only record views, never trailing actions, callbacks or arbitrary paths.
@@ -509,7 +512,7 @@ function render_writer_preview(array $post): void {
     echo '</main></body></html>';
     $html=(string)ob_get_clean();
     require_once __DIR__.'/public_presentation.php';
-    echo wn_external_links_new_tab($html);
+    echo wn_external_links_new_tab(wn_portal_context()?wn_portal_html($html):$html);
 }
 
 function assign_tags(int $postId, array $tagNames): void {
@@ -549,13 +552,13 @@ function render(string $view, array $data=[]): void {
     ob_start(); require $viewFile; $content=ob_get_clean();
     require_once __DIR__.'/public_presentation.php';
     ob_start(); require __DIR__.'/../views/layout.php'; $html=(string)ob_get_clean();
-    echo wn_external_links_new_tab($html);
+    echo wn_external_links_new_tab(wn_portal_html($html));
 }
 function render_write(string $view, array $data=[]): void {
     extract($data, EXTR_SKIP); $viewFile=__DIR__.'/../views/write/'.$view.'.php'; ob_start();require $viewFile;$content=ob_get_clean();
     ob_start();require __DIR__.'/../views/write/layout.php';$html=(string)ob_get_clean();
     require_once __DIR__.'/public_presentation.php';
-    echo wn_external_links_new_tab($html);
+    echo wn_external_links_new_tab(wn_portal_context()?wn_portal_html($html):$html);
 }
 
 /** Language describes actual content; country tags are not fabricated for one English URL. */
