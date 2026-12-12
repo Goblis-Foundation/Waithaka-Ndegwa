@@ -207,6 +207,24 @@ function cj_invoice_prepare(int $uid,string $id,array $in,string $kind):array{
   $r[$kind]=$document;return cj_store($uid,$r);
  });
 }
+/** Reissued payment directions are separate local versions. The original
+ * official invoice, quote, receiving evidence and existing receipts are unchanged. */
+function cj_reissue_bank(int $uid,string $id,array $in):array{
+ field_confirm($in);$type=field_choice($in['document']??null,['proforma'=>'Pro forma','invoice'=>'Invoice summary'],'document');
+ return comm_lock('customjob.'.$uid,function()use($uid,$id,$in,$type){
+  $r=cj_owned($uid,'job',$id);field_revision($r,$in);cj_accepted($r);$old=$r[$type]??null;
+  if(!$old||$r['completed']||cj_financials($r)['balance']<=0||($type==='proforma'&&$r['invoice']))throw new InvalidArgumentException('Choose the current outstanding payment document.');
+  $p=cj_profile_required($uid,$r['entity'],$r['currency']);
+  if(!hash_equals($p['seller_hash'],$r['quote']['supplier']['seller_hash']))throw new InvalidArgumentException('The supplier changed; an accepted contract cannot be rewritten.');
+  if(hash_equals($old['bank_hash'],$p['bank_hash']))throw new InvalidArgumentException('The receiving account is already current.');
+  if(($in['account_confirm']??null)!=='1'||($in['client_notice_confirm']??null)!=='1'||!is_string($in['bank_hash']??null)||!hash_equals($p['bank_hash'],$in['bank_hash']))throw new InvalidArgumentException('Confirm the independently reviewed replacement account and evidence that the prior directions were withdrawn from the client or never sent.');
+  $history=$old['bank_history']??[];if(count($history)>=10)throw new RuntimeException('Bank instruction history is full.');
+  $prior=$old;unset($prior['bank_history']);
+  $history[]=['previous'=>$prior,'reason'=>cj_text($in['reason']??'','Account correction reason and affected-client evidence',1500),'at'=>time()];
+  $r[$type]=array_replace($old,['id'=>cj_ref($r,$type==='invoice'?'INV':'PF').'-B'.(count($history)+1),'bank'=>$p['bank'],'bank_hash'=>$p['bank_hash'],'bank_profile_revision'=>$p['version'],'bank_history'=>$history,'bank_reissued_at'=>time()]);
+  return cj_store($uid,$r);
+ });
+}
 function cj_financials(array $r):array{
  $total=(int)($r['invoice']['amount']??$r['proforma']['amount']??$r['quote']['totals']['gross']);
  $received=0;$credits=0;$withheld=0;$refunded=0;
@@ -363,8 +381,10 @@ function cj_document(int $uid,array $r,string $type,string $transaction=''):arra
  $lines=array_merge($lines,cj_party_lines($q),[['heading','Scope and deliverables'],['body',$q['scope']]],cj_line_rows($q['items'],$c),cj_money_lines($r),[['heading','Payment and delivery terms'],['body',$q['terms']]]);
  if($q['exclusions']!=='')$lines=array_merge($lines,[['heading','Exclusions and changes'],['body',$q['exclusions']]]);
  if($doc){
+  if(!empty($doc['bank_reissued_at']))$lines[]=['meta','Payment directions revised '.gmdate('Y-m-d',$doc['bank_reissued_at']).'; prior local instructions withdrawn. The official invoice reference is unchanged.'];
   $f=cj_financials($r);$lines[]=['body','Cash received: '.cj_money($f['received'],$c)."\nVerified withholding: ".cj_money($f['withheld'],$c)."\nCredits: ".cj_money($f['credits'],$c)."\nRefunds: ".cj_money($f['refunded'],$c)."\nCurrent balance: ".($f['balance']<0?'-':'').cj_money(abs($f['balance']),$c)];
-  if($f['balance']>0)$lines=array_merge($lines,cj_bank_lines($uid,$r,$doc));else $lines[]=['meta','No outstanding payment is requested on this document.'];
+  if($type==='proforma'&&$r['invoice'])$lines[]=['meta','Historical pro forma — use the linked official invoice and current payment summary. No funds are requested by this pro forma.'];
+  elseif($f['balance']>0)$lines=array_merge($lines,cj_bank_lines($uid,$r,$doc));else $lines[]=['meta','No outstanding payment is requested on this document.'];
  }
  return ['lines'=>$lines,'label'=>$label,'status'=>$status,'slug'=>$type==='quote'?'quotation':($type==='invoice'?'invoice-payment-summary':'proforma')];
 }
@@ -374,7 +394,13 @@ function cj_identity_document(int $uid,array $r,array $in):array{
  if(!$row||!empty($row['revoked'])||$row['retain_until']<cj_today()||($in['identity_version']??null)!==(string)$row['version'])throw new InvalidArgumentException('The identifier is unavailable or due for retention review.');
  $name=$role==='supplier'?$r['quote']['supplier']['seller']:$r['quote']['client']['name'];
  $lines=[['heading','Restricted identity annex'],['meta',$r['title'].' | '.cj_ref($r,'Q')],['body',ucfirst($role).': '.$name."\n".($row['identity_type']==='ke_id'?'Kenyan national ID':'Passport').': '.$row['number']."\nIssuing country: ".$row['country']],['body','Specified purpose: '.$row['purpose']."\nRetention review date: ".$row['retain_until']],['meta','Restricted personal data. Use only for the stated purpose. This is a private recorded identifier, not an official identity certificate or verification.']];
- return wn_document_output($lines,'Restricted identity annex','CONFIDENTIAL — restricted disclosure','docx');
+ $selected=$in['identity_document']??'annex';
+ if(!is_string($selected))throw new InvalidArgumentException('Choose a restricted document.');
+ if($selected==='annex')return wn_document_output($lines,'Restricted identity annex','CONFIDENTIAL — restricted disclosure','docx');
+ $transaction='';if(str_starts_with($selected,'receipt:')){$transaction=substr($selected,8);$selected='receipt';}
+ if(!in_array($selected,['quote','proforma','invoice','receipt'],true))throw new InvalidArgumentException('Choose an available commercial document.');
+ $d=cj_document($uid,$r,$selected,$transaction);
+ return wn_document_output(array_merge($d['lines'],$lines),$d['label'].' with restricted identity annex','CONFIDENTIAL — '.$d['status'],'docx');
 }
 function cj_dispatch(string $path):bool{
  if(!in_array($path,['/write/jobs','/write/jobs/output','/write/jobs/identity-output'],true))return false;
@@ -405,6 +431,7 @@ function cj_dispatch(string $path):bool{
    if($action==='quote-revise')$r=cj_quote_revise($uid,$id,$_POST);
    elseif(in_array($action,['ready','accept','decline'],true))$r=cj_quote_decision($uid,$id,$_POST,$action);
    elseif(in_array($action,['proforma','invoice'],true))$r=cj_invoice_prepare($uid,$id,$_POST,$action);
+   elseif($action==='bank-reissue')$r=cj_reissue_bank($uid,$id,$_POST);
    elseif(in_array($action,['payments','credits','refunds'],true))$r=cj_transaction_add($uid,$id,$_POST,$action);
    elseif($action==='void')$r=cj_void_transaction($uid,$id,$_POST);
    elseif($action==='complete')$r=cj_complete($uid,$id,$_POST);
