@@ -39,4 +39,7 @@ ai_denied(fn()=>executive_ai_response('bedrock',['stopReason'=>'tool_use','outpu
 ai_denied(fn()=>executive_ai_response('foundry',['status'=>'incomplete','incomplete_details'=>['reason'=>'max_output_tokens']]));
 ai_denied(fn()=>executive_ai_response('anthropic',['stop_reason'=>'end_turn','content'=>[['type'=>'text','text'=>str_repeat('a',65537)]]]));
 $attempts=0;ai_denied(fn()=>executive_ai_generate('anthropic',['key'=>'fixture','model'=>'claude-fixture'],$instructions,$source,static function()use(&$attempts){$attempts++;throw new ExecutiveAiException('Failed fixture');}));
+$openai=executive_ai_generate('openai',['key'=>'fixture-key','model'=>'fixture-model'],$instructions,$source,static fn($payload)=>['status'=>200,'data'=>['status'=>'completed','output_text'=>'Selected suggestion']]);
+ai_check($openai==='Selected suggestion','Existing OpenAI adapter uses selected request.');
+ai_denied(fn()=>executive_ai_generate('openai',['key'=>'fixture-key','model'=>'fixture-model'],$instructions,$source,static fn($payload)=>['status'=>200,'data'=>['status'=>'completed','output_text'=>str_repeat('x',65537)]]));
 echo "PASS: explicit AI provider allowlist, safe endpoint and credential boundaries, selected-source payloads, bounded completed output, no tool access and no fallback.\n";
