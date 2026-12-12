@@ -106,8 +106,8 @@ function cj_kra_save(int $uid,array $in):array{
   comm_put(cj_kra_key($uid,$entity,$currency),$r);return $r;
  });
 }
-/** Local worksheet for a manually reviewed fiscal handoff, not an OSCU payload or invoice. */
-function cj_kra_worksheet(int $uid,array $r):array{
+/** Validate the exact accepted KES source; no external operation. */
+function cj_kra_source(int $uid,array $r):array{
  cj_accepted($r);
  if($r['invoice']||$r['completed'])throw new InvalidArgumentException('An official invoice already exists. Reconcile the original; do not create a duplicate.');
  if($r['currency']!=='KES')throw new InvalidArgumentException('This initial worksheet is KES only. Review foreign currency tax treatment independently.');
@@ -115,7 +115,54 @@ function cj_kra_worksheet(int $uid,array $r):array{
  if(!hash_equals($q['supplier']['seller_hash'],$p['seller_hash'])||!preg_match('/^[A-Z][0-9]{9}[A-Z]$/D',$p['pin']))throw new InvalidArgumentException('Verify the exact supplier and KRA PIN before preparing a tax handoff.');
  $buyerPin=strtoupper(trim($q['client']['pin']));
  if($buyerPin!==''&&!preg_match('/^[A-Z][0-9]{9}[A-Z]$/D',$buyerPin))throw new InvalidArgumentException('The recorded buyer tax reference is not a Kenyan PIN. Review the appropriate fiscal treatment manually.');
- $lines=[['heading','KRA eTIMS preparation worksheet'],['meta','NOT A TAX INVOICE — NOT SUBMITTED TO KRA'],['body','Accepted quotation: '.cj_ref($r,'Q')."\nQuote digest: ".cj_quote_hash($r)."\nSupplier: ".$q['supplier']['seller']."\nSupplier KRA PIN: ".$p['pin']."\nBuyer: ".$q['client']['name']."\nBuyer KRA PIN: ".($buyerPin!==''?$buyerPin:'Not recorded — verify whether required')."\nCurrency: KES"],['heading','Reviewed commercial lines']];
+ return ['quote'=>$q,'profile'=>$p,'buyer_pin'=>$buyerPin];
+}
+/** Local preparation identity, never a statutory invoice number. */
+function cj_kra_intent_digest(array $r,array $p):string{
+ return field_digest(['manual-etims-preparation-v1',$r['id'],cj_quote_hash($r),$p['seller_hash'],$r['currency'],$r['quote']['totals']]);
+}
+function cj_kra_intent_states():array{return ['prepared'=>'Prepared for manual review','awaiting'=>'Awaiting official invoice evidence — do not repeat','held'=>'Held — reconcile uncertain outcome first','withdrawn'=>'Withdrawn after official absence review','linked'=>'Existing official eTIMS invoice linked','alternative'=>'Closed with separately evidenced alternative'];}
+function cj_kra_intent_valid(array $r,array $p,array $intent):bool{
+ return is_string($intent['digest']??null)&&hash_equals(cj_kra_intent_digest($r,$p),$intent['digest']);
+}
+function cj_kra_intent_update(int $uid,string $id,array $in,string $action):array{
+ field_confirm($in);
+ return comm_lock('customjob.'.$uid,function()use($uid,$id,$in,$action){
+  $r=cj_owned($uid,'job',$id);field_revision($r,$in);
+  $source=cj_kra_source($uid,$r);$p=$source['profile'];$digest=cj_kra_intent_digest($r,$p);
+  if(!is_string($in['fiscal_digest']??null)||!hash_equals($digest,$in['fiscal_digest']))throw new InvalidArgumentException('Fiscal preparation source changed. Reload and review.');
+  $intent=$r['fiscal_intent']??null;
+  if($action==='kra-prepare'){
+   if($intent)throw new InvalidArgumentException('A fiscal preparation record already exists. Review its current state.');
+   if(($in['tax_review']??null)!=='1'||($in['absence_confirm']??null)!=='1')throw new InvalidArgumentException('Review the fiscal treatment and independently check that no official invoice already exists.');
+   $evidence=cj_text($in['evidence']??'','Non-secret fiscal review evidence',500);
+   $r['fiscal_intent']=['id'=>cj_ref($r,'FISCAL-PREP'),'digest'=>$digest,'state'=>'prepared','history'=>[['state'=>'prepared','at'=>time(),'evidence'=>$evidence]],'created'=>time(),'updated'=>time()];
+   return cj_store($uid,$r);
+  }
+  if(!$intent||!cj_kra_intent_valid($r,$p,$intent))throw new InvalidArgumentException('Review the current fiscal preparation record first.');
+  $state=$intent['state'];$next=match($action){
+   'kra-start'=>$state==='prepared'?'awaiting':null,
+   'kra-hold'=>in_array($state,['prepared','awaiting'],true)?'held':null,
+   'kra-reopen'=>in_array($state,['held','withdrawn'],true)?'prepared':null,
+   'kra-withdraw'=>in_array($state,['prepared','awaiting','held'],true)?'withdrawn':null,
+   default=>null,
+  };
+  if($next===null)throw new InvalidArgumentException('This fiscal preparation transition is unavailable. Reconcile the original outcome first.');
+  if(in_array($action,['kra-reopen','kra-withdraw'],true)&&($in['absence_confirm']??null)!=='1')throw new InvalidArgumentException('Independently verify that no official invoice exists before reopening or withdrawing this preparation.');
+  if($action==='kra-reopen'&&($in['tax_review']??null)!=='1')throw new InvalidArgumentException('Review the fiscal treatment again before reopening.');
+  if(count($intent['history'])>=30)throw new RuntimeException('Preparation history is full; preserve the record for reconciliation.');
+  $intent['history'][]=['state'=>$next,'at'=>time(),'evidence'=>cj_text($in['evidence']??'','Non-secret review or outcome evidence',500)];
+  $intent['state']=$next;$intent['updated']=time();$r['fiscal_intent']=$intent;
+  return cj_store($uid,$r);
+ });
+}
+/** Local worksheet is available only for a reviewed preparation, not while
+ * awaiting a result, held, withdrawn or already linked. */
+function cj_kra_worksheet(int $uid,array $r):array{
+ $source=cj_kra_source($uid,$r);$q=$source['quote'];$p=$source['profile'];$buyerPin=$source['buyer_pin'];
+ $intent=$r['fiscal_intent']??null;
+ if(!$intent||$intent['state']!=='prepared'||!cj_kra_intent_valid($r,$p,$intent))throw new InvalidArgumentException('Prepare and review the fiscal record first. Resolve any prior uncertain result before another worksheet.');
+ $lines=[['heading','KRA eTIMS preparation worksheet'],['meta','NOT A TAX INVOICE — NOT SUBMITTED TO KRA'],['body','Local preparation: '.$intent['id']."\nAccepted quotation: ".cj_ref($r,'Q')."\nQuote digest: ".cj_quote_hash($r)."\nSupplier: ".$q['supplier']['seller']."\nSupplier KRA PIN: ".$p['pin']."\nBuyer: ".$q['client']['name']."\nBuyer KRA PIN: ".($buyerPin!==''?$buyerPin:'Not recorded — verify whether required')."\nCurrency: KES"],['heading','Reviewed commercial lines']];
  $lines=array_merge($lines,cj_line_rows($q['items'],'KES'),cj_money_lines($r),[['heading','Before issuing in KRA'],['body','Review actual supply and tax point, buyer identity and PIN where required, KRA item and unit codes, current tax obligations, branch/device, invoice sequence and rounding. Review the exact accepted scope and totals against the official invoice. Do not duplicate an existing invoice.'],['meta','Use the official KRA portal to issue and obtain the original statutory invoice; return to the commercial record and link the actual official reference and evidence. This is not a KRA response, QR, signed invoice or certification.']]);
  return ['lines'=>$lines,'label'=>'KRA eTIMS preparation worksheet','status'=>'PRIVATE PREPARATION — NOT A TAX INVOICE','slug'=>'kra-etims-preparation'];
 }
@@ -244,6 +291,8 @@ function cj_current_bank(int $uid,array $r,array $document):bool{
  try{$p=cj_profile_required($uid,$r['entity'],$r['currency']);return hash_equals($document['bank_hash'],$p['bank_hash'])&&hash_equals($r['quote']['supplier']['seller_hash'],$p['seller_hash']);}catch(Throwable){return false;}
 }
 function cj_supplier_scope(array $r):string{return field_digest([$r['entity'],cj_normal_name($r['quote']['supplier']['seller']),strtoupper($r['quote']['supplier']['pin'])]);}
+/** A taxpayer cannot evade fiscal reference deduplication by changing a local organisation label or currency. */
+function cj_fiscal_supplier_scope(array $r):string{$pin=strtoupper($r['quote']['supplier']['pin']);return preg_match('/^[A-Z][0-9]{9}[A-Z]$/D',$pin)?field_digest(['kra-taxpayer',$pin]):cj_supplier_scope($r);}
 function cj_invoice_prepare(int $uid,string $id,array $in,string $kind):array{
  field_confirm($in);if(!in_array($kind,['proforma','invoice'],true))throw new InvalidArgumentException('Choose a supported document.');
  return comm_lock('customjob.'.$uid,function()use($uid,$id,$in,$kind){
@@ -261,7 +310,22 @@ function cj_invoice_prepare(int $uid,string $id,array $in,string $kind):array{
    if($document['source']==='buyer_initiated'&&$p['tax_registration']==='registered')throw new InvalidArgumentException('Buyer-initiated invoicing is not available for VAT-registered sellers.');
    $document['external_reference']=cj_text($in['external_reference']??'','Actual official invoice reference',150);
    $document['evidence']=cj_text($in['evidence']??'','Official invoice evidence / documented exception',1500);
-   foreach(cj_rows($uid,'job')as$other)if($other['id']!==$r['id']&&$other['invoice']&&cj_supplier_scope($other)===cj_supplier_scope($r)&&cj_normal_name($other['invoice']['external_reference'])===cj_normal_name($document['external_reference']))throw new InvalidArgumentException('That invoice reference is already linked to another job.');
+   $intent=$r['fiscal_intent']??null;
+   if($intent){
+    if(!cj_kra_intent_valid($r,$p,$intent)||!is_string($in['fiscal_digest']??null)||!hash_equals($intent['digest'],$in['fiscal_digest'])||($in['fiscal_reconcile_confirm']??null)!=='1')throw new InvalidArgumentException('Reconcile the exact retained fiscal preparation and actual official document before linking.');
+    if(!in_array($intent['state'],['prepared','awaiting','held','withdrawn'],true))throw new InvalidArgumentException('The fiscal preparation is already closed.');
+    if($intent['state']!=='withdrawn'&&$document['source']!=='etims')throw new InvalidArgumentException('Resolve and withdraw the prior eTIMS preparation with official absence evidence before selecting another invoice source.');
+    $document['fiscal_intent_digest']=$intent['digest'];
+    $intent['state']=$document['source']==='etims'?'linked':'alternative';
+    $intent['history'][]=['state'=>$intent['state'],'at'=>time(),'evidence'=>$document['external_reference']];
+    $intent['updated']=time();$r['fiscal_intent']=$intent;
+   }
+   foreach(cj_rows($uid,'job')as$other){
+    if($other['id']===$r['id']||!$other['invoice'])continue;
+    $bothFiscal=$document['source']!=='exception'&&($other['invoice']['source']??'')!=='exception';
+    $same=$bothFiscal?cj_fiscal_supplier_scope($other)===cj_fiscal_supplier_scope($r):cj_supplier_scope($other)===cj_supplier_scope($r);
+    if($same&&cj_normal_name($other['invoice']['external_reference'])===cj_normal_name($document['external_reference']))throw new InvalidArgumentException('That invoice reference is already linked to another job.');
+   }
    if($r['proforma']&&$r['proforma']['bank_hash']!==$document['bank_hash'])throw new InvalidArgumentException('Receiving account differs from the earlier payment request. Reconcile the request independently; no silent account substitution.');
   }
   $r[$kind]=$document;return cj_store($uid,$r);
@@ -501,6 +565,7 @@ function cj_dispatch(string $path):bool{
    if($action==='quote-revise')$r=cj_quote_revise($uid,$id,$_POST);
    elseif(in_array($action,['ready','accept','decline'],true))$r=cj_quote_decision($uid,$id,$_POST,$action);
    elseif(in_array($action,['proforma','invoice'],true))$r=cj_invoice_prepare($uid,$id,$_POST,$action);
+   elseif(in_array($action,['kra-prepare','kra-start','kra-hold','kra-reopen','kra-withdraw'],true))$r=cj_kra_intent_update($uid,$id,$_POST,$action);
    elseif($action==='bank-reissue')$r=cj_reissue_bank($uid,$id,$_POST);
    elseif(in_array($action,['payments','credits','refunds'],true))$r=cj_transaction_add($uid,$id,$_POST,$action);
    elseif($action==='void')$r=cj_void_transaction($uid,$id,$_POST);
