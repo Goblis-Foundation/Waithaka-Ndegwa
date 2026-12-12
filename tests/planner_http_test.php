@@ -364,6 +364,17 @@ try{
   $reconcile=['action'=>'reconcile','csrf'=>$signedForm['csrf'],'copy'=>$pendingCopy['id'],'copy_digest'=>$pendingCopy['sha256'],'confirm'=>'1'];
   ph_check(ph_request($archivePath,array_replace($reconcile,['copy_digest'=>str_repeat('0',64)]))['status']===409,'Reconciliation requires exact reserved digest');
   ph_check(ph_request($archivePath,$reconcile)['status']===302&&ph_request($signedCopyPath)['body']===$signedBytes['body'],'Explicit reconciliation verifies existing bytes without rendering a replacement');
+  ph_check($signedCopy['driver']==='local','Archive integration fixture uses isolated local storage');
+  $copyFile=dirname(__DIR__).'/storage/'.docbox_storage_key($signedCopy);$copyOriginal=file_get_contents($copyFile);
+  ph_check(is_string($copyOriginal)&&$copyOriginal===$signedBytes['body'],'Verified local archive fixture bytes');
+  try{
+   $damaged=$copyOriginal;$damaged[10]=$damaged[10]==='A'?'B':'A';file_put_contents($copyFile,$damaged,LOCK_EX);
+   ph_check(ph_request($signedCopyPath)['status']===409,'Changed archive bytes cannot be downloaded');
+   comm_put(letter_copy_key($actor,$pendingCopy['id']),$pendingCopy);
+   ph_check(ph_request($archivePath,$reconcile)['status']===409&&letter_copy_owned($actor,$pendingCopy['id'])['state']==='pending','Corrupt pending object remains unresolved, not replaced');
+   ph_check(file_get_contents($copyFile)===$damaged,'Failed reconciliation does not overwrite uncertain object');
+  }finally{file_put_contents($copyFile,$copyOriginal,LOCK_EX);}
+  ph_check(ph_request($archivePath,$reconcile)['status']===302&&ph_request($signedCopyPath)['body']===$signedBytes['body'],'Restored exact object passes explicit reconciliation');
   $lp=ph_request($letterPath);$edit=array_replace($edit,ph_form($lp['body'],'save'),['body'=>'Fixture changed body.']);
   ph_check(ph_request($letterPath,$edit)['status']===302&&ph_request($out.'&format=docx',$signedForm)['status']===409,'Edited draft invalidates signed export of prior revision');
   $entry=letter_entry(letter_owned($actor,$fid),$lid);
@@ -372,6 +383,7 @@ try{
   $archivePage=ph_request($letterPath);ph_check(str_contains($archivePage['body'],'Retained approved PDF copies')&&str_contains($archivePage['body'],'Download retained PDF'),'Historical copy receipts remain in recipient folder');
   letter_signature_disable($actor,['signature_id'=>$signature['id'],'signature_hash'=>$signature['sha256'],'confirm'=>'1']);
   ph_check(!isset(comm_get(letter_signature_key($actor,$signature['id']))['png']),'Disabled signature image removed from active vault');
+  ph_check(ph_request($signedCopyPath)['body']===$signedBytes['body'],'Retiring source signature does not remove previously retained approved PDF');
   // Cross-module knowledge search and explicitly reviewed recipient association.
   $knowledge='/write/knowledge';$relations='/write/relationships';$kp=ph_request($knowledge);
   ph_check($kp['status']===200&&str_contains($kp['headers']['cache-control']??'','no-store')&&str_contains($kp['body'],'Knowledge &amp; search'),'Owner-only private knowledge route renders');
