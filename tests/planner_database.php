@@ -669,6 +669,28 @@ $injected=$req;$injected['params']['arguments']=['user_id'=>$uid+1,'entity'=>'al
 pd(isset(chatlaunch_mcp_request($injected,$init,$read)['error'])&&$calls===0,'Caller cannot select arbitrary identities or scopes');
 pd(chatlaunch_mcp_request($req,$init,$read)['result']['structuredContent']===$ctx&&$calls===1,'MCP structured status result');
 $notification=$req;unset($notification['id']);pd(chatlaunch_mcp_request($notification,$init,$read)===null&&$calls===1,'Notifications cannot execute reads');
+// Separate commitment detail permission; only approved local records, not source text.
+px(fn()=>chatlaunch_mcp_commitments($uid,'ubunifu-institute'));
+$bridgeFixture=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP retained obligation fixture','responsible'=>'PRIVATE-RESPONSIBLE-FIXTURE','entity'=>'tanlife-group','due'=>'2026-12-10','timezone'=>'Africa/Nairobi','confirm'=>'1']);
+$bridgeClosed=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP CLOSED FIXTURE','entity'=>'tanlife-group','confirm'=>'1']);
+followup_change($uid,['id'=>$bridgeClosed['id'],'version'=>$bridgeClosed['version'],'state'=>'completed','reason'=>'PRIVATE-COMPLETION-FIXTURE','confirm'=>'1']);
+$bridgeOther=followup_manual($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP OTHER CONTEXT FIXTURE','entity'=>'afrisol-technologies','confirm'=>'1']);
+chatlaunch_bridge_set($uid,['bridge_entity'=>'tanlife-group','enabled'=>'1','commitments'=>'1','confirm'=>'1']);
+$queue=chatlaunch_mcp_commitments($uid,'tanlife-group');$encodedQueue=json_encode($queue,JSON_THROW_ON_ERROR);
+pd(count($queue['items'])===1&&$queue['items'][0]['title']===$bridgeFixture['title']&&$queue['items'][0]['url']==='https://www.waithakandegwa.com/write/followups?id='.$bridgeFixture['id']&&$queue['items'][0]['deadline']==='2026-12-10','Exact retained open commitment with source link and original deadline');
+foreach(['PRIVATE-RESPONSIBLE-FIXTURE','PRIVATE-COMPLETION-FIXTURE','MCP CLOSED FIXTURE','MCP OTHER CONTEXT FIXTURE']as$privateText)pd(!str_contains($encodedQueue,$privateText),'Private or out-of-context detail excluded');
+px(fn()=>chatlaunch_mcp_commitments($uid,'afrisol-technologies'));px(fn()=>chatlaunch_mcp_commitments($uid+1,'tanlife-group'));
+$detailCalls=0;$detail=static function()use(&$detailCalls,$queue){$detailCalls++;return $queue;};
+$detailTools=chatlaunch_mcp_request(['jsonrpc'=>'2.0','id'=>4,'method'=>'tools/list'],$init,$read,$detail);
+pd(count($detailTools['result']['tools'])===2&&$detailTools['result']['tools'][1]['annotations']['readOnlyHint']===true,'Upgraded runtime advertises only read tools');
+$detailReq=['jsonrpc'=>'2.0','id'=>5,'method'=>'tools/call','params'=>['name'=>'executive_open_commitments','arguments'=>[]]];
+$badDetail=$detailReq;$badDetail['params']['arguments']=['entity'=>'all'];pd(isset(chatlaunch_mcp_request($badDetail,$init,$read,$detail)['error'])&&$detailCalls===0,'Detail tool cannot expand context');
+pd(chatlaunch_mcp_request($detailReq,$init,$read,$detail)['result']['structuredContent']===$queue&&$detailCalls===1,'Structured detail read uses only dedicated callback');
+chatlaunch_bridge_set($uid,['bridge_entity'=>'tanlife-group','enabled'=>'1','confirm'=>'1']);px(fn()=>chatlaunch_mcp_commitments($uid,'tanlife-group'));pd(chatlaunch_mcp_snapshot($uid,'tanlife-group')['entity']==='tanlife-group','Revoking detail does not revoke aggregate permission');
+chatlaunch_bridge_set($uid,['bridge_entity'=>'tanlife-group','commitments'=>'1','confirm'=>'1']);pd(empty(chatlaunch_bridge_policy($uid)['commitments']),'Disabled bridge cannot retain detail permission');
+px(fn()=>chatlaunch_mcp_commitments($uid,'tanlife-group'));
+// Keep unrelated acceptance fixture counts unchanged.
+foreach([$bridgeFixture,$bridgeClosed,$bridgeOther]as$fixture)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.followup_key($uid,$fixture['id'])]);
 chatlaunch_bridge_set($uid,['bridge_entity'=>'ubunifu-institute','confirm'=>'1']);
 px(fn()=>chatlaunch_mcp_snapshot($uid,'ubunifu-institute'));
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Native ChatGPT workspace actions create no correspondence');
