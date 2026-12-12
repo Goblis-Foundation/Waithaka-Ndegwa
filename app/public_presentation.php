@@ -30,11 +30,19 @@ function wn_navigation_external_href(string $href): bool {
  * Do not touch private paths, query strings, fragments or third-party URLs. */
 function wn_navigation_current_href(string $href):?string {
     $decoded=html_entity_decode(trim($href),ENT_QUOTES|ENT_HTML5,'UTF-8');
-    if($decoded==='/media-centre')return '/contact';
+    if(str_starts_with($decoded,'/')&&!str_starts_with($decoded,'//'))return wn_retired_public_path($decoded);
     if(!preg_match('~^(?:https?://|//)~i',$decoded)||preg_match('/[\x00-\x20\x7f\\\\]/',$decoded))return null;
     $parts=parse_url(str_starts_with($decoded,'//')?'https:'.$decoded:$decoded);
-    if(!is_array($parts)||empty($parts['host'])||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])||isset($parts['query'])||isset($parts['fragment'])||($parts['path']??'')!=='/media-centre'||wn_navigation_external_href($decoded))return null;
-    return '/contact';
+    if(!is_array($parts)||empty($parts['host'])||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])||isset($parts['query'])||isset($parts['fragment'])||wn_navigation_external_href($decoded))return null;
+    return wn_retired_public_path((string)($parts['path']??''));
+}
+
+/** Mirrors only established incoming 301 routes; no guessed redirects. */
+function wn_retired_public_path(string $path):?string {
+    if($path==='/media-centre')return '/contact';
+    if($path==='/writing')return '/my-thoughts';
+    if(preg_match('~^/writing/([a-z0-9-]+)$~D',$path,$m))return '/my-thoughts/'.$m[1];
+    return null;
 }
 
 /** Apply the external-link policy and exact retired-route replacements to rendered HTML only. */
