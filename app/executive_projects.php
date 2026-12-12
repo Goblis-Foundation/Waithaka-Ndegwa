@@ -47,12 +47,13 @@ function execproj_project_fields(array $in):array {
 }
 /** Caller must hold the executive-project writer lock. Shared by ordinary
  * creation and the atomic native-project linkage workflow. */
-function execproj_create_locked(int $uid,array $in):array {
+function execproj_create_locked(int $uid,array $in,?array $documentSource=null):array {
  execproj_confirm($in);$nonce=execproj_id($in['request_id']??null);$id=substr(hash('sha256','executive-project|'.$uid.'|'.$nonce),0,32);
- $fields=execproj_project_fields($in)+['entity'=>portfolio_context($in['entity']??null),'timezone'=>comm_zone($in['timezone']??followup_timezone($uid))->getName()];$digest=execproj_digest($fields);
+ $fields=execproj_project_fields($in)+['entity'=>portfolio_context($in['entity']??null),'timezone'=>comm_zone($in['timezone']??followup_timezone($uid))->getName()];if($documentSource!==null)$fields['document_source']=$documentSource;
+ $digest=execproj_digest($fields);
  $prior=comm_get(execproj_key($uid,$id));if($prior){if((int)$prior['user']!==$uid||!hash_equals($prior['create_digest'],$digest))throw new RuntimeException('This creation form was already used for different content. Reload.');return $prior;}
  if(count(execproj_rows($uid))>=50)throw new RuntimeException('The private project register has reached 50 retained projects.');
- $r=$fields+['id'=>$id,'user'=>$uid,'state'=>'active','version'=>1,'created'=>time(),'updated'=>time(),'create_digest'=>$digest,'milestones'=>[],'history'=>[['at'=>time(),'type'=>'created','reason'=>'Explicitly created private project']]];
+ $r=$fields+['id'=>$id,'user'=>$uid,'state'=>'active','version'=>1,'created'=>time(),'updated'=>time(),'create_digest'=>$digest,'milestones'=>[],'history'=>[['at'=>time(),'type'=>'created','reason'=>$documentSource===null?'Explicitly created private project':'Explicitly created from a reviewed private document']]];
  return execproj_write($uid,$r);
 }
 function execproj_create(int $uid,array $in):array {
@@ -187,6 +188,18 @@ function execproj_exceptions(int $uid,int $now,string $selected,array $commitmen
  }
  return $out;
 }
+/** Safe readback of the original document reference, never its contents. */
+function execproj_document_source_summary(int $uid,array $project):?array {
+ $source=$project['document_source']??null;if(!is_array($source))return null;
+ $out=['revision'=>(int)($source['revision']??0),'state'=>'Source unavailable','url'=>null];
+ try{
+  $id=docbox_id($source['id']??null);$doc=docbox_owned($uid,$id);
+  if($doc['id']!==$id||$doc['entity']!==$project['entity']||!hash_equals((string)$source['sha256'],(string)$doc['sha256']))return $out;
+  $out['url']='/write/documents?id='.$id;
+  $out['state']=!empty($doc['archived'])?'Archived source':(($doc['state']==='reviewed'&&(int)$doc['version']===$out['revision']&&hash_equals((string)$source['report_sha256'],hash('sha256',(string)$doc['report'])))?'Original reviewed revision':'Source changed; review the current document');
+ }catch(Throwable){}
+ return $out;
+}
 function execproj_dispatch(string $path):bool {
  if($path!=='/write/projects')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$project=null;$prefill='';
@@ -210,5 +223,6 @@ function execproj_dispatch(string $path):bool {
  $projectAiReviews=null;$canProjectAi=$uid>0&&$uid===(int)(comm_config()['owner']??0);
  if($project&&$canProjectAi)try{$projectAiReviews=executive_ai_reviews($uid,$project['id']);}catch(Throwable){$coverage[]='Saved AI project reviews unavailable.';}
  $nativeProjectLink=null;if($project&&function_exists('chatlaunch_native_for_project'))try{$nativeProjectLink=chatlaunch_native_for_project($uid,$project);}catch(Throwable){$coverage[]='Native project association needs review.';}
- render_write('executive_projects',['writeTitle'=>'Projects & milestones','project'=>$project,'projects'=>$projects,'commitments'=>$commitments,'activities'=>$activities,'selected'=>$selected,'prefill'=>$prefill,'coverage'=>$coverage,'zone'=>followup_timezone($uid),'canProjectAi'=>$canProjectAi,'projectAiReviews'=>$projectAiReviews,'nativeProjectLink'=>$nativeProjectLink,'error'=>$error]);return true;
+ $documentProjectSource=$project?execproj_document_source_summary($uid,$project):null;
+ render_write('executive_projects',['documentProjectSource'=>$documentProjectSource,'writeTitle'=>'Projects & milestones','project'=>$project,'projects'=>$projects,'commitments'=>$commitments,'activities'=>$activities,'selected'=>$selected,'prefill'=>$prefill,'coverage'=>$coverage,'zone'=>followup_timezone($uid),'canProjectAi'=>$canProjectAi,'projectAiReviews'=>$projectAiReviews,'nativeProjectLink'=>$nativeProjectLink,'error'=>$error]);return true;
 }
