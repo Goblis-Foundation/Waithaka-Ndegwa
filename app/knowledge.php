@@ -25,7 +25,7 @@ function knowledge_text(mixed $v,int $limit=240):string{
 }
 /** Project only explicitly allowlisted display fields; never serialize source
  * records wholesale. Source paths are constructed from fixed local routes. */
-function knowledge_row(string $kind,array $r,?array $folder=null):array{
+function knowledge_row(string $kind,array $r,?array $folder=null,?array $classification=null):array{
  $id=(string)($r['id']??'');$entity=portfolio_record_context($r);
  $title=knowledge_text($r['title']??'');$ref='';$party='';
  $state=knowledge_text($r['state']??$r['status']??'',80);
@@ -48,6 +48,11 @@ function knowledge_row(string $kind,array $r,?array $folder=null):array{
  if($title==='')$title=knowledge_kinds()[$kind].' record';
  $row=['kind'=>$kind,'id'=>$id,'entity'=>$entity,'title'=>$title,'reference'=>$ref,'party'=>$party,'state'=>$state,'archived'=>$archived,
   'updated'=>$updated,'version'=>$version,'path'=>knowledge_path($kind,$id)];
+ // Filing metadata is an owner-reviewed search projection, never original body or retention evidence.
+ if($kind==='document'&&$classification!==null&&$classification['version']>0){
+  $row['filing']=['category'=>doclib_categories()[$classification['category']],'folder'=>knowledge_text($classification['folder'],120),'tags'=>array_map(static fn($t)=>knowledge_text($t,40),$classification['tags']),'version'=>$classification['version']];
+  $row['updated']=max($row['updated'],(int)$classification['updated']);
+ }
  $row['digest']=field_digest($row);return $row;
 }
 function knowledge_owned(int $uid,string $kind,string $id):array{
@@ -58,7 +63,7 @@ function knowledge_owned(int $uid,string $kind,string $id):array{
   'folder'=>letter_owned($uid,$id),'job','rate'=>cj_owned($uid,$kind,$id),'speech'=>speech_owned($uid,$id),
   'trip','session'=>field_owned($uid,$kind,$id),'note'=>workspace_note_owned($uid,$id),'voice'=>voice_owned($uid,$id),
   'relationship'=>relation_owned($uid,$id),default=>throw new InvalidArgumentException('Unsupported source.')
- };return knowledge_row($kind,$r);
+ };return knowledge_row($kind,$r,null,$kind==='document'?doclib_meta($uid,$r):null);
 }
 function knowledge_collection(int $uid,string $kind):array{
  knowledge_owner($uid);
@@ -72,6 +77,7 @@ function knowledge_collection(int $uid,string $kind):array{
   'voice'=>array_values(array_filter(comm_records('voice.'.$uid,200),static fn($r)=>(int)($r['user']??0)===$uid)),
   'relationship'=>relation_rows($uid),default=>throw new InvalidArgumentException('Unsupported source.')
  };
+ if($kind==='document'){$catalogue=doclib_catalogue($uid);return array_map(static fn($r)=>knowledge_row($kind,$r,null,doclib_meta($uid,$r,$catalogue)),$rows);}
  return array_map(static fn($r)=>knowledge_row($kind,$r),$rows);
 }
 function knowledge_filters(array $in):array{
@@ -88,7 +94,7 @@ function knowledge_matches(array $r,array $f):bool{
  if(($f['entity']!=='all'&&$r['entity']!==$f['entity'])||($f['kind']!=='all'&&$r['kind']!==$f['kind'])||(!$f['archived']&&$r['archived']))return false;
  $date=$r['updated']>0?(new DateTimeImmutable('@'.$r['updated']))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('Y-m-d'):'';
  if(($f['from']!==''&&($date===''||$date<$f['from']))||($f['to']!==''&&($date===''||$date>$f['to'])))return false;
- $hay=$r['title'].' '.$r['reference'].' '.$r['party'];
+ $hay=$r['title'].' '.$r['reference'].' '.$r['party'];if(isset($r['filing']))$hay.=' '.$r['filing']['category'].' '.$r['filing']['folder'].' '.implode(' ',$r['filing']['tags']);
  foreach(preg_split('/\s+/u',$f['query'],-1,PREG_SPLIT_NO_EMPTY)?:[]as$word)if(mb_stripos($hay,$word,0,'UTF-8')===false)return false;
  return true;
 }
