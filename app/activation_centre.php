@@ -85,6 +85,25 @@ function activation_local_facts(): array {
     return $facts;
 }
 
+/** Dated, independently checked GitHub production receipts. These are historical
+ * software release evidence, not a live runtime or external-provider check. */
+function activation_release_receipts():array {
+ return [
+  287=>[
+   ['pr'=>416,'run'=>48940516514,'state'=>'Failed precondition','label'=>'Earlier Ready/Green guard stopped deployment'],
+   ['pr'=>420,'run'=>48944955924,'state'=>'Production passed','label'=>'Stable exact-version health checks'],
+  ],
+  288=>[
+   ['pr'=>422,'run'=>48947008067,'state'=>'Production passed','label'=>'International SEO and canonical discovery'],
+   ['pr'=>423,'run'=>48947621434,'state'=>'Production passed','label'=>'Page-level search performance'],
+   ['pr'=>424,'run'=>48948909661,'state'=>'Production passed','label'=>'Contextual internal linking'],
+  ],
+  393=>[
+   ['pr'=>421,'run'=>48945484348,'state'=>'Production passed','label'=>'Scoped project and milestone bridge'],
+   ['pr'=>425,'run'=>48951280493,'state'=>'Production passed','label'=>'AI article production and photography'],
+  ],
+ ];
+}
 /** Transform allowlisted booleans/states only. Never forward tokens, IDs, addresses or raw provider records. */
 function activation_assess(array $facts): array {
     $services=is_array($facts['services']??null)?$facts['services']:[];
@@ -137,16 +156,16 @@ function activation_assess(array $facts): array {
         209=>'Authoritative DNS and actual mail authentication evidence must be reviewed separately. This local read does not inspect DNS or test delivery.',
         280=>'Dated independent production review, 10 December 2026 (run 48544790957): 80 of 80 public headers verified, 78 source-reviewed and 2 owner-approved. The dated backlog is complete; future additions require a fresh independent review.',
         286=>'Research and editorial workspaces exist. Saved records do not establish current availability, individual eligibility or publication.',
-        287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt.',
-        288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.',
+        287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt. Dated release #420 strengthened the exact-version health guard; retain the earlier failed deployment as historical evidence.',
+        288=>'Additional requested capabilities remain subject to implementation and entitlement review. SEO releases #422–424 passed production; actual indexing, search metrics and provider grants remain independently unverified. This local read does not infer provider support.',
         340=>$jikimuText,
         353=>'Private application records require owner-entered submission and outcome evidence. This local acceptance overview does not inspect or infer personal mailbox, portal, award or settlement activity.',
-        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; successor 48940904739 and cumulative 48942015095 subsequently passed application, AWS and live public acceptance. Private authenticated runtime acceptance remains required. This local read does not verify live inference, native project inventory, plugin connection or coding-agent execution.'
+        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; successor 48940904739 and cumulative 48942015095 subsequently passed application, AWS and live public acceptance. Production #421 and #425 subsequently passed. Private authenticated runtime acceptance remains required. This local read does not verify live inference, native project inventory, plugin connection or coding-agent execution.'
     ];
-    $rows=[];
+    $rows=[];$releaseReceipts=activation_release_receipts();
     foreach(activation_definitions()as $number=>$definition) {
         $rows[]=$definition+['issue'=>$number,'observed'=>$messages[$number],
-            'acceptance'=>$number===280?'Dated backlog complete; ongoing verification':'Open until independently evidenced'];
+            'acceptance'=>$number===280?'Dated backlog complete; ongoing verification':'Open until independently evidenced','release_receipts'=>$releaseReceipts[$number]??[]];
     }
     return $rows;
 }
