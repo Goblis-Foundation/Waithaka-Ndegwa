@@ -15,3 +15,6 @@ Native ChatGPT projects, Claude projects, Gemini Workspace access and Microsoft 
 ## Acceptance
 
 Run php tests/run.php --unit and the complete CI matrix. Verify owner-only route, no-store headers, CSRF, explicit request confirmation, selected text isolation, disabled provider behaviour and safe completed output. Use approved synthetic text for a separate live test only after the credential/model/permission and spending checks. Never expose API credentials, provider error bodies, or cross-entity records. A successful synthetic test is not proof of native workspace access.
+
+## Project-linked review
+Open an owner-private project and select **Review project with AI** to preview its exact saved revision locally. The projection includes the title, context, objective, dates, milestone states and prerequisite references. It excludes personal responsibility labels, linked source content, internal IDs in the text, and decision history. The selected text is editable; no provider call occurs until a separate inference submission with consent. If the project changes or its context is mismatched, refresh the preview before submitting. Oversized projects fail closed rather than silently truncating the source. The attempt receipt retains only the project identifier and revision in addition to existing metadata. The project itself is not modified.
