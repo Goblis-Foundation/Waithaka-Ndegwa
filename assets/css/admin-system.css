@@ -106,3 +106,5 @@ body.workspace-auth .ux-card .ux-action-list a{font-size:.85rem;min-height:44px;
 .workspace-auth .dashboard-projects .project-folder{flex:0 0 22px;stroke:currentColor;fill:none;stroke-width:1.6}
 .workspace-auth .dashboard-projects summary{cursor:pointer;font-weight:600;color:#173b57;padding:12px 0}
 @media(max-width:800px){.workspace-auth .dashboard-projects-grid{grid-template-columns:minmax(0,1fr)}}
+
+.workspace-auth .dashboard-projects .executive-workspace-card>p>a{display:inline-flex;align-items:center;min-height:32px;padding:4px 0;}
