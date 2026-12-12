@@ -2,8 +2,7 @@
 require_once __DIR__.'/../app/experience_workflows.php';
 $seo = ux_seo(array_merge(seo_defaults(), $seo ?? []),path_only(),!empty($privatePage),$_GET);
 $uxCrumbs=ux_breadcrumbs($seo,path_only(),!empty($privatePage));
-$schema = $schema ?? [];if($uxCrumbs)$schema[]=ux_breadcrumb_schema($uxCrumbs);
-$globalPage=global_webpage_schema($seo,!empty($privatePage));if($globalPage)$schema[]=$globalPage;
+$schema = ux_page_schema((array)($schema??[]),$seo,$uxCrumbs,!empty($privatePage));
 $ga4 = analytics_measurement_id($seo, !empty($suppressAnalytics) || !empty($privatePage));
 $verification = (string)setting('google.search_verification','');
 $recaptchaSite = (string)setting('recaptcha.site_key','');
@@ -23,7 +22,7 @@ $stablePageOutline=empty($privatePage)&&in_array(path_only(),['/','/start-here']
 <meta name="author" content="Waithaka Ndegwa"><meta name="theme-color" content="#073b6a">
 <?php if($verification):?><meta name="google-site-verification" content="<?=e($verification)?>"><?php endif;?>
 <meta property="og:site_name" content="Waithaka Ndegwa"><meta property="og:type" content="<?=e($seo['type'])?>"><meta property="og:title" content="<?=e($seo['title'])?>"><meta property="og:description" content="<?=e($seo['description'])?>"><meta property="og:url" content="<?=e($seo['canonical'])?>"><meta property="og:image" content="<?=e($seo['image'])?>"><meta property="og:image:alt" content="<?=e($seo['image_alt'] ?? 'Waithaka Ndegwa')?>"><meta property="og:locale" content="en_KE">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="<?=e($seo['title'])?>"><meta name="twitter:description" content="<?=e($seo['description'])?>"><meta name="twitter:image" content="<?=e($seo['image'])?>"><meta name="twitter:creator" content="@iwaithakaw">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="<?=e($seo['title'])?>"><meta name="twitter:description" content="<?=e($seo['description'])?>"><meta name="twitter:image" content="<?=e($seo['image'])?>"><meta name="twitter:creator" content="@iwaithakaw"><meta name="twitter:image:alt" content="<?=e($seo['image_alt'] ?? 'Waithaka Ndegwa')?>">
 <?php if($isArticle && !empty($post['published_at'])):?><meta property="article:published_time" content="<?=e(date(DATE_ATOM,strtotime($post['published_at'])))?>"><meta property="article:modified_time" content="<?=e(date(DATE_ATOM,strtotime((function_exists('editorial_article_modified')?editorial_article_modified($post):null)?:$post['published_at'])))?>"><meta property="article:author" content="Waithaka Ndegwa"><?php endif;?>
 <link rel="icon" href="<?=asset('images/favicon.ico?v=20261029c')?>"><link rel="icon" type="image/svg+xml" href="<?=asset('images/favicon.svg?v=20261029c')?>"><link rel="icon" type="image/png" sizes="32x32" href="<?=asset('images/favicon-32.png?v=20261029c')?>"><link rel="apple-touch-icon" href="<?=asset('images/apple-touch-icon.png?v=20261029c')?>"><link rel="manifest" href="<?=url('/manifest.webmanifest')?>"><link rel="alternate" type="application/rss+xml" title="Waithaka Ndegwa — My Thoughts" href="<?=url('/feed.xml')?>">
 <link rel="stylesheet" href="<?=asset('css/site.css')?>"><link rel="stylesheet" href="<?=asset('css/experience.css')?>"><link rel="stylesheet" href="<?=asset('css/impact.css')?>"><link rel="stylesheet" href="<?=asset('css/journeys.css')?>">
