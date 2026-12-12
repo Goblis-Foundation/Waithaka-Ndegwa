@@ -234,6 +234,20 @@ try{
  ph_check(ph_request('/write/chatgpt',$import)['status']===302,'Save private native address');
  $chatPage=ph_request('/write/chatgpt?entity=ubunifu-institute');ph_check(str_contains($chatPage['body'],'HTTP original project')&&str_contains($chatPage['body'],'href="'.$native.'" target="_blank" rel="noopener noreferrer"'),'Original native address opens directly and safely');
  ph_check(!str_contains(ph_request('/write/chatgpt?entity=goblis-foundation')['body'],'HTTP original project'),'Organisation filter does not display another context');
+ $linkForm=array_replace(ph_form($chatPage['body'],'project_link'),['operation'=>'create','request_id'=>bin2hex(random_bytes(16))]);
+ $linkBefore=comm_get('chatgpt.launchpad.'.$actor);$linkDenied=ph_request('/write/chatgpt',$linkForm);
+ ph_check($linkDenied['status']===200&&comm_get('chatgpt.launchpad.'.$actor)===$linkBefore,'Native association requires explicit confirmation');
+ $linkForm['confirm']='1';$linkCreated=ph_request('/write/chatgpt',$linkForm);$linkedShortcut=comm_get('chatgpt.launchpad.'.$actor)['links'][$linkForm['id']];$workingPlan=execproj_owned($actor,$linkedShortcut['local_project']);
+ ph_check($linkCreated['status']===302&&$workingPlan['title']==='HTTP original project'&&$workingPlan['entity']==='ubunifu-institute','Create linked working plan from saved native shortcut');
+ $workingPage=ph_request('/write/projects?id='.$workingPlan['id']);
+ ph_check($workingPage['status']===200&&str_contains($workingPage['body'],'Open original ChatGPT project')&&str_contains($workingPage['body'],$native),'Working plan retains original native project link');
+ $workingHome=ph_request('/write');ph_check(str_contains($workingHome['body'],'Local working plan')&&str_contains($workingHome['body'],'/write/projects?id='.$workingPlan['id']),'Dashboard opens linked native project in its local working plan');
+ $linkReplay=ph_request('/write/chatgpt',$linkForm);ph_check($linkReplay['status']===200&&comm_get('chatgpt.launchpad.'.$actor)['links'][$linkForm['id']]===$linkedShortcut,'Stale create form cannot duplicate linked plan');
+ $linkedPage=ph_request('/write/chatgpt');$unlinkForm=array_replace(ph_form($linkedPage['body'],'project_link'),['operation'=>'unlink','confirm'=>'1']);
+ ph_check(ph_request('/write/chatgpt',$unlinkForm)['status']===302&&empty(comm_get('chatgpt.launchpad.'.$actor)['links'][$linkForm['id']]['local_project'])&&execproj_owned($actor,$workingPlan['id'])===$workingPlan,'Unlink preserves both original records');
+ db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$workingPlan['id'])]);
+ $chatPage=ph_request('/write/chatgpt?entity=ubunifu-institute');
+
  $context=array_replace(ph_form($chatPage['body'],'context'),['context_entity'=>'ubunifu-institute','confirm'=>'1']);$contextPage=ph_request('/write/chatgpt',$context);
  ph_check($contextPage['status']===200&&str_contains($contextPage['body'],'Copy reviewed context')&&str_contains($contextPage['body'],'Saved local records only'),'Explicit local context preview is available');
  $edit=array_replace(ph_form($chatPage['body'],'edit'),['title'=>'HTTP original project','workspace'=>'Synthetic workspace','entity'=>'ubunifu-institute','archived'=>'1','confirm'=>'1']);
