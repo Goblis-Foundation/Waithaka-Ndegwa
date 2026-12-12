@@ -526,9 +526,17 @@ function next_public_article(array $post): ?array {
     $q->execute([$post['published_at'],$post['published_at'],(int)$post['id']]);
     return $q->fetch()?:null;
 }
+/** Related public reading is ranked by genuine shared tags, then topic,
+ * then stable publication order. Never use private draft text or invent links. */
 function related_posts(array $post, int $limit=3): array {
-    $sql='SELECT DISTINCT p.*,c.name category_name,c.slug category_slug FROM posts p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN post_tags pt ON pt.post_id=p.id WHERE '.editorial_public_where().' AND p.id<>? AND (p.category_id=? OR pt.tag_id IN (SELECT tag_id FROM post_tags WHERE post_id=?)) ORDER BY (p.category_id=? ) DESC,p.published_at DESC LIMIT '.max(1,min(6,$limit));
-    $st=db()->prepare($sql);$st->execute([$post['id'],$post['category_id'],$post['id'],$post['category_id']]);return $st->fetchAll();
+    $sql='SELECT p.*,c.name category_name,c.slug category_slug,COALESCE(shared.common_tags,0) common_tags
+        FROM posts p LEFT JOIN categories c ON c.id=p.category_id
+        LEFT JOIN (SELECT pt.post_id,COUNT(DISTINCT pt.tag_id) common_tags FROM post_tags pt
+            INNER JOIN post_tags source_tags ON source_tags.tag_id=pt.tag_id AND source_tags.post_id=?
+            GROUP BY pt.post_id) shared ON shared.post_id=p.id
+        WHERE '.editorial_public_where().' AND p.id<>? AND (p.category_id=? OR COALESCE(shared.common_tags,0)>0)
+        ORDER BY COALESCE(shared.common_tags,0) DESC,(p.category_id=?) DESC,p.published_at DESC,p.id DESC LIMIT '.max(1,min(6,$limit));
+    $st=db()->prepare($sql);$st->execute([$post['id'],$post['id'],$post['category_id'],$post['category_id']]);return $st->fetchAll();
 }
 
 function render(string $view, array $data=[]): void {

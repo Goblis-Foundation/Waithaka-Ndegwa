@@ -114,6 +114,15 @@ $unknownTarget=url('/my-thoughts/'.$prefix.'-002');$unknown=discovery_db_queue($
 $unknown=discovery_db_queue($unknownTarget);discovery_db_check($unknown['status']==='retry' && $unknown['last_http_status']===null && $unknown['error_code']==='incomplete_response','Response loss retains an unknown receipt and safe retry without storing provider bodies.');
 $CONFIG['worker_enabled']=false;$called=false;discovery_work(1,static function()use(&$called){$called=true;return ['status'=>200];});discovery_db_check(!$called,'Pausing the worker stops queued transport work.');
 
+// Public related reading prefers shared tags, not the newest unrelated topic.
+db()->prepare('INSERT INTO tags(name,slug) VALUES(?,?)')->execute(['Related-reading fixture',$prefix.'-related']);$relatedTag=(int)db()->lastInsertId();
+$linkTag=db()->prepare('INSERT INTO post_tags(post_id,tag_id) VALUES(?,?)');
+$linkTag->execute([$postIds[1],$relatedTag]);$linkTag->execute([$postIds[2],$relatedTag]);$linkTag->execute([$hidden[0],$relatedTag]);
+$ranked=related_posts(['id'=>$postIds[1],'category_id'=>$category],3);
+discovery_db_check(count($ranked)===3&&(int)$ranked[0]['id']===$postIds[2]&&(int)$ranked[0]['common_tags']===1,'Shared public tags outrank more recent same-topic articles.');
+discovery_db_check(!in_array($hidden[0],array_map('intval',array_column($ranked,'id')),true)&&!in_array($postIds[1],array_map('intval',array_column($ranked,'id')),true),'Related reading excludes source and unpublished drafts.');
+db()->prepare('DELETE FROM post_tags WHERE tag_id=?')->execute([$relatedTag]);db()->prepare('DELETE FROM tags WHERE id=?')->execute([$relatedTag]);
+
 $resource='sc-domain:waithakandegwa.com';$resources=[['id'=>$resource,'type'=>'site','name'=>$resource],['id'=>'https://www.waithakandegwa.com/','type'=>'site','name'=>'URL prefix']];
 $scopes=['openid','https://www.googleapis.com/auth/webmasters.readonly'];
 db()->prepare("INSERT INTO publishing_connections(service,provider,status,external_id,display_name,credentials_encrypted,scopes_json,resources_json,selected_resource,verified_at,connected_by) VALUES('google_search_console','google','connected','synthetic-google-user','Synthetic Google',?,?,?,?,UTC_TIMESTAMP(),?)")
