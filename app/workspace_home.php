@@ -82,8 +82,8 @@ function workspace_home_snapshot(int $uid): array {
 }
 
 /** Public-to-private journey pairs contain routes only, never reader or provider data. */
-function workspace_home_journeys(): array {
-    return [
+function workspace_home_journeys(bool $owner=false): array {
+    $journeys=[
         ['Writing','/my-thoughts','/write/articles','Draft → preview → publish'],
         ['Meetings','/book','/write/meetings','Request → review → confirm'],
         ['Contact','/contact','/write/communication?tab=inbox','Enquiry → follow-up → resolution'],
@@ -93,4 +93,6 @@ function workspace_home_journeys(): array {
         ['Goal 2030','/about#goals-2030','/write/impact','Approved source → evidence → public report'],
         ['Support','/contribute','/write/connections#integrations-finance','Checkout → verified callback → reconciliation'],
     ];
+    if($owner)$journeys[]=['Opportunities','/opportunities','/write/opportunities','Research → verify individual eligibility → publish → review deadlines'];
+    return $journeys;
 }
