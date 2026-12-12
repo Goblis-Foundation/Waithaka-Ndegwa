@@ -645,3 +645,24 @@ body #main article.article .article-support-inline a.button{flex:0 1 auto;min-he
 body #main article.article .article-footer{margin-top:clamp(24px,4vw,44px)}
 @media(max-width:540px){body #main article.article .article-support-inline{padding:16px;gap:10px;margin-block:14px 20px}body #main article.article .article-support-inline a.button{width:100%}}
 @media print{body #main article.article .article-support-inline{break-inside:avoid}}
+
+
+/* Public redesign: text-first editorial discovery, responsive two-column cards,
+   accessible hit areas and a consistent approved blue/green palette. */
+body #main .home-latest{background:#fff;border-top:1px solid #dce7e2}
+body #main .home-editorial-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
+body #main .home-editorial-heading h2{font:500 clamp(2rem,3.7vw,3.2rem)/1.12 var(--serif);color:#073b6a;margin:8px 0 10px;letter-spacing:-.025em}
+body #main .home-editorial-heading p{max-width:66ch;margin:0;color:#405967;line-height:1.65}
+body #main .home-latest-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+body #main .home-latest-card{display:flex;flex-direction:column;min-width:0;border:1px solid #d5e1db;border-top:3px solid #2f6f3e;border-radius:12px;background:#fff;padding:clamp(16px,2.4vw,28px);overflow-wrap:anywhere}
+body #main .home-latest-meta{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.78rem;color:#405967;font-weight:650}
+body #main .home-latest-card h3{font:500 clamp(1.25rem,2vw,1.65rem)/1.28 var(--serif);margin:12px 0;color:#073b6a}
+body #main .home-latest-card h3 a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+body #main .home-latest-card p{font-size:.96rem;line-height:1.65;color:#405967;margin:0 0 18px}
+body #main .home-latest-read{display:inline-flex;align-items:center;gap:6px;min-height:44px;align-self:flex-start;margin-top:auto;font-weight:700;color:#174d39}
+body #main .home-latest a:focus-visible,body #main .home-opportunities a:focus-visible,body #main .experience-explore a:focus-visible{outline:3px solid #073b6a;outline-offset:3px}
+body #main .home-opportunity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body #main .home-opportunity-meta{flex-wrap:wrap}
+body #main .home-content-empty{color:#405967;margin:0;padding:14px 0}
+body #main .home-latest-card,body #main .home-opportunity-card{scroll-margin-top:110px}
+@media(max-width:650px){body #main .home-latest-grid,body #main .home-opportunity-grid{grid-template-columns:minmax(0,1fr)}body #main .home-editorial-heading{align-items:flex-start;flex-direction:column}}
