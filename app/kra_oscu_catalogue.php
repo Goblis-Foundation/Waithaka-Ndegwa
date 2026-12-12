@@ -136,9 +136,19 @@ function wn_kra_catalogue_load(string $path,string $scope): array {
         ($cache['environment']??null)!=='sandbox'||!is_array($cache['streams']??null))throw new RuntimeException('Catalogue identity mismatch.');
     return $cache;
 }
+/** Check normalized values before JSON escaping, including slash or quote-bearing keys. */
+function wn_kra_catalogue_contains_secret(mixed $value,array $secrets): bool {
+    if(is_array($value)){
+        foreach($value as$key=>$item)if(wn_kra_catalogue_contains_secret($key,$secrets)||wn_kra_catalogue_contains_secret($item,$secrets))return true;
+        return false;
+    }
+    if(!is_string($value))return false;
+    foreach($secrets as$secret)if(is_string($secret)&&$secret!==''&&str_contains($value,$secret))return true;
+    return false;
+}
 function wn_kra_catalogue_write(string $path,array $cache,array $config): void {
     $raw=json_encode($cache,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-    if(strlen($raw)>32*1024*1024||str_contains($raw,$config['key'])||str_contains($raw,$config['pin']))
+    if(strlen($raw)>32*1024*1024||wn_kra_catalogue_contains_secret($cache,[$config['key'],$config['pin']]))
         throw new RuntimeException('Catalogue cannot be retained safely.');
     $tmp=tempnam(dirname($path),'.oscu-');
     if($tmp===false)throw new RuntimeException('Catalogue staging unavailable.');
