@@ -251,7 +251,7 @@ function cj_transaction_add(int $uid,string $id,array $in,string $kind):array{
   if($kind==='credits'&&$data['amount']>$fin['total']-$fin['credits'])throw new InvalidArgumentException('Credit exceeds the remaining original invoice value.');
   if($kind==='refunds'&&($data['amount']>$fin['received']-$fin['refunded']||$data['amount']>max(0,-$fin['balance'])))throw new InvalidArgumentException('Refund evidence must match an existing credit/overpayment and retained actual receipts.');
   $row=$data+['id'=>$tid,'digest'=>$digest,'at'=>time(),'bank_scope'=>$bankScope,'bank_hash'=>$doc['bank_hash'],'document'=>$doc['id'],'void'=>false];
-  if($kind==='payments')$row['receipt']=cj_receipt_reference($r,$tid);
+  if($kind==='payments'){$row['receipt']=cj_receipt_reference($r,$tid);$row['balance_after']=$fin['balance']-$data['amount']-$data['withheld'];$row['received_after']=$fin['received']+$data['amount'];}
   $rows[$tid]=$row;$r[$kind]=$rows;
   return cj_store($uid,$r);
  });
@@ -310,4 +310,112 @@ function cj_identity_remove(int $uid,string $id,array $in):void{
   // Retain only non-identifying revocation metadata; no number, country or purpose.
   comm_put(cj_identity_key($uid,$id,$role),['owner'=>$uid,'job'=>$id,'role'=>$role,'version'=>$row['version']+1,'updated'=>time(),'revoked'=>true]);
  });
+}
+
+function cj_party_lines(array $q):array{
+ $s=$q['supplier'];$c=$q['client'];
+ $seller=$s['seller']."\n".$s['address']."\n".$s['email'].($s['pin']!==''?"\nSupplier tax PIN: ".$s['pin']:'');
+ $client=$c['name'].($c['address']!==''?"\n".$c['address']:'').($c['email']!==''?"\n".$c['email']:'').($c['pin']!==''?"\nClient tax reference: ".$c['pin']:'');
+ return [['heading','Supplier'],['body',$seller],['heading','Bill to'],['body',$client]];
+}
+function cj_line_rows(array $items,string $currency,bool $card=false):array{
+ $lines=[];foreach($items as$i=>$l){
+  $body=cj_money($l['rate'],$currency).' / '.cj_units()[$l['unit']];
+  if(!$card)$body.=' × '.cj_amount($l['quantity']).' | Discount '.cj_amount($l['discount']).'% | Line amount after discount: '.cj_money($l['net_price'],$currency);
+  $lines[]=['heading',($i+1).'. '.$l['description']];$lines[]=['body',$body];
+ }return $lines;
+}
+function cj_money_lines(array $r):array{
+ $q=$r['quote'];$c=$q['currency'];$t=$q['totals'];
+ return [['heading','Quotation totals'],['body','Price before discounts: '.cj_money($t['base'],$c)."\nDiscounts: ".cj_money($t['discount'],$c)."\nNet before VAT: ".cj_money($t['net'],$c)."\nVAT: ".cj_money($t['vat'],$c)."\nTotal: ".cj_money($t['gross'],$c)],['meta',cj_tax_modes()[$q['tax']].' | Owner-reviewed tax treatment; not a tax determination.']];
+}
+function cj_bank_lines(int $uid,array $r,array $doc):array{
+ if(!cj_current_bank($uid,$r,$doc))return [['heading','Payment instructions on hold'],['body','The saved receiving account is no longer the active reviewed profile. Do not send funds using this document; confirm revised instructions independently with the named supplier.']];
+ $b=$doc['bank'];return [['heading','Bank transfer instructions'],['body','Beneficiary: '.$b['holder']."\nBank: ".$b['name']."\nAccount / IBAN: ".$b['account'].($b['branch']!==''?"\nBranch: ".$b['branch']:'').($b['routing']!==''?"\nRouting / branch code: ".$b['routing']:'').($b['swift']!==''?"\nSWIFT / BIC: ".$b['swift']:'')."\nCurrency: ".$r['currency']."\nPayment reference: ".$doc['id']],['meta','Owner-confirmed receiving instructions. Independently verify any request to change bank details.']];
+}
+function cj_document(int $uid,array $r,string $type,string $transaction=''):array{
+ if($r['kind']==='rate'){
+  if($type!=='rate')throw new InvalidArgumentException('Choose a rate card.');
+  $lines=[['heading',$r['title']],['meta',cj_ref($r,'RATE').' | '.portfolio_label($r).' | '.$r['currency']],['body','Valid '.$r['valid_from'].' to '.$r['valid_until']]];
+  $lines=array_merge($lines,cj_line_rows($r['items'],$r['currency'],true),[['heading','Pricing assumptions and terms'],['body',$r['terms']]]);
+  return ['lines'=>$lines,'label'=>'Custom job rate card','status'=>$r['archived']?'Archived — historical rates':'Indicative rates — subject to quotation','slug'=>'rate-card'];
+ }
+ $q=$r['quote'];$c=$q['currency'];
+ $lines=[['heading',$q['title']],['meta',cj_ref($r,'Q').' | '.$c]];
+ if($type==='receipt'){
+  $row=$r['payments'][field_nonce($transaction)]??null;if(!$row)throw new InvalidArgumentException('Choose a retained payment.');
+  $lines=[['heading','Payment receipt'],['meta',$row['receipt'].' | Payment date '.$row['date']],['body','Job: '.$q['title']."\nSupplier: ".$q['supplier']['seller']."\nClient: ".$q['client']['name']."\nPaid by: ".$row['payer']."\nOriginal payment request reference: ".$row['document'].(!empty($r['invoice'])?"\nLinked official invoice reference: ".$r['invoice']['external_reference']:'')],['heading','Amount received'],['body',cj_money($row['amount'],$c)."\nBank transaction reference: ".$row['reference']]];
+  if($row['withheld']>0)$lines[]=['body','Separate verified withholding certificate amount: '.cj_money($row['withheld'],$c)."\nCertificate reference: ".$row['certificate']."\nWithholding is not cash received."];
+  $lines[]=['body','Outstanding balance immediately after this recorded payment: '.cj_money($row['balance_after'],$c)."\nTotal cash recorded at that time: ".cj_money($row['received_after'],$c)];
+  $lines[]=['meta','Owner-reconciled commercial payment acknowledgement, not an eTIMS tax invoice. Does not establish independent bank confirmation.'];
+  if(!empty($row['void']))$lines[]=['body','VOID — Do not rely on this receipt as evidence of an active payment. Contact the supplier for reconciliation.'];
+  return ['lines'=>$lines,'label'=>'Payment receipt','status'=>!empty($row['void'])?'VOID — historical record':'Owner-reconciled payment','slug'=>'payment-receipt'];
+ }
+ if($type==='statement'){
+  cj_accepted($r);$fin=cj_financials($r);$lines=array_merge($lines,cj_party_lines($q),[['heading','Account statement'],['body','Original amount: '.cj_money($fin['total'],$c)."\nCash received: ".cj_money($fin['received'],$c)."\nVerified withholding: ".cj_money($fin['withheld'],$c)."\nCredits: ".cj_money($fin['credits'],$c)."\nRefunds recorded: ".cj_money($fin['refunded'],$c)."\nBalance: ".($fin['balance']<0?'-':'').cj_money(abs($fin['balance']),$c)]]);
+  foreach(['payments'=>'Receipt','credits'=>'Credit note','refunds'=>'Refund']as$kind=>$label)foreach($r[$kind]??[]as$row)$lines[]=['body',$label.' | '.$row['date'].' | '.($row['receipt']??$row['reference']).' | '.cj_money($row['amount'],$c).(!empty($row['void'])?' | VOID':'')];
+  return ['lines'=>$lines,'label'=>'Account statement','status'=>'Owner-reconciled commercial record','slug'=>'account-statement'];
+ }
+ if(!in_array($type,['quote','proforma','invoice'],true))throw new InvalidArgumentException('Choose a supported document.');
+ $doc=null;$label='Quotation';$status=match($r['quote_state']){'accepted'=>'Accepted quotation (owner-recorded evidence)','ready'=>$q['valid_until']<cj_today()?'Expired quotation':'Prepared quotation','closed'=>'Closed quotation',default=>'DRAFT — not approved'};
+ if($type!=='quote'){cj_accepted($r);$doc=$r[$type]??null;if(!$doc)throw new InvalidArgumentException('Prepare this document first.');$label=$type==='invoice'?'Invoice payment summary':'Pro forma payment request';$status=$type==='invoice'?'Accompanies the official invoice — not a tax invoice':'PRO FORMA — not a tax invoice';$lines[]=['meta',$doc['id'].' | Issued '.$doc['issue_date'].' | Due '.$doc['due_date']];if($type==='invoice')$lines[]=['body','Official invoice reference: '.$doc['external_reference'].' ('.$doc['source'].'). Supply the original official invoice separately.'];}
+ else $lines[]=['meta','Valid until '.$q['valid_until']];
+ $lines=array_merge($lines,cj_party_lines($q),[['heading','Scope and deliverables'],['body',$q['scope']]],cj_line_rows($q['items'],$c),cj_money_lines($r),[['heading','Payment and delivery terms'],['body',$q['terms']]]);
+ if($q['exclusions']!=='')$lines=array_merge($lines,[['heading','Exclusions and changes'],['body',$q['exclusions']]]);
+ if($doc){
+  $f=cj_financials($r);$lines[]=['body','Cash received: '.cj_money($f['received'],$c)."\nVerified withholding: ".cj_money($f['withheld'],$c)."\nCredits: ".cj_money($f['credits'],$c)."\nRefunds: ".cj_money($f['refunded'],$c)."\nCurrent balance: ".($f['balance']<0?'-':'').cj_money(abs($f['balance']),$c)];
+  if($f['balance']>0)$lines=array_merge($lines,cj_bank_lines($uid,$r,$doc));else $lines[]=['meta','No outstanding payment is requested on this document.'];
+ }
+ return ['lines'=>$lines,'label'=>$label,'status'=>$status,'slug'=>$type==='quote'?'quotation':($type==='invoice'?'invoice-payment-summary':'proforma')];
+}
+function cj_identity_document(int $uid,array $r,array $in):array{
+ field_confirm($in);field_revision($r,$in);if(($in['disclosure_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm this specific full identifier disclosure.');
+ $role=field_choice($in['role']??null,['supplier'=>'Supplier','client'=>'Client'],'identity role');$row=cj_identity($uid,$r['id'],$role);
+ if(!$row||!empty($row['revoked'])||$row['retain_until']<cj_today()||($in['identity_version']??null)!==(string)$row['version'])throw new InvalidArgumentException('The identifier is unavailable or due for retention review.');
+ $name=$role==='supplier'?$r['quote']['supplier']['seller']:$r['quote']['client']['name'];
+ $lines=[['heading','Restricted identity annex'],['meta',$r['title'].' | '.cj_ref($r,'Q')],['body',ucfirst($role).': '.$name."\n".($row['identity_type']==='ke_id'?'Kenyan national ID':'Passport').': '.$row['number']."\nIssuing country: ".$row['country']],['body','Specified purpose: '.$row['purpose']."\nRetention review date: ".$row['retain_until']],['meta','Restricted personal data. Use only for the stated purpose. This is a private recorded identifier, not an official identity certificate or verification.']];
+ return wn_document_output($lines,'Restricted identity annex','CONFIDENTIAL — restricted disclosure','docx');
+}
+function cj_dispatch(string $path):bool{
+ if(!in_array($path,['/write/jobs','/write/jobs/output','/write/jobs/identity-output'],true))return false;
+ require_auth();private_response_headers();journeys_method($path==='/write/jobs'?['GET','HEAD','POST']:($path==='/write/jobs/output'?['GET','HEAD']:['POST']));
+ $uid=(int)current_user()['id'];if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
+ $kind=($_GET['kind']??'job')==='rate'?'rate':'job';$r=null;$error='';
+ try{if(isset($_GET['id']))$r=cj_owned($uid,$kind,field_nonce($_GET['id']));}catch(Throwable){not_found();return true;}
+ if($path!=='/write/jobs'){
+  try{
+   if(!$r)throw new InvalidArgumentException('Choose a saved record.');
+   if($path==='/write/jobs/identity-output'){
+    verify_csrf();if($kind!=='job')throw new InvalidArgumentException('Choose a job.');
+    $out=comm_lock('customjob.'.$uid,fn()=>cj_identity_document($uid,cj_owned($uid,'job',$r['id']),$_POST));wn_document_serve($out,'restricted-identity-annex');
+   }else{
+    $version=$_GET['version']??null;$format=$_GET['format']??null;$type=$_GET['type']??null;$transaction=$_GET['transaction']??'';
+    if(!is_string($version)||$version!==(string)$r['version']||!is_string($format)||!is_string($type)||!is_string($transaction))throw new InvalidArgumentException('Reload the current document.');
+    $d=cj_document($uid,$r,$type,$transaction);wn_document_serve(wn_document_output($d['lines'],$d['label'],$d['status'],$format),$d['slug']);
+   }
+  }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The current private commercial document is unavailable. Reload and review the record.';}return true;
+ }
+ if(is_post()){verify_csrf();try{
+  $action=$_POST['action']??null;$id=$r['id']??'';
+  if($action==='profile'){cj_profile_save($uid,$_POST);flash('success','Supplier profile saved privately. No payment or provider action was made.');redirect(url('/write/jobs#supplier-profiles'));}
+  elseif($action==='rate-create'){$kind='rate';$r=cj_rate_create($uid,$_POST);}
+  elseif($action==='rate-archive'&&$kind==='rate'&&$r)$r=cj_rate_archive($uid,$id,$_POST);
+  elseif($action==='job-create'){$kind='job';$r=cj_job_create($uid,$_POST);}
+  elseif($kind==='job'&&$r){
+   if($action==='quote-revise')$r=cj_quote_revise($uid,$id,$_POST);
+   elseif(in_array($action,['ready','accept','decline'],true))$r=cj_quote_decision($uid,$id,$_POST,$action);
+   elseif(in_array($action,['proforma','invoice'],true))$r=cj_invoice_prepare($uid,$id,$_POST,$action);
+   elseif(in_array($action,['payments','credits','refunds'],true))$r=cj_transaction_add($uid,$id,$_POST,$action);
+   elseif($action==='void')$r=cj_void_transaction($uid,$id,$_POST);
+   elseif($action==='complete')$r=cj_complete($uid,$id,$_POST);
+   elseif($action==='identity'){cj_identity_save($uid,$id,$_POST);}
+   elseif($action==='identity-remove'){cj_identity_remove($uid,$id,$_POST);}
+   else throw new InvalidArgumentException('Choose a supported private action.');
+  }else throw new InvalidArgumentException('Choose a saved commercial record.');
+  flash('success','Private commercial record saved. No payment, tax submission or message was initiated.');redirect(url('/write/jobs?kind='.$kind.'&id='.$r['id']));
+ }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable){$error='The requested update could not be confirmed. Reload and review existing evidence before retrying.';}}
+ $rates=cj_rows($uid,'rate');$jobs=cj_rows($uid,'job');$profiles=cj_profiles($uid);$identities=[];$currentProfile=[];
+ if($r&&$kind==='job'){foreach(['supplier','client']as$role)$identities[$role]=cj_identity($uid,$r['id'],$role);$currentProfile=cj_profile($uid,$r['entity'],$r['currency']);}
+ $newRate=null;if(!$r&&isset($_GET['rate']))try{$newRate=cj_owned($uid,'rate',field_nonce($_GET['rate']));if($newRate['archived']||$newRate['valid_from']>cj_today()||$newRate['valid_until']<cj_today())$newRate=null;}catch(Throwable){}
+ render_write('custom_jobs',['writeTitle'=>'Jobs, quotations & invoices','cjRecord'=>$r,'cjKind'=>$kind,'cjRates'=>$rates,'cjJobs'=>$jobs,'cjProfiles'=>$profiles,'cjIdentities'=>$identities,'cjProfile'=>$currentProfile,'cjNewRate'=>$newRate,'cjError'=>$error,'cjUid'=>$uid]);return true;
 }
