@@ -25,3 +25,7 @@ The native ChatGPT workspace remains independent of the website. Use its origina
 - https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform
 
 ChatGPT subscription access remains native. API usage and Platform billing are separate. Do not enable billable infrastructure or make external writes merely to validate the plugin. Exact-head CI, protected deployment, secure runtime, target workspace permissions, real discovery/call/revocation and future remote user authentication are separate gates. No actual plugin or tunnel has been connected by these source changes.
+
+## Project-status extension
+
+The upgraded runtime also exposes executive_current_projects. Its separate, default-off local project-detail permission authorizes a bounded overview of at most six active/on-hold project titles, revisions, target dates, local milestone counts and four open milestone summaries per project. Accepted urgent audit flags and unresolved prerequisite counts prioritize review; they do not certify a real audit or implementation. Explicit overflow indicators and exact authenticated local source links preserve access to the full register. No native ChatGPT addresses, objectives, people, audit excerpts, notes, histories, linked source contents or writes. No model-supplied user/project/entity selector. Verify disabled permission, independent enable/revoke, exact context and full disable in the actual restricted runtime. A saved policy does not establish installed plugin access.

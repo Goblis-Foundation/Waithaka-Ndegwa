@@ -52,3 +52,7 @@ The register and Activation Centre now include the missing executive acceptance 
 ## Boundaries
 
 No live mailbox change, financial transaction, provider-account activation, cloud capacity change, DNS mutation, applicant activation, private history import, external coding-agent execution or actual restoration occurred during this reconciliation. Source and test changes only. Full original-message completeness, physical-device acceptance, current authenticated provider and production database evidence remain separate verification tasks.
+
+## Subsequent production readback — 12 December 2026
+
+Production #417 successor run 48940904739 and #419 cumulative run 48942015095 both completed all three jobs successfully (application validation, AWS deployment and live public acceptance). The cumulative release contains #416, #417, #418 and #419. The intermediate #418 queued run 48941873117 was cancelled in favour of the cumulative release. The 55-area register and local/native project association are deployed. Retain the earlier failed #416 receipt as historical evidence; the private provider, project inventory, actual account grants and autonomous coding-runtime acceptance gates remain open. #420 merged after four successful workflows; its own production acceptance remains pending at this checkpoint.

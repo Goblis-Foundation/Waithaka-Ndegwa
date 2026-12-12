@@ -785,6 +785,47 @@ pd(chatlaunch_mcp_request($detailReq,$init,$read,$detail)['result']['structuredC
 chatlaunch_bridge_set($uid,['bridge_entity'=>'tanlife-group','enabled'=>'1','confirm'=>'1']);px(fn()=>chatlaunch_mcp_commitments($uid,'tanlife-group'));pd(chatlaunch_mcp_snapshot($uid,'tanlife-group')['entity']==='tanlife-group','Revoking detail does not revoke aggregate permission');
 chatlaunch_bridge_set($uid,['bridge_entity'=>'tanlife-group','commitments'=>'1','confirm'=>'1']);pd(empty(chatlaunch_bridge_policy($uid)['commitments']),'Disabled bridge cannot retain detail permission');
 px(fn()=>chatlaunch_mcp_commitments($uid,'tanlife-group'));
+// Project detail permission is independent and remains bound to one context.
+$projectScope='tanlife-group';$mcpFixtures=[];
+$project=execproj_create($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP current project fixture','responsible'=>'PRIVATE-PROJECT-RESPONSIBLE','objective'=>'PRIVATE-PROJECT-OBJECTIVE','entity'=>$projectScope,'due'=>'2026-12-10','timezone'=>'Africa/Nairobi','confirm'=>'1']);$projectId=$project['id'];$mcpFixtures[]=$projectId;
+$midBase=['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP prerequisite fixture','responsible'=>'PRIVATE-MILESTONE-RESPONSIBLE','due'=>'2026-12-10','confirm'=>'1','version'=>$project['version']];
+$project=execproj_milestone_create($uid,$projectId,$midBase);$prerequisite=array_key_first($project['milestones']);
+$project=execproj_milestone_create($uid,$projectId,array_replace($midBase,['request_id'=>bin2hex(random_bytes(16)),'version'=>$project['version'],'title'=>'MCP dependent milestone','dependencies'=>[$prerequisite],'due'=>'2026-12-11']));
+$dependent=array_key_last($project['milestones']);
+$reviewId=bin2hex(random_bytes(16));$reviewKey=executive_ai_review_key($uid,$projectId);$reviewText='PRIVATE-AUDIT-EXCERPT: regression tests missing.';
+$reviewDigest=hash('sha256',$reviewText);
+comm_put($reviewKey,[$reviewId=>['request_id'=>$reviewId,'project'=>$projectId,'entity'=>$projectScope,'provider'=>'anthropic','task'=>'audit','project_version'=>$project['version'],'response'=>$reviewText,'digest'=>$reviewDigest,'attempted_at'=>time(),'saved_at'=>time()]]);
+$project=execproj_milestone_create($uid,$projectId,['version'=>$project['version'],'audit_review'=>$reviewId,'audit_digest'=>$reviewDigest,'audit_excerpt'=>$reviewText,'audit_severity'=>'high','title'=>'MCP urgent corrective milestone','due'=>'2027-01-10','confirm'=>'1'],true);
+for($i=0;$i<4;$i++)$project=execproj_milestone_create($uid,$projectId,array_replace($midBase,['request_id'=>bin2hex(random_bytes(16)),'version'=>$project['version'],'title'=>'MCP additional milestone '.$i,'due'=>'2027-02-01']));
+$completedId=array_key_last($project['milestones']);
+$project=execproj_milestone_state($uid,$projectId,['version'=>$project['version'],'milestone'=>$completedId,'state'=>'completed','reason'=>'PRIVATE-COMPLETION-EVIDENCE','confirm'=>'1']);
+for($i=0;$i<6;$i++){$fproj=execproj_create($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP overflow project '.$i,'entity'=>$projectScope,'confirm'=>'1']);$mcpFixtures[]=$fproj['id'];}
+$outsideProject=execproj_create($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP PRIVATE OTHER ENTITY PROJECT','entity'=>'afrisol-technologies','confirm'=>'1']);$mcpFixtures[]=$outsideProject['id'];
+$closedProject=execproj_create($uid,['request_id'=>bin2hex(random_bytes(16)),'title'=>'MCP PRIVATE CLOSED PROJECT','entity'=>$projectScope,'confirm'=>'1']);$mcpFixtures[]=$closedProject['id'];
+execproj_project_state($uid,$closedProject['id'],['version'=>$closedProject['version'],'state'=>'cancelled','reason'=>'Closed synthetic fixture','confirm'=>'1']);
+chatlaunch_bridge_set($uid,['bridge_entity'=>$projectScope,'enabled'=>'1','commitments'=>'1','confirm'=>'1']);
+px(fn()=>chatlaunch_mcp_projects($uid,$projectScope));
+chatlaunch_bridge_set($uid,['bridge_entity'=>$projectScope,'enabled'=>'1','projects'=>'1','confirm'=>'1']);
+$projectRead=chatlaunch_mcp_projects($uid,$projectScope);$projectItem=$projectRead['items'][0];$projectJson=json_encode($projectRead,JSON_THROW_ON_ERROR);
+pd($projectRead['retained_current_projects']===7&&count($projectRead['items'])===6&&$projectRead['more_retained_projects'],'Bounded native project overview retains full current project count');
+pd($projectItem['title']===$project['title']&&$projectItem['revision']===$project['version']&&$projectItem['url']==='https://www.waithakandegwa.com/write/projects?id='.$projectId&&$projectItem['open_milestones']===6&&$projectItem['completed_milestones']===1&&$projectItem['blocked_open_milestones']===1&&$projectItem['urgent_audit_milestones']===1,'Exact project status and counts with unresolved prerequisites');
+pd(count($projectItem['milestones'])===4&&$projectItem['more_open_milestones']&&$projectItem['milestones'][0]['accepted_urgent_audit_finding']&&$projectItem['milestones'][0]['title']==='MCP urgent corrective milestone','Accepted urgent audit work is prioritized without exposing audit text');
+$matching=array_values(array_filter($projectItem['milestones'],static fn($m)=>$m['url']==='https://www.waithakandegwa.com/write/projects?id='.$projectId.'#milestone-'.$dependent));
+pd(count($matching)===1&&$matching[0]['unresolved_prerequisites']===1,'Exact dependent milestone includes unresolved prerequisite count and source link');
+foreach(['PRIVATE-PROJECT-RESPONSIBLE','PRIVATE-PROJECT-OBJECTIVE','PRIVATE-MILESTONE-RESPONSIBLE','PRIVATE-AUDIT-EXCERPT','PRIVATE-COMPLETION-EVIDENCE','MCP PRIVATE OTHER ENTITY PROJECT','MCP PRIVATE CLOSED PROJECT']as$privateText)pd(!str_contains($projectJson,$privateText),'Project MCP excludes private fields and out-of-scope records');
+px(fn()=>chatlaunch_mcp_projects($uid+1,$projectScope));px(fn()=>chatlaunch_mcp_projects($uid,'afrisol-technologies'));px(fn()=>chatlaunch_mcp_commitments($uid,$projectScope));
+$projectCalls=0;$projectTool=static function()use(&$projectCalls,$projectRead){$projectCalls++;return $projectRead;};
+$projectReq=['jsonrpc'=>'2.0','id'=>6,'method'=>'tools/call','params'=>['name'=>'executive_current_projects','arguments'=>[]]];
+$projectTools=chatlaunch_mcp_request(['jsonrpc'=>'2.0','id'=>7,'method'=>'tools/list'],$init,$read,$detail,$projectTool);
+pd(count($projectTools['result']['tools'])===3&&$projectTools['result']['tools'][2]['annotations']['readOnlyHint']===true,'Three independently scoped read-only tools advertised');
+$badProject=$projectReq;$badProject['params']['arguments']=['project'=>$outsideProject['id']];pd(isset(chatlaunch_mcp_request($badProject,$init,$read,$detail,$projectTool)['error'])&&$projectCalls===0,'Caller cannot choose an arbitrary project or entity');
+pd(chatlaunch_mcp_request($projectReq,$init,$read,$detail,$projectTool)['result']['structuredContent']===$projectRead&&$projectCalls===1,'Dedicated MCP project status callback returns approved projection');
+chatlaunch_bridge_set($uid,['bridge_entity'=>$projectScope,'enabled'=>'1','commitments'=>'1','confirm'=>'1']);px(fn()=>chatlaunch_mcp_projects($uid,$projectScope));pd(chatlaunch_mcp_commitments($uid,$projectScope)['entity']===$projectScope,'Project permission can be revoked independently');
+chatlaunch_bridge_set($uid,['bridge_entity'=>$projectScope,'projects'=>'1','commitments'=>'1','confirm'=>'1']);
+pd(empty(chatlaunch_bridge_policy($uid)['projects'])&&empty(chatlaunch_bridge_policy($uid)['commitments']),'Disabling bridge clears all detail permissions');
+px(fn()=>chatlaunch_mcp_projects($uid,$projectScope));
+foreach($mcpFixtures as$fixtureId)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($uid,$fixtureId)]);
+db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$reviewKey]);
 // Keep unrelated acceptance fixture counts unchanged.
 foreach([$bridgeFixture,$bridgeClosed,$bridgeOther]as$fixture)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.followup_key($uid,$fixture['id'])]);
 chatlaunch_bridge_set($uid,['bridge_entity'=>'ubunifu-institute','confirm'=>'1']);

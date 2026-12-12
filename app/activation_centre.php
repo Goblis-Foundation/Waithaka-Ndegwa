@@ -141,7 +141,7 @@ function activation_assess(array $facts): array {
         288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.',
         340=>$jikimuText,
         353=>'Private application records require owner-entered submission and outcome evidence. This local acceptance overview does not inspect or infer personal mailbox, portal, award or settlement activity.',
-        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; later exact release acceptance is required. This local read does not verify live inference, native project inventory, plugin connection or coding-agent execution.'
+        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; successor 48940904739 and cumulative 48942015095 subsequently passed application, AWS and live public acceptance. Private authenticated runtime acceptance remains required. This local read does not verify live inference, native project inventory, plugin connection or coding-agent execution.'
     ];
     $rows=[];
     foreach(activation_definitions()as $number=>$definition) {

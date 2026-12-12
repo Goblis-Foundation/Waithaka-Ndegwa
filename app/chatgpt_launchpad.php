@@ -163,7 +163,7 @@ function chatlaunch_bridge_policy(int $uid):array {return comm_get('chatgpt.brid
 function chatlaunch_bridge_set(int $uid,array $in):void {
  if($uid<1||($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm the selected read-only connection policy.');
  $entity=portfolio_context($in['bridge_entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Choose a specific organisation or personal context.');
- comm_put('chatgpt.bridge.policy.'.$uid,['owner'=>$uid,'entity'=>$entity,'enabled'=>($in['enabled']??'')==='1','commitments'=>($in['enabled']??'')==='1'&&($in['commitments']??'')==='1','updated'=>time(),'revision'=>bin2hex(random_bytes(16))]);
+ comm_put('chatgpt.bridge.policy.'.$uid,['owner'=>$uid,'entity'=>$entity,'enabled'=>($in['enabled']??'')==='1','commitments'=>($in['enabled']??'')==='1'&&($in['commitments']??'')==='1','projects'=>($in['enabled']??'')==='1'&&($in['projects']??'')==='1','updated'=>time(),'revision'=>bin2hex(random_bytes(16))]);
 }
 function chatlaunch_dispatch(string $path):bool {
  if($path!=='/write/chatgpt')return false;
