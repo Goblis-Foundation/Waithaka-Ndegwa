@@ -1,0 +1,54 @@
+name: Resolve private PDF dependency
+
+on:
+  push:
+    branches: [feat/private-native-pdf-20261212]
+    paths: [.github/workflows/private-pdf-dependency-resolution.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, mbstring, gd, zip, curl, fileinfo, openssl, pdo_mysql
+          tools: composer:v2
+          coverage: none
+      - name: Resolve and audit candidate lock in isolated scratch directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          cp composer.json composer.lock "$scratch/"
+          cp composer.lock "$scratch/original.lock"
+          cd "$scratch"
+          composer require dompdf/dompdf:3.1.6 --no-update --no-interaction --no-scripts --no-plugins
+          composer update dompdf/dompdf --with-dependencies --no-install --no-interaction --no-progress --no-scripts --no-plugins
+          composer validate --strict
+          composer audit --locked --no-interaction
+          python3 - <<'PY'
+          import json, pathlib, hashlib, base64
+          before = json.loads(pathlib.Path("original.lock").read_bytes())
+          after = json.loads(pathlib.Path("composer.lock").read_bytes())
+          existing = {x["name"]: x for x in before["packages"]}
+          resolved = {x["name"]: x for x in after["packages"]}
+          assert all(resolved.get(k) == v for k,v in existing.items()), "Existing locked packages changed; review separately"
+          assert resolved["dompdf/dompdf"]["version"] in ("v3.1.6", "3.1.6")
+          assert after["packages-dev"] == before["packages-dev"]
+          for name in ("composer.json", "composer.lock"):
+              data = pathlib.Path(name).read_bytes()
+              print("PDF_RESOLUTION_BEGIN " + name + " " + hashlib.sha256(data).hexdigest())
+              encoded = base64.b64encode(data).decode("ascii")
+              for offset in range(0, len(encoded), 1000):
+                  print("PDF_RESOLUTION_DATA " + encoded[offset:offset+1000])
+              print("PDF_RESOLUTION_END " + name)
+          PY
