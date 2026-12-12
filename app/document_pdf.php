@@ -8,8 +8,9 @@ function wn_pdf_escape(string $s):string{
 }
 function wn_pdf_text(string $s):string{return nl2br(wn_pdf_escape($s),false);}
 function wn_pdf_image(string $png,int $maxBytes,int $maxPixels):string{
- $size=getimagesizefromstring($png);
- if(strlen($png)>$maxBytes||!$size||$size[2]!==IMAGETYPE_PNG||$size[0]<1||$size[1]<1||$size[0]*$size[1]>$maxPixels)throw new RuntimeException('Approved raster artwork unavailable.');
+ if(strlen($png)>$maxBytes||$png==='')throw new RuntimeException('Approved raster artwork unavailable.');
+ $size=@getimagesizefromstring($png);
+ if(!$size||$size[2]!==IMAGETYPE_PNG||$size[0]<1||$size[1]<1||$size[0]*$size[1]>$maxPixels)throw new RuntimeException('Approved raster artwork unavailable.');
  return 'data:image/png;base64,'.base64_encode($png);
 }
 function wn_pdf_logo():string{
