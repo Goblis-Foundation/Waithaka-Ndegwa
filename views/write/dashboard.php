@@ -53,6 +53,7 @@ if(!$dashCanCommunicate)$groups[2][2]=array_values(array_filter($groups[2][2],st
 if($dashboard['is_owner']){
  array_unshift($groups[0][2],['/write/ai','AI Operations Centre','Choose a provider; review projects and selected source text']);
  $groups[3][2][]=['/write/opportunities','Opportunities','Research and review individual opportunities'];
+ $groups[3][2][]=['/write/seo-checks','SEO & search visibility','Public metadata, indexing and editorial review'];
  $groups[3][2][]=['/write/applications','Personal applications','Track submission and outcome evidence'];
  $groups[4][2][]=['/write/activation','Launch readiness','Review unresolved provider and deployment gates'];
  $groups[4][2][]=['/write/reconciliation','Implementation register','Retain all tracked workstreams'];
