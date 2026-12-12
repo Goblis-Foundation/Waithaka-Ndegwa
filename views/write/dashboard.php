@@ -56,7 +56,7 @@ if($dashboard['is_owner']){
  $groups[3][2][]=['/write/letters','Letters Centre','Private correspondence folders, monthly references, AI drafting and optional signatures'];
  $groups[3][2][]=['/write/speeches','Speeches Centre','Ideas, speech manuscripts, fact and rights review, branded outputs'];
  $groups[3][2][]=['/write/live-studio','Live & field studio','Interview and broadcast preparation, local capture and reviewed destinations'];
- array_unshift($groups[0][2],['/write/ai','AI Operations Centre','Choose a provider; review projects and selected source text']);
+ array_unshift($groups[0][2],['/write/knowledge','Knowledge & search','Find original records across authorised private contexts'],['/write/relationships','Relationships Centre','People, organisations and linked correspondence or projects'],['/write/ai','AI Operations Centre','Choose a provider; review projects and selected source text']);
  $groups[3][2][]=['/write/desk/reviews','Opportunities','Review individual opportunities, source status and deadlines'];
  $groups[3][2][]=['/write/seo-checks','SEO & search visibility','Public metadata, indexing and editorial review'];
  $groups[3][2][]=['/write/applications','Personal applications','Track submission and outcome evidence'];
