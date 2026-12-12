@@ -45,7 +45,7 @@ if ($path === '/') {
     $schema = [person_schema(),[
         '@context'=>'https://schema.org','@type'=>'WebSite','@id'=>url('/#website'),'name'=>'Waithaka Ndegwa','url'=>url('/'),
         'description'=>seo_defaults()['description'],
-        'publisher'=>['@type'=>'Person','name'=>'Waithaka Ndegwa','url'=>url('/about')],
+        'publisher'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')],
         'potentialAction'=>['@type'=>'SearchAction','target'=>url('/search?q={search_term_string}'),'query-input'=>'required name=search_term_string'],
         'inLanguage'=>'en',
         'audience'=>['@type'=>'Audience','audienceType'=>'Readers worldwide interested in African development, social entrepreneurship, agribusiness, infrastructure, innovation and travel']
@@ -86,12 +86,12 @@ if (preg_match('~^/my-thoughts/([a-z0-9-]+)$~',$path,$m)) {
     $image=featured_image_url($post['featured_image']);
     $meaningfulModified=(function_exists('editorial_article_modified')?editorial_article_modified($post):null)?:$post['published_at'];
     $article=[
-        '@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>$post['title'],
+        '@context'=>'https://schema.org','@type'=>'BlogPosting','@id'=>$canonical.'#article','headline'=>$post['title'],
         'description'=>$post['seo_description'] ?: ($post['standfirst'] ?: excerpt($post['content_html'],160)),
         'datePublished'=>date(DATE_ATOM,strtotime($post['published_at'])),'dateModified'=>date(DATE_ATOM,strtotime($meaningfulModified)),
-        'mainEntityOfPage'=>$canonical,'url'=>$canonical,'image'=>[$image],
-        'author'=>['@type'=>'Person','name'=>'Waithaka Ndegwa','url'=>url('/about'),'sameAs'=>array_values(social_links())],
-        'publisher'=>['@type'=>'Person','name'=>'Waithaka Ndegwa','url'=>url('/about')],
+        'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>$canonical.'#webpage'],'url'=>$canonical,'image'=>[$image],
+        'author'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about'),'sameAs'=>array_values(social_links())],
+        'publisher'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')],
         'articleSection'=>$post['category_name'] ?: null,
         'keywords'=>implode(', ',array_column($post['tags'],'name')),
         'inLanguage'=>'en'
@@ -405,16 +405,16 @@ if ($path === '/feed.xml') {
 }
 
 if ($path === '/sitemap.xml') {
-    header('Content-Type: application/xml; charset=utf-8');$posts=latest_posts(5000);$cats=categories();$static=['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence','/photo-credits'];
+    header('Content-Type: application/xml; charset=utf-8');$cats=categories();$static=['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence','/photo-credits'];
     $entries=[];
     foreach($static as $s)$entries[]=['loc'=>url($s)];
     foreach($cats as $c)$entries[]=['loc'=>url('/topic/'.$c['slug'])];
     foreach(article_editable_groups()as$definition)$entries[]=['loc'=>url($definition['path'])];
-    foreach($posts as $p)$entries[]=['loc'=>url('/my-thoughts/'.$p['slug']),'lastmod'=>date('c',strtotime($p['updated_at']))];
+    $entries=array_merge($entries,editorial_article_sitemap_entries());
     if(function_exists('app_sitemap_entries'))$entries=array_merge($entries,app_sitemap_entries());
-    $entries=array_merge($entries,enterprise_sitemap(),opportunity_sitemap());
+    $entries=array_merge($entries,enterprise_sitemap(),opportunity_sitemap(),ux_sitemap_entries());
     if(ubie_public_state()['events'])$entries[]=['loc'=>url('/events')];
-    echo sitemap_xml($entries);exit;
+    echo sitemap_xml(ux_clean_sitemap_entries($entries));exit;
 }
 
 if ($path === '/robots.txt') {

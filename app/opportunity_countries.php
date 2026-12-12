@@ -314,10 +314,11 @@ function opportunity_country_seo(array $country,int $count,bool $indexable=false
     $description='Explore current scholarships, fellowships, individual grants, research calls, training, competitions and founder programmes open to people from '.$name.'. Compare eligibility and upcoming deadlines from verified official sources.';
     return ['title'=>$title.' · Waithaka Ndegwa','description'=>$description,'canonical'=>url('/opportunities/country/'.$country['slug']),'robots'=>$count>0&&$indexable?'index,follow':'noindex,follow'];
 }
-function opportunity_country_schema(array $country,array $records): array {
+function opportunity_country_schema(array $country,array $records,?string $canonical=null): array {
+    $canonical??=url('/opportunities/country/'.$country['slug']);
     $items=[];foreach(array_slice($records,0,50)as$i=>$r)$items[]=['@type'=>'ListItem','position'=>$i+1,'url'=>url(desk_path($r)),'name'=>$r['public']['fields']['title']??$r['slug']];
     return [
-        ['@context'=>'https://schema.org','@type'=>'CollectionPage','name'=>'Opportunities for '.$country['demonym'].' applicants','url'=>url('/opportunities/country/'.$country['slug']),'about'=>['@type'=>'Country','name'=>$country['name']],'mainEntity'=>['@type'=>'ItemList','numberOfItems'=>count($records),'itemListElement'=>$items]],
+        ['@context'=>'https://schema.org','@type'=>'CollectionPage','@id'=>$canonical.'#webpage','name'=>'Opportunities for '.$country['demonym'].' applicants','url'=>$canonical,'about'=>['@type'=>'Country','name'=>$country['name']],'mainEntity'=>['@type'=>'ItemList','numberOfItems'=>count($records),'itemListElement'=>$items]],
         ['@context'=>'https://schema.org','@type'=>'BreadcrumbList','itemListElement'=>[
             ['@type'=>'ListItem','position'=>1,'name'=>'Home','item'=>url('/')],
             ['@type'=>'ListItem','position'=>2,'name'=>'Opportunities','item'=>url('/opportunities')],
