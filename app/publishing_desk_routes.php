@@ -18,7 +18,7 @@ function desk_native_guard(string $path): bool {
         $r=desk_post_record((int)($_POST['id']??0));
         if($r){
             $uid=desk_owner();verify_csrf();$autosave=!empty($_POST['autosave']);
-            if(!$autosave&&in_array($_POST['action']??'',['publish','publish_weekly'],true)){flash('error','Publish this article through Opportunities & features so its approval and commercial safeguards are checked.');redirect(url('/write/desk/'.$r['id']));}
+            if(!$autosave&&in_array($_POST['action']??'',['publish','publish_weekly','publish_social'],true)){flash('error','Publish this article through Opportunities & features so its approval and commercial safeguards are checked.');redirect(url('/write/desk/'.$r['id']));}
             try{$saved=comm_lock('desk.catalog',function()use($uid,$autosave){$image=null;if(!$autosave&&!empty($_FILES['featured_image_file']['name']))$image=upload_featured_image($_FILES['featured_image_file']);return writer_save_post($_POST,$uid,false,$image);});
                 if($autosave)json_response(['ok'=>true,'id'=>$saved['id'],'version'=>$saved['version']]);flash('success','Private draft saved. Return to Publishing desk to review and release it.');redirect(url('/write/edit/'.$saved['id']));
             }catch(Throwable $e){if($autosave)json_response(['ok'=>false,'error'=>$e instanceof WriterConflict?$e->getMessage():'Draft save could not be confirmed. Reload the saved version before retrying.','conflict'=>$e instanceof WriterConflict],$e instanceof WriterConflict?409:422);flash('error',desk_failure($e));redirect(url('/write/edit/'.$r['post_id']));}
