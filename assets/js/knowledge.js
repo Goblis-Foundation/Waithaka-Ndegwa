@@ -1,0 +1,2 @@
+'use strict';
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k')return;const link=document.querySelector('[data-knowledge-launch]');if(!link||!link.href)return;e.preventDefault();const field=document.querySelector('[data-knowledge-query]');if(field){field.focus();field.select();}else window.location.assign(link.href);});
