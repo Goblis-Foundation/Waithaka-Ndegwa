@@ -71,26 +71,62 @@ function letter_store(int $uid,array $f):array{
  if(strlen(json_encode($f,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>700000)throw new RuntimeException('Folder capacity reached; preserve it and open a separate related case.');
  $f['version']++;$f['updated']=time();comm_put(letter_key($uid,$f['id']),$f);return $f;
 }
+/** Match only an explicitly named recipient, not a letter subject or an AI
+ * guess. The optional private distinction separates unrelated namesakes. */
+function letter_recipient_types():array{return ['person'=>'Person','organisation'=>'Organisation'];}
+function letter_recipient_identity(array $in):array{
+ $type=field_choice($in['recipient_type']??null,letter_recipient_types(),'recipient type');
+ $name=letter_text($in['recipient_name']??'',200,'recipient name');
+ $distinction=letter_text($in['recipient_distinction']??'',100,'recipient distinction',false);
+ foreach([$name,$distinction]as$v)if(str_contains($v,"\n")||str_contains($v,"\t"))throw new InvalidArgumentException('Use a single line for the recipient folder name and distinction.');
+ $norm=static fn(string $v):string=>mb_strtolower(trim(preg_replace('/\s+/u',' ',$v)),'UTF-8');
+ return ['type'=>$type,'name'=>$name,'distinction'=>$distinction,'key'=>field_digest([$type,$norm($name),$norm($distinction)])];
+}
+function letter_folder_label(array $f):string{
+ $r=$f['recipient_identity']??null;
+ return $r?$r['name'].($r['distinction']!==''?' — '.$r['distinction']:''):$f['title'];
+}
+function letter_created_id(int $uid,string $nonce):string{return substr(hash('sha256','letter-new|'.$uid.'|'.$nonce),0,32);}
+function letter_created_entry(array $f,int $uid,string $nonce,?array $source):array{
+ $id=letter_created_id($uid,$nonce);
+ if(isset($f['letters'][$id]))return $f['letters'][$id];
+ if($source!==null){$key=$source['kind'].':'.$source['id'];foreach($f['letters']as$l)if(in_array($key,$l['source_keys'],true)||($l['original_source']??null)===$key)return $l;}
+ return letter_entry($f,array_key_last($f['letters']));
+}
 function letter_create(int $uid,array $in,?array $source=null):array{
- field_confirm($in);$nonce=field_nonce($in['request_id']??null);$id=substr(hash('sha256','letter-folder|'.$uid.'|'.$nonce),0,32);
- $title=letter_text($in['title']??'',180,'correspondence folder title');$category=field_choice($in['category']??null,letter_types(),'letter type');
+ field_confirm($in);$nonce=field_nonce($in['request_id']??null);$lid=letter_created_id($uid,$nonce);
+ $recipient=letter_recipient_identity($in);$subject=letter_text($in['title']??'',200,'letter subject');$category=field_choice($in['category']??null,letter_types(),'letter type');
+ if(str_contains($subject,"\n"))throw new InvalidArgumentException('Use one subject line.');
  $ideas=letter_text($in['ideas']??'',12000,'ideas',false);
  if($source!==null&&($in['source_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm linking the selected private source.');
- $key=$source?($source['kind'].':'.$source['id']):null;$digest=field_digest([$title,$category,$ideas,$key,$source['sha256']??null]);
- return comm_lock('letter.'.$uid,function()use($uid,$id,$title,$category,$ideas,$source,$key,$digest){
-  $prior=comm_get(letter_key($uid,$id));if($prior){if(!hash_equals($prior['create_digest'],$digest))throw new InvalidArgumentException('This form already belongs to different correspondence.');return $prior;}
-  $rows=letter_folders($uid);
-  if($key!==null)foreach($rows as$other)if(isset($other['sources'][$key]))return $other;
-  if(count($rows)>=200)throw new RuntimeException('The correspondence folder library is full; retain earlier folders.');
-  $lid=substr(hash('sha256','letter-entry|'.$id),0,32);$l=letter_entry_new($uid,$lid,$category,$title,$ideas,$rows,$key===null?[]:[$key]);
-  $f=['id'=>$id,'owner'=>$uid,'title'=>$title,'version'=>1,'create_digest'=>$digest,'sources'=>$key===null?[]:[$key=>$source],
+ $key=$source?($source['kind'].':'.$source['id']):null;$digest=field_digest([$recipient['key'],$subject,$category,$ideas,$key,$source['sha256']??null,$source['version']??null]);
+ return comm_lock('letter.'.$uid,function()use($uid,$lid,$recipient,$subject,$category,$ideas,$source,$key,$digest){
+  $rows=letter_folders($uid);$target=null;$sourceFolder=null;
+  foreach($rows as$other){
+   if(isset($other['letters'][$lid])){if(!hash_equals($other['letters'][$lid]['create_digest']??'',$digest))throw new InvalidArgumentException('This form already belongs to different correspondence.');return $other;}
+   if(($other['recipient_identity']['key']??null)===$recipient['key']){if($target!==null)throw new RuntimeException('Multiple matching recipient folders require review.');$target=$other;}
+   if($key!==null&&isset($other['sources'][$key])){if($sourceFolder!==null)throw new RuntimeException('Multiple matching original sources require review.');$sourceFolder=$other;}
+  }
+  if($sourceFolder!==null){
+   if(!$target||$sourceFolder['id']!==$target['id'])throw new InvalidArgumentException('This original is already in another recipient folder. Review that folder rather than duplicating or moving it.');
+   return $sourceFolder;
+  }
+  if($target&&$target['archived'])throw new InvalidArgumentException('This recipient folder is archived. Reopen it before starting another letter.');
+  if(!$target&&count($rows)>=200)throw new RuntimeException('The recipient folder library is full; retain earlier folders.');
+  if($target&&count($target['letters'])>=30)throw new RuntimeException('Recipient folder letter limit reached; retain the existing correspondence.');
+  if($target&&$source!==null&&count($target['sources'])>=30)throw new RuntimeException('Recipient folder source limit reached.');
+  $id=$target['id']??substr(hash('sha256','letter-recipient|'.$uid.'|'.$recipient['key']),0,32);
+  $l=letter_entry_new($uid,$lid,$category,$subject,$ideas,$rows,$key===null?[]:[$key]);
+  $l['recipient']=$target['recipient_identity']['name']??$recipient['name'];$l['create_digest']=$digest;$l['original_source']=$key;
+  if($target){$f=$target;if($key!==null)$f['sources'][$key]=$source;$f['letters'][$lid]=$l;return letter_store($uid,$f);}
+  $f=['id'=>$id,'owner'=>$uid,'title'=>$recipient['name'],'recipient_identity'=>$recipient,'version'=>1,'sources'=>$key===null?[]:[$key=>$source],
    'letters'=>[$lid=>$l],'archived'=>false,'created'=>time(),'updated'=>time()];comm_put(letter_key($uid,$id),$f);return $f;
  });
 }
 function letter_entry(array $f,mixed $id):array{
  $id=field_nonce($id);$l=$f['letters'][$id]??null;if(!$l||$l['id']!==$id)throw new InvalidArgumentException('Choose a letter in this folder.');return $l;
 }
-function letter_fields(array $l):array{return array_intersect_key($l,array_flip(['id','reference','revision','category','subject','ideas','source_keys','contact','date','recipient','recipient_address','cc','salutation','body','closing','enclosures']));}
+function letter_fields(array $l):array{return array_intersect_key($l,array_flip(['id','reference','ref_month','sequence','revision','category','subject','ideas','source_keys','contact','date','recipient','recipient_address','cc','salutation','body','closing','enclosures']));}
 function letter_reviewed(array $l):bool{return is_string($l['approval']['digest']??null)&&hash_equals($l['approval']['digest'],field_digest(letter_fields($l)));}
 function letter_edit_fields(array $in):array{
  $fields=['contact'=>letter_contact($in),'date'=>comm_date($in['date']??null),'category'=>field_choice($in['category']??null,letter_types(),'letter type')];
@@ -114,7 +150,9 @@ function letter_mutate(int $uid,string $fid,array $in,string $action,?array $sou
    if(isset($f['letters'][$id]))return $f;
    if(count($f['letters'])>=30)throw new RuntimeException('Retained correspondence limit reached.');
    $title=letter_text($in['subject']??'',200,'follow-up subject');$ideas=letter_text($in['ideas']??'',12000,'follow-up ideas',false);
-   $f['letters'][$id]=letter_entry_new($uid,$id,'reply',$title,$ideas,letter_folders($uid),array_keys($f['sources']));return letter_store($uid,$f);
+   $category=field_choice($in['category']??'reply',letter_types(),'letter type');
+   $entry=letter_entry_new($uid,$id,$category,$title,$ideas,letter_folders($uid),[]);$entry['recipient']=$f['recipient_identity']['name']??'';
+   $f['letters'][$id]=$entry;return letter_store($uid,$f);
   }
   if($action==='attach'){
    if($source===null||($in['source_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm the selected private source.');
@@ -273,7 +311,7 @@ function letter_dispatch(string $path):bool{
    $bytes=file_get_contents($file['tmp_name'],false,null,0,2*1024*1024+1);if(!is_string($bytes))throw new InvalidArgumentException('Signature image unavailable.');
    letter_signature_save($uid,$_POST,$bytes);redirect(url('/write/letters'));
   }elseif($action==='signature-disable'){letter_signature_disable($uid,$_POST);redirect(url('/write/letters'));}
-  elseif($action==='create'){$f=letter_create($uid,$_POST,$source);$l=letter_entry($f,array_key_last($f['letters']));}
+  elseif($action==='create'){$f=letter_create($uid,$_POST,$source);$l=letter_created_entry($f,$uid,field_nonce($_POST['request_id']??null),$source);}
   elseif($f&&$l){$f=$action==='infer'?letter_infer($uid,$f,$_POST):letter_mutate($uid,$f['id'],$_POST,(string)$action,$source);$l=letter_entry($f,$action==='followup'?array_key_last($f['letters']):$l['id']);}
   else throw new InvalidArgumentException('Choose a correspondence action.');
   flash('success','Private correspondence retained. No message was sent.');redirect(url('/write/letters?id='.$f['id'].'&letter='.$l['id']));
