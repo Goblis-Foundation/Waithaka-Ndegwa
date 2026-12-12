@@ -1,0 +1,14 @@
+.field-operations .field-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start}
+.field-operations .program-card{margin:0 0 16px;min-width:0;overflow-wrap:anywhere}
+.field-operations .field-list-row{display:flex;flex-direction:column;gap:4px;padding:12px 0;border-bottom:1px solid #dce7e2}
+.field-operations .field-leg{margin:12px 0;padding:16px;border:1px solid #dce7e2;border-radius:12px}
+.field-operations .field-leg-top,.field-operations .field-leg-times{display:flex;gap:12px 24px;justify-content:space-between;flex-wrap:wrap}
+.field-operations .field-leg-top{font-size:.85rem;color:#405967}
+.field-operations .field-leg-times>div{flex:1;min-width:min(100%,180px);display:flex;flex-direction:column;gap:4px}
+.field-operations .field-leg-times span,.field-operations .field-leg-times small{font-size:.8rem;color:#405967}
+.field-operations .field-check{display:flex;align-items:flex-start;gap:8px;margin:8px 0}
+.field-operations .field-check input[type=checkbox]{width:auto;flex:none;margin-top:4px}
+.field-operations video{width:100%;max-height:440px;background:#172a35;border-radius:8px}
+.field-operations [hidden]{display:none!important}
+.field-operations a:focus-visible,.field-operations button:focus-visible,.field-operations input:focus-visible{outline:3px solid #073b6a;outline-offset:3px}
+@media(max-width:760px){.field-operations .field-grid{grid-template-columns:minmax(0,1fr)}}
