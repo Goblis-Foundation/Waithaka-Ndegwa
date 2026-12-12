@@ -126,11 +126,14 @@ function article_studio_dispatch(string $path):bool {
    $source=$post['title']."\n\n".($post['standfirst']??'')."\n\n".plain_text($post['content_html']);
    if(mb_strlen($source)<=12000)$selected=$source;else $error='This saved article is longer than the selected-text limit. Copy a relevant section into the request; no text was silently truncated.';
    if(is_post()){
-    verify_csrf();$action=$_POST['action']??null;article_studio_version($post,$_POST['version']??null);
-    if($action==='apply'){$saved=article_studio_apply($uid,$post,$_POST);flash('success','Reviewed AI draft saved privately; prior content and verification notes retained.');redirect(url('/write/edit/'.$saved['id']));}
+    verify_csrf();$action=$_POST['action']??null;
+    if($action==='apply'){
+     $applyVersion=filter_var($_POST['version']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);if($applyVersion===false)$applyVersion=-1;
+     $selected=article_studio_text($_POST['selected_source']??'',12000,'selected source',false);
+     $draft=article_studio_draft_parse(json_encode(['title'=>$_POST['title']??null,'standfirst'=>$_POST['standfirst']??null,'body'=>$_POST['body']??null,'verification'=>$_POST['verification']??''],JSON_THROW_ON_ERROR));$saved=article_studio_apply($uid,$post,$_POST);flash('success','Reviewed AI draft saved privately; prior content and verification notes retained.');redirect(url('/write/edit/'.$saved['id']));}
     if($action!=='infer')throw new InvalidArgumentException('Choose an article AI task.');
     $selected=article_studio_text($_POST['selected']??null,12000,'selected text');$profile=is_string($_POST['profile']??null)?$_POST['profile']:'';$mode=is_string($_POST['mode']??null)?$_POST['mode']:'';$provider=is_string($_POST['provider']??null)?$_POST['provider']:'';
-    $instructions=article_studio_instructions($mode,$profile);
+    article_studio_version($post,$_POST['version']??null);$instructions=article_studio_instructions($mode,$profile);
     if(!isset(executive_ai_catalog()[$provider])||($mode==='draft'&&$provider!=='openai'))throw new InvalidArgumentException('OpenAI leads drafting; choose a configured provider for research or independent review.');
     if(($_POST['ai_consent']??'')!=='1')throw new InvalidArgumentException('Confirm the exact selected text and AI provider.');
     if(!journeys_rate_limit('article-studio-ai',(string)$uid,6,3600)||!journeys_rate_limit('article-studio-day',(string)$uid,20,86400))throw new InvalidArgumentException('Article AI usage limit reached. Continue manually.');
@@ -142,5 +145,5 @@ function article_studio_dispatch(string $path):bool {
    }
   }
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof WriterConflict||$e instanceof ExecutiveAiException||$e instanceof OpenAiRequestException||$e instanceof MediaLibraryException||get_class($e)===RuntimeException::class?$e->getMessage():'The article action could not be confirmed. Your saved article remains available.';}
- render_write($path==='/write/article-photos'?'article_photos':'article_studio',compact('post','sections','error','draft','suggestion','selected','profile','mode','provider')+['writeTitle'=>$path==='/write/article-photos'?'Article photos':'Article production studio','profiles'=>article_studio_profiles(),'providers'=>executive_ai_catalog()]);return true;
+ render_write($path==='/write/article-photos'?'article_photos':'article_studio',compact('post','sections','error','draft','suggestion','selected','profile','mode','provider')+['applyVersion'=>$applyVersion??null,'writeTitle'=>$path==='/write/article-photos'?'Article photos':'Article production studio','profiles'=>article_studio_profiles(),'providers'=>executive_ai_catalog()]);return true;
 }
