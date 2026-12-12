@@ -170,6 +170,10 @@ try{
    ph_check(ph_request($articleUrl,array_replace($articleForm,['csrf'=>'invalid','ai_consent'=>'1']))['status']===419,'Article AI actions require CSRF.');
    $noConsent=ph_request($articleUrl,$articleForm);ph_check(str_contains($noConsent['body'],'Confirm the exact selected text')&&str_contains($noConsent['body'],'Synthetic idea for review'),'No AI request without consent; selected text retained.');
    $wrongLead=ph_request($articleUrl,array_replace($articleForm,['provider'=>'anthropic','ai_consent'=>'1']));ph_check(str_contains($wrongLead['body'],'OpenAI leads drafting'),'Independent provider cannot replace OpenAI as lead drafting provider.');
+   $wrongAudit=ph_request($articleUrl,array_replace($articleForm,['mode'=>'audit','provider'=>'openai','ai_consent'=>'1']));ph_check(str_contains($wrongAudit['body'],'Independent Claude audit requires Anthropic'),'OpenAI cannot present its own review as independent Claude audit.');
+   foreach([['draft','openai'],['audit','anthropic'],['review','gemini'],['research','foundry']]as[$task,$provider]){
+    $articleDisabled=ph_request($articleUrl,array_replace($articleForm,['mode'=>$task,'provider'=>$provider,'ai_consent'=>'1']));ph_check($articleDisabled['status']===200&&str_contains($articleDisabled['body'],'not enabled for executive requests')&&str_contains($articleDisabled['body'],'Synthetic idea for review'),'Every article AI route honors disabled executive provider configuration and retains selected source.');
+   }
    $photoPage=ph_request('/write/article-photos?id='.$articleFixtureId);ph_check($photoPage['status']===200&&str_contains($photoPage['body'],'After section: Evidence')&&substr_count($photoPage['body'],'name="photo_files[]"')===6,'Photo placement offers six uploads and actual saved sections.');
    $apply=array_replace($articleForm,['action'=>'apply','title'=>'Reviewed synthetic headline','standfirst'=>'Reviewed summary','body'=>"Original thought.\n\n# Evidence\n\nReviewed supporting observation.",'verification'=>'Verify the observation.','selected_source'=>'Synthetic selected source','confirm'=>'1']);
    $beforeArticle=writer_post_by_id($articleFixtureId);
