@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/followup_sources.php';
 require_once __DIR__.'/executive_projects.php';
 require_once __DIR__.'/followup_operations.php';
+require_once __DIR__.'/agreements.php';
 
 /** Owner-private commitment register. Reviewed obligations are retained independently
  * of mutable source notes. No model, email, calendar, provider or institution write.
@@ -105,6 +106,7 @@ function followup_deadline(array $r,int $now):string {
  if($r['due']<$day)return 'overdue';if($r['due']===$day)return 'today';return $r['due']<=$soon?'soon':'later';
 }
 function followup_source_state(array $r,array $notes,array $reviews):string {
+ if(isset($r['agreement_source']))return agreement_commitment_state($r);
  if($r['kind']==='manual')return 'manual';$s=$r['source'];$note=$notes[$s['note']]??null;$review=$reviews[$s['note']]??null;
  if(!$note||!$review)return 'source unavailable';
  if(($review['state']??'')!=='reviewed'||!meeting_current($review,$note))return 'source changed';
@@ -165,6 +167,7 @@ function followup_snapshot(int $uid,int $now,string $selected='all'):array {
  }
  try{$extra=followup_extra_sources($uid,$selected,$now);array_push($exceptions,...$extra['rows']);array_push($errors,...$extra['errors']);}catch(Throwable){$errors[]='Additional source coverage unavailable.';}
  try{array_push($exceptions,...execproj_exceptions($uid,$now,$selected,array_column($rows,null,'id'),$program));}catch(Throwable){$errors[]='Project and milestone coverage unavailable.';}
+ try{array_push($exceptions,...agreement_exceptions($uid,$now,$selected));}catch(Throwable){$errors[]='Agreement deadline and source coverage unavailable.';}
  try{$ops=followup_operational_sources($uid,$selected,$now);array_push($exceptions,...$ops['rows']);array_push($errors,...$ops['errors']);}catch(Throwable){$errors[]='Publishing and financial exception coverage unavailable.';}
  try{array_push($exceptions,...recurrence_exceptions($uid,$now,$selected,$program));}catch(Throwable){$errors[]='Recurring activity coverage unavailable.';}
  try{array_push($exceptions,...planner_notice_exceptions($uid,$now,$selected,$program));}catch(Throwable){$errors[]='Programme correspondence review coverage unavailable.';}
