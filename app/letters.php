@@ -12,6 +12,7 @@ require_once __DIR__.'/letter_layout.php';
 function letter_types():array{return ['request'=>'Formal request','reply'=>'Response to correspondence','negotiation'=>'Negotiation or proposal','consent'=>'Consent or authorisation','appeal'=>'Appeal or complaint','introduction'=>'Introduction or recommendation','thanks'=>'Appreciation','general'=>'General personal letter'];}
 function letter_text(mixed $v,int $n,string $label,bool $required=true):string{return article_studio_text($v,$n,$label,$required);}
 function letter_today():string{return (new DateTimeImmutable('now',new DateTimeZone('Africa/Nairobi')))->format('Y-m-d');}
+function letter_today_month():string{return substr(letter_today(),0,7);}
 function letter_key(int $uid,string $id):string{if($uid<1)throw new InvalidArgumentException('Private correspondence unavailable.');return 'letter.folder.'.$uid.'.'.field_nonce($id);}
 function letter_owned(int $uid,string $id):array{
  $f=comm_get(letter_key($uid,$id));if(!$f||($f['id']??null)!==$id||(int)($f['owner']??0)!==$uid)throw new InvalidArgumentException('Private correspondence unavailable.');return $f;
@@ -54,8 +55,8 @@ function letter_source(int $uid,string $kind,string $id):array{
 function letter_source_current(int $uid,array $s):bool{
  try{$n=letter_source($uid,$s['kind'],$s['id']);return $n['sha256']===$s['sha256']&&$n['version']===$s['version'];}catch(Throwable){return false;}
 }
-function letter_reference(array $folders):array{
- $month=substr(letter_today(),0,7);$seq=0;
+function letter_reference(array $folders,?string $month=null):array{
+ $month=$month??letter_today_month();if(!preg_match('/^[0-9]{4}-(?:0[1-9]|1[0-2])$/D',$month))throw new InvalidArgumentException('Choose a valid allocation month.');$seq=0;
  foreach($folders as$f)foreach($f['letters']as$l)if(($l['ref_month']??null)===$month)$seq=max($seq,(int)$l['sequence']);
  if($seq>=99999)throw new RuntimeException('Reference capacity reached.');
  $seq++;return ['ref_month'=>$month,'sequence'=>$seq,'reference'=>sprintf('IWN/%02d/%s/%s',$seq,substr($month,5,2),substr($month,2,2))];
@@ -140,7 +141,7 @@ function letter_mutate(int $uid,string $fid,array $in,string $action,?array $sou
   }elseif($action==='approve'){
    if($l['delivery']!==null||$l['body']===''||$l['recipient']===''||$l['recipient_address']===''||($in['facts']??null)!=='1'||($in['authority']??null)!=='1'||($in['presentation']??null)!=='1')throw new InvalidArgumentException('Complete recipient, body and all three review checks.');
    foreach(['subject','recipient','recipient_address','body','salutation','closing','enclosures']as$key)if(preg_match('/\[(?:VERIFY|MISSING|CONFIRM|RIGHTS|INSERT|UNKNOWN)[^\]]*\]/iu',$l[$key]))throw new InvalidArgumentException('Resolve missing-information markers before approving.');
-   $l['approval']=['digest'=>field_digest(letter_fields($l)),'at'=>time()];
+   $l['approval']=['digest'=>field_digest(letter_fields($l)),'at'=>time(),'readable_copy'=>letter_layout_text($l,true)];
   }elseif($action==='delivery'){
    if(!letter_reviewed($l)||$l['delivery']!==null||($in['actually_delivered']??null)!=='1')throw new InvalidArgumentException('Only record a genuinely delivered, reviewed letter once.');
    $l['delivery']=['date'=>comm_date($in['delivery_date']??null),'channel'=>field_choice($in['channel']??null,['hand'=>'Hand delivery','post'=>'Post / courier','email'=>'Email sent by owner','other'=>'Other'],'delivery method'),'evidence'=>letter_text($in['evidence']??'',500,'delivery evidence'),'at'=>time()];
@@ -249,7 +250,7 @@ function letter_dispatch(string $path):bool{
     $selected=$_POST['signature']??null;if(!is_string($selected)||!preg_match('/^([a-f0-9]{32}):([a-f0-9]{64})$/D',$selected,$m))throw new InvalidArgumentException('Choose an active signature.');
     $signature=letter_signature_bytes($uid,$m[1],$m[2]);
    }elseif(!is_string($_GET['version']??null)||$_GET['version']!==(string)$f['version'])throw new InvalidArgumentException('Reload current letter revision.');
-   $out=letter_layout_output($l,$format,$signature,letter_reviewed($l));wn_document_serve($out,'letter-'.strtolower(str_replace('/','-',$l['reference'])));
+   $approved=letter_reviewed($l);$out=letter_layout_output($l,$format,$signature,$approved);letter_layout_serve($out,$l,$signature!=='',$approved);
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'Current letter output unavailable. Save and review the exact revision; signed output requires explicit confirmation.';}return true;
  }
  if(is_post()){verify_csrf();try{
