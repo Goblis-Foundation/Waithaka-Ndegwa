@@ -45,7 +45,7 @@ function letter_source(int $uid,string $kind,string $id):array{
   return ['kind'=>'document','id'=>$id,'title'=>$d['title'],'version'=>$d['version'],'sha256'=>$d['sha256'],'excerpt'=>mb_substr($text,0,6000),'basis'=>$basis,'truncated'=>mb_strlen($text)>6000];
  }
  if($kind==='voice'){
-  $v=voice_owned($uid,$id);if(portfolio_record_context($v)!=='personal')throw new InvalidArgumentException('Choose a personal voice note.');
+  $v=voice_owned($uid,$id);if(!in_array(portfolio_record_context($v),['personal','unassigned'],true))throw new InvalidArgumentException('Choose a personal or unassigned voice note.');
   $text=letter_text($v['text']??'',18000,'saved transcript');
   return ['kind'=>'voice','id'=>$id,'title'=>$v['title'],'version'=>$v['version'],'sha256'=>hash('sha256',$text),'excerpt'=>mb_substr($text,0,6000),'basis'=>'Saved transcript; compare to recording','truncated'=>mb_strlen($text)>6000];
  }
@@ -256,6 +256,8 @@ function letter_dispatch(string $path):bool{
   $action=$_POST['action']??null;$source=null;
   if(in_array($action,['create','attach'],true)){
    $kind=$_POST['source_kind']??'';$sourceId=$_POST['source_id']??'';
+   $choice=$_POST['source_selection']??'';
+   if($choice!==''){if($kind!==''||$sourceId!==''||!is_string($choice)||!preg_match('/^(document|voice):([a-f0-9]{32})$/D',$choice,$m))throw new InvalidArgumentException('Choose one private source.');$kind=$m[1];$sourceId=$m[2];}
    if($kind!==''||$sourceId!==''){if(!is_string($kind))throw new InvalidArgumentException('Choose a source.');$source=letter_source($uid,$kind,field_nonce($sourceId));}
    if(($_FILES['document']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
     field_confirm($_POST);if($source!==null||($_POST['source_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm one incoming original for private retention.');
