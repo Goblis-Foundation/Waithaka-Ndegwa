@@ -10,7 +10,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 opener=urllib.request.build_opener(NoRedirect)
 
-for path in ("/write/google/search-reviews","/write/activity","/write/activity/template","/write/activity/callback/google_health","/write/impact","/write/publishing/automation","/write/google/youtube","/write/google/youtube/new","/write/google/youtube/"+"0"*32+"/image","/write/google/meet"):
+for path in ("/portal/google/search-reviews","/portal/activity","/portal/activity/template","/write/activity/callback/google_health","/portal/impact","/portal/publishing/automation","/portal/google/youtube","/portal/google/youtube/new","/portal/google/youtube/"+"0"*32+"/image","/portal/google/meet"):
     req=urllib.request.Request(BASE+path,headers={"Accept":"text/html","Cache-Control":"no-cache","User-Agent":"Waithaka-ReadOnly-Private-Check/1.0"})
     try:
         response=opener.open(req,timeout=20)
@@ -22,7 +22,7 @@ for path in ("/write/google/search-reviews","/write/activity","/write/activity/t
         response_body=response.read(64000).decode("utf-8","replace")
     if status in (301,302,303,307,308):
         dest=urlparse(location)
-        if dest.scheme!="https" or dest.netloc!="www.waithakandegwa.com" or not dest.path.startswith("/write/login"):
+        if dest.scheme!="https" or dest.netloc!="www.waithakandegwa.com" or dest.path != ("/write/login" if path.startswith("/write/") else "/portal/login"):
             raise RuntimeError(f"{path}: unexpected authentication redirect")
     elif status not in (401,403,404):
         raise RuntimeError(f"{path}: protected workspace unexpectedly accessible: HTTP {status}")
