@@ -92,3 +92,19 @@ body.workspace-auth .ux-card .ux-action-list a{font-size:.85rem;min-height:44px;
 @media(max-width:1150px){.workspace-auth .executive-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.workspace-auth .executive-home .dashboard-day-grid{grid-template-columns:minmax(0,1fr)}.workspace-auth .executive-home .dashboard-heading .dashboard-day-actions{justify-content:flex-start}.workspace-auth .executive-home .executive-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.workspace-auth .executive-workspace-grid{grid-template-columns:minmax(0,1fr)}.workspace-auth .executive-workspace-card{padding:18px}.workspace-auth .executive-home .admin-dashboard-metric{padding:12px}.workspace-auth .executive-home .admin-dashboard-metric strong{font-size:1.4rem}}
+
+/* Private project directory: original native links and local records stay distinct. */
+.workspace-auth .dashboard-projects{margin:28px 0;scroll-margin-top:95px}
+.workspace-auth .dashboard-projects-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.workspace-auth .dashboard-projects .project-list{list-style:none;margin:12px 0 0;padding:0}
+.workspace-auth .dashboard-projects .project-list li+li{border-top:1px solid #e5edf3}
+.workspace-auth .dashboard-projects .project-list a{display:flex;gap:10px;align-items:center;padding:12px 0;color:#173b57;text-decoration:none;min-height:48px}
+.workspace-auth .dashboard-projects .project-list a:hover strong{text-decoration:underline}
+.workspace-auth .dashboard-projects .project-list a>span:nth-child(2){flex:1;min-width:0}
+.workspace-auth .dashboard-projects .project-list strong,.workspace-auth .dashboard-projects .project-list small{display:block;overflow-wrap:anywhere}
+.workspace-auth .dashboard-projects .project-list small{font-size:.75rem;color:#53677b;line-height:1.5;margin-top:3px}
+.workspace-auth .dashboard-projects .project-folder{flex:0 0 22px;stroke:currentColor;fill:none;stroke-width:1.6}
+.workspace-auth .dashboard-projects summary{cursor:pointer;font-weight:600;color:#173b57;padding:12px 0}
+@media(max-width:800px){.workspace-auth .dashboard-projects-grid{grid-template-columns:minmax(0,1fr)}}
+
+.workspace-auth .dashboard-projects .executive-workspace-card>p>a{display:inline-flex;align-items:center;min-height:32px;padding:4px 0;}

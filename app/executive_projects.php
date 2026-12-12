@@ -196,5 +196,7 @@ function execproj_dispatch(string $path):bool {
  try{$projects=array_values(array_filter(execproj_rows($uid),static fn($p)=>portfolio_match($p,$selected)));usort($projects,static fn($a,$b)=>[$a['state']!=='active',$a['due']?:'9999-12-31',$a['title']]<=>[$b['state']!=='active',$b['due']?:'9999-12-31',$b['title']]);}catch(Throwable){$coverage[]='Project inventory unavailable.';}
  try{$commitments=array_column(followup_rows($uid),null,'id');}catch(Throwable){$coverage[]='Commitment sources unavailable.';}
  try{$activities=array_column(array_values(array_filter(planner_rows($uid),static fn($r)=>(int)($r['user']??0)===$uid)),null,'id');}catch(Throwable){$coverage[]='Program activity sources unavailable.';}
- render_write('executive_projects',['writeTitle'=>'Projects & milestones','project'=>$project,'projects'=>$projects,'commitments'=>$commitments,'activities'=>$activities,'selected'=>$selected,'prefill'=>$prefill,'coverage'=>$coverage,'zone'=>followup_timezone($uid),'error'=>$error]);return true;
+ $projectAiReviews=null;$canProjectAi=$uid>0&&$uid===(int)(comm_config()['owner']??0);
+ if($project&&$canProjectAi)try{$projectAiReviews=executive_ai_reviews($uid,$project['id']);}catch(Throwable){$coverage[]='Saved AI project reviews unavailable.';}
+ render_write('executive_projects',['writeTitle'=>'Projects & milestones','project'=>$project,'projects'=>$projects,'commitments'=>$commitments,'activities'=>$activities,'selected'=>$selected,'prefill'=>$prefill,'coverage'=>$coverage,'zone'=>followup_timezone($uid),'canProjectAi'=>$canProjectAi,'projectAiReviews'=>$projectAiReviews,'error'=>$error]);return true;
 }

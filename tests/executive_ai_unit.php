@@ -6,6 +6,7 @@ require dirname(__DIR__).'/app/executive_ai.php';
 function ai_check(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
 function ai_denied(callable $f):void{try{$f();}catch(ExecutiveAiException){return;}throw new RuntimeException('Expected policy rejection.');}
 ai_check(array_keys(executive_ai_catalog())===['openai','anthropic','gemini','foundry','bedrock'],'Five distinct approved inference destinations.');
+ai_check(isset(executive_ai_tasks()['technical'],executive_ai_tasks()['audit'])&&executive_ai_tasks()['technical']!==executive_ai_tasks()['audit'],'Lead technical work and independent audit remain distinct tasks.');
 foreach(['','https://example.invalid','../deployment','model with spaces',str_repeat('a',161)]as$bad)ai_denied(fn()=>executive_ai_model($bad));
 foreach(['https://example.invalid','evil.services.ai.azure.com','example/../evil','x@y','-resource']as$bad)ai_denied(fn()=>executive_ai_foundry_host($bad));
 ai_check(executive_ai_foundry_host('fixture-resource')==='https://fixture-resource.services.ai.azure.com/openai/v1/responses','Foundry target uses a constrained resource hostname and exact path.');

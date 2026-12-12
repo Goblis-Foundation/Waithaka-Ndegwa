@@ -51,6 +51,7 @@ $groups=[
 ];
 if(!$dashCanCommunicate)$groups[2][2]=array_values(array_filter($groups[2][2],static fn($r)=>!in_array($r[0],['/write/communication?tab=inbox','/write/correspondence','/write/booking-mailboxes'],true)));
 if($dashboard['is_owner']){
+ array_unshift($groups[0][2],['/write/ai','AI Operations Centre','Choose a provider; review projects and selected source text']);
  $groups[3][2][]=['/write/opportunities','Opportunities','Research and review individual opportunities'];
  $groups[3][2][]=['/write/applications','Personal applications','Track submission and outcome evidence'];
  $groups[4][2][]=['/write/activation','Launch readiness','Review unresolved provider and deployment gates'];
@@ -60,7 +61,7 @@ if($dashboard['is_owner']){
 <main class="write-main writer-dashboard dashboard-home executive-home">
   <div class="writer-head dashboard-heading"><div><span class="writer-kicker">Executive operations</span><h1>My day</h1><p class="muted">Plan, capture, decide and follow through across your workspaces.</p><span class="admin-day-label"><?=e($today->format('l, j F Y'))?> · <?=e($dashboard['timezone'])?></span></div><div class="dashboard-day-actions"><a class="wbtn primary" href="<?=url('/write/program')?>">Plan an activity</a><a class="wbtn" href="<?=url('/write/chatgpt')?>">ChatGPT workspace</a><a class="wbtn" href="<?=url('/write/program#program-intake')?>">Upload or take a photo</a><a class="wbtn" href="<?=url('/write/voice')?>">Capture voice</a></div></div>
   <?php foreach(flashes()as$f):?><div class="notice <?=$f['type']==='error'?'error':''?>"><?=e($f['message'])?></div><?php endforeach;?>
-  <nav class="dashboard-jump" data-page-outline aria-label="Dashboard sections"><a href="#day">Today</a><a href="#attention">Needs attention</a><a href="#workspaces">Workspaces</a><a href="#library">Publishing</a></nav>
+  <nav class="dashboard-jump" data-page-outline aria-label="Dashboard sections"><a href="#day">Today</a><a href="#attention">Needs attention</a><a href="#projects">Projects</a><a href="#workspaces">Workspaces</a><a href="#library">Publishing</a></nav>
   <section class="admin-dashboard-metrics executive-metrics" aria-label="Executive work overview">
     <?php foreach($metrics as[$label,$value,$href,$description]):?><a class="admin-dashboard-metric" href="<?=url($href)?>"><span><?=e($label)?></span><strong><?=$value===null?'—':number_format($value)?></strong><small><?=e($value===null?'Saved count unavailable':$description)?></small></a><?php endforeach;?>
   </section>
@@ -91,6 +92,7 @@ if($dashboard['is_owner']){
       <p class="dashboard-footnote">Counts describe retained records and saved worker observations, not live provider checks.</p>
     </aside>
   </div>
+  <?php require __DIR__.'/dashboard_projects.php';?>
   <section class="executive-workspaces" id="workspaces" aria-labelledby="workspace-title">
     <div class="dashboard-section-heading"><div><span class="writer-kicker">Workspaces</span><h2 id="workspace-title">Everything in its place</h2><p class="muted">Go directly to the original module and authoritative record. No duplicated activity or article feed.</p></div><?php if($dashboard['is_owner']):?><a href="<?=url('/write/control-centre')?>">Full directory →</a><?php endif;?></div>
     <div class="executive-workspace-grid">

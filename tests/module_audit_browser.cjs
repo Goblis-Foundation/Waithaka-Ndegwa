@@ -83,6 +83,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('[data-writer-post]').count()===0,'Main dashboard contains no article feed');
  ok(await page.locator('.executive-deadlines li').count()===1,'Dashboard shows the retained urgent commitment');
  ok(await page.locator('.executive-metrics a').count()===4,'Executive overview exposes four work metrics');
+ ok(await page.locator('#projects [aria-label="Native ChatGPT projects"] .project-list a').count()===1,'Home includes the saved native project');
+ ok(await page.locator('#projects [aria-label="Native ChatGPT projects"] .project-list a').getAttribute('target')==='_blank','Native project opens in its original workspace');
+ ok(await page.locator('#projects [aria-label="Local executive projects"] .project-list a').count()===1,'Local plan remains separately accessible');
  await page.goto(host+'module-articles.html');
  ok(await page.locator('[data-writer-post]:visible').count()===6,'Dedicated library starts with six recent articles');
  await page.locator('[data-writer-more]').click();

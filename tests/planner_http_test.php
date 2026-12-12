@@ -11,6 +11,8 @@ $APP_INSTALLED = true; date_default_timezone_set('Africa/Nairobi');
 foreach (['functions', 'journeys', 'operations', 'newsletter', 'reader','founder_stories'] as $module) require_once __DIR__.'/../app/'.$module.'.php';
 
 require_once dirname(__DIR__).'/app/communication.php';
+require_once dirname(__DIR__).'/app/portfolio.php';
+require_once dirname(__DIR__).'/app/executive_projects.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
@@ -157,6 +159,21 @@ try{
   $aiDenied=ph_request('/write/ai',$aiForm);ph_check($aiDenied['status']===200&&str_contains($aiDenied['body'],'Confirm sharing this exact selected text')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No attempt without selected-source consent');
   $aiDisabled=ph_request('/write/ai',array_replace($aiForm,['consent'=>'1']));ph_check($aiDisabled['status']===200&&str_contains($aiDisabled['body'],'not enabled for executive requests')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Disabled runtime cannot attempt billable inference');
   $aiWrong=ph_request('/write/ai',array_replace($aiForm,['entity'=>'all','consent'=>'1']));ph_check($aiWrong['status']===200&&str_contains($aiWrong['body'],'Choose a valid organisation context')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'AI cannot infer from unspecified cross-entity context');
+  $aiProject=execproj_create($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic AI project preview','entity'=>'ubunifu-institute','objective'=>'Review retained project evidence','responsible'=>'PRIVATE-AI-RESPONSIBILITY-FIXTURE','timezone'=>'Africa/Nairobi','confirm'=>'1']);
+  try{
+   $aiProjectPage=ph_request('/write/projects?id='.$aiProject['id']);ph_check($aiProjectPage['status']===200&&str_contains($aiProjectPage['body'],'/write/ai?project='.$aiProject['id']),'Owner project provides exact review route');
+   $aiPreviewPage=ph_request('/write/ai?project='.$aiProject['id']);ph_check($aiPreviewPage['status']===200&&str_contains($aiPreviewPage['body'],'Review retained project evidence')&&!str_contains($aiPreviewPage['body'],'PRIVATE-AI-RESPONSIBILITY-FIXTURE')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Local preview has no provider attempt and excludes responsibility labels');
+   $codingPage=ph_request('/write/ai?project='.$aiProject['id'].'&mode=coding');
+   ph_check($codingPage['status']===200&&str_contains($codingPage['body'],'value="openai" selected')&&str_contains($codingPage['body'],'value="technical" selected')&&str_contains($codingPage['body'],'does not run Codex or Claude Code')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Lead coding defaults to OpenAI with no provider call');
+   $auditPage=ph_request('/write/ai?project='.$aiProject['id'].'&mode=audit');
+   ph_check($auditPage['status']===200&&str_contains($auditPage['body'],'value="anthropic" selected')&&str_contains($auditPage['body'],'value="audit" selected')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Independent audit defaults to Claude with no provider call');
+   $aiProjectForm=array_replace(ph_form($aiPreviewPage['body'],'infer'),['provider'=>'anthropic','task'=>'plan','source'=>'Selected synthetic project excerpt']);
+   ph_check($aiProjectForm['project_id']===$aiProject['id']&&$aiProjectForm['project_version']===(string)$aiProject['version']&&$aiProjectForm['entity']==='ubunifu-institute','Preview pins the exact revision and entity in the request form');
+   $aiContextMismatch=ph_request('/write/ai',array_replace($aiProjectForm,['entity'=>'goblis-foundation','consent'=>'1']));ph_check(str_contains($aiContextMismatch['body'],'Keep the exact selected project organisation')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Mismatched project context cannot start a provider request');
+   $aiStale=ph_request('/write/ai',array_replace($aiProjectForm,['project_version'=>'0','consent'=>'1']));ph_check(str_contains($aiStale['body'],'The project revision changed')&&str_contains($aiStale['body'],'Selected synthetic project excerpt')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Stale revision blocks provider request and retains selected text');
+   $aiNoConsent=ph_request('/write/ai',$aiProjectForm);ph_check(str_contains($aiNoConsent['body'],'Confirm sharing this exact selected text')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Project selection does not confer sharing consent');
+   ph_check(execproj_owned($actor,$aiProject['id'])===$aiProject,'Project preview never changes the source record');
+  }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
   $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
   $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
   db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();
