@@ -51,8 +51,9 @@ if ($path === '/') {
         'audience'=>['@type'=>'Audience','audienceType'=>'Readers worldwide interested in African development, social entrepreneurship, agribusiness, infrastructure, innovation and travel']
     ]];
     $homeOpportunities=array_values(array_filter(desk_public_list('opportunity'),static fn($r)=>opportunity_person_visible_record($r)&&ol_directory_match(ol_public_record($r),'') ));
-    opportunity_sort_deadline($homeOpportunities);$homeOpportunities=array_slice($homeOpportunities,0,3);
-    render('home',['page'=>'home','schema'=>$schema,'homeOpportunities'=>$homeOpportunities,'seo'=>['title'=>'Waithaka Ndegwa · Social Entrepreneur, Innovation Strategist & Ecosystem Builder','description'=>'Social entrepreneur, innovation strategist and ecosystem builder advancing sustainable enterprises, inclusive growth and practical solutions across Africa.','canonical'=>url('/')]]);
+    opportunity_sort_deadline($homeOpportunities);$homeOpportunities=array_slice($homeOpportunities,0,4);
+    $homePosts=latest_posts(4);
+    render('home',['page'=>'home','schema'=>$schema,'homeOpportunities'=>$homeOpportunities,'homePosts'=>$homePosts,'seo'=>['title'=>'Waithaka Ndegwa · Social Entrepreneur, Innovation Strategist & Ecosystem Builder','description'=>'Social entrepreneur, innovation strategist and ecosystem builder advancing sustainable enterprises, inclusive growth and practical solutions across Africa.','canonical'=>url('/')]]);
     exit;
 }
 

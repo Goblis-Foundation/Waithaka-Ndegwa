@@ -102,7 +102,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('.writer-post-actions a').first().evaluate(e=>getComputedStyle(e).whiteSpace)==='nowrap','Article action labels cannot break inside a word');
  await page.goto(host+'module-dashboard-populated.html');
  await page.locator('.dashboard-journeys summary').click();
- ok(await page.locator('.dashboard-journeys article').count()===8,'All eight current visitor journeys have public and private paths');
+ ok(await page.locator('.dashboard-journeys article').count()===9,'All nine owner visitor journeys have public and private paths');
+ ok(await page.locator('.dashboard-journeys article a[href$="/opportunities"]').count()===1&&await page.locator('.dashboard-journeys article a[href$="/write/desk/reviews"]').count()===1,'Public opportunities and canonical owner lifecycle review paths are present');
+ ok(await page.locator('main a[href*="/write/opportunities"]').count()===0,'The active dashboard does not link to the retired private opportunity route');
+ ok(await page.locator('.dashboard-heading a[href$="/write/projects"]').count()===1&&await page.locator('.dashboard-heading a[href$="/write/documents"]').count()===1,'Projects and reviewed document intake are directly reachable from the dashboard');
  ok(await page.locator('.workspace-section-bar,.ux-page-outline').count()===0,'Home has no duplicate section tabs or generated index');
  await page.goto(host+'module-dashboard-unknown.html');
  ok((await page.locator('.dashboard-today').textContent()).includes('could not be loaded'),'Unknown day is not presented as empty');
@@ -110,6 +113,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.goto(host+'module-dashboard-collaborator.html');
  ok(await page.locator('#attention a[href$="/write/activation"]').count()===0,'Owner acceptance is not offered to collaborators');
  ok(await page.locator('#attention a[href*="tab=inbox"]').count()===0,'Owner correspondence summary is not shared with collaborators');
+ await page.locator('.dashboard-journeys summary').click();
+ ok(await page.locator('.dashboard-journeys article').count()===8&&await page.locator('.dashboard-journeys article a[href$="/write/desk/reviews"]').count()===0,'Collaborators retain the eight shared journeys without the owner-only opportunity management route');
  await page.goto(host+'module-publishing-overview.html');
  ok(await page.locator('.pub-delivery-stats a').count()===5,'Every delivery state has a visible summary route');
  ok(await page.getByRole('combobox',{name:'Delivery status'}).inputValue()==='processing','Accepted posts have their own follow-up view');
@@ -177,7 +182,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  for(const n of [70,71,72,73,74,75,76])ok(await page.locator('[data-register-item]:visible a[href$="/issues/'+n+'"]').count()>0,'Open issue '+n+' is retained in follow-up');
  const bare=await browser.newContext({javaScriptEnabled:false});await bare.route('**/*',route=>route.request().url().startsWith(host)?route.continue():route.abort());const fallback=await bare.newPage();await fallback.goto(host+'module-login.html');
  ok(await fallback.locator('[data-login-submit]').isVisible(),'Password sign-in works without JS');ok(!await fallback.locator('[data-passkey-area]').isVisible(),'No dead passkey action without JS');ok(!await fallback.locator('[data-password-toggle]').isVisible(),'No dead show/hide control without JS');
- await fallback.goto(host+'module-articles.html');ok(await fallback.locator('[data-writer-post]:visible').count()===20,'No-JS library retains every article');await fallback.goto(host+'module-dashboard-populated.html');await fallback.locator('.dashboard-journeys summary').click();ok(await fallback.locator('.dashboard-journeys article:visible').count()===8,'No-JS journey directory remains usable');
+ await fallback.goto(host+'module-articles.html');ok(await fallback.locator('[data-writer-post]:visible').count()===20,'No-JS library retains every article');await fallback.goto(host+'module-dashboard-populated.html');await fallback.locator('.dashboard-journeys summary').click();ok(await fallback.locator('.dashboard-journeys article:visible').count()===9&&await fallback.locator('.dashboard-journeys a[href$="/write/desk/reviews"]').isVisible(),'No-JS owner directory retains all nine journeys including opportunities');
+ await fallback.goto(host+'module-dashboard-collaborator.html');await fallback.locator('.dashboard-journeys summary').click();ok(await fallback.locator('.dashboard-journeys article:visible').count()===8&&await fallback.locator('.dashboard-journeys a[href$="/write/desk/reviews"]').count()===0,'No-JS collaborator directory retains all eight shared journeys without owner-only management');
  await fallback.close();await bare.close();ok(errors.length===0,'No runtime errors: '+errors.join(';'));
  await page.goto(host+'module-google-workspace.html');
  await page.getByText('Update a renamed account',{exact:true}).click();

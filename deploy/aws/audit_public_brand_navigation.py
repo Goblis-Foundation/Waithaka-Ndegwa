@@ -40,6 +40,45 @@ def local_url(value,base=BASE+"/"):
         return u._replace(netloc=ROOT.netloc)
     except ValueError:return None
 
+def retired_public_route(value,base=BASE+"/"):
+    """Recognize exact obsolete public URLs without probing them or echoing queries."""
+    # Recognition only: also flag old HTTP addresses, without relaxing the
+    # HTTPS-only network fetch allowlist in local_url/get.
+    try:
+        raw=urllib.parse.urlsplit(urllib.parse.urljoin(base,value))
+        if raw.scheme=="http":raw=raw._replace(scheme="https")
+        u=local_url(raw.geturl())
+    except ValueError:return None
+    if not u or u.query or u.fragment:return None
+    if u.path=="/media-centre" or re.fullmatch(r"/writing(?:/[a-z0-9-]+)?",u.path):
+        return u.path
+    return None
+
+def sitemap_inventory(raw):
+    """Retired sitemap entries must be reported, not silently discarded."""
+    routes=set();retired=set()
+    for e in ET.fromstring(raw).iter():
+        if e.tag.rsplit("}",1)[-1]!="loc" or not e.text:continue
+        value=e.text.strip()
+        if old:=retired_public_route(value):retired.add(old)
+        elif route:=public_route(value):routes.add(route)
+    return routes,sorted(retired)
+
+def feed_findings(raw):
+    """Inspect published RSS metadata and permalink fields without fetching URLs."""
+    findings=[];retired=set()
+    for field in ET.fromstring(raw).iter():
+        if not field.text:continue
+        name=field.tag.rsplit("}",1)[-1]
+        value=" ".join(field.text.split())
+        if name in {"link","guid"}:
+            if name=="guid" and field.get("isPermaLink","true").lower()=="false":continue
+            if old:=retired_public_route(value):retired.add(old)
+        elif name in {"title","description","encoded","summary","subtitle"}:
+            if RETIRED_GOAL.search(value):findings.append("Retired personal Goal 2030 venture commitment")
+            if SLOGAN.search(value):findings.append("Retired slogan in public feed")
+    return list(dict.fromkeys(findings))+["Retired public route in feed: "+path for path in sorted(retired)]
+
 def public_route(value,base=BASE+"/"):
     u=local_url(value,base)
     if not u:return None
@@ -122,6 +161,9 @@ def document_findings(path,p):
     if not " ".join(p.headings).strip():findings.append("Missing primary heading")
     canonical=public_route(p.canonical) if p.canonical else None
     if canonical is None:findings.append("Missing or invalid public canonical")
+    for key,value in [("canonical",p.canonical),("og:url",p.meta.get("og:url",""))]:
+        if value and (old:=retired_public_route(value)):
+            findings.append("Retired public route in "+key+": "+old)
     if p.meta.get("og:site_name")!="Waithaka Ndegwa":findings.append("Incorrect social site identity")
     for link in p.navigation:
         tag=link["tag"];target=(link.get("target") or "").strip().lower()
@@ -133,8 +175,11 @@ def document_findings(path,p):
         host=(parsed.hostname or "").lower().removeprefix("www.")
         internal_hosts={"waithakandegwa.com","waithakandegwa.co.ke",(ROOT.hostname or "").lower().removeprefix("www.")}
         external=parsed.scheme.lower() in {"http","https"} and bool(host) and host not in internal_hosts
-        if not external and parsed.path=="/media-centre" and not parsed.query and not parsed.fragment:
-            findings.append("Retired public link should point to Contact: "+href[:180])
+        if not external and (old:=retired_public_route(href,BASE+path)):
+            if old=="/media-centre":
+                findings.append("Retired public link should point to Contact: "+old)
+            else:
+                findings.append("Retired public writing link should point to My Thoughts: "+old)
         if external:
             rel={token.lower() for token in (link.get("rel") or "").split()}
             if target!="_blank":findings.append("External link does not open in a new tab: "+href[:180])
@@ -143,7 +188,8 @@ def document_findings(path,p):
         elif target not in {"","_self"}:
             findings.append("Internal link unexpectedly opens another context: "+href[:180])
     visible=" ".join(" ".join(p.words+p.labels).split())
-    if SLOGAN.search(visible):findings.append("Retired slogan in public presentation")
+    public_metadata=[" ".join(p.title)]+[str(p.meta.get(k,"")) for k in ("description","og:description","og:title","twitter:description","twitter:title")]
+    if SLOGAN.search(visible) or any(SLOGAN.search(value) for value in public_metadata):findings.append("Retired slogan in public presentation")
     if RETIRED_GOAL.search(visible) or any(RETIRED_GOAL.search(str(p.meta.get(k,""))) for k in ("description","og:description","og:title","twitter:description","twitter:title")):
         findings.append("Retired personal Goal 2030 venture commitment")
     if re.search(r"\b(?:opens?|opening|view)\b.{0,90}\b(?:in a new tab|in a new window)\b|\(new tab\)",visible,re.I):findings.append("Unnecessary new-tab instructions")
@@ -214,20 +260,16 @@ def main():
         try:
             code,raw,_,_=get(sitemap)
             if code!=200:raise ValueError("HTTP "+str(code))
-            for e in ET.fromstring(raw).iter():
-                if e.tag.rsplit("}",1)[-1]=="loc" and e.text:
-                    if route:=public_route(e.text):sitemap_urls.add(route)
+            routes,retired=sitemap_inventory(raw);sitemap_urls.update(routes)
+            if retired:sitemap_findings.append({"path":sitemap,"findings":["Retired public route in sitemap: "+path for path in retired]})
         except Exception as exc:sitemap_findings.append({"path":sitemap,"findings":["Sitemap read failed: "+str(exc)[:180]]})
     # Feed history can outlive a shared page template. Inspect the published
     # RSS independently without contacting any third-party URLs.
     try:
         code,raw,_,_=get("/feed.xml")
         if code!=200:raise ValueError("HTTP "+str(code))
-        feed=ET.fromstring(raw)
-        for field in feed.iter():
-            if field.text and RETIRED_GOAL.search(" ".join(field.text.split())):
-                sitemap_findings.append({"path":"/feed.xml","findings":["Retired personal Goal 2030 venture commitment"]})
-                break
+        feed_issues=feed_findings(raw)
+        if feed_issues:sitemap_findings.append({"path":"/feed.xml","findings":feed_issues})
     except Exception as exc:sitemap_findings.append({"path":"/feed.xml","findings":["Public feed history check failed: "+str(exc)[:180]]})
     pending.update(sitemap_urls)
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
