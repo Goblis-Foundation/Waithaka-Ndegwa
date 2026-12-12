@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/text_editor.php';
 require_once __DIR__.'/executive_ai.php';
+require_once __DIR__.'/article_studio.php';
 
 function studio_ai_provider(mixed $value): string {
     if(!is_string($value)||!in_array($value,['openai','gemini'],true))throw new InvalidArgumentException('Choose OpenAI or Google Gemini.');return $value;
@@ -25,7 +26,7 @@ function studio_capture_fields(string $title,string $idea): array {
     return ['id'=>0,'title'=>$title,'content_html'=>workspace_rich_text($idea),'writer_note'=>'Captured in Studio. Check evidence, permissions and sources before publishing.'];
 }
 function studio_dispatch(string $path): bool {
-    if(executive_ai_dispatch($path))return true;
+    if(executive_ai_dispatch($path)||article_studio_dispatch($path))return true;
     if($path==='/write/mail-test'){
         require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
         $result=null;
@@ -72,7 +73,7 @@ function studio_dispatch(string $path): bool {
                 $idea=is_string($_POST['idea']??null)?$_POST['idea']:'';$ideaTitle=is_string($_POST['title']??null)?$_POST['title']:'';
                 if(!journeys_rate_limit('studio-capture',(string)current_user()['id'],30,3600))throw new InvalidArgumentException('Please wait before capturing another idea.');
                 $saved=writer_save_post(studio_capture_fields($ideaTitle,$idea),(int)current_user()['id'],false);
-                flash('success','Idea saved privately. Continue writing, attach media and review before publishing.');redirect(url('/write/edit/'.$saved['id']));
+                flash('success','Idea saved privately. Continue writing, attach media and review before publishing.');$next=($_POST['article_workflow']??'')==='1'&&(int)current_user()['id']===(int)(comm_config()['owner']??0)?'/write/article-studio?id=':'/write/edit/';redirect(url($next.$saved['id']));
             }
             if($path!=='/write/assist')throw new InvalidArgumentException('Choose Capture idea or Draft with AI.');
             $input=studio_input($_POST['selected_text']??null);$mode=is_string($_POST['mode']??null)?$_POST['mode']:'';$instructions=studio_instructions($mode);
