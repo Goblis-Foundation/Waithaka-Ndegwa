@@ -1,0 +1,12 @@
+# KRA OSCU sandbox reference catalogue — 12 December 2026
+
+Continuation of #438 and merged #439. Based on the official OSCU v2.0 reference retrieval and response-code sections (https://www.kra.go.ke/images/publications/OSCU_Specification_Document_v2.0.pdf). The PDF screenshot renderer was unavailable during research; extracted official tables were used. Current KRA-confirmed sandbox contracts remain the external acceptance gate.
+
+A separate CLI-only utility retains normalized code groups, code details and item classifications in a private operator-provisioned directory outside the application repository. A scope hash binds the test taxpayer, branch and endpoint profile. Exact retained cursors, bounded validated responses, nonblocking locks, mode-0600 atomic replacement, and no automatic retry or production fallback protect the retained data. Omitted rows are never treated as deletion; explicitly inactive rows remain retained. Empty success and the documented no-search-result code preserve prior bytes and cursor. The cache is not certified complete. No historical example VAT percentage is used to determine tax.
+
+Use only in an isolated, authorized sandbox environment, with dedicated secrets injected through an approved facility (see docs/KRA-OSCU-SANDBOX-20261212.md). Set WN_KRA_OSCU_CATALOGUE_DIR to an existing absolute, operator-owned directory with mode 0700, outside repository and web/document roots, and use an independently reviewed initial cursor. Do not put the cache or secrets in GitHub or production PHP. Each explicit execution makes at most one reference retrieval:
+
+    php bin/kra-oscu-catalogue.php --confirm-sandbox-catalogue codes YYYYMMDDhhmmss
+    php bin/kra-oscu-catalogue.php --confirm-sandbox-catalogue classifications YYYYMMDDhhmmss
+
+Use the exact cursor in the returned structural receipt for a later deliberate request. A failed request does not change existing files. No data completeness, fiscal classification approval, production activation, item registration, sale, credit note, payment, or tax submission is implied. The cache is retained locally, not imported into the live Portal; human-reviewed mapping and current official classifications must be independently verified before fiscal issuance. Confirm filesystem security and real provider delta/cursor semantics in authorized sandbox acceptance. Synthetic fixture tests make no network calls.
