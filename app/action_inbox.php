@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/knowledge.php';
+require_once __DIR__.'/letters.php';
+require_once __DIR__.'/document_inbox.php';
+require_once __DIR__.'/voice_notes.php';
 
 /** Reviewed local action orchestration. Original records and the commitment
  * register remain authoritative; plans are approval and execution receipts.
@@ -42,7 +46,7 @@ function actionplan_source(int $uid,string $kind,string $id,bool $verifyBytes=fa
   $state=!empty($l['delivery'])?'owner recorded delivery':(letter_reviewed($l)?'reviewed letter':'draft letter — no delivery established');
   $digest=field_digest([letter_fields($l),$l['approval']['digest']??null,$l['delivery']??null]);
  }elseif($kind==='note'){
-  $r=workspace_note_owned($uid,$id);if(trim((string)($r['notes']??''))==='')throw new InvalidArgumentException('Choose a saved note.');
+  $r=comm_get('notes.'.$uid.'.'.$id);if(!$r||($r['id']??null)!==$id||(int)($r['user']??0)!==$uid||trim((string)($r['notes']??''))==='')throw new InvalidArgumentException('Choose a saved note.');
   $title=$r['title'];$entity=portfolio_record_context($r);$version=(int)$r['version'];$state=($r['report_state']??'')==='reviewed'?'reviewed report':'saved note — review before acting';
   $digest=field_digest([$r['notes'],$r['report']??'',$r['report_state']??null]);
  }else{
