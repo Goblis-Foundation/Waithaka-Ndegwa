@@ -146,6 +146,7 @@ try{
 
  // Payment review is a minimal, owner-only, read-only local evidence page.
  ph_check(ph_request('/write/ai')['status']===403,'Collaborator cannot access owner AI Operations Centre');
+ ph_check(ph_request('/write/article-studio?id=1')['status']===403&&ph_request('/write/article-photos?id=1')['status']===403,'Collaborator cannot access owner article production or photo placement');
  ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
  $coverageCollaborator=ph_request('/write/program');ph_check($coverageCollaborator['status']===200&&!str_contains($coverageCollaborator['body'],'aria-label="Selected calendar coverage"'),'Collaborator cannot inspect owner calendar coverage');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
@@ -159,6 +160,25 @@ try{
   $aiDenied=ph_request('/write/ai',$aiForm);ph_check($aiDenied['status']===200&&str_contains($aiDenied['body'],'Confirm sharing this exact selected text')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No attempt without selected-source consent');
   $aiDisabled=ph_request('/write/ai',array_replace($aiForm,['consent'=>'1']));ph_check($aiDisabled['status']===200&&str_contains($aiDisabled['body'],'not enabled for executive requests')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Disabled runtime cannot attempt billable inference');
   $aiWrong=ph_request('/write/ai',array_replace($aiForm,['entity'=>'all','consent'=>'1']));ph_check($aiWrong['status']===200&&str_contains($aiWrong['body'],'Choose a valid organisation context')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'AI cannot infer from unspecified cross-entity context');
+  $articleFixtureTitle='Synthetic article production fixture';
+  db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,source_notes,status) VALUES(?,?,?,?,?,?,'draft')")->execute([$actor,$articleFixtureTitle,'article-production-'.bin2hex(random_bytes(6)),'Original summary','<p>Original supplied idea.</p><h2>Evidence</h2><p>Original section.</p>','PRIVATE-SOURCE-NOTES-FIXTURE']);$articleFixtureId=(int)db()->lastInsertId();
+  try{
+   $articleUrl='/write/article-studio?id='.$articleFixtureId;$articlePage=ph_request($articleUrl);
+   ph_check($articlePage['status']===200&&str_contains($articlePage['headers']['cache-control']??'','no-store')&&str_contains($articlePage['body'],'Original supplied idea.')&&!str_contains($articlePage['body'],'PRIVATE-SOURCE-NOTES-FIXTURE'),'Article studio previews only selected public-body content without private source notes.');
+   $articleAudit=ph_request($articleUrl.'&mode=audit');ph_check(str_contains($articleAudit['body'],'value="anthropic" selected')&&str_contains($articleAudit['body'],'value="audit" selected'),'Claude is the independent editorial audit default.');
+   $articleForm=array_replace(ph_form($articlePage['body'],'infer'),['profile'=>'analysis','mode'=>'draft','provider'=>'openai','selected'=>'Synthetic idea for review']);
+   ph_check(ph_request($articleUrl,array_replace($articleForm,['csrf'=>'invalid','ai_consent'=>'1']))['status']===419,'Article AI actions require CSRF.');
+   $noConsent=ph_request($articleUrl,$articleForm);ph_check(str_contains($noConsent['body'],'Confirm the exact selected text')&&str_contains($noConsent['body'],'Synthetic idea for review'),'No AI request without consent; selected text retained.');
+   $wrongLead=ph_request($articleUrl,array_replace($articleForm,['provider'=>'anthropic','ai_consent'=>'1']));ph_check(str_contains($wrongLead['body'],'OpenAI leads drafting'),'Independent provider cannot replace OpenAI as lead drafting provider.');
+   $photoPage=ph_request('/write/article-photos?id='.$articleFixtureId);ph_check($photoPage['status']===200&&str_contains($photoPage['body'],'After section: Evidence')&&substr_count($photoPage['body'],'name="photo_files[]"')===6,'Photo placement offers six uploads and actual saved sections.');
+   $apply=array_replace($articleForm,['action'=>'apply','title'=>'Reviewed synthetic headline','standfirst'=>'Reviewed summary','body'=>"Original thought.\n\n# Evidence\n\nReviewed supporting observation.",'verification'=>'Verify the observation.','selected_source'=>'Synthetic selected source','confirm'=>'1']);
+   $beforeArticle=writer_post_by_id($articleFixtureId);
+   $deniedApply=ph_request($articleUrl,array_replace($apply,['confirm'=>'0']));ph_check(str_contains($deniedApply['body'],'Confirm replacing')&&writer_post_by_id($articleFixtureId)===$beforeArticle,'Applying a suggestion requires confirmation and leaves previous draft unchanged.');
+   $savedArticle=ph_request($articleUrl,$apply);$afterArticle=writer_post_by_id($articleFixtureId);
+   ph_check($savedArticle['status']===302&&$afterArticle['title']==='Reviewed synthetic headline'&&str_contains($afterArticle['content_html'],'<h2>Evidence</h2>')&&str_contains($afterArticle['source_notes'],'Original supplied idea.')&&str_contains($afterArticle['source_notes'],'PRIVATE-SOURCE-NOTES-FIXTURE')&&str_contains($afterArticle['source_notes'],'Synthetic selected source')&&!$afterArticle['_is_public'],'Reviewed suggestion becomes private working copy with previous source retained.');
+   $staleApply=ph_request($articleUrl,$apply);ph_check(str_contains($staleApply['body'],'older working revision')&&writer_post_by_id($articleFixtureId)===$afterArticle,'Stale result retains its editable text and cannot overwrite newer work.');
+   $articleEditor=ph_request('/write/edit/'.$articleFixtureId);ph_check(str_contains($articleEditor['body'],'Place multiple photos')&&str_contains($articleEditor['body'],'prepare socials'),'Editor links the complete article-production and distribution handoff.');
+  }finally{db()->prepare('DELETE FROM posts WHERE id=?')->execute([$articleFixtureId]);}
   $aiProject=execproj_create($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic AI project preview','entity'=>'ubunifu-institute','objective'=>'Review retained project evidence','responsible'=>'PRIVATE-AI-RESPONSIBILITY-FIXTURE','timezone'=>'Africa/Nairobi','confirm'=>'1']);
   try{
    $aiProjectPage=ph_request('/write/projects?id='.$aiProject['id']);ph_check($aiProjectPage['status']===200&&str_contains($aiProjectPage['body'],'/write/ai?project='.$aiProject['id']),'Owner project provides exact review route');

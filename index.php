@@ -463,7 +463,7 @@ if (preg_match('~^/write/preview/(\d+)$~',$path,$m)) {
 if ($path === '/write/save' && is_post()) {
     require_auth();verify_csrf();$user=current_user();$id=(int)($_POST['id']??0);$autosave=!empty($_POST['autosave']);
     // An autosave must never publish, even if a stale client includes action=publish.
-    $weeklyPublish=!$autosave&&($_POST['action']??'draft')==='publish_weekly';$publish=!$autosave && in_array($_POST['action']??'draft',['publish','publish_weekly'],true);
+    $weeklyPublish=!$autosave&&($_POST['action']??'draft')==='publish_weekly';$socialPublish=!$autosave&&($_POST['action']??'')==='publish_social'&&(int)$user['id']===(int)(comm_config()['owner']??0);$publish=!$autosave && (in_array($_POST['action']??'draft',['publish','publish_weekly'],true)||$socialPublish);
     try {
         $image=null;
         if(!$autosave && !empty($_FILES['featured_image_file']['name']))$image=upload_featured_image($_FILES['featured_image_file']);
@@ -493,7 +493,7 @@ if ($path === '/write/save' && is_post()) {
     }
     if($autosave)json_response(['ok'=>true,'id'=>$saved['id'],'version'=>$saved['version']]);
     flash('success',$publish?($saved['status']==='scheduled'?'Publication scheduled.':'Published.'):'Private draft saved. The public version is unchanged.');
-    redirect(url('/write/edit/'.$saved['id']));
+    redirect(url($socialPublish?'/write/publishing/new?post='.$saved['id']:'/write/edit/'.$saved['id']));
 }
 
 if ($path === '/write/releases') {
