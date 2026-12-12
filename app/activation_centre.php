@@ -22,6 +22,7 @@ function activation_definitions(): array {
         288=>['title'=>'Remaining requested capabilities','path'=>'/write/connections','action'=>'Review available connections','next'=>'Reconcile unsupported or missing network, analytics, productivity, travel and original-content capabilities. Verify entitlement, consent and cost before further implementation; assisted handling is not an automated provider operation.'],
         340=>['title'=>'Jikimu & Waithaka institutional course access','path'=>'/write/foundation-access','action'=>'Review Foundation Course access','next'=>'Verify uncapped source-owned Jikimu access and Waithaka private innovation review, sponsored or direct-waiver referral, no Waithaka invoice, free learner access, one-account handoff and actual course activation. Other integrated organisations retain their reviewed places and deposit arrangements. Separate source deployment, public status, approved sponsorship/waiver, Jikimu credit, private learner evidence and verified financial settlement.'],
         353=>['title'=>'Personal applications and outcomes','path'=>'/write/applications','action'=>'Review personal submission evidence','next'=>'Record only actual individual applications with source and submission evidence. Keep institutional proposals and opportunity research separate. Confirm genuine outcomes and actual receipts independently.'],
+        393=>['title'=>'Executive AI and project operations','path'=>'/write/ai','action'=>'Review executive AI workspace','next'=>'Complete the original document-to-action, meeting, calendar and booking requirements; preserve native ChatGPT projects and independently activate the private MCP connection. OpenAI leads implementation and coding, Claude audits and checks, Gemini, Microsoft and AWS assist. Verify provider credentials, exact revision, spending controls, approved source scope and separate Codex/Claude Code runtime acceptance. Retain every unresolved task and release gate.'],
 
     ];
 }
@@ -139,7 +140,8 @@ function activation_assess(array $facts): array {
         287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt.',
         288=>'Additional requested capabilities remain subject to implementation and entitlement review. This local read does not infer provider support.',
         340=>$jikimuText,
-        353=>'Private application records require owner-entered submission and outcome evidence. This local acceptance overview does not inspect or infer personal mailbox, portal, award or settlement activity.'
+        353=>'Private application records require owner-entered submission and outcome evidence. This local acceptance overview does not inspect or infer personal mailbox, portal, award or settlement activity.',
+        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; later exact release acceptance is required. This local read does not verify live inference, native project inventory, plugin connection or coding-agent execution.'
     ];
     $rows=[];
     foreach(activation_definitions()as $number=>$definition) {
