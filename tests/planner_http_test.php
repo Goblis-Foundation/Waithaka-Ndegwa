@@ -466,14 +466,14 @@ try{
   ph_check(ph_request($planPath,$execute)['status']===302&&count(followup_rows($actor))===$countBefore+2,'Lost response replay retrieves existing receipt');
   $copyInput=array_replace($planInput,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Duplicate fixture plan']);
   ph_check(ph_request($actionPath,$copyInput)['status']===302,'Separate draft retained for review');
-  $copy=array_values(array_filter(actionplan_rows($actor),static fn($x)=>$x['id']!==$pid))[0];$copyPath=$actionBase.'?id='.$copy['id'];$page=ph_request($copyPath);
-  $copyExecute=ph_form($page['body'],'commit')+['approve_actions'=>'1','confirm'=>'1'];
+  $copy=array_values(array_filter(actionplan_rows($actor),static fn($x)=>$x['id']!==$pid))[0];$copyPath=$actionBase.'?id='.$copy['id'];$copyPage=ph_request($copyPath);
+  $copyExecute=ph_form($copyPage['body'],'commit')+['approve_actions'=>'1','confirm'=>'1'];
   ph_check(ph_request($copyPath,$copyExecute)['status']===200&&count(followup_rows($actor))===$countBefore+2&&actionplan_owned($actor,$copy['id'])['state']==='draft','Duplicate source action blocks entire new batch');
   $originalContract=docbox_save_review($actor,$originalContract['id'],['version'=>(string)$originalContract['version'],'report'=>'Fixture review changed after approved local actions','approve'=>'1']);
   ph_check(actionplan_status($actor,$plan)!=='current'&&actionplan_commitment_state($c)!=='current'&&followup_owned($actor,$c['id'])['state']==='open','Source changes flag but do not close approved commitments');
   $reviewQueue=actionplan_exceptions($actor,time(),'personal');ph_check(count(array_filter($reviewQueue,static fn($x)=>$x['url']===$copyPath&&$x['critical']))===1,'Changed draft source appears in shared exception stream');
   ph_check(ph_request($copyPath,$copyExecute)['status']===200&&count(followup_rows($actor))===$countBefore+2,'Stale draft source cannot execute');
-  $page=ph_request($copyPath);$cancel=ph_form($page['body'],'cancel')+['reason'=>'Fixture duplicate source reviewed','confirm'=>'1'];
+  $copyPage=ph_request($copyPath);$cancel=ph_form($copyPage['body'],'cancel')+['reason'=>'Fixture duplicate source reviewed','confirm'=>'1'];
   ph_check(ph_request($copyPath,$cancel)['status']===302&&actionplan_owned($actor,$copy['id'])['state']==='cancelled','Cancelled unexecuted plan retained');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Reviewed action plans do not send or queue mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
