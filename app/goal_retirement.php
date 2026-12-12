@@ -7,6 +7,7 @@ function retired_goal_mentions(mixed $value): bool {
     if(!is_string($value)||$value==='')return false;
     $s=html_entity_decode(strip_tags(str_replace(['</p>','</li>','<br>','<br/>']," ",$value)),ENT_QUOTES|ENT_HTML5,'UTF-8');
     $s=preg_replace('/\s+/u',' ',$s)??$s;
+    if(preg_match('/\bMy enterprises\s*&\s*progress toward 30\b/iu',$s)===1)return true;
     // These exact generated report introductions belong to the retired
     // editorial/reporting sources, not independent articles about them.
     if(preg_match('/\\b(?:Goblis Group|Goblis Foundation)(?:[’\x27]s) source-approved report for\\b/iu',$s)===1)return true;

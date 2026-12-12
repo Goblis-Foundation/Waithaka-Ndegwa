@@ -26,7 +26,18 @@ function wn_navigation_external_href(string $href): bool {
     return !in_array($normalise($host),array_unique($internal),true);
 }
 
-/** Apply the external-link policy to rendered HTML without rewriting content. */
+/** Resolve only an explicitly retired, already redirected public route.
+ * Do not touch private paths, query strings, fragments or third-party URLs. */
+function wn_navigation_current_href(string $href):?string {
+    $decoded=html_entity_decode(trim($href),ENT_QUOTES|ENT_HTML5,'UTF-8');
+    if($decoded==='/media-centre')return '/contact';
+    if(!preg_match('~^(?:https?://|//)~i',$decoded)||preg_match('/[\x00-\x20\x7f\\\\]/',$decoded))return null;
+    $parts=parse_url(str_starts_with($decoded,'//')?'https:'.$decoded:$decoded);
+    if(!is_array($parts)||empty($parts['host'])||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])||isset($parts['query'])||isset($parts['fragment'])||($parts['path']??'')!=='/media-centre'||wn_navigation_external_href($decoded))return null;
+    return '/contact';
+}
+
+/** Apply the external-link policy and exact retired-route replacements to rendered HTML only. */
 function wn_external_links_new_tab(string $html): string {
     $tokens=<<<'REGEX'
 ~<!--.*?-->|<(?<raw>script|style|textarea|title)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>.*?</\k<raw>\s*>|<(?<tag>[a-z][a-z0-9:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>~is
@@ -48,9 +59,11 @@ REGEX;
             }
         }
         $external=in_array($tag,['a','area'],true)&&$href!==null&&wn_navigation_external_href($href);
-        $rebuilt=preg_replace_callback($attributes,static function(array $attribute)use($external):string{
+        $currentHref=in_array($tag,['a','area'],true)&&$href!==null?wn_navigation_current_href($href):null;
+        $rebuilt=preg_replace_callback($attributes,static function(array $attribute)use($external,$currentHref):string{
             $name=strtolower($attribute['name']??'');
             if($name==='target'||($external&&$name==='rel'))return '';
+            if($name==='href'&&$currentHref!==null)return ' href="'.htmlspecialchars($currentHref,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"';
             return $attribute[0];
         },$match[0]);
         if($rebuilt===null)return $match[0];

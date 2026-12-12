@@ -53,6 +53,14 @@ class AuditTests(unittest.TestCase):
         self.assertFalse(any("Retired personal Goal" in s for s in a.document_findings("/opportunities/scholarship",p)))
         self.assertTrue(a.RETIRED_GOAL.search("Goblis Group’s source-approved report for November records 4 successful startups."))
         self.assertFalse(a.RETIRED_GOAL.search("Goblis Group operates businesses in Kenya."))
+    def test_retired_brand_and_link(self):
+        p=fixture('<a href="/media-centre">Old media link</a><p>My enterprises &amp; progress toward 30</p><p>Practical ideas. Honest learning. Lasting value.</p>')
+        findings=a.document_findings("/explore",p)
+        self.assertTrue(any("Retired public link" in x for x in findings))
+        self.assertIn("Retired personal Goal 2030 venture commitment",findings)
+        self.assertIn("Retired slogan in public presentation",findings)
+        current=fixture('<a href="/contact">Contact</a><a href="/enterprises">My Enterprise Journey profiles</a><a href="https://other.example.org/media-centre" target="_blank" rel="noopener noreferrer">Source</a>')
+        self.assertEqual(a.document_findings("/explore",current),[])
     def test_public_download_contract(self):
         path="/resources/first-customer-checklist/download"
         self.assertEqual(a.public_route(path),path)

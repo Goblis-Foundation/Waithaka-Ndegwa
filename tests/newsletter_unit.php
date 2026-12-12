@@ -50,6 +50,10 @@ foreach(['-1','0','1.5','1e3','2147483648',[]]as$id)nl_unit_reject(fn()=>newslet
 
 $draft=newsletter_values(['title'=>'Fixture','subject'=>'Exact approved subject','preheader'=>'Inbox fixture','body_html'=>'<p>Reviewed words.</p>'])+['draft_version'=>1];
 $snapshot=newsletter_snapshot($draft);$preview=newsletter_html($snapshot);
+nl_unit_check($snapshot['brand_version']===email_design_brand_version(),'Approval pins the current email design.');
+newsletter_assert_snapshot_current($snapshot);
+$legacySnapshot=$snapshot;unset($legacySnapshot['brand_version']);nl_unit_reject(fn()=>newsletter_assert_snapshot_current($legacySnapshot),'An older approved edition is held for explicit review, never silently rebranded.');
+nl_unit_reject(fn()=>newsletter_assert_snapshot_current(array_replace($snapshot,['brand_version'=>'20261102'])),'A retired email design cannot be delivered under a new wrapper.');
 nl_unit_check($snapshot['sender']['from']==='newsletter@example.com'&&$snapshot['draft_version']===1,'Approval snapshots include sender identity and saved version.');
 nl_unit_check(str_contains($preview,'Synthetic fixture address')&&str_contains($preview,'unique to each recipient'),'Saved preview contains mailing address and honest unsubscribe placeholder.');
 nl_unit_check(!str_contains($preview,'?token=')&&!str_contains($preview,'List-Unsubscribe'),'Saved preview never creates a recipient capability.');
@@ -83,9 +87,10 @@ echo "PASS: {$checks} newsletter unit assertions\n";
 $designed=email_design('Thanks <reader>','<p>Safe body.</p>',['name'=>'Amina <script>','preheader'=>'A private preview']);
 nl_unit_check(str_contains($designed,'Hello Amina &lt;script&gt;,')&&!str_contains($designed,'<script>'),'Names are escaped in the shared salutation');
 foreach(social_links()as$network=>$link)nl_unit_check(str_contains($designed,e($link))&&str_contains($designed,$network),'The footer includes the public '.$network.' profile');
-nl_unit_check(str_contains($designed,'role="presentation"')&&str_contains($designed,'brand-lockup.png?v=20261027')&&str_contains($designed,'alt="Waithaka Ndegwa"'),'Branded emails use the approved logo with accessible alternative text');
-$withoutImages=preg_replace('~<img\b[^>]*>~i','',$designed);nl_unit_check(str_contains($withoutImages,'Waithaka Ndegwa')&&str_contains($withoutImages,'People · Ideas · Impact')&&str_contains($withoutImages,'Safe body.'),'Live text branding and message remain readable when images are blocked');
+nl_unit_check(str_contains($designed,'role="presentation"')&&str_contains($designed,'brand-lockup.png?v='.email_design_brand_version())&&str_contains($designed,'alt="Waithaka Ndegwa"'),'Branded emails use the approved logo with accessible alternative text');
+$withoutImages=preg_replace('~<img\b[^>]*>~i','',$designed);nl_unit_check(str_contains($withoutImages,'Waithaka Ndegwa')&&!str_contains($withoutImages,'People · Ideas · Impact')&&str_contains($withoutImages,'Safe body.'),'Live text branding and message remain readable when images are blocked');
 nl_unit_check(str_contains(email_design_text($designed),'https://www.linkedin.com/in/iwaithakaw/')&&!str_contains(email_design_text($designed),'A private preview'),'Plain text retains link destinations and omits the hidden preheader');
+nl_unit_check(!str_contains($designed,'Practical ideas. Honest learning. Lasting value.')&&!str_contains($designed,'MY THOUGHTS · IDEAS INTO IMPACT')&&!str_contains(email_design_text($designed),'People · Ideas · Impact')&&str_contains($designed,'data-email-design="waithaka-v1"'),'Retired branding is absent from new HTML and plain text; outbox identity is retained.');
 $welcome=newsletter_lifecycle_html('welcome',['first_name'=>'Amina','name'=>'Other name'],'https://example.com/unsubscribe');
 nl_unit_check(str_contains($welcome,'Hello Amina,')&&str_contains($welcome,'Thank you for subscribing.')&&str_contains($welcome,'https://example.com/unsubscribe'),'Welcome appreciates the reader and provides direct unsubscribe');
 $goodbye=newsletter_lifecycle_html('goodbye',['first_name'=>'Amina']);
