@@ -152,6 +152,8 @@ function cj_quote_revise(int $uid,string $id,array $in):array{
   $r=cj_owned($uid,'job',$id);field_revision($r,$in);
   if(!in_array($r['quote_state'],['draft','ready'],true)||$r['accepted'])throw new InvalidArgumentException('Accepted or closed quotations cannot be rewritten. Prepare a separate amendment.');
   if($next['entity']!==$r['entity']||$next['currency']!==$r['currency'])throw new InvalidArgumentException('Organisation and currency cannot change on this job.');
+  // Never move an active personal identifier to a changed contracting party.
+  foreach(['supplier','client']as$role){$identity=cj_identity($uid,$id,$role);if($identity&&empty($identity['revoked'])&&cj_party_hash($r['quote'],$role)!==cj_party_hash($next,$role))throw new InvalidArgumentException('Remove the restricted identifier for the changed '.($role==='supplier'?'supplier':'client').' before revising its contracting details. Review and record a new identifier only if necessary.');}
   if(count($r['history'])>=20)throw new RuntimeException('Quotation revision history is full.');
   $r['history'][]=['quote'=>$r['quote'],'revision'=>$r['quote_revision'],'state'=>$r['quote_state'],'hash'=>cj_quote_hash($r),'at'=>time(),'reason'=>cj_text($in['reason']??'','Revision reason',500)];
   $r['quote']=$next;$r['title']=$next['title'];$r['quote_revision']++;$r['quote_state']='draft';unset($r['ready_at']);return cj_store($uid,$r);
@@ -295,6 +297,14 @@ function cj_complete(int $uid,string $id,array $in):array{
 }
 /** Identity numbers are segregated from quotes, prices and payment receipts.
  * The full number is accessible only in the explicitly selected private identity document. */
+/** Bind disclosure to the exact reviewed contracting party, not the price or scope. */
+function cj_party_hash(array $quote,string $role):string{
+ if(!in_array($role,['supplier','client'],true))throw new InvalidArgumentException('Choose an identity role.');
+ return field_digest([$role,$quote['entity'],$quote[$role]]);
+}
+function cj_identity_matches(array $r,string $role,array $identity):bool{
+ return is_string($identity['party_hash']??null)&&hash_equals(cj_party_hash($r['quote'],$role),$identity['party_hash']);
+}
 function cj_identity_key(int $uid,string $id,string $role):string{
  if(!in_array($role,['supplier','client'],true))throw new InvalidArgumentException('Choose an identity role.');
  return 'customjob.identity.'.$uid.'.'.field_nonce($id).'.'.$role;
@@ -316,7 +326,7 @@ function cj_identity_save(int $uid,string $id,array $in):array{
   $r=cj_owned($uid,'job',$id);field_revision($r,$in);$old=cj_identity($uid,$id,$role);$iv=(int)($old['version']??0);
   if(($in['identity_version']??null)!==(string)$iv)throw new InvalidArgumentException('Identity record changed. Reload.');
   // Superseded full identifiers are not kept in ordinary revision history.
-  $row=['owner'=>$uid,'job'=>$id,'role'=>$role,'identity_type'=>$type,'number'=>$number,'country'=>$country,'purpose'=>$purpose,'retain_until'=>$until,'version'=>$iv+1,'updated'=>time(),'revoked'=>false];
+  $row=['owner'=>$uid,'job'=>$id,'role'=>$role,'identity_type'=>$type,'number'=>$number,'country'=>$country,'purpose'=>$purpose,'retain_until'=>$until,'party_hash'=>cj_party_hash($r['quote'],$role),'version'=>$iv+1,'updated'=>time(),'revoked'=>false];
   comm_put(cj_identity_key($uid,$id,$role),$row);return $row;
  });
 }
@@ -391,7 +401,7 @@ function cj_document(int $uid,array $r,string $type,string $transaction=''):arra
 function cj_identity_document(int $uid,array $r,array $in):array{
  field_confirm($in);field_revision($r,$in);if(($in['disclosure_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm this specific full identifier disclosure.');
  $role=field_choice($in['role']??null,['supplier'=>'Supplier','client'=>'Client'],'identity role');$row=cj_identity($uid,$r['id'],$role);
- if(!$row||!empty($row['revoked'])||$row['retain_until']<cj_today()||($in['identity_version']??null)!==(string)$row['version'])throw new InvalidArgumentException('The identifier is unavailable or due for retention review.');
+ if(!$row||!empty($row['revoked'])||$row['retain_until']<cj_today()||($in['identity_version']??null)!==(string)$row['version']||!cj_identity_matches($r,$role,$row))throw new InvalidArgumentException('The identifier is unavailable, due for retention review or not bound to the current contracting party.');
  $name=$role==='supplier'?$r['quote']['supplier']['seller']:$r['quote']['client']['name'];
  $lines=[['heading','Restricted identity annex'],['meta',$r['title'].' | '.cj_ref($r,'Q')],['body',ucfirst($role).': '.$name."\n".($row['identity_type']==='ke_id'?'Kenyan national ID':'Passport').': '.$row['number']."\nIssuing country: ".$row['country']],['body','Specified purpose: '.$row['purpose']."\nRetention review date: ".$row['retain_until']],['meta','Restricted personal data. Use only for the stated purpose. This is a private recorded identifier, not an official identity certificate or verification.']];
  $selected=$in['identity_document']??'annex';
