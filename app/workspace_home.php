@@ -11,6 +11,23 @@ function workspace_home_agenda(array $rows,int $now):array {
  }
  return ['activities'=>array_slice($active,0,30),'active_total'=>count($active),'completed'=>array_slice($done,0,30),'completed_total'=>count($done),'agenda_counts'=>$counts];
 }
+/** Minimal retained work queues for the signed-in writer. Separate failures
+ * preserve the remaining dashboard, and never become a false zero. */
+function workspace_home_work(int $uid,int $now):array {
+ $out=['commitments_open'=>null,'commitments_due'=>null,'commitment_queue'=>null,'projects_active'=>null,'documents_review'=>null];
+ try{
+  $rows=[];foreach(followup_rows($uid)as$r){
+   if((int)($r['user']??0)!==$uid||($r['state']??'')!=='open')continue;
+   $deadline=followup_deadline($r,$now);$rows[]=['id'=>followup_id($r['id']),'title'=>$r['title'],'entity'=>portfolio_record_context($r),'due'=>$r['due'],'timezone'=>$r['timezone'],'deadline'=>$deadline,'state'=>'open','created'=>(int)($r['created']??0)];
+  }
+  usort($rows,static fn($a,$b)=>[followup_rank($a),$a['due']?:'9999-12-31',$a['created'],$a['id']]<=>[followup_rank($b),$b['due']?:'9999-12-31',$b['created'],$b['id']]);
+  $out['commitments_open']=count($rows);$out['commitments_due']=count(array_filter($rows,static fn($r)=>in_array($r['deadline'],['overdue','today','soon'],true)));$out['commitment_queue']=array_slice($rows,0,5);
+ }catch(Throwable){}
+ try{$out['projects_active']=count(array_filter(execproj_rows($uid),static fn($r)=>(int)($r['user']??0)===$uid&&($r['state']??'')==='active'));}catch(Throwable){}
+ try{$out['documents_review']=count(array_filter(docbox_records($uid),static fn($r)=>(int)($r['owner']??0)===$uid&&empty($r['archived'])&&($r['state']??'')!=='reviewed'));}catch(Throwable){}
+ return $out;
+}
+
 /** Dashboard reads saved local records only; it never refreshes or activates a provider. */
 function workspace_home_snapshot(int $uid): array {
     $cfg=comm_config();$owner=(int)($cfg['owner']??0);
@@ -29,13 +46,13 @@ function workspace_home_snapshot(int $uid): array {
         $notify=comm_get('preferences.'.$uid,[]);$out['reminder_enabled']=!empty($notify['enabled'])&&in_array('planner',$notify['categories']??[],true);
         if($out['is_owner']){$out['worker_heartbeat']=comm_get('planner.worker',[])['heartbeat']??null;$f=comm_get('followup.worker.'.$uid);$out['followup_critical']=$f['critical']??null;$out['followup_checked']=$f['heartbeat']??null;$out['followup_state']=$f['state']??null;}
     }catch(Throwable){/* Unavailable is not an empty day. */}
-    return $out;
+    return array_replace($out,workspace_home_work($uid,$out['observed_at']));
 }
 
 /** Public-to-private journey pairs contain routes only, never reader or provider data. */
 function workspace_home_journeys(): array {
     return [
-        ['Writing','/my-thoughts','/write#library','Draft → preview → publish'],
+        ['Writing','/my-thoughts','/write/articles','Draft → preview → publish'],
         ['Meetings','/book','/write/meetings','Request → review → confirm'],
         ['Contact','/contact','/write/communication?tab=inbox','Enquiry → follow-up → resolution'],
         ['Subscribers','/newsletter','/write/newsletter','Consent → edition review → delivery'],

@@ -12,12 +12,12 @@ function ux_journeys(): array {
 }
 function ux_workspace_groups(): array {
  return [
-  'Create and publish'=>['/write/new'=>'New thought','/write/studio'=>'Studio & AI','/write/desk'=>'Sponsored features','/write/publishing'=>'Posting & calendar','/write/media'=>'Images & videos'],
-  'People and messages'=>['/write/communication'=>'Communication Centre','/write/correspondence'=>'Email & response log','/write/readers'=>'Reader enquiries','/write/contact-controls'=>'Held enquiries & review','/write/meetings'=>'Meetings & booking'],
-  'Plan and document'=>['/write/activity'=>'Activity & fitness','/write/program'=>'Daily & weekly programme','/write/notes'=>'Notes & reports','/write/voice'=>'Voice notes & ideas','/write/journeys'=>'Startup Journeys','/write/enterprises'=>'Enterprise portfolio'],
+  'Create and publish'=>['/write/articles'=>'Article library','/write/new'=>'New thought','/write/studio'=>'Studio & AI','/write/desk'=>'Sponsored features','/write/publishing'=>'Posting & calendar','/write/media'=>'Images & videos'],
+  'People and messages'=>['/write/communication'=>'Communication Centre','/write/correspondence'=>'Email & response log','/write/readers'=>'Reader enquiries','/write/contact-controls'=>'Held enquiries & review','/write/meetings'=>'Meetings & booking','/write/meetings/workbench'=>'Meeting workbench'],
+  'Plan and document'=>['/write/chatgpt'=>'ChatGPT workspace','/write/portfolio'=>'Executive portfolio','/write/followups'=>'Commitments & deadlines','/write/projects'=>'Projects & milestones','/write/documents'=>'Document inbox','/write/activity'=>'Activity & fitness','/write/program'=>'Daily & weekly programme','/write/notes'=>'Notes & reports','/write/voice'=>'Voice notes & ideas','/write/journeys'=>'Startup Journeys','/write/enterprises'=>'Enterprise portfolio'],
   'Audience and discovery'=>['/write/monthly-roundup'=>'Automatic monthly newsletter','/write/newsletter'=>'Newsletter editions','/write/seo-checks'=>'SEO publishing checks','/write/discovery'=>'Search performance','/write/visitor-statistics'=>'Visitor statistics'],
-  'Review and manage'=>['/write/desk/orders'=>'Commercial orders','/write/desk/settings'=>'Commercial configuration','/write/foundation-access'=>'Foundation access','/write/applications'=>'Personal applications','/write/impact'=>'Impact reporting','/write/reconciliation'=>'Implementation register'],
-  'Connections and security'=>['/write/connections'=>'Integration directory','/write/google'=>'Google Workspace','/write/microsoft'=>'Microsoft 365','/write/security'=>'Devices & passkeys','/write/security/sign-in'=>'Sign-in & verification','/write/operations'=>'Operations & delivery','/write/activation'=>'Activation & launch readiness','/write/account'=>'My account']
+  'Review and manage'=>['/write/desk/orders'=>'Commercial orders','/write/desk/settings'=>'Commercial configuration','/write/foundation-access'=>'Foundation access','/write/applications'=>'Personal applications','/write/opportunities'=>'Opportunities','/write/impact'=>'Impact reporting','/write/reconciliation'=>'Implementation register'],
+  'Connections and security'=>['/write/continuity'=>'Independent access & recovery','/write/connections'=>'Integration directory','/write/google'=>'Google Workspace','/write/microsoft'=>'Microsoft 365','/write/security'=>'Devices & passkeys','/write/security/sign-in'=>'Sign-in & verification','/write/operations'=>'Operations & delivery','/write/activation'=>'Activation & launch readiness','/write/account'=>'My account']
  ];
 }
 function ux_public_metadata(): array {

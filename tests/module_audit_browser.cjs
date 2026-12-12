@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8125/')?route.continue():route.abort());
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;};
  const host='http://127.0.0.1:8125/';const layoutFailures=[];
- for(const key of ['booking-blocks','article-editor','search-reviews-empty','search-reviews-saved','newsletter-sender','activation','activity-week','activity-year','activity-empty','dashboard-populated','dashboard-empty','dashboard-unknown','dashboard-collaborator','login','login-error','program','desk-0','desk-1','impact','register','google-workspace','google-actions','google-new','google-review','google-sync','google-meet','google-meet-select','google-meet-saved','youtube','youtube-playlist','youtube-playlist_item','youtube-caption','youtube-thumbnail','youtube-moderate','youtube-review','youtube-pending','publishing-studio','publishing-overview','community-settings','instagram-reel-new','instagram-reel-confirmed','verify','auth-settings','directory']){
+ for(const key of ['booking-blocks','article-editor','search-reviews-empty','search-reviews-saved','newsletter-sender','activation','activity-week','activity-year','activity-empty','dashboard-populated','dashboard-empty','dashboard-unknown','dashboard-collaborator','articles','login','login-error','program','desk-0','desk-1','impact','register','google-workspace','google-actions','google-new','google-review','google-sync','google-meet','google-meet-select','google-meet-saved','youtube','youtube-playlist','youtube-playlist_item','youtube-caption','youtube-thumbnail','youtube-moderate','youtube-review','youtube-pending','publishing-studio','publishing-overview','community-settings','instagram-reel-new','instagram-reel-confirmed','verify','auth-settings','directory']){
   await page.goto(host+'module-'+key+'.html');
   if(key==='google-workspace')await page.locator('.google-account-identity').evaluate(e=>{e.open=true;});
   if(key.startsWith('activity-'))await page.locator('main details').evaluateAll(items=>items.forEach(e=>{e.open=true;}));
@@ -80,7 +80,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('input[type=file][name=program_camera][capture=environment]').count()===1,'Native rear-camera request and photo-picker fallback');
  ok(await page.locator('input[type=file][name=program]').count()===1,'Separate document/photo upload retained');
  await page.goto(host+'module-dashboard-populated.html');
- ok(await page.locator('[data-writer-post]:visible').count()===6,'Dashboard starts with six recent articles');
+ ok(await page.locator('[data-writer-post]').count()===0,'Main dashboard contains no article feed');
+ ok(await page.locator('.executive-deadlines li').count()===1,'Dashboard shows the retained urgent commitment');
+ ok(await page.locator('.executive-metrics a').count()===4,'Executive overview exposes four work metrics');
+ await page.goto(host+'module-articles.html');
+ ok(await page.locator('[data-writer-post]:visible').count()===6,'Dedicated library starts with six recent articles');
  await page.locator('[data-writer-more]').click();
  ok(await page.locator('[data-writer-post]:visible').count()===18,'Show more expands the library');
  await page.locator('[data-writer-filter="published"]').click();
@@ -91,10 +95,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.locator('[data-writer-status]').selectOption('all');
  await page.locator('[data-writer-search]').fill('no such article');
  ok(await page.locator('[data-writer-empty]').isVisible(),'No-match recovery is visible');
+ ok(await page.locator('.writer-post-actions a').first().evaluate(e=>getComputedStyle(e).whiteSpace)==='nowrap','Article action labels cannot break inside a word');
+ await page.goto(host+'module-dashboard-populated.html');
  await page.locator('.dashboard-journeys summary').click();
  ok(await page.locator('.dashboard-journeys article').count()===8,'All eight current visitor journeys have public and private paths');
  ok(await page.locator('.workspace-section-bar,.ux-page-outline').count()===0,'Home has no duplicate section tabs or generated index');
- ok(await page.locator('.writer-post-actions a').first().evaluate(e=>getComputedStyle(e).whiteSpace)==='nowrap','Article action labels cannot break inside a word');
  await page.goto(host+'module-dashboard-unknown.html');
  ok((await page.locator('.dashboard-today').textContent()).includes('could not be loaded'),'Unknown day is not presented as empty');
  ok((await page.locator('#attention').textContent()).includes('Unknown'),'Unknown devices are not zero');
@@ -168,7 +173,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  for(const n of [70,71,72,73,74,75,76])ok(await page.locator('[data-register-item]:visible a[href$="/issues/'+n+'"]').count()>0,'Open issue '+n+' is retained in follow-up');
  const bare=await browser.newContext({javaScriptEnabled:false});await bare.route('**/*',route=>route.request().url().startsWith(host)?route.continue():route.abort());const fallback=await bare.newPage();await fallback.goto(host+'module-login.html');
  ok(await fallback.locator('[data-login-submit]').isVisible(),'Password sign-in works without JS');ok(!await fallback.locator('[data-passkey-area]').isVisible(),'No dead passkey action without JS');ok(!await fallback.locator('[data-password-toggle]').isVisible(),'No dead show/hide control without JS');
- await fallback.goto(host+'module-dashboard-populated.html');ok(await fallback.locator('[data-writer-post]:visible').count()===20,'No-JS dashboard retains every article');await fallback.locator('.dashboard-journeys summary').click();ok(await fallback.locator('.dashboard-journeys article:visible').count()===8,'No-JS journey directory remains usable');
+ await fallback.goto(host+'module-articles.html');ok(await fallback.locator('[data-writer-post]:visible').count()===20,'No-JS library retains every article');await fallback.goto(host+'module-dashboard-populated.html');await fallback.locator('.dashboard-journeys summary').click();ok(await fallback.locator('.dashboard-journeys article:visible').count()===8,'No-JS journey directory remains usable');
  await fallback.close();await bare.close();ok(errors.length===0,'No runtime errors: '+errors.join(';'));
  await page.goto(host+'module-google-workspace.html');
  await page.getByText('Update a renamed account',{exact:true}).click();
