@@ -1,0 +1,87 @@
+name: Native branded PDF acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'app/document_pdf.php'
+      - 'app/document_brand.php'
+      - 'app/letter_layout.php'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'tests/document_pdf_unit.php'
+      - '.github/workflows/native-pdf-acceptance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/document_pdf.php'
+      - 'app/document_brand.php'
+      - 'app/letter_layout.php'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'tests/document_pdf_unit.php'
+      - '.github/workflows/native-pdf-acceptance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, mbstring, gd, zip, curl, fileinfo, openssl, pdo_mysql
+          tools: composer:v2
+          coverage: none
+      - name: Install verified locked dependencies
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins
+          COMPOSER_NO_AUDIT=0 composer audit --locked --no-interaction
+      - name: Render and independently inspect synthetic PDFs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          WN_PDF_FIXTURE_DIR="$scratch" php tests/document_pdf_unit.php
+          for name in unsigned signed draft report; do
+            pdfinfo "$scratch/$name.pdf" > "$scratch/$name.info"
+            pdftotext -layout "$scratch/$name.pdf" "$scratch/$name.txt"
+            pdfimages -list "$scratch/$name.pdf" > "$scratch/$name.images"
+            pdftoppm -r 110 -png "$scratch/$name.pdf" "$scratch/$name-page"
+          done
+          python3 - "$scratch" <<'PY'
+          import pathlib, re, sys
+          root = pathlib.Path(sys.argv[1])
+          for name in ("unsigned", "signed", "draft", "report"):
+              info = (root / (name + ".info")).read_text()
+              n = int(re.search(r"^Pages:\s+(\d+)", info, re.M).group(1))
+              assert 1 <= n <= 50
+              assert re.search(r"Page size:.*\(A4\)", info)
+              assert re.search(r"JavaScript:\s+no", info)
+              pages = sorted(root.glob(name + "-page-*.png"))
+              assert len(pages) == n and all(p.stat().st_size > 1000 for p in pages)
+              text = " ".join((root / (name + ".txt")).read_text().split())
+              assert "Waithaka Ndegwa" in text and "www.waithakandegwa.com" in text
+              assert "PRIVATE FIXTURE IDEA" not in text
+              if name == "report":
+                  assert n > 1 and "Synthetic section 85" in text and "Owner-reviewed report" in text
+              else:
+                  assert n == 1
+                  for phrase in ("IWN/01/12/26", "Managing Director", "Synthetic Organisation", "Fixture formal request", "Thank you for your review. <fixture> & café.", "Yours faithfully", "Fixture Sender", "Fixture attachment"):
+                      assert phrase in text, (name, phrase)
+                  assert ("DRAFT" in text) == (name == "draft")
+                  dims = {(int(m.group(1)), int(m.group(2))) for line in (root / (name + ".images")).read_text().splitlines() if (m := re.match(r"\s*\d+\s+\d+\s+(?:image|smask|mask)\s+(\d+)\s+(\d+)", line))}
+                  assert (720, 160) in dims, (name, dims)
+                  assert ((120, 40) in dims) == (name == "signed"), (name, dims)
+              print(name + ": A4, page rasterization, expected extracted text and artwork checks passed.")
+          PY
