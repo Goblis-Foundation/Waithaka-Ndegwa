@@ -59,5 +59,9 @@ try{
     $echoSecret=static fn(array $request):array=>kc_response('classifications','000',$t2,[array_replace($row,['itemClsNm'=>'SYNTHETIC_KEY_NEVER_RETAIN'])]);
     kc_reject(fn()=>wn_kra_catalogue_sync($dir,'classifications',$t1,$config,$echoSecret),'Secret echo must not be retained');
     kc_check(file_get_contents($path)===$before,'Secret echo leaves prior catalogue intact');
+    $slashConfig=array_replace($config,['key'=>'SYNTHETIC/KEY"QUOTED']);
+    $slashEcho=static fn(array $request):array=>kc_response('classifications','000',$t2,[array_replace($row,['itemClsNm'=>'SYNTHETIC/KEY"QUOTED'])]);
+    kc_reject(fn()=>wn_kra_catalogue_sync($dir,'classifications',$t1,$slashConfig,$slashEcho),'Secret escaping cannot bypass normalization-time check');
+    kc_check(file_get_contents($path)===$before,'Escaped secret rejected without modifying original bytes');
 }finally{foreach(glob($dir.'/*')?:[]as$f)unlink($f);rmdir($dir);}
 echo "PASS: isolated sandbox classification and code deltas, retirement, cursor, atomic retention and no retry.\n";
