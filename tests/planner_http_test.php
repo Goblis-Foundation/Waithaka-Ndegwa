@@ -15,6 +15,7 @@ require_once dirname(__DIR__).'/app/portfolio.php';
 require_once dirname(__DIR__).'/app/executive_projects.php';
 require_once dirname(__DIR__).'/app/executive_ai.php';
 require_once dirname(__DIR__).'/app/article_studio.php';
+require_once dirname(__DIR__).'/app/field_operations.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
@@ -30,6 +31,7 @@ function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessio
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
+ foreach(['/write/travel','/write/live-studio']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
  $login=ph_request('/write/login');ph_check(ph_request('/write/login',ph_form($login['body'],'login')+['email'=>$email,'password'=>$password,'trust_device'=>'1'])['status']===302,'Remembered fixture sign-in');
  $page=ph_request('/write/program?date=2026-11-02');ph_check($page['status']===200&&(str_contains($page['body'],'Daily &amp; weekly program')||str_contains($page['body'],'Daily & weekly program')),'Daily program renders');ph_check(str_contains($page['headers']['cache-control']??'','no-store'),'Private program not cacheable');
@@ -122,6 +124,7 @@ try{
 
  // A provider-labelled meeting can be prepared entirely locally, with no provider or AI request.
  ph_check(ph_request('/write/meetings/artifacts')['status']===403,'Non-owner cannot read or manage provider artifacts');
+ foreach(['/write/travel','/write/live-studio']as$path)ph_check(ph_request($path)['status']===403,'Collaborator cannot read private travel and production records');
  $bridge=ph_request('/write/meetings/workbench?provider=zoom');ph_check($bridge['status']===200&&str_contains($bridge['body'],'Connected meeting workbench')&&str_contains($bridge['headers']['cache-control']??'','no-store'),'Private provider meeting workbench renders');
  $capture=ph_form($bridge['body'],'capture-manual');$capture+=['provider'=>'zoom','entity'=>'labl-group','title'=>'HTTP meeting provider fixture','date'=>'2026-12-11','notes'=>'Synthetic discussion for local capture only.'];
  $denied=ph_request('/write/meetings/workbench',$capture);ph_check($denied['status']===200&&str_contains($denied['body'],'Confirm retaining'),'Explicit retention consent required');
@@ -166,6 +169,37 @@ try{
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
   comm_put('config',array_replace($savedOwnerConfig,['owner'=>$actor]));
+  // Private multimodal journey and local handoff, never an external booking.
+  $travel=ph_request('/write/travel');ph_check($travel['status']===200&&str_contains($travel['headers']['cache-control']??'','no-store'),'Owner can plan private travel');
+  $tripForm=ph_form($travel['body'],'create')+['title'=>'HTTP multimodal fixture','entity'=>'personal','brief'=>'Synthetic private itinerary'];
+  ph_check(ph_request('/write/travel',$tripForm)['status']===200&&field_rows($actor,'trip')===[],'Travel plan requires confirmation');
+  $tripForm['confirm']='1';$createdTrip=ph_request('/write/travel',$tripForm);ph_check($createdTrip['status']===302,'Owner creates private trip');
+  $trips=field_rows($actor,'trip');ph_check(count($trips)===1&&$trips[0]['entity']==='personal','Travel source retains owner and context');
+  $tripId=$trips[0]['id'];$tripPath='/write/travel?id='.$tripId;
+  ph_check(ph_request('/write/travel',$tripForm)['headers']['location']===$createdTrip['headers']['location']&&count(field_rows($actor,'trip'))===1,'Exact trip replay does not duplicate');
+  $tripPage=ph_request($tripPath);$legForm=ph_form($tripPage['body'],'leg')+['mode'=>'air','origin'=>'Nairobi','destination'=>'London','departure'=>'2027-01-20T10:00','arrival'=>'2027-01-20T16:00','from_zone'=>'Africa/Nairobi','to_zone'=>'Europe/London','operator'=>'Fixture airline','service'=>'TEST001','state'=>'planned','evidence'=>'','confirm'=>'1'];
+  $badLeg=array_replace($legForm,['state'=>'operator_confirmed']);ph_check(ph_request($tripPath,$badLeg)['status']===200&&field_owned($actor,'trip',$tripId)['legs']===[],'A confirmed label requires operator evidence');
+  ph_check(ph_request($tripPath,$legForm)['status']===302,'Air leg with independent timezones saves');
+  $trip=field_owned($actor,'trip',$tripId);$leg=array_values($trip['legs'])[0];ph_check($leg['end']-$leg['start']===9*3600&&$leg['state']==='planned','Cross-zone elapsed duration uses UTC instants without inferring confirmation');
+  ph_check(ph_request($tripPath,$legForm)['status']===302&&field_owned($actor,'trip',$tripId)===$trip,'Exact leg replay does not overwrite or duplicate');
+  $staleLeg=array_replace($legForm,['request_id'=>bin2hex(random_bytes(16))]);ph_check(ph_request($tripPath,$staleLeg)['status']===200&&field_owned($actor,'trip',$tripId)===$trip,'Stale form cannot append an unreviewed leg');
+  $tripPage=ph_request($tripPath);$railForm=array_replace(ph_form($tripPage['body'],'leg'),['mode'=>'rail','origin'=>'London','destination'=>'Southampton','departure'=>'2027-01-20T18:00','arrival'=>'2027-01-20T20:00','from_zone'=>'Europe/London','to_zone'=>'Europe/London','state'=>'planned','confirm'=>'1']);
+  ph_check(ph_request($tripPath,$railForm)['status']===302,'Rail leg saves');
+  $tripPage=ph_request($tripPath);$waterForm=array_replace(ph_form($tripPage['body'],'leg'),['mode'=>'ferry','origin'=>'Southampton','destination'=>'Port fixture','departure'=>'2027-01-21T08:00','arrival'=>'2027-01-21T10:00','from_zone'=>'Europe/London','to_zone'=>'Europe/London','state'=>'planned','confirm'=>'1']);
+  ph_check(ph_request($tripPath,$waterForm)['status']===302,'Water leg saves');
+  $tripPage=ph_request($tripPath);$trip=field_owned($actor,'trip',$tripId);ph_check(count($trip['legs'])===3&&str_contains($tripPage['body'],'Gap from previous leg: 2h')&&str_contains($tripPage['body'],'Open route in Google Maps'),'One itinerary retains air, land and water legs and planned connection intervals');
+  $handoff=ph_form($tripPage['body'],'calendar')+['confirm'=>'1'];$mailBefore=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
+  ph_check(ph_request($tripPath,$handoff)['status']===302,'Explicit local programme handoff succeeds');
+  $handoffRecord=field_calendar_read($actor,$trip,$leg);$storedActivity=comm_get('planner.item.'.$actor.'.'.$handoffRecord['id']);
+  ph_check($handoffRecord['same']&&$storedActivity['recipients']===[]&&$storedActivity['kind']==='travel','Programme retains reviewed exact interval without recipients');
+  ph_check(ph_request($tripPath,$handoff)['status']===302&&comm_get('planner.item.'.$actor.'.'.$handoffRecord['id'])===$storedActivity&&(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailBefore,'Handoff replay leaves programme unchanged and queues no mail');
+  $studio=ph_request('/write/live-studio');ph_check($studio['status']===200&&str_contains($studio['body'],'data-field-capture')&&str_contains($studio['body'],'capture="environment"'),'Owner studio provides private local capture');
+  $session=ph_form($studio['body'],'create')+['title'=>'HTTP field interview','entity'=>'goblis-foundation','trip'=>$tripId,'format'=>'interview','channel'=>'youtube','brief'=>'Synthetic private brief','questions'=>'What changed?','confirm'=>'1'];
+  ph_check(ph_request('/write/live-studio',$session)['status']===200&&field_rows($actor,'session')===[],'Cross-organisation trip link is denied');
+  $session['entity']='personal';$sessionResponse=ph_request('/write/live-studio',$session);ph_check($sessionResponse['status']===302,'Private interview plan saves with same-entity trip');
+  $sessions=field_rows($actor,'session');$sessionPage=ph_request('/write/live-studio?id='.$sessions[0]['id']);ph_check(count($sessions)===1&&$sessions[0]['trip']===$tripId&&str_contains($sessionPage['body'],'Not a live broadcast')&&str_contains($sessionPage['body'],'What changed?'),'Brief retains selected source, questions and explicit non-broadcast status');
+  ph_check(ph_request('/write/travel?id='.str_repeat('f',32))['status']===404,'Unknown private trip not exposed');
+
   $aiPage=ph_request('/write/ai');ph_check($aiPage['status']===200&&str_contains($aiPage['headers']['cache-control']??'','no-store')&&str_contains($aiPage['body'],'AI Operations Centre'),'Owner AI centre is private and available');
   foreach(['OpenAI','Anthropic Claude','Google Gemini','Microsoft Foundry','Amazon Bedrock']as$aiName)ph_check(str_contains($aiPage['body'],$aiName),'AI catalogue retains provider '.$aiName);
   $aiForm=array_replace(ph_form($aiPage['body'],'infer'),['provider'=>'anthropic','entity'=>'ubunifu-institute','task'=>'summary','source'=>'Synthetic text; no provider call allowed.']);
@@ -345,7 +379,7 @@ try{
  echo 'Program and trusted-device HTTP checks: '.$checks.' passed.'.PHP_EOL;
 }finally{
  ph_expire_sessions();
- if($actor){foreach(['chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(comm_records('document.inbox.'.$actor,200)as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
+ if($actor){foreach(['chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(comm_records('document.inbox.'.$actor,200)as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
  if(is_file($jar))unlink($jar);
 }
 

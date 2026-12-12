@@ -35,6 +35,7 @@ function field_create(int $uid,string $kind,array $in):array {
    if($trip!==''){$t=field_owned($uid,'trip',$trip);if($t['entity']!==$fields['entity']||!empty($t['archived']))throw new InvalidArgumentException('Select an active journey with the same organisation context.');}
    $fields+=['format'=>field_choice($in['format']??null,field_formats(),'production format'),'channel'=>field_choice($in['channel']??null,field_channels(),'destination'),'trip'=>$trip,'consent_note'=>reader_text($in['consent_note']??'','Consent and filming permissions',1500),'questions'=>reader_text($in['questions']??'','Interview questions / running order',4000)];
    // Readiness is reported as a plan, never as a provider-confirmed stream.
+   if(isset($in['checks'])&&!is_array($in['checks']))throw new InvalidArgumentException('Review the preparation checklist.');
    $fields['checks']=[];foreach(['permission','connectivity','power','audio','backup','review']as$key)$fields['checks'][$key]=($in['checks'][$key]??null)==='1';
   }
   $digest=field_digest($fields);$prior=comm_get(field_key($uid,$kind,$id));
