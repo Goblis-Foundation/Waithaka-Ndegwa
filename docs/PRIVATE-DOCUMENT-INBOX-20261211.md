@@ -18,3 +18,8 @@ This candidate advances the executive operating-system roadmap and issue #393. I
 - The programme preview is a single reviewed selection per retained original and entity; a durable receipt prevents repeat imports. Unselected entries are not automatically scheduled. A user may create additional entries manually. The individual private Google Calendar handoff is a separate candidate (#398); batch and two-way calendar synchronization remain open.
 
 No historical outstanding workstream is closed by this candidate.
+
+
+## Reviewed document to project handoff (12 December 2026)
+
+A reviewed, non-archived source may create one private project after explicit confirmation. The owner supplies the title, objective and any target date or responsibility. The project uses the retained document's organisation and the workspace timezone, never a submitted alternate organisation. A deterministic project identity, source lock and project writer lock prevent duplicate creation; repeat requests reopen the existing project without changing its milestones. The encrypted project record retains the original document ID, reviewed revision, original file digest and interpretation digest, not the report text itself. The project links back to the original private source and distinguishes matching, changed, archived and unavailable references. No external action or automatic milestone creation is performed. Existing document, note, programme and project records remain independent. Real provider and device acceptance remains separate.
