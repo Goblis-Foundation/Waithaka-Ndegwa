@@ -229,6 +229,7 @@ function readiness_snapshot(): array {
                     $row['reason']=match($row['error_code']) {
                         'contact_owner_review'=>'Contact message awaits owner review.',
                         'newsletter_paused'=>'Newsletter campaign is paused.',
+                        'retired_email_brand'=>'Retired email design retained without delivery. Review the original source and prepare a current, separately authorized message.',
                         default=>(!app_config('worker_enabled',false)?'Delivery worker is paused; review this message before enabling delivery.':'Queued; review its source and current consent before delivery.')
                     };
                     unset($row['error_code']);
