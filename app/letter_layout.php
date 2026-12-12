@@ -7,11 +7,12 @@ require_once __DIR__.'/document_brand.php';
  * raster signature only in explicitly approved exports. No private case notes. */
 function letter_layout_date(array $l):string{return (new DateTimeImmutable($l['date']))->format('j F Y');}
 function letter_layout_subject(array $l):string{return 'RE: '.preg_replace('/^RE:\s*/iu','',$l['subject']);}
+function letter_layout_recipient(array $l):string{return implode("\n",array_values(array_filter([$l['attention']??'',$l['recipient'],$l['recipient_address']],static fn($v)=>$v!=='')));}
 function letter_layout_contact(array $l):array{
  $p=$l['contact'];return array_values(array_filter([$p['sender'],$p['address'],$p['phone']!==''?'Tel: '.$p['phone']:'',$p['email']!==''?'Email: '.$p['email']:'',wn_document_site()],static fn($v)=>$v!==''));
 }
 function letter_layout_text(array $l,bool $approved):string{
- return implode("\n",array_merge(letter_layout_contact($l),['',letter_layout_date($l),$l['reference'],'',$l['recipient'],$l['recipient_address'],'',$l['salutation'],'',letter_layout_subject($l),'',$l['body'],'',$l['closing'],'','',$l['contact']['sender']],$l['cc']!==''?['','Cc: '.$l['cc']]:[],$l['enclosures']!==''?['','Enclosures: '.$l['enclosures']]:[])).($approved?"\n":"\n\nDRAFT — REVIEW REQUIRED\n");
+ return implode("\n",array_merge(letter_layout_contact($l),['',letter_layout_date($l),$l['reference'],'',letter_layout_recipient($l),'',$l['salutation'],'',letter_layout_subject($l),'',$l['body'],'',$l['closing'],'','',$l['contact']['sender']],$l['cc']!==''?['','Cc: '.$l['cc']]:[],$l['enclosures']!==''?['','Enclosures: '.$l['enclosures']]:[])).($approved?"\n":"\n\nDRAFT — REVIEW REQUIRED\n");
 }
 function letter_layout_html(array $l,string $signature,bool $approved):string{
  $e=static fn(string $s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');$logo=wn_document_logo();
@@ -19,7 +20,7 @@ function letter_layout_html(array $l,string $signature,bool $approved):string{
  $sig=$signature!==''?'<img class="signature" alt="Selected handwritten signature" src="data:image/png;base64,'.base64_encode($signature).'">':'<div class="signature-space"></div>';
  $html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Private letter · Waithaka Ndegwa</title><style>*{box-sizing:border-box}body{margin:32px auto;max-width:794px;padding:38px 54px;font:11pt/1.45 Arial,sans-serif;color:#1b2630;background:white}header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:2px solid #2f6f3e;padding-bottom:16px;margin-bottom:22px;break-inside:avoid}.logo{width:235px;max-width:100%;height:auto}.contact{text-align:right;font-size:9pt;line-height:1.35;color:#073b6a;white-space:pre-wrap;overflow-wrap:anywhere}.date{text-align:right;margin:0 0 10px}.ref{font-weight:bold;color:#073b6a}.address,.body,.closing,.extras{white-space:pre-wrap;overflow-wrap:anywhere}.address{margin:16px 0}.subject{font-size:12pt;font-weight:bold;color:#073b6a;break-after:avoid;margin:14px 0}.body{margin:12px 0 18px;orphans:3;widows:3}.closing{break-inside:avoid}.signature{display:block;max-width:180px;max-height:60px;object-fit:contain;object-position:left;margin:8px 0}.signature-space{height:45px}.extras{font-size:10pt;margin-top:16px}.draft{font-weight:bold;color:#8b3a20;border:1px solid #8b3a20;padding:6px;margin:10px 0}footer{border-top:1px solid #2f6f3e;padding-top:8px;margin-top:24px;color:#073b6a;font-size:8pt}@media(max-width:520px){body{padding:20px}header{flex-direction:column}.contact{text-align:left}}@media print{@page{size:A4;margin:19mm 20mm}body{margin:0;padding:0;max-width:none}header{flex-direction:row}.contact{text-align:right}}</style></head><body><header>'.$img.'<div class="contact">'.$e(implode("\n",letter_layout_contact($l))).'</div></header>';
  if(!$approved)$html.='<p class="draft">DRAFT — REVIEW REQUIRED</p>';
- $html.='<p class="date">'.$e(letter_layout_date($l)).'</p><div class="ref">'.$e($l['reference']).'</div><div class="address">'.$e(trim($l['recipient']."\n".$l['recipient_address'])).'</div><div>'.$e($l['salutation']).'</div><h1 class="subject">'.$e(letter_layout_subject($l)).'</h1><div class="body">'.$e($l['body']).'</div><div class="closing">'.$e($l['closing']).$sig.$e($l['contact']['sender']).'</div>';
+ $html.='<p class="date">'.$e(letter_layout_date($l)).'</p><div class="ref">'.$e($l['reference']).'</div><div class="address">'.$e(letter_layout_recipient($l)).'</div><div>'.$e($l['salutation']).'</div><h1 class="subject">'.$e(letter_layout_subject($l)).'</h1><div class="body">'.$e($l['body']).'</div><div class="closing">'.$e($l['closing']).$sig.$e($l['contact']['sender']).'</div>';
  foreach(['cc'=>'Cc: ','enclosures'=>'Enclosures: ']as$k=>$label)if($l[$k]!=='')$html.='<div class="extras">'.$e($label.$l[$k]).'</div>';
  return $html.'<footer>Waithaka Ndegwa · '.wn_document_site().'</footer></body></html>';
 }
@@ -42,7 +43,7 @@ function letter_layout_docx(array $l,string $signature,bool $approved):string{
  $p=$table.letter_layout_p('',10,false,'left',100);
  if(!$approved)$p.=letter_layout_p('DRAFT — REVIEW REQUIRED',20,true,'left',120,'8B3A20');
  $p.=letter_layout_p(letter_layout_date($l),22,false,'right',100).letter_layout_p($l['reference'],22,true,'left',150,'073B6A',true);
- $p.=letter_layout_p(trim($l['recipient']."\n".$l['recipient_address']),22,false,'left',180,'172D32',true);
+ $p.=letter_layout_p(letter_layout_recipient($l),22,false,'left',180,'172D32',true);
  $p.=letter_layout_p($l['salutation'],22,false,'left',130,'172D32',true).letter_layout_p(letter_layout_subject($l),24,true,'left',150,'073B6A',true);
  foreach(preg_split('/\n[ \t]*\n+/u',$l['body'])?:[]as$para)$p.=letter_layout_p($para,22,false,'left',140);
  $p.=letter_layout_p($l['closing'],22,false,'left',80,'172D32',true);
