@@ -43,6 +43,9 @@ try {
     ready_db_check(!array_key_exists('error_code',$pendingRows[0]) && !str_contains(json_encode($pendingSnapshot),'PRIVATE_RECIPIENT_MESSAGE_AND_TOKEN'),'Pending review must not expose payloads or raw errors.');
     ready_db_check(db()->query('SELECT status FROM email_outbox WHERE id='.(int)$outboxId)->fetchColumn()==='pending','Pending inspection must not release or suppress a message.');
     ready_db_check($pendingRows[0]['source']===null,'An unmatched queue item must not invent a source.');
+    db()->prepare("UPDATE email_outbox SET error_code='retired_email_brand' WHERE id=?")->execute([$outboxId]);
+    $brandSnapshot=readiness_snapshot();$brandRows=array_values(array_filter($brandSnapshot['email']['pending_review'],static fn($row)=>(int)$row['id']===$outboxId));
+    ready_db_check(count($brandRows)===1&&str_contains($brandRows[0]['reason'],'Retired email design retained without delivery')&&!array_key_exists('error_code',$brandRows[0]),'Operations exposes a safe legacy-brand hold reason without opening the payload.');
     $reference='WK-'.strtoupper($suffix);
     db()->prepare("INSERT INTO contact_messages(reference,first_name,last_name,email,phone_code,phone,country,city,message) VALUES(?,'PRIVATE_NAME','PRIVATE_NAME','private@example.invalid','+254','000','Kenya','PRIVATE_CITY','PRIVATE_BODY')")->execute([$reference]);$contactId=(int)db()->lastInsertId();
     db()->prepare("INSERT INTO reader_enquiries(contact_id,created_at,updated_at) VALUES(?,UTC_TIMESTAMP(),UTC_TIMESTAMP())")->execute([$contactId]);$enquiryId=(int)db()->lastInsertId();

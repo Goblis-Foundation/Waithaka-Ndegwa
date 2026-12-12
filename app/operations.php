@@ -179,6 +179,11 @@ function email_work(int $limit=10,?callable $testTransport=null,?array $onlyOutb
                     }
                 }
             }
+            // Preserve the approved bytes and source decisions. Do not release
+            // a stored retired wrapper or silently regenerate the message.
+            if(email_design_retired_wrapper((string)$payload['html'])){
+                db()->prepare("UPDATE email_outbox SET status='pending',claimed_at=NULL,attempts=GREATEST(attempts-1,0),available_at=DATE_ADD(NOW(),INTERVAL 1 DAY),error_code='retired_email_brand' WHERE id=?")->execute([$row['id']]);$stats['deferred']++;continue;
+            }
             $providerId=$testTransport?$testTransport($payload,$row['dedupe_key']):email_deliver($payload,$row['dedupe_key']);
             if (!$providerId) throw new RuntimeException('No provider acknowledgement.');
             email_record_acknowledgement((int)$row['id'],(string)$providerId,$payload);

@@ -73,6 +73,16 @@ $scopedCalls=0;$scopedStats=email_work(100,function()use(&$scopedCalls){$scopedC
 verify($scopedCalls===1&&$scopedStats['sent']===1,'Scoped mail worker sends only the selected reminder.');
 verify(db()->query('SELECT status FROM email_outbox WHERE id='.$legacyMail)->fetchColumn()==='pending','Unrelated paused email remains pending.');
 verify(email_work(100,fn()=>'must-not-send',[])['sent']===0,'Empty mail scope cannot drain the queue.');
+// An already stored legacy wrapper is not rewritten or delivered. Exercise
+// only this synthetic outbox entry through the real worker transport gate.
+$oldHtml=str_replace('data-brand-version="'.email_design_brand_version().'"','data-brand-version="20261102"',email_design('Legacy fixture','<p>Historical source.</p>'));
+$oldBrandMail=enqueue_email($email,'Legacy fixture',$oldHtml,$prefix.'-retired-brand');$extraOutbox[]=$oldBrandMail;
+$beforeBrand=db()->query('SELECT payload FROM email_outbox WHERE id='.$oldBrandMail)->fetchColumn();
+$brandCalls=0;$brandStats=email_work(10,function()use(&$brandCalls){$brandCalls++;return 'must-not-send';},[$oldBrandMail]);
+$heldBrand=db()->query('SELECT status,error_code,attempts,payload,available_at FROM email_outbox WHERE id='.$oldBrandMail)->fetch();
+verify($brandCalls===0&&$brandStats['deferred']===1&&$heldBrand['status']==='pending'&&$heldBrand['error_code']==='retired_email_brand'&&(int)$heldBrand['attempts']===0,'Retired wrapper is held before provider transport without counting a delivery attempt.');
+verify($heldBrand['payload']===$beforeBrand&&strtotime($heldBrand['available_at'])>time(),'The encrypted historical payload is unchanged and is not immediately reselected.');
+verify(email_work(10,fn()=>'must-not-send',[$oldBrandMail])['sent']===0,'A retained legacy message is not automatically released.');
 $sessions=new WkDatabaseSessions();$sid='test-'.bin2hex(random_bytes(12));
 verify($sessions->read($sid)==='','Missing session is empty.');$sessions->write($sid,'private-session-data');$sessions->close();
 verify($sessions->validateId($sid),'Stored session is valid.');verify($sessions->read($sid)==='private-session-data','Encrypted sessions survive a different instance read.');$sessions->close();$sessions->destroy($sid);verify(!$sessions->validateId($sid),'Destroyed session no longer authenticates.');
