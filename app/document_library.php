@@ -15,9 +15,15 @@ function doclib_source(int $uid,mixed $token,bool $active=false):array{
  if(($d['id']??null)!==$m[1]||(string)$d['version']!==$m[2]||!hash_equals($d['sha256'],$m[3])||($active&&!empty($d['archived'])))throw new InvalidArgumentException('The document changed or was archived. Reload the original.');
  return $d;
 }
-function doclib_meta(int $uid,array $d):array{
+function doclib_catalogue(int $uid):array{
+ doclib_owner($uid);$out=[];foreach(comm_records('document.library.'.$uid,200)as$r){
+  if(($r['owner']??null)!==$uid)throw new RuntimeException('Document classification ownership mismatch.');
+  $id=docbox_id($r['id']??null);if(isset($out[$id]))throw new RuntimeException('Duplicate document classification.');$out[$id]=$r;
+ }return $out;
+}
+function doclib_meta(int $uid,array $d,?array $catalogue=null):array{
  doclib_owner($uid);if(($d['owner']??null)!==$uid)throw new InvalidArgumentException('Private original unavailable.');
- $r=comm_get(doclib_key($uid,$d['id']));
+ $r=$catalogue===null?comm_get(doclib_key($uid,$d['id'])):($catalogue[$d['id']]??[]);
  if(!$r)return ['id'=>$d['id'],'owner'=>$uid,'entity'=>$d['entity'],'sha256'=>$d['sha256'],'category'=>'unclassified','folder'=>'','tags'=>[],'previous'=>null,'review_due'=>'','retention_note'=>'','version'=>0,'history'=>[],'updated'=>0];
  if(($r['owner']??null)!==$uid||($r['id']??null)!==$d['id']||($r['entity']??null)!==$d['entity']||!hash_equals($r['sha256']??'',$d['sha256']))throw new RuntimeException('Classification does not match the retained original.');
  return $r;
@@ -121,9 +127,10 @@ function doclib_compare(int $uid,array $in):array{
 function doclib_exceptions(int $uid,int $now,string $selected):array{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))return [];
  $out=[];$today=(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('Africa/Nairobi'));$day=$today->format('Y-m-d');$soon=$today->modify('+30 days')->format('Y-m-d');$urgent=$today->modify('+3 days')->format('Y-m-d');
+ $catalogue=doclib_catalogue($uid);
  foreach(docbox_records($uid)as$d){
   if(!portfolio_match($d,$selected))continue;
-  $m=doclib_meta($uid,$d);$date=$m['review_due'];if($date===''||$date>$soon)continue;
+  $m=doclib_meta($uid,$d,$catalogue);$date=$m['review_due'];if($date===''||$date>$soon)continue;
   $out[]=['kind'=>'document retention review','title'=>$d['title'],'entity'=>$d['entity'],'reason'=>($date<$day?'Review date passed. ':'Review date approaching. ').$date.' (Nairobi). Retained original is not automatically deleted.',
    'url'=>'/write/document-library?id='.$d['id'],'critical'=>$date<=$urgent,'due_sort'=>(new DateTimeImmutable($date.' 00:00:00',new DateTimeZone('Africa/Nairobi')))->getTimestamp()];
  }
@@ -149,9 +156,9 @@ function doclib_dispatch(string $path):bool{
   }else throw new InvalidArgumentException('Choose a supported document action.');
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The private document action could not be confirmed.';}}
  try{
-  $docs=docbox_records($uid);
+  $docs=docbox_records($uid);$catalogue=doclib_catalogue($uid);
   foreach($docs as$original)if(portfolio_match($original,$entity)){
-   $m=doclib_meta($uid,$original);if($category==='all'||$category===$m['category'])$rows[]=['source'=>$original,'meta'=>$m];
+   $m=doclib_meta($uid,$original,$catalogue);if($category==='all'||$category===$m['category'])$rows[]=['source'=>$original,'meta'=>$m];
   }
   if($d){$d=docbox_owned($uid,$d['id']);$meta=doclib_meta($uid,$d);$chain=doclib_chain($uid,$d);}
  }catch(Throwable){if($error==='')$error='Some original or classification records could not be read. Review the Document Inbox; the list may be incomplete.';}
