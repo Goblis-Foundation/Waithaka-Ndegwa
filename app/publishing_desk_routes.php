@@ -83,8 +83,9 @@ function desk_dispatch(string $path): bool {
             return ol_directory_match(ol_public_record($r),$filters['status']);
         }));opportunity_sort_deadline($items);
         $pageSize=ol_directory_page_size('opportunity');$total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*$pageSize,$pageSize);
-        $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$schema=opportunity_country_schema($country,$currentCountryRecords);$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_person_country_quality($country,$allCountryRecords));
+        $kind='opportunity';$jobs=[];$filters['country']=$country['name'];$countryPage=$country;$currentCountryRecords=array_values(array_filter($allCountryRecords,static fn($r)=>ol_directory_match(ol_public_record($r),'')));$seo=opportunity_country_seo($country,count($currentCountryRecords),opportunity_person_country_quality($country,$allCountryRecords));
         if($pageNumber>1){$seo['title']='Page '.$pageNumber.' · '.$seo['title'];$seo['canonical']=url($path).'?page='.$pageNumber;}
+        $schema=opportunity_country_schema($country,$items,$seo['canonical']);
         desk_render('index',compact('kind','items','filters','pageNumber','pageSize','total','jobs','countryPage','schema'),'Opportunities for '.$country['demonym'].' applicants',$path,false,$seo);return true;
     }
     if($path==='/opportunities'||$path==='/partner-stories'){
@@ -163,7 +164,7 @@ function desk_dispatch(string $path): bool {
     if(preg_match('~^/(opportunities|partner-stories)/([a-z0-9]+(?:-[a-z0-9]+)+)$~D',$path,$m)){
         journeys_method(['GET','HEAD']);$r=null;foreach(desk_all()as$candidate)if(desk_path($candidate)===$path){$r=$candidate;break;}
         if(!$r||empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'||(($r['kind']??'')==='opportunity'&&!opportunity_person_visible_record($r))){http_response_code(404);desk_render('message',['heading'=>'This feature is unavailable.','message'=>'It may be private, withdrawn, outside the individual-applicant scope or not yet published.'],'Unavailable',$path,true);return true;}
-        $r['fields']=$r['public']['fields'];$post=$r['public']['article'];$schema=[['@context'=>'https://schema.org','@type'=>'Article','headline'=>$post['title'],'description'=>$post['standfirst'],'url'=>url($path),'datePublished'=>gmdate('c',$r['published_at']),'dateModified'=>gmdate('c',$r['public']['at']),'author'=>['@type'=>'Person','name'=>'Waithaka Ndegwa']]];
+        $r['fields']=$r['public']['fields'];$post=$r['public']['article'];$schema=[['@context'=>'https://schema.org','@type'=>'Article','@id'=>url($path).'#article','headline'=>$post['title'],'description'=>$post['standfirst'],'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>url($path).'#webpage'],'inLanguage'=>'en','url'=>url($path),'datePublished'=>gmdate('c',$r['published_at']),'dateModified'=>gmdate('c',$r['public']['at']),'author'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')],'publisher'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')]]];
         if($r['fields']['sponsored'])$schema[0]['sponsor']=['@type'=>'Organization','name'=>$r['fields']['sponsor_name']];
         $nextOpportunity=null;
         if($r['kind']==='opportunity'){
@@ -171,7 +172,7 @@ function desk_dispatch(string $path): bool {
             opportunity_sort_deadline($ordered);
             foreach($ordered as$i=>$candidate)if(desk_path($candidate)===$path){$nextOpportunity=$ordered[$i+1]??null;break;}
         }
-        desk_render('article',['record'=>$r,'post'=>$post,'preview'=>false,'schema'=>$schema,'nextOpportunity'=>$nextOpportunity],$post['title'],$path);return true;
+        desk_render('article',['record'=>$r,'post'=>$post,'preview'=>false,'schema'=>$schema,'nextOpportunity'=>$nextOpportunity],$post['title'],$path,false,ol_archived($r)?['robots'=>'noindex,follow']:[]);return true;
     }
     if(str_starts_with($path,'/payments/commercial/'))return desk_payment_dispatch($path);
     if(preg_match('~^/client/access/([a-f0-9]{64})$~D',$path,$m)){
