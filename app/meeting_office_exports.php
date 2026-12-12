@@ -23,8 +23,8 @@ function meeting_office_text(string $text,bool $spreadsheet=false):string {
 }
 function meeting_xlsx_styles():string {
  return meeting_office_decl().'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
- .'<fonts count="2"><font><sz val="11"/><color rgb="FF173B3F"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts>'
- .'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF173B3F"/><bgColor indexed="64"/></patternFill></fill></fills>'
+ .'<fonts count="2"><font><sz val="11"/><color rgb="FF073B6A"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts>'
+ .'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF073B6A"/><bgColor indexed="64"/></patternFill></fill></fills>'
  .'<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
  .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
  .'<cellXfs count="2"><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>'
@@ -46,12 +46,12 @@ function meeting_xlsx_sheet(array $rows,array $widths,bool $filter=false):string
   $xml.='</row>';
  }
  $xml.='</sheetData>';if($filter&&count($rows)>1)$xml.='<autoFilter ref="A1:'.$last.'"/>';
- return $xml.'</worksheet>';
+ return $xml.'<headerFooter><oddHeader>&amp;LWaithaka Ndegwa&amp;RReviewed meeting records</oddHeader><oddFooter>&amp;Lwww.waithakandegwa.com&amp;RPage &amp;P</oddFooter></headerFooter></worksheet>';
 }
 function meeting_xlsx(array $note,array $r):string {
  $actions=[['No.','Action','Classification','Owner','Due date (ISO)','Reviewed source excerpt']];
  foreach($r['actions']as$i=>$a)$actions[]=[(string)($i+1),$a['title'],ucfirst($a['classification']),$a['owner'],$a['due'],$a['evidence']];
- $overview=[['Field','Reviewed meeting information'],['Title',$note['title']],['Date',$note['date']],['Organisation',portfolio_label($note)],['Reviewed revision',(string)$r['revision']]];
+ $overview=[['Field','Reviewed meeting information'],['Brand','Waithaka Ndegwa | www.waithakandegwa.com'],['Title',$note['title']],['Date',$note['date']],['Organisation',portfolio_label($note)],['Reviewed revision',(string)$r['revision']]];
  // Split long passages into bounded, individually readable rows rather than
  // truncating an exported section. Preserve newlines and original order.
  foreach(['summary'=>'Executive summary','discussion'=>'Discussion','decisions'=>'Decisions','questions'=>'Open questions']as$key=>$label){
@@ -88,7 +88,7 @@ function meeting_pptx_text(int $id,string $name,int $x,int $y,int $w,int $h,arra
  return $xml.'</p:txBody></p:sp>';
 }
 function meeting_pptx_theme():string {
- $colors=['dk1'=>'173B3F','lt1'=>'FFFFFF','dk2'=>'243E43','lt2'=>'F4F6F4','accent1'=>'236B65','accent2'=>'657E75','accent3'=>'B07B36','accent4'=>'4A6C8C','accent5'=>'83748F','accent6'=>'8B5745','hlink'=>'174E57','folHlink'=>'526962'];
+ $colors=['dk1'=>'073B6A','lt1'=>'FFFFFF','dk2'=>'243E43','lt2'=>'F4F6F4','accent1'=>'2F6F3E','accent2'=>'657E75','accent3'=>'B07B36','accent4'=>'4A6C8C','accent5'=>'83748F','accent6'=>'8B5745','hlink'=>'174E57','folHlink'=>'526962'];
  $scheme='<a:clrScheme name="Waithaka executive">';foreach($colors as$key=>$color)$scheme.='<a:'.$key.'><a:srgbClr val="'.$color.'"/></a:'.$key.'>';$scheme.='</a:clrScheme>';
  $font='<a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/>';
  $solid='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
@@ -116,7 +116,7 @@ function meeting_pptx(array $note,array $r):string {
   $titleFont=mb_strlen($s['title'])>95?2900:3900;$length=array_sum(array_map('mb_strlen',$s['points']));$bodyFont=$length>800?1800:($length>450?2200:2700);
   $tree=meeting_pptx_tree_start()
    .meeting_pptx_text(2,'Context',650000,380000,10800000,420000,['WAITHAKA NDEGWA  /  '.portfolio_label($note)],1200,'526962',true)
-   .meeting_pptx_text(3,'Title',650000,910000,10800000,1450000,[$s['title']],$titleFont,'173B3F',true)
+   .meeting_pptx_text(3,'Title',650000,910000,10800000,1450000,[$s['title']],$titleFont,'073B6A',true)
    .meeting_pptx_text(4,'Points',700000,2470000,10750000,3770000,$s['points'],$bodyFont,'243E43',false,true)
    .meeting_pptx_text(5,'Footer',650000,6380000,10800000,340000,[$note['date'].'  |  Reviewed revision '.$r['revision'].'  |  '.$n.' / '.$total],1100,'526962');
   $parts[$part]=$decl.'<p:sld'.$ns.'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="F4F6F4"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'.$tree.'</p:spTree></p:cSld>'.$override.'</p:sld>';
