@@ -80,6 +80,8 @@ class AuditTests(unittest.TestCase):
         self.assertIn("Retired public route in canonical: /writing/example",findings)
         self.assertIn("Retired public route in og:url: /media-centre",findings)
         self.assertIn("Retired slogan in public presentation",findings)
+        self.assertEqual(a.retired_public_route("http://www.waithakandegwa.com/writing/example"),"/writing/example")
+        self.assertIsNone(a.local_url("http://www.waithakandegwa.com/writing/example"))
         self.assertIsNone(a.retired_public_route("/writing?token=private"))
         self.assertIsNone(a.retired_public_route("/write/media-centre"))
         self.assertIsNone(a.retired_public_route("https://other.example.org/writing/example"))
