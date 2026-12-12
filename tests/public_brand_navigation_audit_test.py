@@ -63,6 +63,26 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(a.document_findings("/explore",current),[])
         legacy=fixture('<a href="/writing">Archive</a><a href="/writing/example">Article</a><a href="https://other.example.org/writing" target="_blank" rel="noopener noreferrer">External</a>')
         self.assertEqual(sum("Retired public writing link" in f for f in a.document_findings("/explore",legacy)),2)
+    def test_retired_routes_in_public_machine_readable_metadata(self):
+        raw=b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.waithakandegwa.com/writing/example</loc></url><url><loc>https://www.waithakandegwa.com/my-thoughts/example</loc></url><url><loc>https://www.waithakandegwa.co.ke/media-centre</loc></url><url><loc>https://www.waithakandegwa.com/write/projects</loc></url><url><loc>https://other.example.org/writing/example</loc></url></urlset>'
+        routes,old=a.sitemap_inventory(raw)
+        self.assertEqual(routes,{"/my-thoughts/example"})
+        self.assertEqual(old,["/media-centre","/writing/example"])
+        feed=b'<rss><channel><title>Waithaka Ndegwa</title><item><link>https://www.waithakandegwa.com/writing/example</link><guid>https://www.waithakandegwa.com/writing/example</guid><guid isPermaLink="false">/media-centre</guid><description>Practical ideas. Honest learning. Lasting value.</description></item><item><link>https://other.example.org/writing/example</link><description>An incubator invites 30 startups to apply.</description></item></channel></rss>'
+        self.assertEqual(a.feed_findings(feed),["Retired slogan in public feed","Retired public route in feed: /writing/example"])
+        good=b'<rss><channel><item><link>https://www.waithakandegwa.com/my-thoughts/example</link><description>Current research.</description></item></channel></rss>'
+        self.assertEqual(a.feed_findings(good),[])
+        p=fixture('<p>Current public text.</p>')
+        p.canonical="https://www.waithakandegwa.com/writing/example"
+        p.meta["og:url"]="https://www.waithakandegwa.co.ke/media-centre"
+        p.meta["twitter:title"]="Practical ideas. Honest learning. Lasting value."
+        findings=a.document_findings("/my-thoughts/example",p)
+        self.assertIn("Retired public route in canonical: /writing/example",findings)
+        self.assertIn("Retired public route in og:url: /media-centre",findings)
+        self.assertIn("Retired slogan in public presentation",findings)
+        self.assertIsNone(a.retired_public_route("/writing?token=private"))
+        self.assertIsNone(a.retired_public_route("/write/media-centre"))
+        self.assertIsNone(a.retired_public_route("https://other.example.org/writing/example"))
     def test_public_download_contract(self):
         path="/resources/first-customer-checklist/download"
         self.assertEqual(a.public_route(path),path)
