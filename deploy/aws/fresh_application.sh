@@ -280,6 +280,34 @@ wait_environment_ready(){
   return 1
 }
 
+# A control-plane health observation can briefly lag a healthy public origin.
+# Never relax the release gate or adopt a different version while polling.
+wait_existing_release_green(){
+  local expected_name="$1" expected_version="$2" name status health version consecutive=0 i
+  [[ -n "$expected_name" && "$expected_name" != None && -n "$expected_version" && "$expected_version" != None ]] || fail "Cannot pin the existing application identity and version."
+  for i in $(seq 1 20); do
+    read -r name status health version <<<"$(environment_snapshot)"
+    [[ "$name" == "$expected_name" && "$version" == "$expected_version" ]] || fail "Existing environment identity or application version changed or is unavailable. Reconcile the exact release before retrying."
+    case "$status" in
+      Ready|Updating) ;;
+      *) fail "Existing environment has unexpected status: ${status:-missing}. Refusing a rolling release." ;;
+    esac
+    case "$health" in
+      Green|Yellow|Red|Grey) ;;
+      *) fail "Existing environment health is unavailable or unknown. Refusing a rolling release." ;;
+    esac
+    echo "Existing release preflight: $name / $status / $health / $version (sample $i of 20)"
+    if [[ "$status" == Ready && "$health" == Green ]]; then
+      consecutive=$((consecutive+1))
+      [[ "$consecutive" -lt 2 ]] || return 0
+    else
+      consecutive=0
+    fi
+    [[ "$i" -eq 20 ]] || sleep 15
+  done
+  fail "Existing application did not reach two consecutive Ready/Green observations on the pinned version. Refusing a rolling additional-batch deployment."
+}
+
 snapshot="$(environment_snapshot)"
 read -r existing_name existing_status existing_health existing_version <<<"$snapshot"
 if [[ -z "$existing_name" || "$existing_name" == "None" ]]; then
@@ -298,7 +326,7 @@ else
   fi
   if [[ "$ROUTINE_RELEASE" == 1 ]]; then
     # Preserve current mail, worker, owner, access and environment secret settings.
-    [[ "$existing_health" == Green ]] || fail "Refusing a routine release while the existing environment is not Green."
+    wait_existing_release_green "$ENV_NAME" "$existing_version"
     cfg_query(){ aws elasticbeanstalk describe-configuration-settings --application-name "$APP_NAME" --environment-name "$ENV_NAME" --region "$REGION" --query "$1" --output text --no-cli-pager; }
     MAIL_BEFORE="$(cfg_query "ConfigurationSettings[0].OptionSettings[?Namespace=='aws:elasticbeanstalk:application:environment' && OptionName=='MAIL_TRANSPORT'].Value | [0]")"
     WORKER_BEFORE="$(cfg_query "ConfigurationSettings[0].OptionSettings[?Namespace=='aws:elasticbeanstalk:application:environment' && OptionName=='WORKER_ENABLED'].Value | [0]")"
@@ -319,8 +347,7 @@ else
     [[ "$(cfg_query "ConfigurationSettings[0].OptionSettings[?Namespace=='aws:elasticbeanstalk:command' && OptionName=='DeploymentPolicy'].Value | [0]")" == RollingWithAdditionalBatch ]] || fail "Rolling-additional deployment policy was not independently confirmed."
     [[ "$(cfg_query "ConfigurationSettings[0].OptionSettings[?Namespace=='aws:elasticbeanstalk:command' && OptionName=='BatchSizeType'].Value | [0]")" == Fixed ]] || fail "Fixed batch type was not confirmed."
     [[ "$(cfg_query "ConfigurationSettings[0].OptionSettings[?Namespace=='aws:elasticbeanstalk:command' && OptionName=='BatchSize'].Value | [0]")" == 1 ]] || fail "One-instance additional batch was not confirmed."
-    read -r _ _ verified_health verified_version <<<"$(environment_snapshot)"
-    [[ "$verified_health" == Green && "$verified_version" == "$existing_version" ]] || fail "Existing application must remain Ready/Green before the rolling additional-batch deployment."
+    wait_existing_release_green "$ENV_NAME" "$existing_version"
     echo "Deploying application version only. Existing mail, worker, identity and other environment settings remain unchanged."
     aws elasticbeanstalk update-environment --environment-name "$ENV_NAME" --version-label "$VERSION" --region "$REGION" --no-cli-pager >/dev/null
   else
