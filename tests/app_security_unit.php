@@ -21,4 +21,6 @@ sc(writer_login_destination('/write/edit/123?token=private')==='/write/edit/123'
 foreach(['/write/ai','/write/documents','/write/articles','/write/portfolio','/write/meetings/workbench']as$value)sc(writer_login_destination($value)===$value,'New executive workspace remains the post-login destination.');
 foreach(['/write/projects','/write/documents']as$path){$record=$path.'?id='.str_repeat('a',32);sc(writer_login_destination($record)===$record,'Private record selector survives session recovery.');sc(writer_login_destination($record.'&token=private')===$path&&writer_login_destination($path.'?id=invalid')===$path,'Unexpected query fields are removed.');}
 sc(writer_login_destination('/write/documents/delete')==='/write','Document action paths are not resumed.');
+sc(writer_login_destination('/write/opportunities?token=private')==='/write/desk/reviews','Legacy opportunity bookmark resumes the current review without transferring private query fields.');
+sc(writer_login_destination('/write/opportunities/review/abc')==='/write','Legacy opportunity record action is not replayed.');
 echo "PASS: editor, preview, publishing and owner-readiness resumption excludes mutation endpoints.\n";

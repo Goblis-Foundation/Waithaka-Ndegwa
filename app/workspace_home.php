@@ -93,6 +93,6 @@ function workspace_home_journeys(bool $owner=false): array {
         ['Goal 2030','/about#goals-2030','/write/impact','Approved source → evidence → public report'],
         ['Support','/contribute','/write/connections#integrations-finance','Checkout → verified callback → reconciliation'],
     ];
-    if($owner)$journeys[]=['Opportunities','/opportunities','/write/opportunities','Research → verify individual eligibility → publish → review deadlines'];
+    if($owner)$journeys[]=['Opportunities','/opportunities','/write/desk/reviews','Research → verify individual eligibility → publish → review deadlines'];
     return $journeys;
 }
