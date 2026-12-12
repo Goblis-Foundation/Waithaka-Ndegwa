@@ -38,7 +38,11 @@ $rows=array_column($items,null,'id');
 rc(isset($rows['mail-dns-20261205'])&&reconciliation_issue_links()['mail-dns-20261205']===209&&reconciliation_followup($rows['mail-dns-20261205']),'SPF has a separate tracked unresolved acceptance stream.');
 $newRequirements=['editorial-photographs-20261206'=>280,'research-publication-20261206'=>286,'operational-recovery-20261206'=>287,'additional-capabilities-20261206'=>288];
 foreach($newRequirements as$id=>$issue)rc(isset($rows[$id])&&reconciliation_issue_links()[$id]===$issue&&reconciliation_followup($rows[$id]),'Every recovered gap remains independently tracked: '.$id);
-rc(count($ids)===43,'All 42 previous work areas and the new personal application register are retained.');
+$executive=['executive-document-intake-20261211','executive-meetings-20261211','executive-calendar-booking-20261211','executive-followthrough-20261211','executive-projects-20261211','executive-delivery-finance-20261211','executive-dashboard-20261212','native-chatgpt-continuity-20261211','chatgpt-private-plugin-20261212','multi-provider-ai-20261212','ai-audit-remediation-20261212','native-project-working-links-20261212'];
+foreach($executive as$id)rc(isset($rows[$id])&&reconciliation_issue_links()[$id]===393&&reconciliation_followup($rows[$id]),'Executive requirement retained under issue #393: '.$id);
+rc(count($ids)===55,'All 43 historical and twelve additional executive work areas are retained.');
+rc(str_contains($rows['multi-provider-ai-20261212']['detail'],'OpenAI remains lead')&&str_contains($rows['multi-provider-ai-20261212']['detail'],'Claude independently audits')&&str_contains($rows['multi-provider-ai-20261212']['gate'],'Claude Code execution'),'Preserve the governing AI roles and independent runtime acceptance.');
+rc(str_contains($rows['ai-audit-remediation-20261212']['detail'],'48940516514')&&str_contains($rows['ai-audit-remediation-20261212']['detail'],'failed the Ready/Green')&&str_contains($rows['ai-audit-remediation-20261212']['gate'],'later exact combined production release'),'Failed deployment remains visible until independent successor acceptance.');
 rc(isset($rows['jikimu-open-access-20261207'])&&reconciliation_followup($rows['jikimu-open-access-20261207'])&&$rows['jikimu-open-access-20261207']['path']==='/write/foundation-access'&&str_contains($rows['jikimu-open-access-20261207']['gate'],'fixed-cap enforcement at source'),'Jikimu integration retains its independent source runtime acceptance gate.');
 rc(isset($rows['ubunifu-catalogue-20261206'])&&reconciliation_issue_links()['ubunifu-catalogue-20261206']===286&&reconciliation_followup($rows['ubunifu-catalogue-20261206']),'Public catalogue synchronization remains independently tracked until source and production acceptance.');
 rc(isset($rows['ubunifu-events-20261206'])&&reconciliation_issue_links()['ubunifu-events-20261206']===286&&reconciliation_followup($rows['ubunifu-events-20261206']),'Event sync remains tracked until source and production acceptance.');
@@ -55,7 +59,7 @@ rc(str_contains($rows['private-preparation']['detail'],'26 timer and delivery st
 rc(str_contains($rows['editorial-photographs-20261206']['detail'],'six exact Makerere')&&reconciliation_followup($rows['editorial-photographs-20261206']),'Exact imported photographs are not missing, but overall coverage remains incomplete.');
 rc(str_contains($rows['impact']['detail'],'#316 was deployed in combined release #330')&&reconciliation_followup($rows['impact']),'Deployed report retrieval is distinct from approved report activation.');
 $tracked=array_values(array_unique(reconciliation_issue_links()));sort($tracked);
-rc($tracked===[70,71,72,73,74,75,76,209,280,286,287,288,340,353],'All thirteen existing acceptance streams and the new personal applications stream remain tracked.');
+rc($tracked===[70,71,72,73,74,75,76,209,280,286,287,288,340,353,393],'All fourteen historical streams and the executive operations stream remain tracked.');
 rc(isset($rows['personal-applications-20261208'])&&reconciliation_issue_links()['personal-applications-20261208']===353&&reconciliation_followup($rows['personal-applications-20261208']),'Personal applications remain an independent open evidence stream.');
 rc(reconciliation_issue_links()['jikimu-open-access-20261207']===340,'Jikimu access has its own independent receiving-site acceptance issue.');
 require_once dirname(__DIR__).'/app/activation_centre.php';
@@ -72,7 +76,7 @@ rc(str_contains($rows['editorial-photographs-20261206']['detail'],'48399697148')
 rc(str_contains($rows['impact']['gate'],'HTTP 503')&&str_contains($rows['impact']['gate'],'availability is not activation')&&reconciliation_followup($rows['impact']),'Dated unavailable source evidence does not close activation.');
 rc(str_contains($rows['goal-navigation']['detail'],'two Goal 2030 pillars')&&str_contains($rows['goal-navigation']['source'],'docs/GOAL2030-TWO-PILLARS-20261206.md'),'Current governing decision is linked without changing the navigation anchor.');
 $inventory=reconciliation_stream_inventory($items,reconciliation_issue_links(),$tracked);
-rc($inventory['total']===43&&$inventory['mapped']===35&&count($inventory['unlinked'])===8&&array_keys($inventory['groups'])===$tracked,'All 43 work areas are reconciled once across 14 streams and preserved unlinked rows.');
+rc($inventory['total']===55&&$inventory['mapped']===47&&count($inventory['unlinked'])===8&&array_keys($inventory['groups'])===$tracked,'All 55 work areas are reconciled once across 15 streams and preserved unlinked rows.');
 $inventoryIds=array_column($inventory['unlinked'],'id');
 foreach($inventory['groups']as$issue=>$group)foreach($group as$row){$inventoryIds[]=$row['id'];rc(reconciliation_issue_links()[$row['id']]===$issue,'Mapped work area belongs to its exact issue.');}
 sort($inventoryIds);$sortedIds=$ids;sort($sortedIds);
