@@ -147,6 +147,7 @@ function workspace_reports_dispatch(string $path): bool {
   journeys_method(['GET','HEAD']);
   try{$note=workspace_note_owned($uid,field_nonce($_GET['id']??null));$version=$_GET['version']??null;$format=$_GET['format']??null;
    if(!is_string($version)||$version!==(string)$note['version']||!is_string($format))throw new InvalidArgumentException('Reload the current report.');
+   if($format==='pdf'&&!journeys_rate_limit('private-native-pdf',(string)$uid,30,3600))throw new RuntimeException('PDF export limit reached.');
    wn_document_serve(workspace_note_output($note,$format),'private-report');
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested current report is unavailable.';}return true;
  }
