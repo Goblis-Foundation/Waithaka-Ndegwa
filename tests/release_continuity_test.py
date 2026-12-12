@@ -99,6 +99,67 @@ class ContinuityTests(unittest.TestCase):
                                            2.0, report), 1)
             self.assertEqual(json.loads(report.read_text())["samples"][0]["ok"], False)
 
+    def run_existing_release_wait(self, snapshots):
+        source = (ROOT / "deploy/aws/fresh_application.sh").read_text()
+        function = source.split("wait_existing_release_green(){", 1)[1].split('\nsnapshot="$(environment_snapshot)"', 1)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "health"
+            fixture.write_text("\n".join(snapshots) + "\n")
+            setup = r'''set -euo pipefail
+HEALTH_FIXTURE="$1"
+environment_snapshot(){ head -n 1 "$HEALTH_FIXTURE"; sed -i '1d' "$HEALTH_FIXTURE"; }
+sleep(){ :; }
+fail(){ echo "$*" >&2; exit 1; }
+'''
+            return subprocess.run(
+                ["bash", "-c", setup + "\nwait_existing_release_green(){" + function +
+                 '\nwait_existing_release_green env previous\n', "preflight-test", str(fixture)],
+                capture_output=True, text=True)
+
+    def test_preflight_waits_for_consecutive_green_on_same_version(self):
+        result = self.run_existing_release_wait([
+            "env Ready Green previous", "env Ready Yellow previous",
+            "env Updating Green previous", "env Ready Green previous",
+            "env Ready Green previous"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sample 5 of 20", result.stdout)
+
+    def test_preflight_does_not_adopt_changed_version_or_environment(self):
+        for changed in ("env Ready Green unexpected", "other Ready Green previous"):
+            with self.subTest(changed=changed):
+                result = self.run_existing_release_wait([
+                    "env Ready Green previous", changed,
+                    "env Ready Green previous", "env Ready Green previous"])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("identity or application version changed", result.stderr)
+
+    def test_preflight_rejects_unavailable_terminated_or_unknown(self):
+        for snapshot in ("", "env Terminated Green previous",
+                         "env Ready None previous", "None None None None"):
+            with self.subTest(snapshot=snapshot):
+                result = self.run_existing_release_wait([snapshot])
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_preflight_never_accepts_green_while_updating_or_persistent_red(self):
+        for snapshot in ("env Updating Green previous", "env Ready Red previous"):
+            with self.subTest(snapshot=snapshot):
+                result = self.run_existing_release_wait([snapshot] * 20)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("did not reach two consecutive Ready/Green", result.stderr)
+                self.assertIn("sample 20 of 20", result.stdout)
+
+    def test_rolling_release_checks_pinned_green_before_and_after_policy(self):
+        source = (ROOT / "deploy/aws/fresh_application.sh").read_text()
+        calls = 'wait_existing_release_green "$ENV_NAME" "$existing_version"'
+        self.assertEqual(source.count(calls), 2)
+        before = source.index(calls)
+        policy = source.index('CURRENT_POLICY=', before)
+        after = source.index(calls, policy)
+        deploy = source.index('echo "Deploying application version only.', after)
+        self.assertLess(before, policy)
+        self.assertLess(policy, after)
+        self.assertLess(after, deploy)
+
     def run_deployment_health_wait(self, snapshots):
         source = (ROOT / "deploy/aws/fresh_application.sh").read_text()
         loop = source.split('STATUS=""; HEALTH=""; READY_UNHEALTHY=0', 1)[1].split('if [[ "$GOOGLE_MIGRATION_REQUIRED" == 1 ]]; then', 1)[0]
