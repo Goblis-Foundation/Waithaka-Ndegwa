@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/field_operations.php';
 require_once __DIR__.'/document_brand.php';
 require_once __DIR__.'/article_studio.php';
 require_once __DIR__.'/executive_ai.php';
@@ -64,7 +65,7 @@ function speech_approve(int $uid,string $id,array $in):array{
  field_confirm($in);return comm_lock('speech.'.$uid,function()use($uid,$id,$in){
   $r=speech_owned($uid,$id);field_revision($r,$in);if($r['archived']||$r['body']===''||($in['fact_review']??null)!=='1'||($in['rights_review']??null)!=='1')throw new InvalidArgumentException('Complete both review confirmations for the saved manuscript.');
   foreach($r['evidence']as$e)if($e['state']==='unresolved')throw new InvalidArgumentException('Resolve all retained evidence issues or revise the manuscript.');
-  if(preg_match('/\[(?:VERIFY|RIGHTS|UNVERIFIED|SOURCE NEEDED)\]/i',$r['body']))throw new InvalidArgumentException('Resolve all visible verification and rights markers in the manuscript.');
+  if(preg_match('/\[(?:VERIFY|RIGHTS|UNVERIFIED|SOURCE NEEDED)(?:\s*[:—-][^\]]*)?\]/iu',$r['body']))throw new InvalidArgumentException('Resolve all visible verification and rights markers in the manuscript.');
   $r['approval']=['digest'=>speech_review_digest($r),'at'=>time(),'basis'=>'Owner-reviewed facts and rights; not independent certification'];return speech_store($uid,$r);
  });
 }
