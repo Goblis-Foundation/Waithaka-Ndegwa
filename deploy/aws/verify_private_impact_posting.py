@@ -10,7 +10,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 opener=urllib.request.build_opener(NoRedirect)
 
-for path in ("/portal/speeches","/portal/speeches/output","/portal/travel","/portal/live-studio","/portal/google/search-reviews","/portal/activity","/portal/activity/template","/write/activity/callback/google_health","/portal/impact","/portal/publishing/automation","/portal/google/youtube","/portal/google/youtube/new","/portal/google/youtube/"+"0"*32+"/image","/portal/google/meet"):
+for path in ("/portal/speeches","/portal/speeches/output","/portal/speeches/rehearse","/portal/travel","/portal/live-studio","/portal/google/search-reviews","/portal/activity","/portal/activity/template","/write/activity/callback/google_health","/portal/impact","/portal/publishing/automation","/portal/google/youtube","/portal/google/youtube/new","/portal/google/youtube/"+"0"*32+"/image","/portal/google/meet"):
     req=urllib.request.Request(BASE+path,headers={"Accept":"text/html","Cache-Control":"no-cache","User-Agent":"Waithaka-ReadOnly-Private-Check/1.0"})
     try:
         response=opener.open(req,timeout=20)

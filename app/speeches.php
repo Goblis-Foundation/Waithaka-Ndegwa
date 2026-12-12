@@ -115,6 +115,35 @@ function speech_infer(int $uid,string $id,array $in):array{
 }
 function speech_finish_attempt(string $key,string $nonce,string $state):void{comm_lock($key,function()use($key,$nonce,$state){$rows=comm_get($key);if(($rows[$nonce]['state']??null)!=='attempting')throw new RuntimeException('AI attempt receipt is unavailable. Do not retry blindly.');$rows[$nonce]['state']=$state;$rows[$nonce]['finished_at']=time();comm_put($key,$rows);});}
 function speech_attempts(int $uid,string $id):array{return array_slice(array_values(array_filter(array_reverse(comm_get('speech.ai.receipts.'.$uid)),static fn($a)=>($a['speech']??null)===$id)),0,10);}
+/** Owner-observed rehearsal measurements, tied to the exact manuscript. */
+function speech_words(string $body):int{return (int)preg_match_all('/[\p{L}\p{N}]+(?:[’\'-][\p{L}\p{N}]+)*/u',$body);}
+function speech_rehearsal_save(int $uid,string $id,array $in):array{
+ field_confirm($in);$nonce=field_nonce($in['request_id']??null);$rid=substr(hash('sha256','speech-rehearsal|'.$uid.'|'.$id.'|'.$nonce),0,32);
+ $seconds=filter_var($in['seconds']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>14400]]);
+ if($seconds===false)throw new InvalidArgumentException('Enter an elapsed rehearsal time from 1 to 14,400 seconds.');
+ $outcome=field_choice($in['outcome']??null,['complete'=>'Complete manuscript','partial'=>'Part of manuscript'],'rehearsal outcome');
+ $notes=speech_text($in['notes']??'',2000,'rehearsal notes',false);
+ return comm_lock('speech.'.$uid,function()use($uid,$id,$in,$rid,$seconds,$outcome,$notes){
+  $r=speech_owned($uid,$id);$data=['draft_revision'=>$r['draft_revision'],'body_hash'=>hash('sha256',$r['body']),'seconds'=>$seconds,'outcome'=>$outcome,'notes'=>$notes];
+  $digest=field_digest($data);$rows=$r['rehearsals']??[];
+  if(isset($rows[$rid])){if(!hash_equals($rows[$rid]['digest'],$digest))throw new RuntimeException('This rehearsal form was already used with other details.');return $r;}
+  field_revision($r,$in);if($r['archived']||$r['body']==='')throw new InvalidArgumentException('Choose an active saved manuscript.');
+  if(count($rows)>=30)throw new RuntimeException('Retained rehearsal history is full. Preserve the record.');
+  $rows[$rid]=$data+['id'=>$rid,'at'=>time(),'digest'=>$digest,'words'=>$outcome==='complete'?speech_words($r['body']):null];
+  $r['rehearsals']=$rows;return speech_store($uid,$r);
+ });
+}
+function speech_archive(int $uid,string $id,array $in):array{
+ field_confirm($in);return comm_lock('speech.'.$uid,function()use($uid,$id,$in){
+  $r=speech_owned($uid,$id);field_revision($r,$in);$r['archived']=!$r['archived'];return speech_store($uid,$r);
+ });
+}
+/** Cue cards retain exact paragraphs; no generated or omitted text. */
+function speech_cue_lines(array $r):array{
+ $lines=[['heading',$r['title']],['meta','Cue cards | Exact saved manuscript revision '.$r['draft_revision'].' | '.$r['language']]];
+ $paragraphs=preg_split('/\n[ \t]*\n+/u',trim($r['body']))?:[];
+ foreach($paragraphs as$i=>$paragraph){$lines[]=['heading','Cue '.($i+1).' / '.count($paragraphs)];$lines[]=['body',$paragraph];}return $lines;
+}
 function speech_lines(array $r,bool $evidence=false):array{
  $lines=[['heading',$r['title']],['meta',trim($r['occasion'].' | '.$r['audience'],' |').' | '.portfolio_label($r).' | Manuscript revision '.$r['draft_revision']],['body',$r['body']]];
  if($evidence){$lines[]=['heading','Private review appendix'];$lines[]=['meta','Owner-entered evidence; not independent certification.'];foreach($r['evidence']as$e)$lines[]=['body',ucfirst($e['kind']).' | '.speech_evidence_states($e['kind'])[$e['state']]."\n".$e['passage']."\n".$e['source']."\n".$e['notes']];}
@@ -123,24 +152,31 @@ function speech_lines(array $r,bool $evidence=false):array{
 function speech_output(array $r,string $format,bool $evidence=false):array{
  if($r['body']==='')throw new InvalidArgumentException('Save a manuscript first.');
  $status=speech_reviewed($r)?'Owner-reviewed manuscript':'DRAFT — review required';$label=$evidence?'Private speech review':'Speech manuscript';
- $lines=speech_lines($r,$evidence);
+ $cue=in_array($format,['cue-docx','cue-print'],true);if($cue&&$evidence)throw new InvalidArgumentException('Cue cards cannot contain the private evidence appendix.');
+ $lines=$cue?speech_cue_lines($r):speech_lines($r,$evidence);if($cue)$label='Speech cue cards';
  return match($format){
+ 'cue-docx'=>['bytes'=>wn_document_docx($lines,$label,$status,true),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
+ 'cue-print'=>['bytes'=>wn_document_html($lines,$label,$status,true),'mime'=>'text/html; charset=UTF-8','ext'=>'html','inline'=>true],
  'docx'=>['bytes'=>wn_document_docx($lines,$label,$status,true),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
  'txt'=>['bytes'=>wn_document_text($lines,$label,$status),'mime'=>'text/plain; charset=UTF-8','ext'=>'txt','inline'=>false],
  'print'=>['bytes'=>wn_document_html($lines,$label,$status,true),'mime'=>'text/html; charset=UTF-8','ext'=>'html','inline'=>true],
  default=>throw new InvalidArgumentException('Choose a supported speech output.')};
 }
 function speech_dispatch(string $path):bool{
- if(!in_array($path,['/write/speeches','/write/speeches/output'],true))return false;
- require_auth();private_response_headers();journeys_method($path==='/write/speeches/output'?['GET','HEAD']:['GET','HEAD','POST']);$uid=(int)current_user()['id'];
+ if(!in_array($path,['/write/speeches','/write/speeches/output','/write/speeches/rehearse'],true))return false;
+ require_auth();private_response_headers();journeys_method($path==='/write/speeches'?['GET','HEAD','POST']:['GET','HEAD']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
  $r=null;$error='';$voice=null;
  try{if(isset($_GET['id']))$r=speech_owned($uid,field_nonce($_GET['id']));if(isset($_GET['voice'])&&!$r&&$path==='/write/speeches')$voice=voice_owned($uid,field_nonce($_GET['voice']));}catch(Throwable){not_found();return true;}
+ if($path==='/write/speeches/rehearse'){
+  if(!$r||!is_string($_GET['version']??null)||$_GET['version']!==(string)$r['version']||$r['archived']||$r['body']===''){http_response_code(409);echo 'Reload the current active manuscript before rehearsing.';return true;}
+  render_write('speech_rehearsal',['writeTitle'=>'Speech rehearsal','speechRecord'=>$r]);return true;
+ }
  if($path==='/write/speeches/output'){
   try{if(!$r||!is_string($_GET['version']??null)||$_GET['version']!==(string)$r['version'])throw new InvalidArgumentException('Reload the current speech revision.');
    $format=$_GET['format']??null;if(!is_string($format))throw new InvalidArgumentException('Choose an output.');$out=speech_output($r,$format,($_GET['appendix']??null)==='1');
    if($out['inline'])header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
-   header('Content-Type: '.$out['mime']);header('Content-Disposition: '.($out['inline']?'inline':'attachment').'; filename="waithaka-ndegwa-speech.'.$out['ext'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($out['bytes']));if($_SERVER['REQUEST_METHOD']!=='HEAD')echo $out['bytes'];
+   header('Content-Type: '.$out['mime']);header('Content-Disposition: '.($out['inline']?'inline':'attachment').'; filename="waithaka-ndegwa-'.(str_starts_with($format,'cue-')?'speech-cues':'speech').'.'.$out['ext'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($out['bytes']));if($_SERVER['REQUEST_METHOD']!=='HEAD')echo $out['bytes'];
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested current speech output is unavailable. Save and review the manuscript first.';}return true;
  }
  if(is_post()){verify_csrf();try{
@@ -151,6 +187,8 @@ function speech_dispatch(string $path):bool{
   elseif($action==='evidence-review'&&$r)$r=speech_evidence_update($uid,$id,$_POST);
   elseif($action==='approve'&&$r)$r=speech_approve($uid,$id,$_POST);
   elseif($action==='infer'&&$r)$r=speech_infer($uid,$id,$_POST);
+  elseif($action==='rehearsal'&&$r)$r=speech_rehearsal_save($uid,$id,$_POST);
+  elseif($action==='archive'&&$r)$r=speech_archive($uid,$id,$_POST);
   else throw new InvalidArgumentException('Choose a private speech action.');
   flash('success','Private speech record retained. No publication, email or external action was initiated.');redirect(url('/write/speeches?id='.$r['id']));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof ExecutiveAiException||$e instanceof OpenAiRequestException||get_class($e)===RuntimeException::class?$e->getMessage():'The speech action could not be confirmed. Existing records are retained.';if($r)$r=speech_owned($uid,$r['id']);}}
