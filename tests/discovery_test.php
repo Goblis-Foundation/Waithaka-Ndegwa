@@ -74,6 +74,14 @@ $CONFIG['app_env']='production';discovery_rejects(fn()=>discovery_gsc_refresh(28
 echo 'Discovery pure checks passed: '.$checks." assertions.\n";
 
 discovery_check(discovery_gsc_row_limit('country')===300&&discovery_gsc_row_limit('query')===100&&discovery_gsc_row_limit(null)===1,'Worldwide country reports are not truncated at 100 rows; other report limits remain bounded.');
+discovery_check(discovery_gsc_row_limit('page')===500,'Page performance has a bounded sample independent of property totals.');
+foreach(['/','/my-thoughts/example','/my-thoughts/group/personal-experiences','/topic/innovation','/opportunities','/opportunities/country/kenya','/opportunities/individual-scholarship','/partner-stories/example-feature','/monthly-roundup/2026-11']as$path)
+    discovery_check(discovery_gsc_page_url(url($path))===url($path),'Supported canonical page URL is retained: '.$path);
+foreach([url('/write/seo-checks'),url('/client/private'),url('/opportunities/evidence/private'),url('/opportunities?type=grant'),url('/my-thoughts/example#private'),url('/resources/%2e%2e/write'),'https://foreign.example.org/opportunities','https://user:pass@example.org/my-thoughts/example']as$bad)
+    discovery_check(discovery_gsc_page_url($bad)===null,'Private, external and noncanonical page URLs are excluded.');
+$projection=discovery_gsc_rows(['rows'=>[['keys'=>[url('/opportunities/country/kenya')]]+$metric,['keys'=>[url('/write/seo-checks')]]+$metric]],'page',500);
+discovery_check(count($projection)===1&&$projection[0]['key']===url('/opportunities/country/kenya'),'Page result projection excludes nonpublic URL shapes without inventing metric rows.');
+
 $countryRows=[];for($i=0;$i<150;$i++)$countryRows[]=['keys'=>['fixture-'.$i]]+$metric;
 discovery_check(count(discovery_gsc_rows(['rows'=>$countryRows],'country',discovery_gsc_row_limit('country')))===150,'Country reports retain valid rows beyond the previous shortlist-sized cap.');
 
