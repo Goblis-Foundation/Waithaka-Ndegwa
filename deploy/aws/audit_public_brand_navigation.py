@@ -22,12 +22,12 @@ FIXED={
 SEEDS=FIXED|{"/opportunities?browse=all&status=all","/opportunities?status=upcoming","/opportunities?type=scholarship"}
 SLUG=r"[a-z0-9]+(?:-[a-z0-9]+)*"
 DETAIL=re.compile(r"^/(?:my-thoughts|topic|opportunities|partner-stories|resources|watch|founders|startup-journeys|enterprises|monthly-roundup)/"+SLUG+r"(?:/"+SLUG+r")?$")
-SLOGAN=re.compile(r"\bpeople\s*[·•|.]\s*ideas\s*[·•|.]\s*impact\b",re.I)
+SLOGAN=re.compile(r"\bpeople\s*[·•|.]\s*ideas\s*[·•|.]\s*impact\b|\bpractical ideas\.\s*honest learning\.\s*lasting value\.|\bmy thoughts\s*[·•|.]\s*ideas into impact\b",re.I)
 LEGACY_IMAGE=re.compile(r"(?:^|/)(?:logo\.png|old[-_]?logo|legacy[-_]?lockup|icon-source\.png|waithaka-wn-logo-proposal)(?:$|[?._-])",re.I)
 HEADER_LOGO=re.compile(r"logo|monogram|lockup|favicon|social-default",re.I)
 OLD_BLOBS={"social-default.png":"7c6dc18ea4b0ee262f83dede919b273d05cc3e1b","icon-source.png":"60c6a14b1cdc255007c6a3d7e52518d82e373221"}
 APPROVED_WORDMARK="f674df8d4a9f30df3ce663b7f001af8fd1b18984d251ff5924c9ff01bac77c0b"
-RETIRED_GOAL=re.compile(r"\b(?:goal|target|ambition|progress toward|establish or be directly involved in)\b[^.!?]{0,100}\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b|\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b[^.!?]{0,100}\b(?:by June 2030|Goal\s*2030|Goblis Group)\b|\bGoblis Group\b[^.!?]{0,120}\b(?:2,?030\s+permanent staff|30\s+successful startups)\b|\b2,?030\s+permanent staff\b[^.!?]{0,100}\b(?:Goblis Group|qualifying ventures|by June 2030)\b|\b(?:Goblis Group|Goblis Foundation)(?:[’\x27]s) source-approved report for\b",re.I)
+RETIRED_GOAL=re.compile(r"\bmy enterprises\s*&\s*progress toward 30\b|\b(?:goal|target|ambition|progress toward|establish or be directly involved in)\b[^.!?]{0,100}\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b|\b30\s+(?:successful\s+)?(?:startups|start-ups|ventures)\b[^.!?]{0,100}\b(?:by June 2030|Goal\s*2030|Goblis Group)\b|\bGoblis Group\b[^.!?]{0,120}\b(?:2,?030\s+permanent staff|30\s+successful startups)\b|\b2,?030\s+permanent staff\b[^.!?]{0,100}\b(?:Goblis Group|qualifying ventures|by June 2030)\b|\b(?:Goblis Group|Goblis Foundation)(?:[’\x27]s) source-approved report for\b",re.I)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
@@ -133,6 +133,8 @@ def document_findings(path,p):
         host=(parsed.hostname or "").lower().removeprefix("www.")
         internal_hosts={"waithakandegwa.com","waithakandegwa.co.ke",(ROOT.hostname or "").lower().removeprefix("www.")}
         external=parsed.scheme.lower() in {"http","https"} and bool(host) and host not in internal_hosts
+        if not external and parsed.path=="/media-centre" and not parsed.query and not parsed.fragment:
+            findings.append("Retired public link should point to Contact: "+href[:180])
         if external:
             rel={token.lower() for token in (link.get("rel") or "").split()}
             if target!="_blank":findings.append("External link does not open in a new tab: "+href[:180])
