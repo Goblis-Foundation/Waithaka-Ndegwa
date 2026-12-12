@@ -38,3 +38,19 @@ function wn_document_html(array $lines,string $label,string $status,bool $delive
  $first=true;foreach($lines as[$kind,$text]){$tag=$kind==='heading'?($first?'h1':'h2'):($kind==='meta'?'small':'p');$html.='<'.$tag.'>'.$esc($text).'</'.$tag.'>';$first=false;}
  return $html.'<footer>'.wn_document_name().' · '.wn_document_site().'</footer></body></html>';
 }
+
+/** Shared export contract for generated private documents only. No caller can
+ * inject headers, filenames, external images or active document relationships. */
+function wn_document_output(array $lines,string $label,string $status,string $format,bool $delivery=false):array{
+ return match($format){
+  'docx'=>['bytes'=>wn_document_docx($lines,$label,$status,$delivery),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
+  'txt'=>['bytes'=>wn_document_text($lines,$label,$status),'mime'=>'text/plain; charset=UTF-8','ext'=>'txt','inline'=>false],
+  'print'=>['bytes'=>wn_document_html($lines,$label,$status,$delivery),'mime'=>'text/html; charset=UTF-8','ext'=>'html','inline'=>true],
+  default=>throw new InvalidArgumentException('Choose a supported document format.')};
+}
+function wn_document_serve(array $out,string $slug):void{
+ if(!preg_match('/^[a-z0-9-]{1,80}$/D',$slug))throw new InvalidArgumentException('Invalid generated document name.');
+ private_response_headers();
+ if($out['inline'])header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+ header('Content-Type: '.$out['mime']);header('Content-Disposition: '.($out['inline']?'inline':'attachment').'; filename="waithaka-ndegwa-'.$slug.'.'.$out['ext'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($out['bytes']));if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo $out['bytes'];
+}

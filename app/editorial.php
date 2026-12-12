@@ -223,7 +223,7 @@ function editorial_public_experiments(int $seasonId): array {
 function editorial_download_text(array $item): string {
     $html=sanitize_html((string)($item['content_html']??''));$html=preg_replace('~<(?:br|hr)\s*/?>|</(?:p|h2|h3|h4|li|blockquote|pre|figure)>~i',"\n\n",$html)??$html;
     $body=trim(html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    return $item['title']."\n".str_repeat('=',min(80,mb_strlen($item['title'])))."\n\n".$item['summary']."\n\n".$body."\n\nSource: ".url('/resources/'.$item['slug'])."\n";
+    return "Waithaka Ndegwa\nwww.waithakandegwa.com\n\n".$item['title']."\n".str_repeat('=',min(80,mb_strlen($item['title'])))."\n\n".$item['summary']."\n\n".$body."\n\nSource: ".url('/resources/'.$item['slug'])."\n";
 }
 /** Uncapped full public inventory for accurate unified search counts and pagination. */
 function editorial_search_documents(): array {

@@ -123,6 +123,10 @@ function booking_brief_work(): void {
 function booking_owner_attention(array $b): void {$id=$b['id'].'.'.$b['version'].'.owner_attention';if(!comm_get('mail.'.$id))comm_queue_mail($b,'owner_attention');}
 function booking_owner_mail(array $b): void {if(empty($b['brief_report']))return;$id=$b['id'].'.'.$b['version'].'.owner_review';if(!comm_get('mail.'.$id))comm_queue_mail($b,'owner_review');}
 function booking_report_ready(array $b): bool {return ($b['brief_status']??'')==='ready'&&trim((string)($b['brief_report']??''))!=='';}
+function workspace_note_output(array $note,string $format):array{
+ if(trim((string)($note['report']??''))==='')throw new InvalidArgumentException('Save a report first.');
+ return wn_document_output([['heading',$note['title']],['meta',$note['date'].' | '.portfolio_label($note).' | Revision '.$note['version']],['body',$note['report']]],'Private report',($note['report_state']??'')==='reviewed'?'Owner-reviewed report':'DRAFT — review required',$format);
+}
 function workspace_reports_dispatch(string $path): bool {
  if(speech_dispatch($path)||field_dispatch($path)||continuity_dispatch($path)||chatlaunch_dispatch($path)||followup_payment_dispatch($path)||execproj_dispatch($path)||followup_dispatch($path)||docbox_dispatch($path)||portfolio_dispatch($path)||meeting_dispatch($path)||integration_hub_dispatch($path)||visitor_statistics_dispatch($path)||wise_giving_dispatch($path)||booking_reschedule_dispatch($path)||voice_dispatch($path)||contact_guard_dispatch($path)||booking_mailboxes_dispatch($path))return true;
  if(preg_match('~^(/write/notes/report|/write/booking-review)/([a-f0-9]{32})$~D',$path,$route)){$_GET['id']=$route[2];$path=$route[1];}
@@ -135,6 +139,13 @@ function workspace_reports_dispatch(string $path): bool {
    elseif(in_array($action,['approve','decline'],true)){if(($_POST['decision_reviewed']??'')!=='1')throw new InvalidArgumentException('Review the report and confirm your decision.');if((int)($_POST['version']??0)!==$b['version'])throw new RuntimeException('Booking changed. Reload before deciding.');comm_change_booking($id,$action,null,reader_text($_POST['reason']??'','Reason',1000),0,'owner');}
    else throw new InvalidArgumentException('Choose a supported review action.');flash('success','Booking review updated.');redirect(url('/write/booking-review?id='.$id));}catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof OpenAiRequestException||get_class($e)===RuntimeException::class?$e->getMessage():'Review could not be updated.';}$b=comm_get('booking.'.$id);}
   render_write('booking_review',['writeTitle'=>'Booking briefing & decision','b'=>$b,'cfg'=>$cfg,'error'=>$error]);return true;
+ }
+ if($path==='/write/notes/report'&&isset($_GET['format'])){
+  journeys_method(['GET','HEAD']);
+  try{$note=workspace_note_owned($uid,field_nonce($_GET['id']??null));$version=$_GET['version']??null;$format=$_GET['format']??null;
+   if(!is_string($version)||$version!==(string)$note['version']||!is_string($format))throw new InvalidArgumentException('Reload the current report.');
+   wn_document_serve(workspace_note_output($note,$format),'private-report');
+  }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested current report is unavailable.';}return true;
  }
  try{if(isset($_GET['id']))$note=workspace_note_owned($uid,(string)$_GET['id']);
   if(is_post()){verify_csrf();$action=$_POST['action']??'';

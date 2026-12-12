@@ -11,3 +11,7 @@ The preceding travel work remains intact. All original 57 register IDs remain; n
 ## Delivery continuation
 
 The same private speech record supports branded exact-paragraph Word/print cue cards, a revision-bound accessible teleprompter (manual and variable-speed scrolling, adjustable size, full screen where supported, elapsed active-scroll timer, pause when hidden and on manual scrolling), and explicitly saved owner-observed rehearsal timing and notes. Rehearsals do not change manuscript approval and remain bound to the original manuscript revision. Archive/reopen retains the record. No microphone, camera, external network or delivery analysis occurs. Native PDF export and independent web/copyright checks remain outstanding.
+
+### Broader document coverage
+
+Ordinary private note reports, travel itineraries and production briefs now offer the shared Word, text and print-to-PDF formats with version-bound read-only export. Travel and production documents disclose local planned/owner-reported status, not third-party verification. Public downloadable resources retain their approved content and original source URL with explicit current textual branding. Uploaded originals remain byte-for-byte unmodified. Machine-readable CSV/ICS, original media and third-party evidence must retain interoperable schemas and source identity. The remaining native PDF renderer, visual Office QA and remaining generator audit are not complete.
