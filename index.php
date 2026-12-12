@@ -405,16 +405,7 @@ if ($path === '/feed.xml') {
 }
 
 if ($path === '/sitemap.xml') {
-    header('Content-Type: application/xml; charset=utf-8');$cats=categories();$static=['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence','/photo-credits'];
-    $entries=[];
-    foreach($static as $s)$entries[]=['loc'=>url($s)];
-    foreach($cats as $c)$entries[]=['loc'=>url('/topic/'.$c['slug'])];
-    foreach(article_editable_groups()as$definition)$entries[]=['loc'=>url($definition['path'])];
-    $entries=array_merge($entries,editorial_article_sitemap_entries());
-    if(function_exists('app_sitemap_entries'))$entries=array_merge($entries,app_sitemap_entries());
-    $entries=array_merge($entries,enterprise_sitemap(),opportunity_sitemap(),ux_sitemap_entries());
-    if(ubie_public_state()['events'])$entries[]=['loc'=>url('/events')];
-    echo sitemap_xml(ux_clean_sitemap_entries($entries));exit;
+    header('Content-Type: application/xml; charset=utf-8');echo sitemap_xml(ux_primary_sitemap_entries());exit;
 }
 
 if ($path === '/robots.txt') {
