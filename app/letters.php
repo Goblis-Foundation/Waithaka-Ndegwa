@@ -284,13 +284,14 @@ function letter_dispatch(string $path):bool{
   try{
    if(!$f||!$l||$l['body']==='')throw new InvalidArgumentException('Save the letter first.');
    $format=$_GET['format']??'print';$signature='';
-   if(!is_string($format)||!in_array($format,['docx','print','txt'],true))throw new InvalidArgumentException('Choose a supported letter output.');
+   if(!is_string($format)||!in_array($format,['docx','print','txt','pdf'],true))throw new InvalidArgumentException('Choose a supported letter output.');
    if(is_post()){
     verify_csrf();field_confirm($_POST);
     if($f['archived']||!letter_reviewed($l)||($_POST['signed_export']??null)!=='1'||!is_string($_POST['version']??null)||$_POST['version']!==(string)$f['version']||!is_string($_POST['approval_digest']??null)||!hash_equals($l['approval']['digest'],$_POST['approval_digest'])||$format==='txt')throw new InvalidArgumentException('Approve the exact current letter and confirm signed export.');
     $selected=$_POST['signature']??null;if(!is_string($selected)||!preg_match('/^([a-f0-9]{32}):([a-f0-9]{64})$/D',$selected,$m))throw new InvalidArgumentException('Choose an active signature.');
     $signature=letter_signature_bytes($uid,$m[1],$m[2]);
    }elseif(!is_string($_GET['version']??null)||$_GET['version']!==(string)$f['version'])throw new InvalidArgumentException('Reload current letter revision.');
+   if($format==='pdf'&&!journeys_rate_limit('private-native-pdf',(string)$uid,30,3600))throw new RuntimeException('PDF export limit reached.');
    $approved=letter_reviewed($l);$out=letter_layout_output($l,$format,$signature,$approved);letter_layout_serve($out,$l,$signature!=='',$approved);
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'Current letter output unavailable. Save and review the exact revision; signed output requires explicit confirmation.';}return true;
  }
