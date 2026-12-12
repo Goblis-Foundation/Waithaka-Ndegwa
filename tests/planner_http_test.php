@@ -11,6 +11,8 @@ $APP_INSTALLED = true; date_default_timezone_set('Africa/Nairobi');
 foreach (['functions', 'journeys', 'operations', 'newsletter', 'reader','founder_stories'] as $module) require_once __DIR__.'/../app/'.$module.'.php';
 
 require_once dirname(__DIR__).'/app/communication.php';
+require_once dirname(__DIR__).'/app/portfolio.php';
+require_once dirname(__DIR__).'/app/executive_projects.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
