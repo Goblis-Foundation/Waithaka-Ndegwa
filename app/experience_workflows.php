@@ -101,6 +101,7 @@ function ux_sitemap_entries(): array {
 /** Shared authoritative sitemap inventory. Reader-facing sitemap and editorial
  * link review use the same visibility and canonical boundary. */
 function ux_primary_sitemap_entries():array {
+ require_once __DIR__.'/ubunifu_events.php';
  $entries=[];foreach(['/','/my-thoughts','/about','/contact','/contribute','/privacy','/cookies','/legal','/terms','/contribution-terms','/editorial-independence','/photo-credits']as$p)$entries[]=['loc'=>url($p)];
  foreach(categories()as$c)$entries[]=['loc'=>url('/topic/'.$c['slug'])];
  foreach(article_editable_groups()as$definition)$entries[]=['loc'=>url($definition['path'])];
