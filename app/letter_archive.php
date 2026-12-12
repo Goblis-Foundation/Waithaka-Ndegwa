@@ -16,8 +16,16 @@ function letter_copy_owned(int $uid,string $id):array{
  if(!$r||($r['owner']??null)!==$uid||($r['id']??null)!==$id||!in_array($r['state']??null,['pending','retained'],true))throw new InvalidArgumentException('Private retained copy unavailable.');
  // Both the receipt and original correspondence must still belong to this owner.
  $f=letter_owned($uid,field_nonce($r['folder']??null));$l=letter_entry($f,$r['letter']??null);
- if($r['reference']!==$l['reference']||$r['revision']>$l['revision'])throw new RuntimeException('Retained copy source requires reconciliation.');
- return $r;
+ $revision=null;
+ if($l['revision']===$r['revision']&&letter_reviewed($l))$revision=$l;
+ else foreach($l['history']as$h)if(($h['fields']['revision']??null)===$r['revision']&&is_string($h['approval']['digest']??null)&&hash_equals($h['approval']['digest'],field_digest($h['fields'])))$revision=$h['fields']+['approval'=>$h['approval']];
+ if(!$revision||$r['reference']!==$revision['reference']||!hash_equals($revision['approval']['digest'],$r['approval_digest']))throw new RuntimeException('Retained copy source requires reconciliation.');
+ $signed=$r['signature_mode']==='signed';
+ if($signed){field_nonce($r['signature_id']??null);if(!is_string($r['signature_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['signature_sha256']))throw new RuntimeException('Retained signature receipt invalid.');}
+ elseif($r['signature_mode']!=='unsigned'||$r['signature_id']!==null||$r['signature_sha256']!==null)throw new RuntimeException('Retained copy choice invalid.');
+ $choice=$signed?$r['signature_id'].':'.$r['signature_sha256']:'unsigned';
+ if($id!==letter_copy_id($uid,$r['folder'],$r['letter'],$r['approval_digest'],$choice)||$r['filename']!==letter_layout_filename($revision,'pdf',$signed,true))throw new RuntimeException('Retained copy reference invalid.');
+ docbox_storage_key($r);return $r;
 }
 function letter_copy_rows(int $uid,?string $fid=null,?string $lid=null):array{
  letter_copy_owner($uid);$rows=[];
@@ -81,7 +89,8 @@ function letter_copy_retain(int $uid,string $fid,string $lid,array $in):array{
    'created'=>time(),'verified_at'=>null,'state'=>'pending'];
   // Reserve a single immutable receipt before attempting storage. A failure
   // retains the pending receipt; no automatic re-render, overwrite or retry.
-  comm_put($key,$r);docbox_write_bytes($r,$bytes);return letter_copy_finalize($uid,$r);
+  comm_put($key,$r);if(letter_copy_owned($uid,$id)!==$r)throw new RuntimeException('Pending receipt could not be verified.');
+  docbox_write_bytes($r,$bytes);return letter_copy_finalize($uid,$r);
  });
 }
 function letter_copy_reconcile(int $uid,string $id,array $in):array{
