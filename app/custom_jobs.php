@@ -62,6 +62,64 @@ function cj_profile_save(int $uid,array $in):array{
 function cj_profile_required(int $uid,string $entity,string $currency):array{
  $r=cj_profile($uid,$entity,$currency);if(!$r||empty($r['active'])||!hash_equals((string)($r['bank_hash']??''),cj_bank_fingerprint($r))||!hash_equals((string)($r['seller_hash']??''),cj_seller_identity($r)))throw new InvalidArgumentException('Activate the reviewed supplier and receiving bank profile for this organisation and currency first.');return $r;
 }
+
+/** Assisted official KRA access and owner-recorded onboarding evidence only.
+ * A recorded milestone is not provider authentication, certification verification or API activation. */
+function cj_kra_links():array{return [
+ 'eCitizen / KRA services'=>'https://ecitizen.kra.go.ke/',
+ 'KRA alternative sign-in'=>'https://ecitizen.kra.go.ke/alternative-login',
+ 'eTIMS taxpayer portal'=>'https://etims.kra.go.ke/',
+ 'iTax returns and certificates'=>'https://itax.kra.go.ke/KRA-Portal/',
+ 'Official PIN, WHT and certificate checkers'=>'https://www.kra.go.ke/our-online-services',
+ 'eTIMS integration guidance'=>'https://www.kra.go.ke/business/etims-electronic-tax-invoice-management-system/learn-about-etims/etims-system-to-system-integration',
+ 'eTIMS sandbox taxpayer portal'=>'https://etims-sbx.kra.go.ke/'
+];}
+function cj_kra_stages():array{return ['manual'=>'Manual official portal access / review','sandbox_requested'=>'Sandbox access requested','sandbox_tested'=>'Sandbox test evidence recorded','certification_requested'=>'Certification submitted','certification_recorded'=>'Certification evidence recorded','provisioning_recorded'=>'Production provisioning evidence recorded','held'=>'Held / further review required'];}
+function cj_kra_key(int $uid,string $entity,string $currency):string{
+ if($uid<1)throw new InvalidArgumentException('Choose the private taxpayer profile.');
+ return 'customjob.kra.'.$uid.'.'.cj_entity($entity).'.'.cj_currency($currency);
+}
+function cj_kra_read(int $uid,array $p):array{
+ $r=comm_get(cj_kra_key($uid,$p['entity'],$p['currency']));
+ if(!$r)return [];
+ if(($r['owner']??null)!==$uid||($r['entity']??null)!==$p['entity']||($r['currency']??null)!==$p['currency'])throw new RuntimeException('Tax readiness record unavailable.');
+ return $r;
+}
+function cj_kra_current(array $p,array $r):bool{
+ return !empty($p['active'])&&$r&&is_string($r['seller_hash']??null)&&hash_equals($p['seller_hash'],$r['seller_hash']);
+}
+function cj_kra_save(int $uid,array $in):array{
+ field_confirm($in);$entity=cj_entity($in['entity']??null);$currency=cj_currency($in['currency']??null);
+ $stage=field_choice($in['stage']??null,cj_kra_stages(),'tax readiness stage');
+ $date=comm_date($in['review_date']??null);if($date>cj_today())throw new InvalidArgumentException('Use the actual review date, not a future date.');
+ if(($in['source_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm the exact taxpayer and official evidence were checked.');
+ // Evidence references only; no credentials, session tokens or raw provider response.
+ $evidence=cj_text($in['evidence']??'','Non-secret official evidence reference',300);
+ return comm_lock('customjob.'.$uid,function()use($uid,$entity,$currency,$stage,$date,$evidence,$in){
+  $p=cj_profile_required($uid,$entity,$currency);
+  if(!preg_match('/^[A-Z][0-9]{9}[A-Z]$/D',$p['pin'])||!is_string($in['seller_hash']??null)||!hash_equals($p['seller_hash'],$in['seller_hash']))throw new InvalidArgumentException('Review the current exact taxpayer PIN and supplier profile first.');
+  $old=cj_kra_read($uid,$p);$version=(int)($old['version']??0);
+  if(($in['kra_version']??null)!==(string)$version)throw new InvalidArgumentException('Tax readiness changed. Reload before saving.');
+  $history=$old['history']??[];if(count($history)>=30)throw new RuntimeException('Tax readiness history is full. Preserve existing evidence.');
+  if($old){$prior=$old;unset($prior['history']);$history[]=$prior;}
+  $r=['owner'=>$uid,'entity'=>$entity,'currency'=>$currency,'seller_hash'=>$p['seller_hash'],'stage'=>$stage,'review_date'=>$date,'evidence'=>$evidence,'version'=>$version+1,'history'=>$history,'updated'=>time()];
+  comm_put(cj_kra_key($uid,$entity,$currency),$r);return $r;
+ });
+}
+/** Local worksheet for a manually reviewed fiscal handoff, not an OSCU payload or invoice. */
+function cj_kra_worksheet(int $uid,array $r):array{
+ cj_accepted($r);
+ if($r['invoice']||$r['completed'])throw new InvalidArgumentException('An official invoice already exists. Reconcile the original; do not create a duplicate.');
+ if($r['currency']!=='KES')throw new InvalidArgumentException('This initial worksheet is KES only. Review foreign currency tax treatment independently.');
+ $q=$r['quote'];$p=cj_profile_required($uid,$r['entity'],$r['currency']);
+ if(!hash_equals($q['supplier']['seller_hash'],$p['seller_hash'])||!preg_match('/^[A-Z][0-9]{9}[A-Z]$/D',$p['pin']))throw new InvalidArgumentException('Verify the exact supplier and KRA PIN before preparing a tax handoff.');
+ $buyerPin=strtoupper(trim($q['client']['pin']));
+ if($buyerPin!==''&&!preg_match('/^[A-Z][0-9]{9}[A-Z]$/D',$buyerPin))throw new InvalidArgumentException('The recorded buyer tax reference is not a Kenyan PIN. Review the appropriate fiscal treatment manually.');
+ $lines=[['heading','KRA eTIMS preparation worksheet'],['meta','NOT A TAX INVOICE — NOT SUBMITTED TO KRA'],['body','Accepted quotation: '.cj_ref($r,'Q')."\nQuote digest: ".cj_quote_hash($r)."\nSupplier: ".$q['supplier']['seller']."\nSupplier KRA PIN: ".$p['pin']."\nBuyer: ".$q['client']['name']."\nBuyer KRA PIN: ".($buyerPin!==''?$buyerPin:'Not recorded — verify whether required')."\nCurrency: KES"],['heading','Reviewed commercial lines']];
+ $lines=array_merge($lines,cj_line_rows($q['items'],'KES'),cj_money_lines($r),[['heading','Before issuing in KRA'],['body','Review actual supply and tax point, buyer identity and PIN where required, KRA item and unit codes, current tax obligations, branch/device, invoice sequence and rounding. Review the exact accepted scope and totals against the official invoice. Do not duplicate an existing invoice.'],['meta','Use the official KRA portal to issue and obtain the original statutory invoice; return to the commercial record and link the actual official reference and evidence. This is not a KRA response, QR, signed invoice or certification.']]);
+ return ['lines'=>$lines,'label'=>'KRA eTIMS preparation worksheet','status'=>'PRIVATE PREPARATION — NOT A TAX INVOICE','slug'=>'kra-etims-preparation'];
+}
+
 function cj_mask_bank(array $p):string{return ($p['bank']['name']??'Bank').' · ending '.substr(preg_replace('/[^A-Za-z0-9]/','',$p['bank']['account']??''),-4);}
 function cj_store(int $uid,array $r):array{
  if(strlen(json_encode($r,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>480000)throw new RuntimeException('Record retention limit reached. No existing data was deleted.');
@@ -368,6 +426,7 @@ function cj_document(int $uid,array $r,string $type,string $transaction=''):arra
   $lines=array_merge($lines,cj_line_rows($r['items'],$r['currency'],true),[['heading','Pricing assumptions and terms'],['body',$r['terms']]]);
   return ['lines'=>$lines,'label'=>'Custom job rate card','status'=>$r['archived']?'Archived — historical rates':'Indicative rates — subject to quotation','slug'=>'rate-card'];
  }
+ if($type==='kra-worksheet')return cj_kra_worksheet($uid,$r);
  $q=$r['quote'];$c=$q['currency'];
  $lines=[['heading',$q['title']],['meta',cj_ref($r,'Q').' | '.$c]];
  if($type==='receipt'){
@@ -434,6 +493,7 @@ function cj_dispatch(string $path):bool{
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??null;$id=$r['id']??'';
   if($action==='profile'){cj_profile_save($uid,$_POST);flash('success','Supplier profile saved privately. No payment or provider action was made.');redirect(url('/write/jobs#supplier-profiles'));}
+  elseif($action==='kra-review'){cj_kra_save($uid,$_POST);flash('success','Owner-recorded KRA readiness saved. No government login, API call or tax submission was made.');redirect(url('/write/jobs#kra-services'));}
   elseif($action==='rate-create'){$kind='rate';$r=cj_rate_create($uid,$_POST);}
   elseif($action==='rate-archive'&&$kind==='rate'&&$r)$r=cj_rate_archive($uid,$id,$_POST);
   elseif($action==='job-create'){$kind='job';$r=cj_job_create($uid,$_POST);}
