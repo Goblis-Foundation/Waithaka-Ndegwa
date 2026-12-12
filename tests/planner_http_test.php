@@ -345,6 +345,23 @@ try{
   $jp=ph_request($jpath);$refund=ph_form($jp['body'],'refunds')+['amount'=>'100','date'=>$today,'reference'=>'SYNTH-REFUND-001','evidence'=>'Synthetic bank refund evidence','confirm'=>'1','evidence_checked'=>'1'];ph_check(ph_request($jpath,$refund)['status']===302&&cj_financials(cj_owned($actor,'job',$jid))['balance']===0,'Verified refund evidence reconciles credit');
   $jp=ph_request($jpath);$complete=ph_form($jp['body'],'complete')+['evidence'=>'Synthetic completed delivery evidence','confirm'=>'1'];ph_check(ph_request($jpath,$complete)['status']===302&&cj_owned($actor,'job',$jid)['completed']!==null,'Job closes only after official invoice, delivery and exact settlement');
   $jp=ph_request($jpath);$remove=array_replace(ph_form($jp['body'],'identity-remove'),['role'=>'client','identity_version'=>'1','confirm'=>'1']);ph_check(ph_request($jpath,$remove)['status']===302&&!isset(cj_identity($actor,$jid,'client')['number']),'Remove the active full identifier without deleting commercial record');
+  // A draft party revision must never reassign a retained personal identifier.
+  $draft=cj_job_create($actor,array_replace($jobForm,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic party binding draft']));
+  $draftId=$draft['id'];$draftPath=$commercial.'?kind=job&id='.$draftId;
+  $dp=ph_request($draftPath);$draftIdentity=array_replace(ph_form($dp['body'],'identity'),['role'=>'client','identity_version'=>'0','identity_type'=>'passport','number'=>'FIXTURE123','country'=>'United Kingdom','purpose'=>'Synthetic party-binding test','retain_until'=>$today,'necessity_confirm'=>'1','confirm'=>'1']);
+  ph_check(ph_request($draftPath,$draftIdentity)['status']===302,'Draft identity is bound to the reviewed party');
+  $dp=ph_request($draftPath);$revision=array_replace($jobForm,ph_form($dp['body'],'quote-revise'),['action'=>'quote-revise','reason'=>'Synthetic revision','scope'=>'Revised scope, same party','confirm'=>'1']);
+  ph_check(ph_request($draftPath,$revision)['status']===302,'Scope-only revision preserves the exact identity party');
+  $draft=cj_owned($actor,'job',$draftId);$bound=cj_identity($actor,$draftId,'client');
+  ph_check(cj_identity_matches($draft,'client',$bound)&&$draft['quote']['scope']==='Revised scope, same party','Identity stays bound after unrelated revision');
+  $dp=ph_request($draftPath);$changed=array_replace($jobForm,ph_form($dp['body'],'quote-revise'),['action'=>'quote-revise','reason'=>'Synthetic changed client','client_name'=>'Different Synthetic Client','confirm'=>'1']);
+  $blocked=ph_request($draftPath,$changed);
+  ph_check($blocked['status']===200&&str_contains($blocked['body'],'Remove the restricted identifier')&&cj_owned($actor,'job',$draftId)['quote']['client']['name']==='Synthetic Client','Changed contracting party fails closed without changing quote');
+  $dp=ph_request($draftPath);$discard=array_replace(ph_form($dp['body'],'identity-remove'),['role'=>'client','identity_version'=>'1','confirm'=>'1']);
+  ph_check(ph_request($draftPath,$discard)['status']===302,'Owner may remove the obsolete identifier before changing the party');
+  $dp=ph_request($draftPath);$changed=array_replace($changed,ph_form($dp['body'],'quote-revise'));
+  ph_check(ph_request($draftPath,$changed)['status']===302&&cj_owned($actor,'job',$draftId)['quote']['client']['name']==='Different Synthetic Client'&&!isset(cj_identity($actor,$draftId,'client')['number']),'Reviewed party change does not carry the previous personal identifier');
+  ph_check(!cj_identity_matches(cj_owned($actor,'job',$draftId),'client',$bound),'A stale identifier cannot match the new party');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailBefore,'Commercial workflow neither sends nor queues mail');
 
 
