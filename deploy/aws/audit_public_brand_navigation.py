@@ -42,7 +42,13 @@ def local_url(value,base=BASE+"/"):
 
 def retired_public_route(value,base=BASE+"/"):
     """Recognize exact obsolete public URLs without probing them or echoing queries."""
-    u=local_url(value,base)
+    # Recognition only: also flag old HTTP addresses, without relaxing the
+    # HTTPS-only network fetch allowlist in local_url/get.
+    try:
+        raw=urllib.parse.urlsplit(urllib.parse.urljoin(base,value))
+        if raw.scheme=="http":raw=raw._replace(scheme="https")
+        u=local_url(raw.geturl())
+    except ValueError:return None
     if not u or u.query or u.fragment:return None
     if u.path=="/media-centre" or re.fullmatch(r"/writing(?:/[a-z0-9-]+)?",u.path):
         return u.path
