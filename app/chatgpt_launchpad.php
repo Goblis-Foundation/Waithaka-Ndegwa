@@ -71,6 +71,7 @@ function chatlaunch_edit(int $uid,array $in):array {
   $r=chatlaunch_get($uid);$link=$r['links'][$id]??null;
   if(!$link)throw new InvalidArgumentException('Shortcut unavailable.');
   if((string)$link['version']!==(string)($in['version']??''))throw new RuntimeException('This shortcut changed. Reload.');
+  if(!empty($link['local_project'])&&portfolio_record_context($link)!==$entity)throw new InvalidArgumentException('Unlink the local working plan before changing this shortcut organisation.');
   $link=array_replace($link,compact('title','workspace','entity','pinned','archived'));
   $link['version']++;$link['updated']=time();$r['links'][$id]=$link;$r['version']++;
   comm_put(chatlaunch_key($uid),$r);return $link;
@@ -88,6 +89,54 @@ function chatlaunch_list(int $uid,string $entity,string $q,bool $archived):array
  usort($rows,static fn($a,$b)=>[!$a['pinned'],mb_strtolower($a['title']),$a['id']]<=>[!$b['pinned'],mb_strtolower($b['title']),$b['id']]);
  return $rows;
 }
+/** A local link is not an entitlement to native ChatGPT data. Preserve both
+ * original records; the private directory and project register remain separate. */
+function chatlaunch_project_link(int $uid,array $in):array {
+ if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm this local project association.');
+ $id=execproj_id($in['id']??null);$op=$in['operation']??null;
+ if(!in_array($op,['existing','create','unlink'],true))throw new InvalidArgumentException('Choose how to work with this saved project.');
+ return comm_lock('chatgpt.launchpad.'.$uid,static function()use($uid,$id,$op,$in){
+  return comm_lock('executive.project.'.$uid,static function()use($uid,$id,$op,$in){
+   return followup_atomic(static function()use($uid,$id,$op,$in){
+    $r=chatlaunch_get($uid);$link=$r['links'][$id]??null;
+    if(!is_array($link)||($link['kind']??'')!=='project'||($link['id']??'')!==$id)throw new InvalidArgumentException('Choose an original saved ChatGPT project, not a conversation.');
+    if((string)$link['version']!==(string)($in['version']??''))throw new RuntimeException('This shortcut changed. Reload before linking.');
+    $v=chatlaunch_url($link['url']);if($v['identity']!==$link['identity']||$v['kind']!=='project')throw new RuntimeException('Saved native project identity needs review.');
+    $prior=$link['local_project']??'';$history=$link['local_project_history']??[];
+    if(!is_array($history)||count($history)>=50)throw new RuntimeException('Project association history limit reached. Retain the existing records.');
+    if($op==='unlink'){
+     if($prior==='')throw new InvalidArgumentException('No local project is linked.');
+     $history[]=['project'=>execproj_id($prior),'action'=>'unlinked','at'=>time()];
+     unset($link['local_project']);
+    }else{
+     if($prior!=='')throw new InvalidArgumentException('This native shortcut already has a local working plan. Open it or explicitly unlink it first.');
+     if(!empty($link['archived']))throw new InvalidArgumentException('Restore the archived shortcut before linking a working plan.');
+     $entity=portfolio_record_context($link);if($entity==='unassigned')throw new InvalidArgumentException('Classify the native project under one organisation first.');
+     if($op==='create'){
+      $p=execproj_create_locked($uid,['request_id'=>execproj_id($in['request_id']??null),'title'=>$link['title'],'entity'=>$entity,'timezone'=>followup_timezone($uid),'objective'=>'','confirm'=>'1']);
+     }else $p=execproj_owned($uid,execproj_id($in['local_project']??null));
+     if(portfolio_record_context($p)!==$entity)throw new InvalidArgumentException('Choose a local plan with the same organisation context.');
+     foreach($r['links']as$otherId=>$other)if($otherId!==$id&&($other['local_project']??'')===$p['id'])throw new InvalidArgumentException('This local plan is already linked to another native project. Review the original association.');
+     $link['local_project']=$p['id'];$history[]=['project'=>$p['id'],'action'=>'linked','at'=>time()];
+    }
+    $link['local_project_history']=$history;$link['version']++;$link['updated']=time();$r['links'][$id]=$link;$r['version']++;
+    comm_put(chatlaunch_key($uid),$r);
+    return $link;
+   });
+  });
+ });
+}
+function chatlaunch_native_for_project(int $uid,array $p):?array {
+ if((int)($p['user']??0)!==$uid)return null;
+ $found=null;foreach(chatlaunch_get($uid)['links']as$l){
+  if(($l['local_project']??'')!==$p['id'])continue;
+  if($found!==null||($l['kind']??'')!=='project'||portfolio_record_context($l)!==portfolio_record_context($p))throw new RuntimeException('Native project association needs review.');
+  $v=chatlaunch_url($l['url']);if($v['identity']!==$l['identity']||$v['kind']!=='project')throw new RuntimeException('Native project identity needs review.');
+  $found=['id'=>$l['id'],'title'=>$l['title'],'url'=>$v['url'],'archived'=>(bool)$l['archived']];
+ }
+ return $found;
+}
+
 /** An explicit minimal, one-entity aggregate handoff. Do not return source text,
  * titles, participant names, project addresses, IDs, tokens or payment details.
  * Tags select local records; they are not remote organisational grants. */
@@ -126,6 +175,7 @@ function chatlaunch_dispatch(string $path):bool {
   $action=$_POST['action']??'';
   if($action==='import'){$r=chatlaunch_import($uid,$_POST);flash('success',$r['created'].' shortcut(s) saved; '.$r['duplicates'].' already retained. Original ChatGPT records are unchanged.');}
   elseif($action==='edit'){chatlaunch_edit($uid,$_POST);flash('success','Local shortcut updated. Original ChatGPT project or conversation is unchanged.');}
+  elseif($action==='project_link'){$l=chatlaunch_project_link($uid,$_POST);flash('success','Local project association saved. Native ChatGPT records are unchanged.');if(!empty($l['local_project']))redirect(url('/write/projects?id='.$l['local_project']));}
   elseif($action==='bridge'){chatlaunch_bridge_set($uid,$_POST);flash('success','Local read-only connection policy saved. This does not install or connect a ChatGPT plugin.');}
   elseif($action==='context'){
    if(($_POST['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm preparing the selected minimal context.');
@@ -134,5 +184,6 @@ function chatlaunch_dispatch(string $path):bool {
   if($action!=='context')redirect(url('/write/chatgpt'.($archived?'?archived=1':'')));
  }catch(InvalidArgumentException|RuntimeException $e){$error=$e->getMessage();}catch(Throwable){$error='The local action could not be completed. No ChatGPT account was changed.';}}
  $rows=[];try{$rows=chatlaunch_list($uid,$selected,$q,$archived);}catch(Throwable){$error='Saved directory could not be read. Review retained records; an empty list is not proof that no shortcuts exist.';}
- render_write('chatgpt_launchpad',['writeTitle'=>'ChatGPT workspace','shortcuts'=>$rows,'selected'=>$selected,'q'=>$q,'archived'=>$archived,'handoff'=>$handoff,'bridgePolicy'=>chatlaunch_bridge_policy($uid),'canExecutiveAi'=>$uid>0&&$uid===(int)(comm_config()['owner']??0),'error'=>$error]);return true;
+ $projectPlans=null;try{$projectPlans=array_column(execproj_rows($uid),null,'id');}catch(Throwable){/* Unknown inventory is not an empty set. */}
+ render_write('chatgpt_launchpad',['writeTitle'=>'ChatGPT workspace','shortcuts'=>$rows,'projectPlans'=>$projectPlans,'selected'=>$selected,'q'=>$q,'archived'=>$archived,'handoff'=>$handoff,'bridgePolicy'=>chatlaunch_bridge_policy($uid),'canExecutiveAi'=>$uid>0&&$uid===(int)(comm_config()['owner']??0),'error'=>$error]);return true;
 }
