@@ -29,3 +29,9 @@ studio_check(substr_count($out,'<figure>')===4&&strpos($out,'first.jpg')<strpos(
 studio_check(str_contains($out,'width="1600"')&&str_contains($out,'height="900"')&&str_contains($out,'loading="lazy"')&&str_contains($out,'alt="Context photograph"')&&!str_contains($out,'<script>'),'Image dimensions, lazy loading, meaningful alt text and escaped captions retained.');
 foreach([array_replace($photos[0],['section'=>'s99']),array_replace($photos[0],['alt'=>'']),array_replace($photos[0],['url'=>'javascript:alert(1)'])]as$bad){$rejected=false;try{article_photo_insert($html,[$bad]);}catch(InvalidArgumentException){$rejected=true;}studio_check($rejected,'Invalid section, missing photo description and unsafe URLs reject.');}
 echo "PASS: editorial profiles, structured article drafts and multiple photo placement.\n";
+
+if(function_exists('imagewebp')&&function_exists('imagecreatefromstring')){
+ $temp=tempnam(sys_get_temp_dir(),'wk-photo-fixture-');$image=imagecreatetruecolor(1800,900);imagefill($image,0,0,imagecolorallocate($image,30,90,130));imagepng($image,$temp);imagedestroy($image);
+ $prepared=null;try{$prepared=article_photo_prepare($temp,'image/png');$size=getimagesize($prepared['path']);studio_check($prepared['width']===1600&&$prepared['height']===800&&$size['mime']==='image/webp','New inline photo is optimised with preserved aspect ratio and real dimensions.');}
+ finally{if($prepared&&is_file($prepared['path']))unlink($prepared['path']);unlink($temp);}
+}
