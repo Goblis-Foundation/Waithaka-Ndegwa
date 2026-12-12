@@ -43,9 +43,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.goto(host+'module-activation.html');
  ok(await page.locator('.activation-card').count()===15,'All historical streams and the executive AI stream remain');
  const workAreas=await page.locator('[data-activation-work-area]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-activation-work-area')));
- ok(workAreas.length===56&&new Set(workAreas).size===56,'Every preserved work area appears exactly once in the grouped activation inventory');
+ ok(workAreas.length===57&&new Set(workAreas).size===57,'Every preserved work area appears exactly once in the grouped activation inventory');
  ok(await page.locator('[data-activation-stream]').count()===15&&await page.locator('[data-activation-unlinked] [data-activation-work-area]').count()===8,'All mapped and unlinked work-area groups remain visible');
- ok(await page.locator('[data-activation-stream="393"] [data-activation-work-area]').count()===12,'All newer executive work areas are visible within their own acceptance stream');
+ ok(await page.locator('[data-activation-stream="393"] [data-activation-work-area]').count()===13,'All newer executive work areas are visible within their own acceptance stream');
  const stream=page.locator('[data-activation-stream="340"]');
  await stream.locator('summary').click();
  ok(await stream.locator('a[href$="/write/reconciliation#jikimu-open-access-20261207"]').isVisible(),'Independent access gate opens the exact historical evidence');
