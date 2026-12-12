@@ -143,9 +143,8 @@ function executive_ai_dispatch(string $path):bool {
   $provider=is_string($_POST['provider']??null)?$_POST['provider']:'';
   $entity=portfolio_context($_POST['entity']??null);if($entity==='unassigned')throw new ExecutiveAiException('Choose one specific organisation or personal context.');
   $task=is_string($_POST['task']??null)?$_POST['task']:'';
-  $source=is_string($_POST['source']??null)?$_POST['source']:'';
+  $source=executive_ai_source($_POST['source']??null);
   if($projectRequested){$projectBlocked=true;$candidate=executive_ai_project_preview($uid,$_POST['project_id']??null);executive_ai_project_assert($candidate,$_POST['project_version']??null,$entity);$projectPreview=$candidate;$projectBlocked=false;}
-  $source=executive_ai_source($source);
   if(($_POST['consent']??'')!=='1')throw new ExecutiveAiException('Confirm sharing this exact selected text with the selected provider.');
   $instructions=executive_ai_instructions($task,$entity);$config=executive_ai_config($provider);
   if(!journeys_rate_limit('executive-ai-hour',(string)$uid,6,3600)||!journeys_rate_limit('executive-ai-day',(string)$uid,24,86400))throw new ExecutiveAiException('The executive inference request limit has been reached. Continue manually.');
