@@ -476,6 +476,44 @@ try{
   $copyPage=ph_request($copyPath);$cancel=ph_form($copyPage['body'],'cancel')+['reason'=>'Fixture duplicate source reviewed','confirm'=>'1'];
   ph_check(ph_request($copyPath,$cancel)['status']===302&&actionplan_owned($actor,$copy['id'])['state']==='cancelled','Cancelled unexecuted plan retained');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Reviewed action plans do not send or queue mail');
+  // AI assistance remains detached from approval and external execution.
+  $aiActionPath=$actionBase.'?kind=document&source='.$originalContract['id'];
+  $aiSourcePage=ph_request($aiActionPath);
+  $aiDraftInput=ph_form($aiSourcePage['body'],'create')+['title'=>'Fixture AI preparation','timezone'=>'Africa/Nairobi','items'=>[['title'=>'','responsible'=>'','due'=>'','type'=>'task','evidence'=>'']],'empty_draft'=>'1','source_review'=>'1','confirm'=>'1'];
+  $aiCountBefore=count(followup_rows($actor));
+  ph_check(ph_request($aiActionPath,$aiDraftInput)['status']===302&&count(followup_rows($actor))===$aiCountBefore,'Explicit AI preparation draft may start empty without creating a commitment');
+  $aiDrafts=array_values(array_filter(actionplan_rows($actor),static fn($x)=>$x['title']==='Fixture AI preparation'));
+  $aiDraft=$aiDrafts[0];$aiPid=$aiDraft['id'];$aiPlanPath=$actionBase.'?id='.$aiPid;$aiPage=ph_request($aiPlanPath);
+  ph_check($aiDraft['items']===[]&&str_contains($aiPage['body'],'AI preparation and independent review'),'AI controls available for empty current draft');
+  $emptyApproval=['action'=>'commit','csrf'=>ph_form($aiPage['body'],'ai-infer')['csrf'],'version'=>(string)$aiDraft['version'],'plan_digest'=>actionplan_digest($aiDraft),'approve_actions'=>'1','confirm'=>'1'];
+  ph_check(ph_request($aiPlanPath,$emptyApproval)['status']===200&&count(followup_rows($actor))===$aiCountBefore,'Empty plan cannot be executed even by forged approval form');
+  $aiRequest=ph_form($aiPage['body'],'ai-infer')+['selected'=>'Synthetic selected excerpt only','mode'=>'draft','ai_consent'=>'1','confirm'=>'1'];
+  $mockCalls=0;$mockProviders=[];$fixtureConfigure=static fn($provider)=>['model'=>'fixture-only'];
+  $fixtureGenerate=static function($provider,$config,$instructions,$selected)use(&$mockCalls,&$mockProviders){
+   $mockCalls++;$mockProviders[]=$provider;
+   if($selected!=='Synthetic selected excerpt only'||$config['model']!=='fixture-only')throw new RuntimeException('Fixture disclosure boundary violated.');
+   return $provider==='openai'?'{"items":[{"title":"Fixture AI review task","responsible":"","due":"","type":"review","evidence":"Selected fixture excerpt"}]}':'Fixture independent audit: review the unknown deadline.';
+  };
+  try{actionplan_ai_infer($actor,$aiPid,array_replace($aiRequest,['ai_consent'=>'0']),$fixtureConfigure,$fixtureGenerate);ph_check(false,'AI without consent blocked');}catch(InvalidArgumentException){ph_check($mockCalls===0,'Missing AI consent prevents provider attempt');}
+  $suggested=actionplan_ai_infer($actor,$aiPid,$aiRequest,$fixtureConfigure,$fixtureGenerate);
+  $suggestions=array_values($suggested['ai_attempts']);$suggestion=$suggestions[0];
+  ph_check($mockCalls===1&&$mockProviders===['openai']&&$suggestion['state']==='completed'&&$suggestion['selection_hash']===hash('sha256',$aiRequest['selected'])&&$suggested['items']===[]&&count(followup_rows($actor))===$aiCountBefore,'Mock OpenAI output retained separately, exact selection hashed, no tasks executed');
+  try{actionplan_ai_infer($actor,$aiPid,$aiRequest,$fixtureConfigure,$fixtureGenerate);ph_check(false,'Replayed AI request blocked');}catch(RuntimeException|InvalidArgumentException){ph_check($mockCalls===1,'Replayed request cannot invoke provider again');}
+  $aiPage=ph_request($aiPlanPath);$adopt=ph_form($aiPage['body'],'ai-adopt')+['adopt_reviewed'=>'1','confirm'=>'1'];
+  ph_check(ph_request($aiPlanPath,array_replace($adopt,['suggestion_digest'=>str_repeat('0',64)]))['status']===200&&actionplan_owned($actor,$aiPid)['items']===[],'Forged suggestion digest cannot replace draft items');
+  ph_check(ph_request($aiPlanPath,$adopt)['status']===302,'Explicit suggestion adoption saves editable draft');
+  $aiDraft=actionplan_owned($actor,$aiPid);
+  ph_check($aiDraft['state']==='draft'&&count($aiDraft['items'])===1&&$aiDraft['items'][0]['title']==='Fixture AI review task'&&$aiDraft['items'][0]['due']===''&&count($aiDraft['history'])===1&&count(followup_rows($actor))===$aiCountBefore,'Adoption retains earlier draft, unknown date and approval boundary');
+  $aiPage=ph_request($aiPlanPath);$auditRequest=ph_form($aiPage['body'],'ai-infer')+['selected'=>'Synthetic selected excerpt only','mode'=>'audit','ai_consent'=>'1','confirm'=>'1'];
+  $audited=actionplan_ai_infer($actor,$aiPid,$auditRequest,$fixtureConfigure,$fixtureGenerate);
+  $lastAudit=array_values($audited['ai_attempts'])[1];
+  ph_check($mockProviders===['openai','anthropic']&&$lastAudit['result']['audit']==='Fixture independent audit: review the unknown deadline.'&&$audited['items']===$aiDraft['items'],'Independent Claude audit retains review notes without changing draft');
+  try{actionplan_ai_parse('{"items":[{"title":"Fixture","responsible":"","due":"","type":"send","evidence":"Fixture"}]}','draft');ph_check(false,'Unsupported action type rejected');}catch(Throwable $e){if($e instanceof RuntimeException&&$e->getMessage()==='Unsupported action type rejected')throw $e;ph_check(true,'Unsupported model action cannot be adopted');}
+  $aiPage=ph_request($aiPlanPath);$badRequest=ph_form($aiPage['body'],'ai-infer')+['selected'=>'Synthetic selected excerpt only','mode'=>'draft','ai_consent'=>'1','confirm'=>'1'];
+  $invalidResponse=actionplan_ai_infer($actor,$aiPid,$badRequest,$fixtureConfigure,static fn()=>'{"items":[],"execute":true}');
+  $lastInvalid=array_values($invalidResponse['ai_attempts'])[2];
+  ph_check($lastInvalid['state']==='invalid response'&&$lastInvalid['result']===null&&$invalidResponse['items']===$aiDraft['items']&&count(followup_rows($actor))===$aiCountBefore,'Unexpected model response retained only as failed receipt, no execution');
+  ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Mock AI drafting, review and adoption do not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');
   $bank=ph_form($jp['body'],'profile')+['entity'=>'personal','currency'=>'KES','seller'=>'Synthetic Supplier','email'=>'supplier@example.invalid','address'=>'Fixture billing address','tax_registration'=>'registered','pin'=>'A000000000Z','holder'=>'Synthetic Supplier','account'=>'000000000001','bank_name'=>'Fixture Bank','branch'=>'Fixture Branch','swift'=>'TESTKE00','verification'=>'Synthetic independently checked evidence','active'=>'1','supplier_review'=>'1','confirm'=>'1'];

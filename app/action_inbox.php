@@ -4,6 +4,7 @@ require_once __DIR__.'/knowledge.php';
 require_once __DIR__.'/letters.php';
 require_once __DIR__.'/document_inbox.php';
 require_once __DIR__.'/voice_notes.php';
+require_once __DIR__.'/action_plan_ai.php';
 
 /** Reviewed local action orchestration. Original records and the commitment
  * register remain authoritative; plans are approval and execution receipts.
@@ -67,8 +68,8 @@ function actionplan_parse_token(mixed $token):array{
  if(!is_string($token)||!preg_match('/^(document|letter|note|voice):([a-f0-9]{32}(?:\.[a-f0-9]{32})?):([a-f0-9]{64})$/D',$token,$m))throw new InvalidArgumentException('Choose an exact source revision.');
  knowledge_path($m[1],$m[2]);return ['kind'=>$m[1],'id'=>$m[2],'digest'=>$m[3]];
 }
-function actionplan_actions(array $in):array{
- $items=$in['items']??null;if(!is_array($items)||count($items)<1||count($items)>5||!array_is_list($items))throw new InvalidArgumentException('Enter one to five local action proposals.');
+function actionplan_actions(array $in,bool $allowEmpty=false):array{
+ $items=$in['items']??null;if(!is_array($items)||(!$allowEmpty&&count($items)<1)||count($items)>5||!array_is_list($items))throw new InvalidArgumentException('Enter one to five local action proposals.');
  $out=[];$seen=[];
  foreach($items as$item){
   if(!is_array($item))throw new InvalidArgumentException('Invalid action proposal.');
@@ -84,10 +85,10 @@ function actionplan_actions(array $in):array{
   if(isset($seen[$key]))throw new InvalidArgumentException('Remove repeated actions within this plan.');
   $seen[$key]=true;$a['action_key']=$key;$out[]=$a;
  }
- if(!$out)throw new InvalidArgumentException('Enter at least one local action proposal.');return $out;
+ if(!$out&&!$allowEmpty)throw new InvalidArgumentException('Enter at least one local action proposal.');return $out;
 }
-function actionplan_fields(array $in):array{
- return ['title'=>reader_text($in['title']??'','Action plan title',200,true),'timezone'=>comm_zone($in['timezone']??'Africa/Nairobi')->getName(),'items'=>actionplan_actions($in)];
+function actionplan_fields(array $in,bool $allowEmpty=false):array{
+ return ['title'=>reader_text($in['title']??'','Action plan title',200,true),'timezone'=>comm_zone($in['timezone']??'Africa/Nairobi')->getName(),'items'=>actionplan_actions($in,$allowEmpty)];
 }
 function actionplan_digest(array $r):string{return field_digest([$r['source'],$r['title'],$r['timezone'],$r['items']]);}
 function actionplan_preference(int $uid):array{
@@ -104,7 +105,7 @@ function actionplan_pause(int $uid,array $in):void{
 function actionplan_create(int $uid,array $in):array{
  actionplan_owner($uid);field_confirm($in);
  if(($in['source_review']??null)!=='1')throw new InvalidArgumentException('Review the selected original before preparing a plan.');
- $token=actionplan_parse_token($in['source_token']??null);$request=field_nonce($in['request_id']??null);$id=substr(hash('sha256','actionplan|'.$uid.'|'.$request),0,32);$fields=actionplan_fields($in);
+ $token=actionplan_parse_token($in['source_token']??null);$request=field_nonce($in['request_id']??null);$id=substr(hash('sha256','actionplan|'.$uid.'|'.$request),0,32);$fields=actionplan_fields($in,($in['empty_draft']??null)==='1');
  return comm_lock(actionplan_source_lock($uid,$token['kind']),function()use($uid,$id,$token,$fields){
   $s=actionplan_source($uid,$token['kind'],$token['id'],true);
   if(!hash_equals($s['digest'],$token['digest']))throw new InvalidArgumentException('The source changed. Open and review its current revision.');
@@ -148,6 +149,7 @@ function actionplan_change(int $uid,string $id,array $in,string $action):array{
     $next['history'][]=['prior'=>array_intersect_key($r,array_flip(['title','timezone','items','version'])),'at'=>time()];return actionplan_store($uid,$next);
    }
    if($action!=='commit')throw new InvalidArgumentException('Choose a supported action plan operation.');
+   if(!$r['items'])throw new InvalidArgumentException('Add and review at least one local action before approving execution.');
    if(actionplan_preference($uid)['paused'])throw new RuntimeException('Local plan execution is paused. Review the control first.');
    $digest=actionplan_digest($r);
    if(($in['approve_actions']??null)!=='1'||!is_string($in['plan_digest']??null)||!hash_equals($digest,$in['plan_digest']))throw new InvalidArgumentException('Approve the exact saved actions and review their evidence.');
@@ -219,9 +221,11 @@ function actionplan_dispatch(string $path):bool{
   $action=$_POST['action']??'';
   if($action==='create')$r=actionplan_create($uid,$_POST);
   elseif($action==='preference'){actionplan_pause($uid,$_POST);flash('success','Local execution control saved.');redirect(url('/write/action-inbox'));}
+  elseif($r&&$action==='ai-infer')$r=actionplan_ai_infer($uid,$r['id'],$_POST);
+  elseif($r&&$action==='ai-adopt')$r=actionplan_ai_adopt($uid,$r['id'],$_POST);
   elseif($r&&in_array($action,['edit','cancel','commit'],true))$r=actionplan_change($uid,$r['id'],$_POST,$action);
   else throw new InvalidArgumentException('Choose an action inbox operation.');
-  flash('success',$r['state']==='committed'?'Local commitments retained and verified. No provider or mailbox action was performed.':'Private plan retained. No external action was performed.');
+  flash('success',$action==='ai-infer'?'AI attempt receipt retained; review its outcome. No commitment or mailbox action was performed.':($r['state']==='committed'?'Local commitments retained and verified. No provider or mailbox action was performed.':'Private plan retained. No external action was performed.'));
   redirect(url('/write/action-inbox?id='.$r['id']));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The plan action could not be confirmed. Check the saved receipt and original commitment register before any retry.';}}
  try{
@@ -233,5 +237,7 @@ function actionplan_dispatch(string $path):bool{
    }
   }
  }catch(Throwable){if($error==='')$error='Some saved plan or control records could not be read. Do not assume an empty inbox.';}
- render_write('action_inbox',['writeTitle'=>'Reviewed action inbox','actionPlan'=>$r,'actionSource'=>$source,'actionRows'=>$rows,'actionReceipts'=>$receipts,'actionStatus'=>$status,'actionPreferences'=>$prefs,'actionError'=>$error]);return true;
+ $aiToken='';$aiSelection='';$aiProviders=[];
+ if($r&&$r['state']==='draft'&&$status==='current')try{$aiToken=actionplan_ai_token($uid,$r);$aiSelection=actionplan_ai_selection($uid,$r);$aiProviders=executive_ai_readiness();}catch(Throwable){}
+ render_write('action_inbox',['actionAiToken'=>$aiToken,'actionAiSelection'=>$aiSelection,'actionAiProviders'=>$aiProviders,'writeTitle'=>'Reviewed action inbox','actionPlan'=>$r,'actionSource'=>$source,'actionRows'=>$rows,'actionReceipts'=>$receipts,'actionStatus'=>$status,'actionPreferences'=>$prefs,'actionError'=>$error]);return true;
 }
