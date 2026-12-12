@@ -26,5 +26,10 @@ assert.equal(context.notificationPath('//evil.example/portal/communication'),'/p
  let install;handlers.install({waitUntil:p=>{install=p;}});await install;assert(keys.includes('/assets/images/icon-192.png?v=20261029c'));
  let reply;handlers.fetch({request:{method:'GET',mode:'cors',url:'https://www.waithakandegwa.com/assets/images/icon-192.png'},respondWith:p=>{reply=p;}});assert.equal((await reply).key,'/assets/images/icon-192.png?v=20261029c');
  let cached=false;handlers.fetch({request:{method:'GET',mode:'cors',url:'https://www.waithakandegwa.com/api/visitor-statistics'},respondWith:()=>{cached=true;}});assert.equal(cached,false);
- console.log('PASS: CDN-recognised icon versioning, public/private favicon links, offline icon rollover and live-API cache exclusion.');
+ const capture=fs.readFileSync(root+'/assets/js/field-capture.js','utf8');
+ assert(!/\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket)\s*\(/.test(capture),'Local field preview contains no network transport');
+ assert(capture.includes('URL.createObjectURL(selected)')&&capture.includes('URL.revokeObjectURL(localUrl)'),'Local preview releases the device object URL');
+ const fieldView=fs.readFileSync(root+'/views/write/field_operations.php','utf8');
+ assert(fieldView.includes('capture="environment" data-field-video disabled')&&fieldView.includes('data-field-permission'),'Native camera capture is disabled until explicit permission acknowledgement');
+ console.log('PASS: CDN-recognised icon versioning, public/private favicon links, offline icon rollover, live-API cache exclusion and local capture boundary.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
