@@ -152,6 +152,53 @@ function article_photo_upload(int $uid,array $post,array $in,array $files):array
   finally{foreach($prepared as$r)if(is_file($r['path']))unlink($r['path']);}
  });
 }
+/** A two-hour, owner/article/revision-bound form token prevents stale or replayed
+ * submissions from creating another billable attempt after receipt retention. */
+function article_studio_request_issue(int $uid,int $id,int $revision):string {
+ $nonce=bin2hex(random_bytes(16));$issued=time();$key=(string)app_config('app_key');
+ if($key==='')throw new RuntimeException('The secure request token is unavailable.');
+ return $nonce.'.'.$issued.'.'.hash_hmac('sha256','article-inference|'.$uid.'|'.$id.'|'.$revision.'|'.$nonce.'|'.$issued,$key);
+}
+function article_studio_request_validate(int $uid,int $id,int $revision,mixed $token):array {
+ $key=(string)app_config('app_key');$now=time();
+ if($key===''||!is_string($token)||!preg_match('/^([a-f0-9]{32})\.([0-9]{10})\.([a-f0-9]{64})$/D',$token,$m))throw new InvalidArgumentException('Reload the article AI request form.');
+ $issued=(int)$m[2];$expected=hash_hmac('sha256','article-inference|'.$uid.'|'.$id.'|'.$revision.'|'.$m[1].'|'.$issued,$key);
+ if($issued>$now||$issued+7200<=$now||!hash_equals($expected,$m[3]))throw new InvalidArgumentException('The article AI request expired or belongs to another revision. Reload the form.');
+ return ['id'=>$m[1],'expires'=>$issued+7200];
+}
+function article_studio_attempt_key(int $uid):string {return 'article.ai.receipts.'.$uid;}
+function article_studio_attempt_assert_unused(int $uid,string $request):void {
+ if(isset(comm_get(article_studio_attempt_key($uid))[$request]))throw new ExecutiveAiException('This article AI request was already attempted. Review its retained outcome before starting a new request.');
+}
+/** Reserve before network I/O, under the same lock as the final receipt. Never
+ * evict a still-valid token. The receipt contains metadata, not source/output. */
+function article_studio_attempt_begin(int $uid,array $request,int $id,int $revision,string $provider,string $mode,string $profile):void {
+ $key=article_studio_attempt_key($uid);
+ comm_lock($key,function()use($key,$uid,$request,$id,$revision,$provider,$mode,$profile){
+  $rows=comm_get($key);$nonce=$request['id'];$now=time();
+  if(isset($rows[$nonce]))throw new ExecutiveAiException('This article AI request was already attempted. Review its retained outcome before starting a new request.');
+  if($request['expires']<=$now)throw new InvalidArgumentException('The article AI request expired. Reload the form.');
+  // Retain the most recent 100 receipts; remove only expired tokens if needed.
+  if(count($rows)>=100){foreach($rows as$k=>$row){if((int)($row['expires']??PHP_INT_MAX)<=$now){unset($rows[$k]);if(count($rows)<100)break;}}}
+  if(count($rows)>=100)throw new ExecutiveAiException('Article AI attempt history is full. No new request was sent.');
+  if(!journeys_rate_limit('article-studio-ai',(string)$uid,6,3600)||!journeys_rate_limit('article-studio-day',(string)$uid,20,86400))throw new InvalidArgumentException('Article AI usage limit reached. Continue manually.');
+  $rows[$nonce]=['at'=>$now,'expires'=>$request['expires'],'article'=>$id,'revision'=>$revision,'provider'=>$provider,'task'=>$mode,'profile'=>$profile,'state'=>'attempting'];
+  comm_put($key,$rows);
+ });
+}
+function article_studio_attempt_finish(int $uid,string $nonce,string $state):void {
+ if(!in_array($state,['completed suggestion','unconfirmed'],true))throw new InvalidArgumentException('Invalid article AI attempt outcome.');
+ $key=article_studio_attempt_key($uid);
+ comm_lock($key,function()use($key,$nonce,$state){
+  $rows=comm_get($key);
+  if(($rows[$nonce]['state']??null)!=='attempting')throw new ExecutiveAiException('The article AI attempt receipt is unavailable or already finalized. Review history before retrying.');
+  $rows[$nonce]['state']=$state;$rows[$nonce]['finished_at']=time();comm_put($key,$rows);
+ });
+}
+function article_studio_attempt_history(int $uid,int $id):array {
+ $rows=array_filter(comm_get(article_studio_attempt_key($uid)),static fn($row)=>is_array($row)&&(int)($row['article']??0)===$id);
+ return array_slice(array_reverse($rows),0,10);
+}
 function article_studio_dispatch(string $path):bool {
  if(!in_array($path,['/write/article-studio','/write/article-photos'],true))return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
@@ -175,14 +222,23 @@ function article_studio_dispatch(string $path):bool {
     article_studio_provider($mode,$provider);
     if(($_POST['ai_consent']??'')!=='1')throw new InvalidArgumentException('Confirm the exact selected text and AI provider.');
     $selected=article_studio_source($selected);
+    $request=article_studio_request_validate($uid,(int)$post['id'],(int)$post['_draft_version'],$_POST['request_token']??null);
+    article_studio_attempt_assert_unused($uid,$request['id']);
     $config=executive_ai_config($provider);
-    if(!journeys_rate_limit('article-studio-ai',(string)$uid,6,3600)||!journeys_rate_limit('article-studio-day',(string)$uid,20,86400))throw new InvalidArgumentException('Article AI usage limit reached. Continue manually.');
-    if($provider==='openai'){
-     $raw=openai_generate($config['key'],$config['model'],$instructions,$selected,$mode==='draft'?article_studio_profiles()[$profile]['tokens']:2600);
-    }else{$raw=executive_ai_generate($provider,$config,$instructions,$selected);}
-    if($mode==='draft')$draft=article_studio_draft_parse($raw);else $suggestion=article_studio_text($raw,16000,'review result');
+    article_studio_attempt_begin($uid,$request,(int)$post['id'],(int)$post['_draft_version'],$provider,$mode,$profile);
+    try{
+     if($provider==='openai')$raw=openai_generate($config['key'],$config['model'],$instructions,$selected,$mode==='draft'?article_studio_profiles()[$profile]['tokens']:2600);
+     else $raw=executive_ai_generate($provider,$config,$instructions,$selected);
+     $completed=$mode==='draft'?article_studio_draft_parse($raw):article_studio_text($raw,16000,'review result');
+    }catch(Throwable $e){article_studio_attempt_finish($uid,$request['id'],'unconfirmed');throw $e;}
+    article_studio_attempt_finish($uid,$request['id'],'completed suggestion');
+    if($mode==='draft')$draft=$completed;else $suggestion=$completed;
    }
   }
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof WriterConflict||$e instanceof ExecutiveAiException||$e instanceof OpenAiRequestException||$e instanceof MediaLibraryException||get_class($e)===RuntimeException::class?$e->getMessage():'The article action could not be confirmed. Your saved article remains available.';}
- render_write($path==='/write/article-photos'?'article_photos':'article_studio',compact('post','sections','error','draft','suggestion','selected','profile','mode','provider')+['applyVersion'=>$applyVersion??null,'writeTitle'=>$path==='/write/article-photos'?'Article photos':'Article production studio','profiles'=>article_studio_profiles(),'providers'=>$path==='/write/article-studio'&&$post?executive_ai_readiness():executive_ai_catalog()]);return true;
+ $requestToken='';$attempts=[];if($path==='/write/article-studio'&&$post){
+  try{$attempts=article_studio_attempt_history($uid,(int)$post['id']);$requestToken=article_studio_request_issue($uid,(int)$post['id'],(int)$post['_draft_version']);}
+  catch(Throwable){if($error==='')$error='Secure AI request history is unavailable. No new inference can be submitted.';}
+ }
+ render_write($path==='/write/article-photos'?'article_photos':'article_studio',compact('post','sections','error','draft','suggestion','selected','profile','mode','provider','requestToken','attempts')+['applyVersion'=>$applyVersion??null,'writeTitle'=>$path==='/write/article-photos'?'Article photos':'Article production studio','profiles'=>article_studio_profiles(),'providers'=>$path==='/write/article-studio'&&$post?executive_ai_readiness():executive_ai_catalog()]);return true;
 }

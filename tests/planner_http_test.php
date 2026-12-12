@@ -13,6 +13,8 @@ foreach (['functions', 'journeys', 'operations', 'newsletter', 'reader','founder
 require_once dirname(__DIR__).'/app/communication.php';
 require_once dirname(__DIR__).'/app/portfolio.php';
 require_once dirname(__DIR__).'/app/executive_projects.php';
+require_once dirname(__DIR__).'/app/executive_ai.php';
+require_once dirname(__DIR__).'/app/article_studio.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
@@ -174,6 +176,19 @@ try{
    foreach([['draft','openai'],['audit','anthropic'],['review','gemini'],['research','foundry']]as[$task,$provider]){
     $articleDisabled=ph_request($articleUrl,array_replace($articleForm,['mode'=>$task,'provider'=>$provider,'ai_consent'=>'1']));ph_check($articleDisabled['status']===200&&str_contains($articleDisabled['body'],'not enabled for executive requests')&&str_contains($articleDisabled['body'],'Synthetic idea for review'),'Every article AI route honors disabled executive provider configuration and retains selected source.');
    }
+   $articleReceiptKey=article_studio_attempt_key($actor);$beforeArticleReceipts=comm_get($articleReceiptKey);
+   try{
+    ph_check(preg_match('/^[a-f0-9]{32}\.[0-9]{10}\.[a-f0-9]{64}$/D',$articleForm['request_token']??'')===1,'Article AI form has a revision-bound request token.');
+    $badToken=ph_request($articleUrl,array_replace($articleForm,['request_token'=>'forged','ai_consent'=>'1']));ph_check(str_contains($badToken['body'],'Reload the article AI request form')&&comm_get($articleReceiptKey)===$beforeArticleReceipts,'Forged request does not reserve or invoke a provider.');
+    $localToken=article_studio_request_issue($actor,$articleFixtureId,(int)$articleForm['version']);$localRequest=article_studio_request_validate($actor,$articleFixtureId,(int)$articleForm['version'],$localToken);
+    $wrongRevision=false;try{article_studio_request_validate($actor,$articleFixtureId,(int)$articleForm['version']+1,$localToken);}catch(InvalidArgumentException){$wrongRevision=true;}ph_check($wrongRevision,'Request token is pinned to the exact article revision.');
+    article_studio_attempt_begin($actor,$localRequest,$articleFixtureId,(int)$articleForm['version'],'openai','draft','analysis');
+    $claimed=comm_get($articleReceiptKey)[$localRequest['id']];ph_check($claimed['state']==='attempting'&&!array_intersect(['source','response','key'],array_keys($claimed)),'Receipt reserves one attempt before inference and stores metadata only.');
+    $duplicate=false;try{article_studio_attempt_begin($actor,$localRequest,$articleFixtureId,(int)$articleForm['version'],'openai','draft','analysis');}catch(ExecutiveAiException){$duplicate=true;}ph_check($duplicate,'Atomic receipt reservation refuses duplicate attempts.');
+    article_studio_attempt_finish($actor,$localRequest['id'],'unconfirmed');ph_check(comm_get($articleReceiptKey)[$localRequest['id']]['state']==='unconfirmed','Failed or interrupted attempt outcome remains retained.');
+    $httpNonce=explode('.',$articleForm['request_token'])[0];$seed=comm_get($articleReceiptKey);$seed[$httpNonce]=array_replace($claimed,['state'=>'completed suggestion']);comm_put($articleReceiptKey,$seed);
+    $replay=ph_request($articleUrl,array_replace($articleForm,['ai_consent'=>'1']));ph_check(str_contains($replay['body'],'already attempted')&&str_contains($replay['body'],'Recent AI attempts')&&comm_get($articleReceiptKey)===$seed,'Replayed form stops before configuration or inference and displays private receipt history.');
+   }finally{comm_put($articleReceiptKey,$beforeArticleReceipts);}
    $photoPage=ph_request('/write/article-photos?id='.$articleFixtureId);ph_check($photoPage['status']===200&&str_contains($photoPage['body'],'After section: Evidence')&&substr_count($photoPage['body'],'name="photo_files[]"')===6,'Photo placement offers six uploads and actual saved sections.');
    $apply=array_replace($articleForm,['action'=>'apply','title'=>'Reviewed synthetic headline','standfirst'=>'Reviewed summary','body'=>"Original thought.\n\n# Evidence\n\nReviewed supporting observation.",'verification'=>'Verify the observation.','selected_source'=>'Synthetic selected source','confirm'=>'1']);
    $beforeArticle=writer_post_by_id($articleFixtureId);
