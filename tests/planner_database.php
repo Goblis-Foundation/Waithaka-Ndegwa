@@ -550,6 +550,34 @@ pd($p['state']==='completed'&&$p['version']===$version+1&&count($p['milestones']
 px(fn()=>execproj_milestone_state($uid,$pid,$transition($p,$a,'open')));
 px(fn()=>execproj_project_state($uid,$pid,['version'=>$version,'state'=>'active','reason'=>'Stale decision','confirm'=>'1']));
 pd(execproj_rows($uid+1)===[],'Project records owner isolated');
+
+$rem=execproj_create($uid,array_replace($projectInput,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Audit remediation fixture']));
+$rid=$rem['id'];$remRequest=bin2hex(random_bytes(16));$remOutput="High: Regression tests are missing.\nCheck the release evidence.";
+$remReceipt=array_replace($aiReceipt,['project'=>$rid,'project_version'=>$rem['version'],'provider'=>'anthropic','task'=>'audit','output_digest'=>hash('sha256',$remOutput)]);
+comm_put($aiReceiptKey,$aiReceiptsBefore+[$remRequest=>$remReceipt]);
+$remAudit=executive_ai_review_save($uid,['project'=>$rid,'request_id'=>$remRequest,'response'=>$remOutput,'confirm'=>'1']);
+comm_put($aiReceiptKey,$aiReceiptsBefore);
+$remIn=['version'=>$rem['version'],'audit_review'=>$remRequest,'audit_digest'=>$remAudit['digest'],'audit_excerpt'=>'Regression tests are missing.','audit_severity'=>'high','title'=>'Restore regression coverage','due'=>'2027-01-10','confirm'=>'1'];
+px(fn()=>execproj_milestone_create($uid,$rid,array_replace($remIn,['confirm'=>'0']),true));
+px(fn()=>execproj_milestone_create($uid,$rid,array_replace($remIn,['version'=>0]),true));
+px(fn()=>execproj_milestone_create($uid,$rid,array_replace($remIn,['audit_excerpt'=>'Fabricated audit observation']),true));
+px(fn()=>execproj_milestone_create($uid,$rid,array_replace($remIn,['audit_digest'=>str_repeat('0',64)]),true));
+px(fn()=>execproj_milestone_create($uid,$rid,array_replace($remIn,['audit_review'=>$auditRequest]),true));
+px(fn()=>execproj_milestone_create($uid+1,$rid,$remIn,true));
+pd(execproj_owned($uid,$rid)===$rem,'Rejected audit remediation leaves project unchanged');
+$remSaved=execproj_milestone_create($uid,$rid,$remIn,true);$remId=array_key_first($remSaved['milestones']);$remMilestone=$remSaved['milestones'][$remId];
+pd($remMilestone['audit_source']['review']===$remRequest&&$remMilestone['audit_source']['excerpt']===$remIn['audit_excerpt']&&$remMilestone['audit_source']['severity']==='high'&&$remMilestone['state']==='open','Explicitly accepted Claude finding retains exact source as open corrective milestone');
+pd(execproj_milestone_create($uid,$rid,$remIn,true)===$remSaved,'Repeated audit excerpt creates no duplicate milestone');
+px(fn()=>execproj_milestone_create($uid,$rid,array_replace($remIn,['title'=>'Duplicate with changed title']),true));
+$remExceptions=array_values(array_filter(execproj_exceptions($uid,$when,'labl-group',[],[]),static fn($r)=>$r['url']==='/write/projects?id='.$rid.'#milestone-'.$remId));
+pd(count($remExceptions)===1&&$remExceptions[0]['critical']&&str_contains($remExceptions[0]['reason'],'high-severity Claude finding'),'Open high-severity finding remains visible even with a distant deadline');
+px(fn()=>execproj_project_state($uid,$rid,['version'=>$remSaved['version'],'state'=>'completed','reason'=>'Premature closure','confirm'=>'1']));
+$remDone=execproj_milestone_state($uid,$rid,$transition($remSaved,$remId,'completed'));
+pd($remDone['milestones'][$remId]['audit_source']===$remMilestone['audit_source']&&$remDone['milestones'][$remId]['state']==='completed','Completion retains the immutable audit provenance');
+pd(!array_filter(execproj_exceptions($uid,$when,'labl-group',[],[]),static fn($r)=>$r['url']==='/write/projects?id='.$rid.'#milestone-'.$remId),'Resolved remediation leaves open critical queue');
+pd(executive_ai_reviews($uid,$rid)===[$remAudit],'Accepting a finding never edits the retained audit');
+foreach([execproj_key($uid,$rid),executive_ai_review_key($uid,$rid)]as$fixtureKey)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureKey]);
+
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Project and source links create no correspondence');
 echo "PASS: durable private projects, exact source links, cycle detection, transitive prerequisites, cancellation and reopening, explicit closure and deadline exceptions.\n";
 
