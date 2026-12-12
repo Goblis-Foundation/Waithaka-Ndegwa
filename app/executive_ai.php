@@ -158,6 +158,18 @@ function executive_ai_audit_text(array $preview,?array $audit):string {
  if($audit!==null)$text.="\n\nRetained OpenAI suggestion (unverified), source project revision ".$audit['project_version'].":\n".$audit['response'];
  try{return executive_ai_source($text);}catch(ExecutiveAiException){throw new ExecutiveAiException('The combined audit preview exceeds the selected-text limit. Start a standalone audit and manually select the evidence. No content was truncated or sent.');}
 }
+/** Accept only a human-selected, verbatim excerpt of an immutable Claude audit.
+ * The project milestone records the owner's decision, not independent proof. */
+function executive_ai_remediation_source(int $uid,array $p,array $in):array {
+ $key=executive_ai_review_key($uid,$p['id']);$id=execproj_id($in['audit_review']??null);
+ $r=comm_get($key,[])[$id]??null;$digest=$in['audit_digest']??null;
+ if(!is_array($r)||($r['project']??'')!==$p['id']||($r['entity']??'')!==portfolio_record_context($p)||($r['provider']??'')!=='anthropic'||($r['task']??'')!=='audit'||!is_string($r['response']??null)||!is_string($r['digest']??null)||!is_string($digest)||!hash_equals($r['digest'],$digest)||!hash_equals($r['digest'],hash('sha256',$r['response']))||!is_int($r['project_version']??null)||$r['project_version']<1||$r['project_version']>(int)$p['version'])throw new ExecutiveAiException('Select the exact retained Claude audit from this project.');
+ $raw=$in['audit_excerpt']??null;if(!is_string($raw)||strlen($raw)>8000||!mb_check_encoding($raw,'UTF-8'))throw new InvalidArgumentException('Paste a short exact excerpt from the retained audit.');
+ $excerpt=trim(str_replace(["\r\n","\r"],"\n",$raw));if(mb_strlen($excerpt)<12||mb_strlen($excerpt)>2000||!str_contains($r['response'],$excerpt))throw new InvalidArgumentException('Paste an exact audit excerpt of 12 to 2,000 characters without rewriting it.');
+ $severity=$in['audit_severity']??null;if(!in_array($severity,['critical','high','medium','low','unclassified'],true))throw new InvalidArgumentException('Choose the owner-assessed severity.');
+ return ['review'=>$id,'digest'=>$digest,'project_version'=>$r['project_version'],'provider'=>'anthropic','excerpt'=>$excerpt,'severity'=>$severity];
+}
+
 function executive_ai_review_save(int $uid,array $in):array {
  if(($in['confirm']??'')!=='1')throw new ExecutiveAiException('Confirm retaining the exact AI suggestion privately.');
  $project=execproj_id($in['project']??null);$key=executive_ai_review_key($uid,$project);$request=execproj_id($in['request_id']??null);
