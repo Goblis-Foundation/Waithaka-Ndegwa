@@ -31,6 +31,7 @@ preg_match('~<nav id="site-main-nav"[^>]*>(.*?)</nav>~s',$mainView,$mainNavigati
 rc(!empty($mainNavigation)&&!str_contains($mainNavigation[1],'goals-2030'),'Goal 2030 removed from all primary navigation sizes.');
 rc(str_contains($mainView,'/about#goals-2030'),'Footer still offers in-page 2030 section link.');
 rc(str_contains($homeView,'href="#goals-2030"')&&str_contains($aboutView,'href="#goals-2030"'),'Homepage and About retain in-page Goal 2030 access.');
+rc(str_contains($homeView,"url('/opportunities')")&&str_contains($homeView,'home-latest-grid'),'Reader-first homepage retains both current opportunities and published editorial discovery.');
 rc(str_contains($impactView,'id="goals-2030"'),'Goal 2030 remains a section with unchanged anchor.');
 $items=reconciliation_items();$ids=array_column($items,'id');$required=['writer-login','admin-redesign','admin-identities','module-integrity','worker-delivery','pwa-brand-20261028','ai-research-20261105','communications-cycle-20261028','brand','goal-navigation','footer','sitewide-flow','search-ui','speaking','location','email','monthly','opportunities','features','jobs','microsoft-actions','microsoft-domain','accounts','whatsapp','socials','planner','impact','google-expansion','google-actions','calendar-refresh','private-preparation','other-networks','giving','consent'];
 rc(count($ids)===count(array_unique($ids))&&!array_diff($required,$ids),'Every one of the 34 historical work-area IDs is preserved without duplicates.');
