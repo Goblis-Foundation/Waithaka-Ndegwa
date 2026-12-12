@@ -15,6 +15,23 @@ check(!csrf_matches(str_repeat('a',64),[]),'Array CSRF token must fail.');
 check(!csrf_matches(str_repeat('a',64),str_repeat('b',64)),'Wrong CSRF token must fail.');
 check(csrf_matches(str_repeat('a',64),str_repeat('a',64)),'Valid CSRF token must pass.');
 $_SESSION=[];check(strlen(csrf_token())===64,'Generated token must be full length.');
+$originalUri=$_SERVER['REQUEST_URI']??null;
+foreach(['/portal'=>'/write','/portal/projects?id=abc'=>'/write/projects?id=abc','/portals'=>'/portals','/portalx/ai'=>'/portalx/ai']as$a=>$b)check(wn_portal_internal_uri($a)===$b,'Exact internal portal dispatch: '.$a);
+$_SERVER['REQUEST_URI']='/portal/documents?id='.str_repeat('a',32);
+check(path_only()==='/write/documents'&&url('/write/projects')===base_url().'/portal/projects','Portal uses the original protected handler and canonical links.');
+check(writer_login_destination($_SERVER['REQUEST_URI'])==='/write/documents?id='.str_repeat('a',32),'Portal login preserves validated record selectors.');
+check(writer_login_destination('/portal/documents?token=secret')==='/write/documents','Portal login strips arbitrary private parameters.');
+check(url('/write/connections/callback/tiktok_business/')===base_url().'/write/connections/callback/tiktok_business/','Registered OAuth callback remains exact.');
+check(url('/write/activity/callback/google_health')===base_url().'/write/activity/callback/google_health','Activity OAuth callback remains exact.');
+check(wn_portal_href('/writing/example')==='/writing/example'&&wn_portal_href('https://outside.example/write/projects')==='https://outside.example/write/projects','Public writing and external URLs are not changed.');
+check(wn_portal_href('/write/opportunities/delivery?token=old')==='/portal/desk/reviews','Retired opportunity shortcut resolves without forwarding a token.');
+$markup='<a href="/write/projects?id=abc&amp;x=1">Original /write</a><form action="/write/save"><button formaction="/write/new">Save</button></form><div data-url="/write/notes"></div><script>const x="/write/save";</script><textarea>/write/save</textarea><a href="https://outside.example/write/projects">External</a>';
+$converted=wn_portal_html($markup);
+check(str_contains($converted,'href="/portal/projects?id=abc&amp;x=1"')&&str_contains($converted,'action="/portal/save"')&&str_contains($converted,'formaction="/portal/new"')&&str_contains($converted,'data-url="/portal/notes"'),'Portal rewrites actual local link/form/data URLs.');
+check(str_contains($converted,'Original /write')&&str_contains($converted,'<script>const x="/write/save";</script>')&&str_contains($converted,'<textarea>/write/save</textarea>')&&str_contains($converted,'https://outside.example/write/projects')&&wn_portal_html($converted)===$converted,'Raw content, external links and idempotence are preserved.');
+check(wn_portal_legacy_location('/write/projects?id=abc','GET','navigate','document')==='/portal/projects?id=abc','Old browser bookmarks migrate in the same origin.');
+foreach([['/write/save','POST','navigate','document'],['/write/passkey','GET','cors','empty'],['/write/connections/callback/google_calendar?code=secret','GET','navigate','document'],['/write/activity/callback/strava','GET','navigate','document'],['/write/../logout','GET','navigate','document'],['//evil.example/write','GET','navigate','document']]as$args)check(wn_portal_legacy_location(...$args)===null,'No redirect of callbacks, action requests or malformed paths.');
+if($originalUri===null)unset($_SERVER['REQUEST_URI']);else $_SERVER['REQUEST_URI']=$originalUri;
 
 $payloads=[
     '<div><img src="https://example.test/a.jpg" onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)">link</a></div>',
