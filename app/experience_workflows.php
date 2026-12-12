@@ -102,9 +102,52 @@ function ux_pending_counts(): array {
  $queries=['Enquiries awaiting a next step'=>"SELECT COUNT(*) FROM reader_enquiries WHERE status IN ('new','waiting')",'Email needing attention'=>"SELECT COUNT(*) FROM email_outbox WHERE status IN ('failed','ambiguous')",'Publishing jobs needing review'=>"SELECT COUNT(*) FROM publishing_jobs WHERE status IN ('failed','ambiguous','reconnect')",'Private article drafts'=>"SELECT COUNT(*) FROM posts WHERE status='draft'"];
  $out=[];foreach($queries as$label=>$sql)try{$out[$label]=(int)db()->query($sql)->fetchColumn();}catch(Throwable){$out[$label]=null;}return $out;
 }
+/** Check effective public metadata, not private desk draft fields. All
+ * findings are editorial prompts, never inferred Google ranking penalties. */
+function ux_seo_review(array $rows):array {
+ $seenTitles=[];$seenDescriptions=[];
+ $prepared=[];
+ foreach($rows as$r){
+  $title=plain_text((string)($r['seo_title']??''))?:plain_text((string)($r['title']??''));
+  $description=plain_text((string)($r['seo_description']??''))?:plain_text((string)($r['standfirst']??''));
+  if($description==='')$description=excerpt((string)($r['content_html']??''),160);
+  $titleKey=mb_strtolower($title);$descriptionKey=mb_strtolower($description);
+  if($titleKey!=='')$seenTitles[$titleKey]=($seenTitles[$titleKey]??0)+1;
+  if($descriptionKey!=='')$seenDescriptions[$descriptionKey]=($seenDescriptions[$descriptionKey]??0)+1;
+  $prepared[]=[$r,$title,$description,$titleKey,$descriptionKey];
+ }
+ $out=[];foreach($prepared as[$r,$title,$description,$titleKey,$descriptionKey]){
+  $notes=[];
+  if($title==='')$notes[]='Add a distinct descriptive search title.';
+  elseif(($seenTitles[$titleKey]??0)>1)$notes[]='Another sampled page has the same effective search title.';
+  if(mb_strlen($title)>80)$notes[]='Review whether the search title can be more focused.';
+  if($description==='')$notes[]='Add a useful original summary.';
+  elseif(($seenDescriptions[$descriptionKey]??0)>1)$notes[]='Another sampled page has the same effective search description.';
+  if(trim((string)($r['seo_description']??''))===''&&trim((string)($r['standfirst']??''))==='')$notes[]='Review the generated excerpt; write an original summary.';
+  if(mb_strlen($description)>220)$notes[]='Review the preview description for focus; length is not a ranking rule.';
+  if(empty($r['image_ready']))$notes[]='Approved relevant photograph is missing or awaiting review.';
+  elseif(empty($r['image_alt_ready']))$notes[]='Write an accurate featured-image description instead of a fallback title.';
+  $out[]=['id'=>(int)$r['id'],'title'=>$r['title'],'url'=>$r['url'],'effective_title'=>$title,'effective_description'=>$description,'notes'=>$notes];
+ }
+ return $out;
+}
 function ux_seo_audit(): array {
- $q=db()->query('SELECT p.id,p.title,p.slug,p.standfirst,p.featured_image,p.featured_image_alt FROM posts p WHERE '.published_where().' ORDER BY p.published_at DESC,p.id DESC LIMIT 200');$rows=$q->fetchAll();$seen=[];$out=[];
- foreach($rows as$p){$notes=[];$title=trim($p['title']);$key=mb_strtolower($title);if(isset($seen[$key]))$notes[]='Another sampled article uses the same title.';$seen[$key]=true;if(mb_strlen($title)>80)$notes[]='Review whether the title can be more focused.';if(trim((string)($p['standfirst']??''))==='')$notes[]='Add a useful original summary for readers and search previews.';if(!empty($p['featured_image'])&&trim((string)($p['featured_image_alt']??''))==='')$notes[]='Add an accurate featured-image description.';$r=desk_post_record((int)$p['id']);$out[]=['id'=>(int)$p['id'],'title'=>$title,'url'=>url($r?desk_path($r):'/my-thoughts/'.$p['slug']),'notes'=>$notes];}return $out;
+ $q=db()->query('SELECT p.id,p.title,p.slug,p.standfirst,p.seo_title,p.seo_description,p.content_html,p.featured_image,p.featured_image_alt,p.featured_image_caption FROM posts p WHERE '.editorial_public_where().' ORDER BY p.published_at DESC,p.id DESC LIMIT 200');
+ $rows=[];foreach($q->fetchAll()as$p){$image=abp_post_image($p);$p['url']=url('/my-thoughts/'.$p['slug']);$p['image_ready']=$image['url']!=='';$p['image_alt_ready']=!empty($image['real_photo'])&&trim((string)$image['alt'])!==''||$p['image_ready']&&trim((string)$p['featured_image_alt'])!=='';$rows[]=$p;}
+ // Public desk records use the frozen public fields and article, never the
+ // current writer draft. Keep each original canonical opportunity URL.
+ foreach(['opportunity','sponsored']as$kind)foreach(desk_public_list($kind)as$r){
+  if($kind==='opportunity'&&!opportunity_person_visible_record($r))continue;
+  $p=$r['public']['article']??null;if(!is_array($p))continue;
+  $publicRecord=$r;$publicRecord['fields']=$r['public']['fields'];
+  $image=eb_record_image($publicRecord,$p,false);$p['id']=(int)$r['post_id'];$p['url']=url(desk_path($r));
+  // The desk route's actual search metadata is its public title/standfirst,
+  // not optional private writer SEO overrides.
+  $p['seo_title']='';$p['seo_description']='';if($kind==='sponsored')$p['standfirst']='Sponsored feature. '.($p['standfirst']?:excerpt($p['content_html'],220));
+  $p['image_ready']=!empty($image['url'])||$kind==='sponsored'&&!empty($p['featured_image']);$p['image_alt_ready']=!empty($image['alt'])||$kind==='sponsored'&&!empty($p['featured_image_alt']);$rows[]=$p;
+  if(count($rows)>=200)break 2;
+ }
+ return ux_seo_review(array_slice($rows,0,200));
 }
 function ux_dispatch(string $path): bool {
  if($path==='/publishing-sitemap.xml'){journeys_method(['GET','HEAD']);header('Content-Type: application/xml; charset=utf-8');if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo sitemap_xml(ux_sitemap_entries());return true;}
