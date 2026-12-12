@@ -111,26 +111,51 @@ function executive_ai_generate(string $provider,array $config,string $instructio
  }else throw new ExecutiveAiException('Choose a supported provider.');
  return executive_ai_response($provider,$response);
 }
+/** A local, explicit project preview. No linked record, person, history,
+ * correspondence or external data is expanded into the selected text. */
+function executive_ai_project_preview(int $uid,mixed $id):array {
+ if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new ExecutiveAiException('Project AI review is available only to the workspace owner.');
+ $p=execproj_owned($uid,execproj_id($id));$entity=portfolio_record_context($p);
+ if($entity==='unassigned')throw new ExecutiveAiException('Classify this project under one organisation before requesting AI review.');
+ $lines=['Project: '.$p['title'],'Organisation: '.portfolio_entities()[$entity],'Saved revision: '.(int)$p['version'],'Project state: '.$p['state'],'Target date: '.($p['due']?:'Unspecified'),'Timezone: '.$p['timezone'],'Objective: '.($p['objective']?:'Unspecified'),'Milestones:'];
+ $milestones=$p['milestones'];$ordinals=[];$i=0;foreach($milestones as$key=>$m)$ordinals[$key]=++$i;
+ foreach($milestones as$key=>$m){
+  $deps=[];foreach($m['dependencies']as$d)$deps[]=isset($ordinals[$d])?'M'.$ordinals[$d]:'Unresolved reference';
+  $lines[]='M'.$ordinals[$key].' | '.$m['title'].' | state: '.$m['state'].' | due: '.($m['due']?:'Unspecified').' | prerequisites: '.($deps?implode(', ',$deps):'None').' | dependency chain: '.(execproj_blockers($m,$milestones)?'Unresolved':'No unresolved prerequisites');
+ }
+ if(!$milestones)$lines[]='No retained milestones.';
+ $lines[]='Linked source records, personal responsibility labels and decision histories are not expanded. This is saved project information, not independent verification of completion.';
+ try{$source=executive_ai_source(implode("\n",$lines));}catch(ExecutiveAiException){throw new ExecutiveAiException('This project exceeds the selected-text limit. Start an unlinked request and manually select the relevant excerpt; no project details were truncated or sent.');}
+ return ['id'=>$p['id'],'version'=>(int)$p['version'],'entity'=>$entity,'title'=>$p['title'],'source'=>$source];
+}
+function executive_ai_project_assert(array $preview,mixed $version,string $entity):void {
+ if(!is_string($version)||$version!==(string)$preview['version'])throw new ExecutiveAiException('The project revision changed. Reload its current preview before making another request.');
+ if($entity!==$preview['entity'])throw new ExecutiveAiException('Keep the exact selected project organisation.');
+}
+
 function executive_ai_dispatch(string $path):bool {
  if($path!=='/write/ai')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'Owner access required.';return true;}
- $providers=executive_ai_readiness();$provider='openai';$entity='personal';$task='summary';$source='';$result='';$error='';
+ $providers=executive_ai_readiness();$provider='openai';$entity='personal';$task='summary';$source='';$result='';$error='';$projectPreview=null;$projectBlocked=false;$projectRequested=array_key_exists('project',$_GET)||(is_post()&&array_key_exists('project_id',$_POST));
+ if(!is_post()&&$projectRequested){try{$projectPreview=executive_ai_project_preview($uid,$_GET['project']??null);$entity=$projectPreview['entity'];$task='plan';$source=$projectPreview['source'];}catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();$projectBlocked=true;}catch(Throwable){$error='The selected project could not be read.';$projectBlocked=true;}}
  if(is_post()){verify_csrf();try{
   $provider=is_string($_POST['provider']??null)?$_POST['provider']:'';
   $entity=portfolio_context($_POST['entity']??null);if($entity==='unassigned')throw new ExecutiveAiException('Choose one specific organisation or personal context.');
   $task=is_string($_POST['task']??null)?$_POST['task']:'';
-  $source=executive_ai_source($_POST['source']??null);
+  $source=is_string($_POST['source']??null)?$_POST['source']:'';
+  if($projectRequested){$projectBlocked=true;$candidate=executive_ai_project_preview($uid,$_POST['project_id']??null);executive_ai_project_assert($candidate,$_POST['project_version']??null,$entity);$projectPreview=$candidate;$projectBlocked=false;}
+  $source=executive_ai_source($source);
   if(($_POST['consent']??'')!=='1')throw new ExecutiveAiException('Confirm sharing this exact selected text with the selected provider.');
   $instructions=executive_ai_instructions($task,$entity);$config=executive_ai_config($provider);
   if(!journeys_rate_limit('executive-ai-hour',(string)$uid,6,3600)||!journeys_rate_limit('executive-ai-day',(string)$uid,24,86400))throw new ExecutiveAiException('The executive inference request limit has been reached. Continue manually.');
   $request=$_POST['request_id']??'';if(!is_string($request)||!preg_match('/^[a-f0-9]{32}$/D',$request))throw new ExecutiveAiException('Reload the request form.');
   $key='executive.ai.receipts.'.$uid;
-  comm_lock($key,function()use($key,$request,$provider,$entity,$task){$rows=comm_get($key,[]);if(isset($rows[$request]))throw new ExecutiveAiException('This request was already attempted. Review its retained outcome before making a new request.');$rows[$request]=['at'=>time(),'provider'=>$provider,'entity'=>$entity,'task'=>$task,'state'=>'attempting'];comm_put($key,array_slice($rows,-100,null,true));});
+  comm_lock($key,function()use($key,$request,$provider,$entity,$task,$projectPreview){$rows=comm_get($key,[]);if(isset($rows[$request]))throw new ExecutiveAiException('This request was already attempted. Review its retained outcome before making a new request.');$rows[$request]=['at'=>time(),'provider'=>$provider,'entity'=>$entity,'task'=>$task,'state'=>'attempting'];if($projectPreview!==null){$rows[$request]['project']=$projectPreview['id'];$rows[$request]['project_version']=$projectPreview['version'];}comm_put($key,array_slice($rows,-100,null,true));});
   try{$result=executive_ai_generate($provider,$config,$instructions,$source);$state='completed suggestion';}catch(Throwable){$state='unconfirmed';}
   comm_lock($key,function()use($key,$request,$state){$rows=comm_get($key,[]);if(isset($rows[$request])){$rows[$request]['state']=$state;comm_put($key,$rows);}});
   if($state==='unconfirmed')throw new ExecutiveAiException('The selected provider did not return a verified complete suggestion. The attempt is retained; no automatic retry, fallback or action was performed.');
  }catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable){$error='The request could not be completed. No automated external action was performed.';}}
  $receipts=[];try{$receipts=array_slice(array_reverse(comm_get('executive.ai.receipts.'.$uid,[])),0,10);}catch(Throwable){}
- render_write('executive_ai',compact('providers','provider','entity','task','source','result','error','receipts')+['writeTitle'=>'AI Operations Centre']);return true;
+ render_write('executive_ai',compact('providers','provider','entity','task','source','result','error','receipts','projectPreview','projectBlocked','projectRequested')+['writeTitle'=>'AI Operations Centre']);return true;
 }
