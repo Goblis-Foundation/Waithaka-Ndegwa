@@ -159,7 +159,7 @@ function field_session_calendar_read(int $uid,array $r):array{
  [, $id]=field_calendar_id($uid,$r['id'],'session');$item=comm_get('planner.item.'.$uid.'.'.$id);
  if(!$item)return [];if((int)($item['user']??0)!==$uid||($item['id']??null)!==$id)throw new RuntimeException('The existing programme record cannot be verified.');
  $s=$r['schedule']??[];
- return ['id'=>$id,'same'=>($item['start']??null)===($s['start']??null)&&($item['end']??null)===($s['end']??null)&&($item['title']??null)===field_session_title($r)&&portfolio_record_context($item)===$r['entity']&&empty($item['recipients']),'status'=>$item['status']??'unknown'];
+ return ['id'=>$id,'same'=>($item['start']??null)===($s['start']??null)&&($item['end']??null)===($s['end']??null)&&($item['title']??null)===field_session_title($r)&&portfolio_record_context($item)===$r['entity']&&empty($item['recipients']),'status'=>$item['status']??'unknown','start'=>$item['start']??null];
 }
 function field_session_calendar(int $uid,string $id,array $in):array{
  field_confirm($in);return comm_lock('field.'.$uid,function()use($uid,$id,$in){
@@ -187,7 +187,7 @@ function field_calendar_read(int $uid,array $trip,array $leg):array {
  [, $id]=field_calendar_id($uid,$trip['id'],$leg['id']);$r=comm_get('planner.item.'.$uid.'.'.$id);
  if(!$r)return [];
  if((int)($r['user']??0)!==$uid||($r['id']??null)!==$id)throw new RuntimeException('The existing calendar record cannot be verified.');
- return ['id'=>$id,'same'=>empty($leg['cancelled'])&&($r['title']??null)===field_leg_title($leg)&&($r['start']??null)===$leg['start']&&($r['end']??null)===$leg['end']&&portfolio_record_context($r)===$trip['entity']&&empty($r['recipients']),'status'=>$r['status']??'unknown'];
+ return ['id'=>$id,'same'=>empty($leg['cancelled'])&&($r['title']??null)===field_leg_title($leg)&&($r['start']??null)===$leg['start']&&($r['end']??null)===$leg['end']&&portfolio_record_context($r)===$trip['entity']&&empty($r['recipients']),'status'=>$r['status']??'unknown','start'=>$r['start']??null];
 }
 function field_calendar_handoff(int $uid,string $id,array $in):array {
  field_confirm($in);$legId=field_nonce($in['leg']??null);
@@ -199,7 +199,7 @@ function field_calendar_handoff(int $uid,string $id,array $in):array {
   [$nonce,$plannedId]=field_calendar_id($uid,$id,$legId);
   // Explicit local plan only. UTC preserves both departure and arrival instants.
   // No recipient, provider call, booking block or invitation is inferred.
-  $saved=planner_save($uid,['request_id'=>$nonce,'title'=>field_leg_title($leg),'timezone'=>'Africa/Nairobi','start'=>gmdate('Y-m-d\TH:i:s\Z',$leg['start']),'end'=>gmdate('Y-m-d\TH:i:s\Z',$leg['end']),'kind'=>'travel','entity'=>$r['entity'],'reminder_sequence'=>'inherit','reminder'=>'20','notes'=>'Private journey source: '.$id.' / '.$legId,'recipients'=>'']);
+  $saved=planner_save($uid,['request_id'=>$nonce,'title'=>field_leg_title($leg),'timezone'=>$leg['from_zone'],'start'=>gmdate('Y-m-d\TH:i:s\Z',$leg['start']),'end'=>gmdate('Y-m-d\TH:i:s\Z',$leg['end']),'kind'=>'travel','entity'=>$r['entity'],'reminder_sequence'=>'inherit','reminder'=>'20','notes'=>'Private journey source: '.$id.' / '.$legId,'recipients'=>'']);
   if($saved['id']!==$plannedId)throw new RuntimeException('Programme handoff needs review.');
   return field_calendar_read($uid,$r,$leg);
  });
