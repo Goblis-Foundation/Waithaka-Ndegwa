@@ -154,18 +154,20 @@ function office_fixture_read(string $bytes,string $format,callable $inspect):arr
   return planner_office_extract($path,$format);
  }finally{unlink($path);}
 }
-$xlsx=meeting_output($meetingNote,$meetingRecord,'xlsx');wc($xlsx['download']&&$xlsx['name']==='meeting-actions.xlsx'&&str_contains($xlsx['mime'],'spreadsheetml.sheet'),'Native workbook MIME and attachment name');
+$xlsx=meeting_output($meetingNote,$meetingRecord,'xlsx');wc($xlsx['download']&&$xlsx['name']==='waithaka-ndegwa-meeting-actions.xlsx'&&str_contains($xlsx['mime'],'spreadsheetml.sheet'),'Native workbook MIME and attachment name');
 $workbook=office_fixture_read($xlsx['bytes'],'xlsx',function(ZipArchive $z){
  $sheet=$z->getFromName('xl/worksheets/sheet1.xml');wc(str_contains($sheet,'<pane ySplit="1"')&&str_contains($sheet,'<autoFilter ref="A1:F3"')&&!str_contains($sheet,'<f>'),'Workbook has frozen headings, filtering and no formulas');
  wc(str_contains($sheet,'t="inlineStr"'),'Text cells are explicitly literal');
+ wc(str_contains($sheet,'Waithaka Ndegwa')&&str_contains($sheet,'www.waithakandegwa.com'),'Workbook print headers preserve current brand');
 });
 wc(array_column($workbook['sheets'],'name')===['Actions','Meeting'],'Action and meeting overview sheets preserve order');
 $actionRows=$workbook['sheets'][0]['rows'];wc($actionRows[1]['values']['B']===$meetingRecord['actions'][0]['title']&&$actionRows[1]['metadata']['B']['type']==='inlineStr'&&!isset($actionRows[1]['metadata']['B']['formula']),'Formula-shaped action title remains inert');
 wc($actionRows[2]['values']['E']==='2026-12-15'&&$actionRows[2]['values']['F']==='Confirmed & reviewed.','Dates and reviewed source excerpts remain literal');
 $overview=$workbook['sheets'][1]['rows'];$joined='';foreach($overview as$row)if(str_starts_with($row['values']['A'],'Discussion'))$joined.=$row['values']['B'];
 wc($joined===$longDiscussion,'Long summary passages split without loss');
+wc(in_array('Waithaka Ndegwa | www.waithakandegwa.com',array_column(array_column($overview,'values'),'B'),true),'Workbook carries explicit current brand');
 wc(meeting_office_text('_x0041_',true)==='_x005F_x0041_'&&meeting_office_text('_x0041_')==='_x0041_','Literal Excel escape syntax is preserved without changing slide text');
-$pptx=meeting_output($meetingNote,$meetingRecord,'pptx');wc($pptx['download']&&$pptx['name']==='meeting-presentation.pptx'&&str_contains($pptx['mime'],'presentationml.presentation'),'Native deck MIME and attachment name');
+$pptx=meeting_output($meetingNote,$meetingRecord,'pptx');wc($pptx['download']&&$pptx['name']==='waithaka-ndegwa-meeting-presentation.pptx'&&str_contains($pptx['mime'],'presentationml.presentation'),'Native deck MIME and attachment name');
 $deck=office_fixture_read($pptx['bytes'],'pptx',function(ZipArchive $z){
  wc($z->locateName('ppt/slideMasters/slideMaster1.xml')!==false&&$z->locateName('ppt/slideLayouts/slideLayout1.xml')!==false&&$z->locateName('ppt/theme/theme1.xml')!==false,'Presentation contains master, layout and theme');
  $presentation=$z->getFromName('ppt/presentation.xml');wc(str_contains($presentation,'cx="12192000" cy="6858000"'),'Widescreen presentation dimensions');
