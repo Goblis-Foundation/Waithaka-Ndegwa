@@ -326,6 +326,7 @@ function planner_dispatch(string $path): bool {
  if(isset($_GET['edit'])){try{$edit=planner_owned($uid,(string)$_GET['edit']);}catch(Throwable){$error='Program item unavailable.';}}
  try{$entityDefault=portfolio_context($_GET['entity']??null);}catch(InvalidArgumentException){$entityDefault='unassigned';}
  $rows=planner_day($uid,$date,$prefs['timezone']);$calendar=comm_get('planner.calendar.'.$uid);$mail=comm_records('planner.mail',5000);$mail=array_filter($mail,static fn($r)=>(int)$r['user']===$uid);
- render_write('program',compact('uid','date','prefs','rows','calendar','error','stage','edit','mail','entityDefault')+['writeTitle'=>'Daily program']);return true;
+ $calendarCoverage=[];try{$calendarCoverage=planner_calendar_coverage($uid,$date,$prefs['timezone'],time());}catch(Throwable){/* Preserve the existing agenda if coverage is unavailable. */}
+ render_write('program',compact('uid','date','prefs','rows','calendar','calendarCoverage','error','stage','edit','mail','entityDefault')+['writeTitle'=>'Daily program']);return true;
 }
 
