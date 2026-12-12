@@ -53,6 +53,7 @@ if(!$dashCanCommunicate)$groups[2][2]=array_values(array_filter($groups[2][2],st
 if($dashboard['is_owner']){
  $groups[1][2][]=['/write/jobs','Jobs & commercial documents','Rate cards, quotations, invoices, payment receipts and reviewed supplier profiles'];
  $groups[2][2][]=['/write/travel','Travel & journeys','Private air, water and land itineraries and reviewed programme handoff'];
+ $groups[3][2][]=['/write/letters','Letters Centre','Private correspondence folders, monthly references, AI drafting and optional signatures'];
  $groups[3][2][]=['/write/speeches','Speeches Centre','Ideas, speech manuscripts, fact and rights review, branded outputs'];
  $groups[3][2][]=['/write/live-studio','Live & field studio','Interview and broadcast preparation, local capture and reviewed destinations'];
  array_unshift($groups[0][2],['/write/ai','AI Operations Centre','Choose a provider; review projects and selected source text']);
