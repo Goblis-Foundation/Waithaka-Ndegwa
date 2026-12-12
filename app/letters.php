@@ -6,6 +6,7 @@ require_once __DIR__.'/voice_notes.php';
 require_once __DIR__.'/article_studio.php';
 require_once __DIR__.'/executive_ai.php';
 require_once __DIR__.'/letter_layout.php';
+require_once __DIR__.'/letter_archive.php';
 
 /** Correspondence folders are encrypted private records. Original incoming
  * files remain in the verified document inbox; no email or publishing action. */
@@ -271,6 +272,7 @@ function letter_infer(int $uid,array $f,array $in):array{
  }finally{comm_lock('letter.'.$uid,function()use($rk,$nonce,$state){$rows=comm_get($rk);if(isset($rows[$nonce])){$rows[$nonce]['state']=$state;comm_put($rk,$rows);}});}
 }
 function letter_dispatch(string $path):bool{
+ if(letter_copy_dispatch($path))return true;
  if(!in_array($path,['/write/letters','/write/letters/output'],true))return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
