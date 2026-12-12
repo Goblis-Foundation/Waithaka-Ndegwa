@@ -145,7 +145,8 @@ function publishing_pick_media(string $slug,string $context,string $featured,arr
 function publishing_prepare_channels(array $input): array {
  $draft=publishing_normalize_draft($input);$message=$input['core_message']??'';
  if(!is_string($message)||mb_strlen($message)>6000)throw new InvalidArgumentException('Keep the core message under 6,000 characters.');
- $post=$draft['source_post_id']?writer_post_by_id($draft['source_post_id']):null;
+ // Distribution assistance must never pull an unreleased private working copy.
+ $post=null;if($draft['source_post_id']){$q=db()->prepare("SELECT * FROM posts WHERE id=? AND status IN ('published','scheduled') AND published_at IS NOT NULL");$q->execute([$draft['source_post_id']]);$post=$q->fetch()?:null;}
  if(trim($message)==='')$message=(string)($post['standfirst']??$draft['title']);$message=plain_text($message);
  if(trim($message)==='')throw new InvalidArgumentException('Add the core message to adapt.');
  $ai=[];if(($input['prepare_ai_consent']??'')==='1'){
