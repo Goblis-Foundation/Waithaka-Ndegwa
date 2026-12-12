@@ -432,6 +432,8 @@ try{
   $ep=ph_request($libraryBase.'?id='.$firstDoc['id']);$cycle=ph_form($ep['body'],'save')+['category'=>'agreement','folder'=>'Fixture','tags'=>'','previous_token'=>doclib_token($laterDoc),'version_confirm'=>'1','review_due'=>'','retention_note'=>'','confirm'=>'1'];
   ph_check(ph_request($libraryBase.'?id='.$firstDoc['id'],$cycle)['status']===200&&doclib_meta($actor,$firstDoc)['version']===0,'Cyclic document version links rejected');
   ph_check(count(doclib_chain($actor,$laterDoc))===1&&doclib_chain($actor,$laterDoc)[0]['id']===$firstDoc['id'],'Earlier version chain resolves original');
+  $filingSearch=knowledge_search($actor,knowledge_filters(['query'=>'Fixture contract folder Terms','kind'=>'document','entity'=>'personal']));
+  ph_check($filingSearch['total']===1&&$filingSearch['rows'][0]['id']===$laterDoc['id']&&!isset($filingSearch['rows'][0]['filing']['retention_note']),'Private search finds filing labels and tags without projecting retention evidence');
   $reviews=doclib_exceptions($actor,time(),'personal');ph_check(count(array_filter($reviews,static fn($x)=>$x['url']===$libraryPath&&$x['critical']))===1,'Retention review date appears in authoritative exception stream');
   $lp=ph_request($libraryPath);$compare=ph_form($lp['body'],'compare')+['before_token'=>doclib_token($firstDoc),'after_token'=>doclib_token($laterDoc),'confirm'=>'1'];
   $cmp=doclib_compare($actor,$compare);ph_check($cmp['counts']===['same'=>2,'removed'=>1,'added'=>2]&&$cmp['rows'][1]['before']['ref']==='L2','Bounded exact text diff preserves original line references');
