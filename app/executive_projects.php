@@ -102,16 +102,22 @@ function execproj_source_summary(array $p,array $m,array $commitments,array $act
  }
  return $out;
 }
-function execproj_milestone_create(int $uid,string $id,array $in):array {
- execproj_confirm($in);$nonce=execproj_id($in['request_id']??null);$mid=substr(hash('sha256','executive-milestone|'.$uid.'|'.$id.'|'.$nonce),0,32);
- return comm_lock('executive.project.'.$uid,function()use($uid,$id,$mid,$in){
+function execproj_milestone_create(int $uid,string $id,array $in,bool $fromAudit=false):array {
+ execproj_confirm($in);
+ $nonce=$fromAudit?'':execproj_id($in['request_id']??null);
+ return comm_lock('executive.project.'.$uid,function()use($uid,$id,$nonce,$in,$fromAudit){
   $p=execproj_owned($uid,$id);$fields=execproj_milestone_fields($uid,$p,$in);
+  if($fromAudit){
+   $source=executive_ai_remediation_source($uid,$p,$in);
+   $fields['audit_source']=$source;
+   $mid=substr(hash('sha256','audit-remediation|'.$uid.'|'.$id.'|'.$source['review'].'|'.hash('sha256',$source['excerpt'])),0,32);
+  }else $mid=substr(hash('sha256','executive-milestone|'.$uid.'|'.$id.'|'.$nonce),0,32);
   // The request identity is tied to selected source IDs, not mutable source versions.
   $signature=$fields;foreach(['commitment','activity']as$kind)if($signature[$kind])$signature[$kind]=$signature[$kind]['id'];$digest=execproj_digest($signature);
-  if(isset($p['milestones'][$mid])){if(!hash_equals($p['milestones'][$mid]['create_digest'],$digest))throw new RuntimeException('This milestone form was already used for different content. Reload.');return $p;}
+  if(isset($p['milestones'][$mid])){if(!hash_equals($p['milestones'][$mid]['create_digest'],$digest))throw new RuntimeException($fromAudit?'This audit excerpt already has a remediation milestone. Review the saved milestone before editing.':'This milestone form was already used for different content. Reload.');return $p;}
   execproj_version($p,$in);execproj_open($p);
   $total=0;foreach(execproj_rows($uid)as$other)$total+=count($other['milestones']);if($total>=1000)throw new RuntimeException('The private workspace has reached 1,000 retained milestones.');
-  $p['milestones'][$mid]=$fields+['id'=>$mid,'state'=>'open','create_digest'=>$digest,'created'=>time(),'updated'=>time(),'history'=>[['at'=>time(),'type'=>'created','reason'=>'Explicitly recorded milestone']]];
+  $p['milestones'][$mid]=$fields+['id'=>$mid,'state'=>'open','create_digest'=>$digest,'created'=>time(),'updated'=>time(),'history'=>[['at'=>time(),'type'=>'created','reason'=>$fromAudit?'Explicitly accepted finding from retained Claude audit':'Explicitly recorded milestone']]];
   execproj_validate_graph($p['milestones']);$p['version']++;$p['updated']=time();return execproj_write($uid,$p);
  });
 }
@@ -171,7 +177,9 @@ function execproj_exceptions(int $uid,int $now,string $selected,array $commitmen
    if($open&&$deadline==='undated')$reasons[]='No milestone deadline recorded.';
    if($open&&in_array($deadline,['overdue','today','soon'],true))$reasons[]='Due '.$m['due'].' · '.$deadline.'.';
    if($changed)$reasons[]='Linked source changed or is unavailable; check the original record.';
-   if($reasons)$out[]=['kind'=>'project milestone','title'=>$p['title'].' — '.$m['title'],'entity'=>$p['entity'],'reason'=>implode(' ',$reasons),'url'=>$url.'#milestone-'.$m['id'],'critical'=>!empty($blocked)||$changed||($open&&in_array($deadline,['overdue','today','soon'],true))];
+   $auditUrgent=$open&&in_array($m['audit_source']['severity']??null,['critical','high'],true);
+   if($auditUrgent)$reasons[]='Accepted '.($m['audit_source']['severity']).'-severity Claude finding requires corrective work and verification.';
+   if($reasons)$out[]=['kind'=>'project milestone','title'=>$p['title'].' — '.$m['title'],'entity'=>$p['entity'],'reason'=>implode(' ',$reasons),'url'=>$url.'#milestone-'.$m['id'],'critical'=>!empty($blocked)||$changed||$auditUrgent||($open&&in_array($deadline,['overdue','today','soon'],true))];
   }
  }
  return $out;
@@ -187,11 +195,11 @@ function execproj_dispatch(string $path):bool {
   if($action==='create_project'){if($prefill!==''&&portfolio_context($_POST['entity']??null)!==$selected)throw new InvalidArgumentException('Choose the selected commitment’s organisation context.');$project=execproj_create($uid,$_POST);}
   else{
    if(!$project||($_POST['project']??'')!==$project['id'])throw new InvalidArgumentException('Reload the exact project.');
-   $id=$project['id'];$project=match($action){'edit_project'=>execproj_project_edit($uid,$id,$_POST),'project_state'=>execproj_project_state($uid,$id,$_POST),'create_milestone'=>execproj_milestone_create($uid,$id,$_POST),'edit_milestone'=>execproj_milestone_edit($uid,$id,$_POST),'milestone_state'=>execproj_milestone_state($uid,$id,$_POST),default=>throw new InvalidArgumentException('Choose a project action.')};
+   $id=$project['id'];$project=match($action){'edit_project'=>execproj_project_edit($uid,$id,$_POST),'project_state'=>execproj_project_state($uid,$id,$_POST),'create_milestone'=>execproj_milestone_create($uid,$id,$_POST),'create_audit_remediation'=>execproj_milestone_create($uid,$id,$_POST,true),'edit_milestone'=>execproj_milestone_edit($uid,$id,$_POST),'milestone_state'=>execproj_milestone_state($uid,$id,$_POST),default=>throw new InvalidArgumentException('Choose a project action.')};
   }
   flash('success','Private project record saved. No external assignment, calendar event or message was created.');
   redirect(url('/write/projects?id='.$project['id'].($prefill!==''&&$action==='create_project'?'&commitment='.$prefill:'')));
- }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The project could not be changed. Retained records remain unchanged.';if($project)$project=execproj_owned($uid,$project['id']);}}
+ }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof ExecutiveAiException||get_class($e)===RuntimeException::class?$e->getMessage():'The project could not be changed. Retained records remain unchanged.';if($project)$project=execproj_owned($uid,$project['id']);}}
  $projects=[];$commitments=[];$activities=[];$coverage=[];
  try{$projects=array_values(array_filter(execproj_rows($uid),static fn($p)=>portfolio_match($p,$selected)));usort($projects,static fn($a,$b)=>[$a['state']!=='active',$a['due']?:'9999-12-31',$a['title']]<=>[$b['state']!=='active',$b['due']?:'9999-12-31',$b['title']]);}catch(Throwable){$coverage[]='Project inventory unavailable.';}
  try{$commitments=array_column(followup_rows($uid),null,'id');}catch(Throwable){$coverage[]='Commitment sources unavailable.';}

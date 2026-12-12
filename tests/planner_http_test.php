@@ -173,6 +173,20 @@ try{
    $aiStale=ph_request('/write/ai',array_replace($aiProjectForm,['project_version'=>'0','consent'=>'1']));ph_check(str_contains($aiStale['body'],'The project revision changed')&&str_contains($aiStale['body'],'Selected synthetic project excerpt')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Stale revision blocks provider request and retains selected text');
    $aiNoConsent=ph_request('/write/ai',$aiProjectForm);ph_check(str_contains($aiNoConsent['body'],'Confirm sharing this exact selected text')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Project selection does not confer sharing consent');
    ph_check(execproj_owned($actor,$aiProject['id'])===$aiProject,'Project preview never changes the source record');
+   $fixtureAuditId=bin2hex(random_bytes(16));$fixtureAuditText='Independent audit fixture: missing deployment verification.';
+   $fixtureAuditKey='executive.ai.project.reviews.'.$actor.'.'.$aiProject['id'];$fixtureAuditDigest=hash('sha256',$fixtureAuditText);
+   comm_put($fixtureAuditKey,[$fixtureAuditId=>['request_id'=>$fixtureAuditId,'project'=>$aiProject['id'],'entity'=>'ubunifu-institute','provider'=>'anthropic','task'=>'audit','project_version'=>$aiProject['version'],'response'=>$fixtureAuditText,'digest'=>$fixtureAuditDigest,'attempted_at'=>time(),'saved_at'=>time()]]);
+   try{
+    $auditReviewPath='/write/projects?id='.$aiProject['id'];$auditReviewPage=ph_request($auditReviewPath);
+    ph_check($auditReviewPage['status']===200&&str_contains($auditReviewPage['body'],'Accept a finding as a remediation milestone'),'Retained Claude audit offers explicit remediation review');
+    $remForm=array_replace(ph_form($auditReviewPage['body'],'create_audit_remediation'),['title'=>'Verify deployment evidence','audit_excerpt'=>'missing deployment verification.','audit_severity'=>'high','due'=>'2027-01-15']);
+    $remDenied=ph_request($auditReviewPath,$remForm);ph_check($remDenied['status']===200&&execproj_owned($actor,$aiProject['id'])===$aiProject,'Remediation cannot be created without explicit confirmation');
+    $remInvalid=ph_request($auditReviewPath,array_replace($remForm,['confirm'=>'1','audit_excerpt'=>'Fabricated source excerpt']));ph_check($remInvalid['status']===200&&execproj_owned($actor,$aiProject['id'])===$aiProject,'Unmatched audit excerpt cannot create remediation');
+    $remAccepted=ph_request($auditReviewPath,array_replace($remForm,['confirm'=>'1']));$remProject=execproj_owned($actor,$aiProject['id']);
+    ph_check($remAccepted['status']===302&&count($remProject['milestones'])===1&&reset($remProject['milestones'])['audit_source']['review']===$fixtureAuditId,'Exact confirmed audit finding becomes a private milestone');
+    $remReadback=ph_request($auditReviewPath);ph_check($remReadback['status']===200&&str_contains($remReadback['body'],'Accepted Claude audit finding')&&str_contains($remReadback['body'],'Verify deployment evidence')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Remediation retains evidence without an AI call');
+   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
+
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
   $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
   $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
