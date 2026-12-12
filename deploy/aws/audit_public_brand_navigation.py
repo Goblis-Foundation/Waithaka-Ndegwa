@@ -85,7 +85,7 @@ def public_route(value,base=BASE+"/"):
     path=u.path or "/"
     if path not in FIXED and not DETAIL.fullmatch(path):return None
     # Never fetch tokenized actions, private paths, user-supplied queries or arbitrary filters.
-    if path.startswith(("/write","/client","/consent","/payments","/webhooks","/api")):return None
+    if path.startswith(("/portal","/write","/client","/consent","/payments","/webhooks","/api")):return None
     if path.startswith("/opportunities/") and any(x in path.split("/") for x in ("apply","edit","delete","confirm","withdraw","review")):return None
     q=urllib.parse.parse_qsl(u.query,keep_blank_values=True)
     q=[(k,v) for k,v in q if v]

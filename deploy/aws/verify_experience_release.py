@@ -11,8 +11,10 @@ BASE='https://www.waithakandegwa.com'
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl): return None
 opener=build_opener(NoRedirect())
-def read(path, expected=200):
-    try: response=opener.open(Request(BASE+path,headers={'User-Agent':'Waithaka-Experience-Acceptance/1.0','Cache-Control':'no-cache'}),timeout=25)
+def read(path, expected=200, extra_headers=None):
+    headers={'User-Agent':'Waithaka-Experience-Acceptance/1.0','Cache-Control':'no-cache'}
+    headers.update(extra_headers or {})
+    try: response=opener.open(Request(BASE+path,headers=headers),timeout=25)
     except HTTPError as error: response=error
     with response:
         if response.code!=expected: raise RuntimeError('Unexpected response '+path+': '+str(response.code))
@@ -60,9 +62,16 @@ def verify():
         if marker not in about:raise RuntimeError('Required personal story/purpose marker missing')
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
     if not {BASE+'/explore',BASE+'/advertise',BASE+'/advertising-policy',BASE+'/monthly-roundup'}<=set(urls):raise RuntimeError('Public discovery routes absent from sitemap')
-    if any(urlparse(u).path.startswith(('/promote','/client','/write')) or '?' in u for u in urls):raise RuntimeError('Private or parameterised URL in public sitemap')
-    for path in ['/write/control-centre','/write/seo-checks']:
-        _,h=read(path,302)
-        if urlparse(h.get('Location','')).path!='/write/login' or 'no-store' not in h.get('Cache-Control',''):raise RuntimeError('Owner workspace boundary failed')
+    if any(urlparse(u).path.startswith(('/promote','/client','/write','/portal')) or '?' in u for u in urls):raise RuntimeError('Private or parameterised URL in public sitemap')
+    for prefix in ['/write','/portal']:
+        for suffix in ['/control-centre','/seo-checks']:
+            _,h=read(prefix+suffix,302)
+            if urlparse(h.get('Location','')).path!=prefix+'/login' or 'no-store' not in h.get('Cache-Control','') or 'noindex' not in h.get('X-Robots-Tag',''):raise RuntimeError('Owner workspace boundary failed: '+prefix+suffix)
+    _,h=read('/write/login',308,{'Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'})
+    if h.get('Location')!=BASE+'/portal/login' or 'no-store' not in h.get('Cache-Control',''):raise RuntimeError('Legacy browser bookmark migration failed')
+    login,h=read('/portal/login')
+    if 'data-workspace-prefix="/portal"' not in login or 'no-store' not in h.get('Cache-Control','') or 'noindex' not in h.get('X-Robots-Tag',''):raise RuntimeError('Canonical Portal sign-in is not private or current')
+    robots,_=read('/robots.txt')
+    if 'Disallow: /portal' not in robots or 'Disallow: /write' not in robots:raise RuntimeError('Both private namespaces must be excluded from crawling')
     print('PASS: Kenya-default contact controls, suitability policy, public journeys, consistent assets, personal purpose, canonical/breadcrumb SEO, public-only sitemap and protected owner routes. No mutation performed.')
 if __name__=='__main__':verify()

@@ -16,10 +16,11 @@ $APP_INSTALLED=true;date_default_timezone_set('Africa/Nairobi');
 $checks=0;$userId=0;$postId=0;$releaseId=0;$wfaFixtureKey='';$wpaFixtureKey='';$oldCommConfigRow=null;$commConfigCaptured=false;$email='http-security-'.bin2hex(random_bytes(6)).'@example.test';$password=bin2hex(random_bytes(16));
 $cookie=tempnam(sys_get_temp_dir(),'wk-test-cookie-');
 function http_check(bool $condition,string $message):void{global $checks;$checks++;if(!$condition)throw new RuntimeException($message);}
-function request_local(string $path,?array $post=null,bool $cookies=true):array{
+function request_local(string $path,?array $post=null,bool $cookies=true,array $requestHeaders=[]):array{
     global $base,$cookie;
     $ch=curl_init($base.$path);$headers=[];
     curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_TIMEOUT=>12,CURLOPT_HEADERFUNCTION=>static function($ch,$line)use(&$headers){$pair=explode(':',$line,2);if(count($pair)===2)$headers[strtolower(trim($pair[0]))]=trim($pair[1]);return strlen($line);}]);
+    if($requestHeaders)curl_setopt($ch,CURLOPT_HTTPHEADER,$requestHeaders);
     if($cookies)curl_setopt_array($ch,[CURLOPT_COOKIEFILE=>$cookie,CURLOPT_COOKIEJAR=>$cookie]);
     if($post!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($post)]);
     $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$error=curl_error($ch);curl_close($ch);
@@ -111,7 +112,7 @@ try{
     $r=request_local('/consent/'.$token,['csrf'=>$csrf,'affirm'=>1,'signer_name'=>'Fixture','signature_text'=>'Fixture','signer_capacity'=>'self','signer_attribution'=>'anonymous','consent_photo'=>1]);http_check($r['status']===410,'Closed consent POST must be rejected.');
     $q=db()->prepare('SELECT status,signed_at FROM media_releases WHERE id=?');$q->execute([$releaseId]);$release=$q->fetch();http_check($release['status']==='closed'&&$release['signed_at']===null,'Closed consent record was mutated.');
     $r=request_local('/sitemap.xml',null,false);$xml=new DOMDocument();http_check($r['status']===200&&$xml->loadXML($r['body'],LIBXML_NONET),'Sitemap endpoint must produce well-formed XML.');
-    http_check(!str_contains($r['body'],'/write/')&&!str_contains($r['body'],'/consent/'),'Sitemap must exclude private routes.');
+    http_check(!str_contains($r['body'],'/write/')&&!str_contains($r['body'],'/portal/')&&!str_contains($r['body'],'/consent/'),'Sitemap must exclude private routes.');
     foreach(['/startup-journeys','/founders','/founders/submit','/newsletter'] as $path){$r=request_local($path,null,false);http_check($r['status']===200,'Public shared-layout route failed: '.$path.' ('.$r['status'].')');}
     foreach(['/write','/write/journeys','/write/journeys/founders','/write/publishing','/write/connections'] as $path){$r=request_local($path);http_check($r['status']===200,'Authenticated shared-layout route failed: '.$path.' ('.$r['status'].')');}
     foreach(['/app/config.php','/storage/installed.lock','/tests/010_security_http.php','/.git/config'] as $path){$r=request_local($path,null,false);http_check($r['status']===404,'Test router exposed a private source path: '.$path);}
@@ -119,6 +120,27 @@ try{
     $r=request_local('/write/preview/'.$postId);http_check($r['status']===200,'GET logout must not destroy the authenticated session.');
     $r=request_local('/write/logout',['csrf'=>$csrf]);http_check($r['status']===302,'CSRF-protected logout should succeed.');
     $r=request_local('/write/preview/'.$postId);http_check($r['status']===302,'Private preview must require login after logout.');
+    // Verify the canonical Portal independently, through the same real router and existing account.
+    $r=request_local('/portal/preview/'.$postId,null,false);
+    http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/portal/login')&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Canonical portal enforces the same anonymous boundary.');
+    $r=request_local('/write/login',null,false,['Sec-Fetch-Mode: navigate','Sec-Fetch-Dest: document']);
+    http_check($r['status']===308&&str_ends_with($r['headers']['location']??'','/portal/login'),'Legacy browser bookmark migrates to the canonical Portal.');
+    $r=request_local('/portal/save',['id'=>$postId],false);
+    http_check(in_array($r['status'],[302,403,419],true),'Anonymous Portal mutation is denied.');
+    $r=request_local('/portal/login');
+    http_check($r['status']===200&&str_contains($r['body'],'/portal/login')&&str_contains($r['body'],'data-workspace-prefix="/portal"'),'Portal sign-in and browser clients use the new namespace.');
+    $r=request_local('/portal/login',['csrf'=>response_csrf($r),'email'=>$email,'password'=>$password]);
+    http_check($r['status']===302&&str_contains($r['headers']['location']??'','/portal'),'The same existing account signs in to Portal.');
+    $r=request_local('/portal');
+    http_check($r['status']===200&&str_contains($r['body'],'/portal/projects')&&str_contains($r['body'],'/portal/documents')&&!preg_match('~(?:href|action)="(?:https?://[^"]+)?/write(?:/|[?"])~',$r['body']),'Portal dashboard uses current private navigation.');
+    $r=request_local('/portal/preview/'.$postId);
+    http_check($r['status']===200&&str_contains($r['body'],'/portal/edit/'.$postId)&&str_contains($r['headers']['cache-control']??'','no-store'),'Existing private article record survives the namespace migration.');
+    $r=request_local('/portal/edit/'.$postId);
+    $portalCsrf=response_csrf($r);
+    $r=request_local('/portal/logout',['csrf'=>$portalCsrf]);
+    http_check($r['status']===302,'Existing CSRF-protected sign out works in Portal.');
+    $r=request_local('/robots.txt',null,false);
+    http_check(str_contains($r['body'],'Disallow: /portal')&&str_contains($r['body'],'Disallow: /write'),'Both private route namespaces are excluded from crawling.');
     echo "PASS: {$checks} HTTP security and shared-layout assertions\n";
 }finally{
     if($wpaFixtureKey!=='')db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$wpaFixtureKey]);

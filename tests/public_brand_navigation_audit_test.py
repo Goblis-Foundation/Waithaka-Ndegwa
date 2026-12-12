@@ -10,7 +10,7 @@ def fixture(body):
     return a.Document('<html><head><title>Opportunities</title><link rel="canonical" href="https://www.waithakandegwa.com/opportunities"><meta property="og:site_name" content="Waithaka Ndegwa"><meta property="og:image" content="'+img+'"><meta name="twitter:image" content="'+img+'"></head><body><main><h1>Opportunities</h1>'+body+'</main></body></html>')
 class AuditTests(unittest.TestCase):
     def test_safe_public_scope(self):
-        for path in ("/write/login","/client/order/secret","/payments/status","/newsletter/unsubscribe?token=private","/contact?token=secret","/opportunities?search=secret","/opportunities?page=100","https://example.org/opportunities","/opportunities/country/../delete","/opportunities/apply","/opportunities?status=all&status=closed"):
+        for path in ("/portal/login","/portal/projects","/write/login","/client/order/secret","/payments/status","/newsletter/unsubscribe?token=private","/contact?token=secret","/opportunities?search=secret","/opportunities?page=100","https://example.org/opportunities","/opportunities/country/../delete","/opportunities/apply","/opportunities?status=all&status=closed"):
             self.assertIsNone(a.public_route(path),path)
         self.assertEqual(a.public_route("/opportunities?status=all&browse=all&page=2"),"/opportunities?browse=all&page=2&status=all")
         self.assertEqual(a.public_route("/opportunities/country/malawi"),"/opportunities/country/malawi")

@@ -66,6 +66,9 @@ if (PHP_SAPI !== 'cli') {
     } else header('Cache-Control: private, no-cache');
     if (!$APP_INSTALLED) { wk_fail_safe('Deployment is not configured.'); exit; }
     wk_validate_app_key(app_config('app_key'));
+    $portalUri=(string)($_SERVER['REQUEST_URI']??'/');
+    $portalLocation=wn_portal_legacy_location($portalUri,(string)($_SERVER['REQUEST_METHOD']??'GET'),(string)($_SERVER['HTTP_SEC_FETCH_MODE']??''),(string)($_SERVER['HTTP_SEC_FETCH_DEST']??''));
+    if($portalLocation!==null){private_response_headers();redirect(base_url().$portalLocation,308);}
     mail_feedback_webhook($requestPath);
     // RFC 8058 recipients do not need a session, cookie, redirect or CSRF token.
     if($requestPath==='/newsletter/one-click' && function_exists('newsletter_dispatch') && newsletter_dispatch($requestPath)) exit;
@@ -74,6 +77,7 @@ if (PHP_SAPI !== 'cli') {
     else { $sessionDir=__DIR__.'/../storage/sessions'; if (!is_dir($sessionDir)) mkdir($sessionDir,0700,true); session_save_path($sessionDir); }
     session_set_cookie_params(['httponly'=>true,'secure'=>wk_request_is_https()||str_starts_with(base_url(),'https://'),'samesite'=>'Lax','path'=>'/']);
     session_start();
+    if(preg_match('~^/portal(?:/|[?#]|$)~D',$portalUri))$_SESSION['wn_portal_preferred']=true;
     if(function_exists('app_trust_restore')){app_trust_restore();if(!empty($_SESSION['user_id'])&&!isset($_SESSION['trust_opt_out'])&&(!wa_enforced()||($_SESSION['wa_auth_version']??0)===1)&&current_user())app_trust_issue((int)$_SESSION['user_id']);}
 }
 

@@ -161,7 +161,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.getByLabel('Visibility',{exact:true}).inputValue()==='1','New caption defaults to hidden draft');
  ok(await page.locator('input[name=content_consent][required]').count()===1,'Preparation needs selected-content consent');
  await page.goto(host+'module-login-error.html');
- ok(await page.getByLabel('Writer email',{exact:true}).inputValue()==='fixture@example.invalid','Email retained after rejection');
+ ok(await page.getByLabel('Portal email',{exact:true}).inputValue()==='fixture@example.invalid','Email retained after rejection');
  ok(!await page.locator('[name=trust_device]').isChecked(),'Shared-device choice retained after rejection');
  ok(await page.getByRole('alert').innerText()==='Email or password is incorrect.','Generic error announced');
  const password=page.getByLabel('Password',{exact:true});await password.fill('synthetic-fixture-only');

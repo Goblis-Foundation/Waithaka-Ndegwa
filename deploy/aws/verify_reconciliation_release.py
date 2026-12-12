@@ -51,10 +51,10 @@ def verify() -> None:
     css, _ = read(url.path + ('?' + url.query if url.query else ''))
     if 'grid-template-columns:repeat(3,minmax(0,1fr))' not in css or 'body .site-footer .footer-note' not in css or 'font-variant-numeric:tabular-nums' not in css:
         raise RuntimeError('Uniform views/counter styles are not deployed')
-    for path in ['/write/monthly-roundup','/write/correspondence','/write/reconciliation']:
+    for path in ['/portal/monthly-roundup','/portal/correspondence','/portal/reconciliation']:
         _, headers = read(path, 302)
         location = urllib.parse.urlparse(headers.get('Location','')).path
-        if location != '/write/login' or 'no-store' not in headers.get('Cache-Control',''):
+        if location != '/portal/login' or 'no-store' not in headers.get('Cache-Control','') or 'noindex' not in headers.get('X-Robots-Tag',''):
             raise RuntimeError('Protected workspace requires owner access: ' + path)
     _, headers = read('/client/client-contact/' + '0' * 32, 403)
     if 'no-store' not in headers.get('Cache-Control',''):

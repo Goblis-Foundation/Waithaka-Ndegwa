@@ -10,6 +10,7 @@ $path = path_only();
 if(srs_dispatch($path)||fitness_dispatch($path)||wa_dispatch($path)||gcs_webhook($path)||gcs_dispatch($path)||gwa_dispatch($path)||yta_dispatch($path)||gmeet_dispatch($path)||mwa_dispatch($path)||ms_dispatch($path))exit;
 require_once __DIR__.'/app/opportunity_migration_redirect.php';
 $opportunityTarget = wk_opportunity_migration_target($path, $_GET);
+if ($opportunityTarget !== null) $opportunityTarget=wn_portal_preferred_href($opportunityTarget);
 if ($opportunityTarget !== null) { header('Location: '.$opportunityTarget, true, 301); exit; }
 if(ubie_dispatch($path)||ubip_dispatch($path))exit;
 if(opportunity_dispatch($path))exit;
@@ -410,7 +411,7 @@ if ($path === '/sitemap.xml') {
 }
 
 if ($path === '/robots.txt') {
-    header('Content-Type: text/plain; charset=utf-8');echo "User-agent: *\nAllow: /\nDisallow: /write\nDisallow: /install\nDisallow: /app\nDisallow: /storage\n\nSitemap: ".url('/sitemap.xml')."\n";exit;
+    header('Content-Type: text/plain; charset=utf-8');echo "User-agent: *\nAllow: /\nDisallow: /portal\nDisallow: /write\nDisallow: /install\nDisallow: /app\nDisallow: /storage\n\nSitemap: ".url('/sitemap.xml')."\n";exit;
 }
 
 $policies=[

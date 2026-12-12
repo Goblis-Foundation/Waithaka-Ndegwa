@@ -6,7 +6,7 @@ require_once __DIR__.'/publishing_networks.php';
 function analytics_measurement_id(array $seo = [], bool $private = false, ?string $path = null): string {
     $path ??= path_only();
     if ($private || str_contains((string)($seo['robots'] ?? ''), 'noindex')
-        || preg_match('~^/(?:write|install|app|storage|consent|payments|webhooks|contact|contribute|search|newsletter)(?:/|$)~', $path)
+        || preg_match('~^/(?:portal|write|install|app|storage|consent|payments|webhooks|contact|contribute|search|newsletter)(?:/|$)~', $path)
         || preg_match('~^/newsletter/(?:confirm|unsubscribe|one-click|preferences)(?:/|$)~', $path)
         || preg_match('~^/founders/(?:submit|follow-up|story-review)(?:/|$)~', $path)
         || isset($_GET['preview']) || (string)setting('google.analytics_enabled', '1') !== '1') return '';
