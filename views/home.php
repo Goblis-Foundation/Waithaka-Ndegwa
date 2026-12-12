@@ -6,6 +6,7 @@
       <p class="hero-lead">Building sustainable enterprises and widening access to practical opportunities in Africa.</p>
       <p class="hero-note">I share first-hand lessons, research and perspectives on enterprise, agribusiness, infrastructure, innovation and travel.</p>
       <div class="button-row"><a class="button button-primary" href="<?=url('/my-thoughts')?>">Read My Thoughts</a><a class="button button-secondary" href="<?=url('/opportunities')?>">Find opportunities</a></div>
+      <p><a class="text-link" href="#goals-2030">Explore Goal 2030 →</a></p>
     </div>
     <div class="home-hero-media" data-reveal>
       <figure class="hero-main-image"><img <?=responsive_image_attrs(asset('images/journey/speaking.webp'),'(max-width: 380px) calc(100vw - 67px), (max-width: 560px) calc(100vw - 82px), (max-width: 820px) calc(100vw - 122px), (max-width: 1050px) 330px, 480px')?> alt="Waithaka Ndegwa speaking at an event" fetchpriority="high" decoding="async"></figure>
