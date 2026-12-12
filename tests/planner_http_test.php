@@ -200,7 +200,8 @@ try{
  ph_check(!str_contains(ph_request('/write/chatgpt')['body'],'HTTP original project')&&str_contains(ph_request('/write/chatgpt?archived=1')['body'],'HTTP original project'),'Archived local shortcut retained separately');
  $bridge=array_replace(ph_form($chatPage['body'],'bridge'),['bridge_entity'=>'ubunifu-institute','enabled'=>'1','confirm'=>'1']);
  ph_check(ph_request('/write/chatgpt',$bridge)['status']===302&&comm_get('chatgpt.bridge.policy.'.$actor)['enabled'],'Explicit local bridge policy saved without establishing an external connection');
- unset($bridge['enabled']);ph_check(ph_request('/write/chatgpt',$bridge)['status']===302&&!comm_get('chatgpt.bridge.policy.'.$actor)['enabled'],'Local bridge policy can be revoked');
+ $bridge['commitments']='1';ph_check(ph_request('/write/chatgpt',$bridge)['status']===302&&comm_get('chatgpt.bridge.policy.'.$actor)['commitments'],'Explicit separate commitment-detail policy saved');
+ unset($bridge['enabled']);ph_check(ph_request('/write/chatgpt',$bridge)['status']===302&&!comm_get('chatgpt.bridge.policy.'.$actor)['enabled']&&empty(comm_get('chatgpt.bridge.policy.'.$actor)['commitments']),'Revoking bridge disables both local permissions');
 
  // Independent access export and reviewed recovery into the existing private register.
  $continuity=ph_request('/write/continuity');ph_check($continuity['status']===200&&str_contains($continuity['body'],'Independent workspace &amp; recovery')&&str_contains($continuity['headers']['cache-control']??'','no-store'),'Authenticated continuity centre renders privately');
