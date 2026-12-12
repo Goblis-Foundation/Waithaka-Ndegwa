@@ -362,6 +362,26 @@ try{
   $dp=ph_request($draftPath);$changed=array_replace($changed,ph_form($dp['body'],'quote-revise'));
   ph_check(ph_request($draftPath,$changed)['status']===302&&cj_owned($actor,'job',$draftId)['quote']['client']['name']==='Different Synthetic Client'&&!isset(cj_identity($actor,$draftId,'client')['number']),'Reviewed party change does not carry the previous personal identifier');
   ph_check(!cj_identity_matches(cj_owned($actor,'job',$draftId),'client',$bound),'A stale identifier cannot match the new party');
+
+  // Official KRA services remain assisted; readiness is source-bound and never a provider connection.
+  $kp=ph_request($commercial);ph_check($kp['status']===200&&str_contains($kp['body'],'https://ecitizen.kra.go.ke/alternative-login')&&str_contains($kp['body'],'no direct connection is active'),'Official KRA sign-in and explicit activation boundary render privately');
+  $currentKraProfile=cj_profile_required($actor,'personal','KES');
+  $kraForm=ph_form($kp['body'],'kra-review')+['stage'=>'sandbox_requested','review_date'=>$today,'evidence'=>'SYNTHETIC-ONBOARDING-REFERENCE','confirm'=>'1'];
+  ph_check(ph_request($commercial,$kraForm)['status']===200&&cj_kra_read($actor,$currentKraProfile)===[],'KRA readiness needs specific official evidence confirmation');
+  $kraForm['source_confirm']='1';
+  ph_check(ph_request($commercial,array_replace($kraForm,['seller_hash'=>str_repeat('0',64)]))['status']===200&&cj_kra_read($actor,$currentKraProfile)===[],'KRA readiness rejects another taxpayer snapshot');
+  ph_check(ph_request($commercial,$kraForm)['status']===302,'Local KRA evidence saved');
+  $kr=cj_kra_read($actor,$currentKraProfile);ph_check($kr['stage']==='sandbox_requested'&&cj_kra_current($currentKraProfile,$kr)&&!isset($kr['connected']),'Evidence does not establish active API connection');
+  ph_check(!cj_kra_current(array_replace($currentKraProfile,['seller_hash'=>str_repeat('0',64)]),$kr),'Changed taxpayer cannot inherit onboarding evidence');
+  ph_check(ph_request($commercial,$kraForm)['status']===200&&cj_kra_read($actor,$currentKraProfile)['version']===1,'Stale KRA form does not overwrite evidence');
+  $draft=cj_owned($actor,'job',$draftId);$dp=ph_request($draftPath);
+  $draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
+  ph_check(ph_request($draftOut)['status']===409,'Unaccepted quote cannot produce tax worksheet');
+  $dr=ph_form($dp['body'],'ready')+['confirm'=>'1'];ph_check(ph_request($draftPath,$dr)['status']===302,'Prepare the reviewed quote for fiscal handoff');
+  $dp=ph_request($draftPath);$da=ph_form($dp['body'],'accept')+['accepted_date'=>$today,'evidence'=>'Synthetic acceptance for worksheet','confirm'=>'1'];ph_check(ph_request($draftPath,$da)['status']===302,'Accept exact worksheet source quote');
+  $draft=cj_owned($actor,'job',$draftId);$draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
+  $taxOut=ph_request($draftOut);ph_check($taxOut['status']===200&&str_contains($taxOut['body'],'NOT A TAX INVOICE')&&str_contains($taxOut['body'],'Different Synthetic Client')&&str_contains($taxOut['body'],'KES 2,088.00')&&!str_contains($taxOut['body'],'FIXTURE123')&&!str_contains($taxOut['body'],'000000000002'),'Worksheet includes exact accepted amounts and omits personal identity and bank account');
+  $job=cj_owned($actor,'job',$jid);ph_check(ph_request('/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'].'&type=kra-worksheet&format=txt')['status']===409,'Already invoiced job cannot prepare another fiscal invoice worksheet');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailBefore,'Commercial workflow neither sends nor queues mail');
 
 
