@@ -64,7 +64,7 @@ function letter_reference(array $folders,?string $month=null):array{
 function letter_entry_new(int $uid,string $id,string $category,string $subject,string $ideas,array $folders,array $sourceKeys=[]):array{
  $profile=letter_profile($uid);unset($profile['version']);
  return letter_reference($folders)+['id'=>$id,'category'=>$category,'subject'=>$subject,'ideas'=>$ideas,'source_keys'=>$sourceKeys,
-  'contact'=>$profile,'date'=>letter_today(),'recipient'=>'','recipient_address'=>'','cc'=>'','salutation'=>'Dear Sir/Madam,','body'=>'','closing'=>'Yours faithfully,','enclosures'=>'',
+  'contact'=>$profile,'date'=>letter_today(),'recipient'=>'','attention'=>'','recipient_address'=>'','cc'=>'','salutation'=>'Dear Sir/Madam,','body'=>'','closing'=>'Yours faithfully,','enclosures'=>'',
   'revision'=>1,'history'=>[],'suggestions'=>[],'approval'=>null,'delivery'=>null,'created'=>time()];
 }
 function letter_store(int $uid,array $f):array{
@@ -126,11 +126,11 @@ function letter_create(int $uid,array $in,?array $source=null):array{
 function letter_entry(array $f,mixed $id):array{
  $id=field_nonce($id);$l=$f['letters'][$id]??null;if(!$l||$l['id']!==$id)throw new InvalidArgumentException('Choose a letter in this folder.');return $l;
 }
-function letter_fields(array $l):array{return array_intersect_key($l,array_flip(['id','reference','ref_month','sequence','revision','category','subject','ideas','source_keys','contact','date','recipient','recipient_address','cc','salutation','body','closing','enclosures']));}
+function letter_fields(array $l):array{return array_intersect_key($l,array_flip(['id','reference','ref_month','sequence','revision','category','subject','ideas','source_keys','contact','date','recipient','attention','recipient_address','cc','salutation','body','closing','enclosures']));}
 function letter_reviewed(array $l):bool{return is_string($l['approval']['digest']??null)&&hash_equals($l['approval']['digest'],field_digest(letter_fields($l)));}
 function letter_edit_fields(array $in):array{
  $fields=['contact'=>letter_contact($in),'date'=>comm_date($in['date']??null),'category'=>field_choice($in['category']??null,letter_types(),'letter type')];
- foreach(['subject'=>[200,true],'ideas'=>[12000,false],'recipient'=>[220,false],'recipient_address'=>[600,false],'cc'=>[500,false],'salutation'=>[150,true],'body'=>[24000,false],'closing'=>[120,true],'enclosures'=>[1200,false]]as$key=>[$limit,$required])$fields[$key]=letter_text($in[$key]??'',$limit,str_replace('_',' ',$key),$required);
+ foreach(['subject'=>[200,true],'ideas'=>[12000,false],'recipient'=>[220,true],'attention'=>[220,false],'recipient_address'=>[600,false],'cc'=>[500,false],'salutation'=>[150,true],'body'=>[24000,false],'closing'=>[120,true],'enclosures'=>[1200,false]]as$key=>[$limit,$required])$fields[$key]=letter_text($in[$key]??'',$limit,str_replace('_',' ',$key),$required);
  foreach(['subject','salutation','closing']as$key)if(str_contains($fields[$key],"\n"))throw new InvalidArgumentException('Use a single line for '.str_replace('_',' ',$key).'.');return $fields;
 }
 function letter_revise(array $l,array $new):array{
@@ -149,7 +149,7 @@ function letter_mutate(int $uid,string $fid,array $in,string $action,?array $sou
    $nonce=field_nonce($in['request_id']??null);$id=substr(hash('sha256','letter-followup|'.$fid.'|'.$nonce),0,32);
    if(isset($f['letters'][$id]))return $f;
    if(count($f['letters'])>=30)throw new RuntimeException('Retained correspondence limit reached.');
-   $title=letter_text($in['subject']??'',200,'follow-up subject');$ideas=letter_text($in['ideas']??'',12000,'follow-up ideas',false);
+   $title=letter_text($in['subject']??'',200,'letter subject');if(str_contains($title,"\n"))throw new InvalidArgumentException('Use one subject line.');$ideas=letter_text($in['ideas']??'',12000,'follow-up ideas',false);
    $category=field_choice($in['category']??'reply',letter_types(),'letter type');
    $entry=letter_entry_new($uid,$id,$category,$title,$ideas,letter_folders($uid),[]);$entry['recipient']=$f['recipient_identity']['name']??'';
    $f['letters'][$id]=$entry;return letter_store($uid,$f);
@@ -167,7 +167,10 @@ function letter_mutate(int $uid,string $fid,array $in,string $action,?array $sou
    $f['sources'][$key]=$source;return letter_store($uid,$f);
   }
   $l=letter_entry($f,$in['letter_id']??null);
-  if($action==='save')$l=letter_revise($l,letter_edit_fields($in));
+  if($action==='save'){
+   $fields=letter_edit_fields($in);if(isset($f['recipient_identity'])&&$fields['recipient']!==$f['recipient_identity']['name'])throw new InvalidArgumentException('Use the correct recipient folder. Add a contact or department in the attention field, not a different recipient.');
+   $l=letter_revise($l,$fields);
+  }
   elseif($action==='use-sources'){
    $selected=$in['source_keys']??[];if(!is_array($selected)||count($selected)>30)throw new InvalidArgumentException('Choose folder sources.');
    foreach($selected as$s)if(!is_string($s)||!isset($f['sources'][$s]))throw new InvalidArgumentException('Choose sources in this folder.');
@@ -178,7 +181,7 @@ function letter_mutate(int $uid,string $fid,array $in,string $action,?array $sou
    $l=letter_revise($l,['body'=>$s['text']]);
   }elseif($action==='approve'){
    if($l['delivery']!==null||$l['body']===''||$l['recipient']===''||$l['recipient_address']===''||($in['facts']??null)!=='1'||($in['authority']??null)!=='1'||($in['presentation']??null)!=='1')throw new InvalidArgumentException('Complete recipient, body and all three review checks.');
-   foreach(['subject','recipient','recipient_address','body','salutation','closing','enclosures']as$key)if(preg_match('/\[(?:VERIFY|MISSING|CONFIRM|RIGHTS|INSERT|UNKNOWN)[^\]]*\]/iu',$l[$key]))throw new InvalidArgumentException('Resolve missing-information markers before approving.');
+   foreach(['subject','recipient','attention','recipient_address','body','salutation','closing','enclosures']as$key)if(preg_match('/\[(?:VERIFY|MISSING|CONFIRM|RIGHTS|INSERT|UNKNOWN)[^\]]*\]/iu',$l[$key]))throw new InvalidArgumentException('Resolve missing-information markers before approving.');
    $l['approval']=['digest'=>field_digest(letter_fields($l)),'at'=>time(),'readable_copy'=>letter_layout_text($l,true)];
   }elseif($action==='delivery'){
    if(!letter_reviewed($l)||$l['delivery']!==null||($in['actually_delivered']??null)!=='1')throw new InvalidArgumentException('Only record a genuinely delivered, reviewed letter once.');
