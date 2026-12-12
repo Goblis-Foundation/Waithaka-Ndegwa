@@ -152,9 +152,10 @@ function speech_lines(array $r,bool $evidence=false):array{
 function speech_output(array $r,string $format,bool $evidence=false):array{
  if($r['body']==='')throw new InvalidArgumentException('Save a manuscript first.');
  $status=speech_reviewed($r)?'Owner-reviewed manuscript':'DRAFT — review required';$label=$evidence?'Private speech review':'Speech manuscript';
- $cue=in_array($format,['cue-docx','cue-print'],true);if($cue&&$evidence)throw new InvalidArgumentException('Cue cards cannot contain the private evidence appendix.');
+ $cue=in_array($format,['cue-docx','cue-print','cue-pdf'],true);if($cue&&$evidence)throw new InvalidArgumentException('Cue cards cannot contain the private evidence appendix.');
  $lines=$cue?speech_cue_lines($r):speech_lines($r,$evidence);if($cue)$label='Speech cue cards';
  return match($format){
+ 'cue-pdf','pdf'=>wn_pdf_document($lines,$label,$status,true),
  'cue-docx'=>['bytes'=>wn_document_docx($lines,$label,$status,true),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
  'cue-print'=>['bytes'=>wn_document_html($lines,$label,$status,true),'mime'=>'text/html; charset=UTF-8','ext'=>'html','inline'=>true],
  'docx'=>['bytes'=>wn_document_docx($lines,$label,$status,true),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
@@ -174,7 +175,7 @@ function speech_dispatch(string $path):bool{
  }
  if($path==='/write/speeches/output'){
   try{if(!$r||!is_string($_GET['version']??null)||$_GET['version']!==(string)$r['version'])throw new InvalidArgumentException('Reload the current speech revision.');
-   $format=$_GET['format']??null;if(!is_string($format))throw new InvalidArgumentException('Choose an output.');$out=speech_output($r,$format,($_GET['appendix']??null)==='1');
+   $format=$_GET['format']??null;if(!is_string($format))throw new InvalidArgumentException('Choose an output.');if(in_array($format,['pdf','cue-pdf'],true)&&!journeys_rate_limit('private-native-pdf',(string)$uid,30,3600))throw new RuntimeException('PDF export limit reached.');$out=speech_output($r,$format,($_GET['appendix']??null)==='1');
    if($out['inline'])header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
    header('Content-Type: '.$out['mime']);header('Content-Disposition: '.($out['inline']?'inline':'attachment').'; filename="waithaka-ndegwa-'.(str_starts_with($format,'cue-')?'speech-cues':'speech').'.'.$out['ext'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($out['bytes']));if($_SERVER['REQUEST_METHOD']!=='HEAD')echo $out['bytes'];
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The requested current speech output is unavailable. Save and review the manuscript first.';}return true;
