@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/planner_office.php';
+require_once __DIR__.'/executive_projects.php';
 
 /** Owner-private source retention, bounded interpretation and reviewed handoffs.
  * No uploaded file is published, opened as active content, or sent to AI on upload.
@@ -157,6 +158,30 @@ function docbox_note_handoff(int $uid,string $id,array $in):array {
   return workspace_note_save($uid,['request_id'=>$request,'title'=>mb_substr($r['title'],0,240),'date'=>(new DateTimeImmutable('now',comm_zone(planner_effective_preferences($uid)['timezone'])))->format('Y-m-d'),'notes'=>$text,'report'=>'','entity'=>$r['entity']]);
  });
 }
+/** One source-owned project handoff. The original and project are separate
+ * authoritative records; reopening the handoff never overwrites a project. */
+function docbox_project_nonce(string $id):string {return substr(hash('sha256','document-project|'.docbox_id($id)),0,32);}
+function docbox_project_link(int $uid,array $r):?array {
+ $id=substr(hash('sha256','executive-project|'.$uid.'|'.docbox_project_nonce($r['id'])),0,32);
+ $p=comm_get(execproj_key($uid,$id));if(!$p)return null;
+ $source=$p['document_source']??[];
+ if((int)($p['user']??0)!==$uid||($p['id']??null)!==$id||($p['entity']??null)!==$r['entity']||($source['id']??null)!==$r['id']||!hash_equals((string)($source['sha256']??''),(string)$r['sha256']))throw new RuntimeException('Document project reference does not match the saved source.');
+ return $p;
+}
+function docbox_project_handoff(int $uid,string $id,array $in):array {
+ if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm creating or reopening this private source-linked project.');
+ return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
+  $r=docbox_owned($uid,$id);docbox_version($r,$in);
+  if($r['state']!=='reviewed'||$r['report']==='')throw new InvalidArgumentException('Review the current document interpretation before creating a project.');
+  return comm_lock('executive.project.'.$uid,function()use($uid,$r,$in){
+   if($existing=docbox_project_link($uid,$r))return $existing;
+   // Keep only original integrity and reviewed-report digest, never transfer the report itself.
+   $source=['id'=>$r['id'],'revision'=>(int)$r['version'],'sha256'=>$r['sha256'],'report_sha256'=>hash('sha256',$r['report'])];
+   $fields=['request_id'=>docbox_project_nonce($r['id']),'entity'=>$r['entity'],'timezone'=>followup_timezone($uid),'title'=>$in['title']??'','objective'=>$in['objective']??'','due'=>$in['due']??'','responsible'=>$in['responsible']??'','confirm'=>'1'];
+   return execproj_create_locked($uid,$fields,$source);
+  });
+ });
+}
 function docbox_program_ids(array $r):array {
  return ['stage'=>substr(hash('sha256','docbox-stage|'.$r['owner'].'|'.$r['id']),0,32),'digest'=>hash('sha256','docbox-program|'.$r['owner'].'|'.$r['id'].'|'.$r['sha256'])];
 }
@@ -215,6 +240,7 @@ function docbox_dispatch(string $path):bool {
    elseif($action==='save'){docbox_save_review($uid,$id,$_POST);flash('success','Document interpretation saved.');}
    elseif($action==='archive'){docbox_archive($uid,$id,$_POST);flash('success','Document visibility updated. Original retained.');}
    elseif($action==='note'){$n=docbox_note_handoff($uid,$id,$_POST);flash('success','Private source-linked notes opened. Existing notes are not overwritten.');redirect(url('/write/notes?id='.$n['id']));}
+   elseif($action==='project'){$p=docbox_project_handoff($uid,$id,$_POST);flash('success','Source-linked private project opened. No existing project, source or external record was overwritten.');redirect(url('/write/projects?id='.$p['id']));}
    elseif($action==='program'){$stage=docbox_prepare_program($uid,$id,$_POST);redirect(url('/write/program?preview='.$stage.'#program-intake'));}
    else throw new InvalidArgumentException('Choose a document action.');
   }
@@ -222,5 +248,6 @@ function docbox_dispatch(string $path):bool {
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof OpenAiRequestException||$e instanceof GeminiRequestException||get_class($e)===RuntimeException::class?$e->getMessage():'The document action could not be completed. The saved source is retained.';if($r)$r=docbox_owned($uid,$r['id']);}}
  try{$selected=portfolio_select($_GET['entity']??null);}catch(InvalidArgumentException){$selected='all';}
  $showArchived=($_GET['archived']??'')==='1';$docs=array_values(array_filter(docbox_records($uid),static fn($d)=>portfolio_match($d,$selected)&&($showArchived||empty($d['archived']))));
- render_write('document_inbox',['writeTitle'=>'Private document inbox','document'=>$r,'documents'=>$docs,'selected'=>$selected,'showArchived'=>$showArchived,'error'=>$error]);return true;
+ $linkedProject=null;$projectLinkUnavailable=false;if($r)try{$linkedProject=docbox_project_link($uid,$r);}catch(Throwable){$projectLinkUnavailable=true;}
+ render_write('document_inbox',['linkedProject'=>$linkedProject,'projectLinkUnavailable'=>$projectLinkUnavailable,'writeTitle'=>'Private document inbox','document'=>$r,'documents'=>$docs,'selected'=>$selected,'showArchived'=>$showArchived,'error'=>$error]);return true;
 }

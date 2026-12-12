@@ -52,6 +52,7 @@
           <h3 id="activation-issue-<?=intval($gate['issue'])?>"><?=e($gate['title'])?></h3>
           <dl><div><dt>Local evidence or recorded requirement</dt><dd><?=e($gate['observed'])?></dd></div>
               <div><dt>To make this live</dt><dd><?=e($gate['next'])?></dd></div></dl>
+          <?php if(!empty($gate['release_receipts'])):?><details class="activation-work-areas" data-activation-release-receipts="<?=intval($gate['issue'])?>"><summary>Recorded production evidence (<?=count($gate['release_receipts'])?>)</summary><p>Dated 12 December 2026; software release evidence, not a current live service check.</p><ul><?php foreach($gate['release_receipts']as$receipt):?><li><a href="https://github.com/Goblis-Foundation/Waithaka-Ndegwa/actions/runs/<?=intval($receipt['run'])?>" target="_blank" rel="noopener noreferrer">PR #<?=intval($receipt['pr'])?> · <?=e($receipt['label'])?></a><span><?=e($receipt['state'])?></span></li><?php endforeach;?></ul></details><?php endif;?>
           <?php if($streamInventory!==null):$linkedRows=$streamInventory['groups'][$gate['issue']];?>
           <details class="activation-work-areas" data-activation-stream="<?=intval($gate['issue'])?>">
             <summary>Related work areas (<?=count($linkedRows)?>)</summary>
