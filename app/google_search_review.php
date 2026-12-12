@@ -10,7 +10,8 @@ function google_search_review_extract(array $report): array {
     foreach (array_slice((array)($report['rows'] ?? []), 0, 1000) as $row) {
         if (!is_array($row) || !is_string($row[0] ?? null)) continue;
         try {
-            $page = google_workspace_public_url($row[0]);
+            $page = function_exists('discovery_gsc_page_url') ? discovery_gsc_page_url($row[0]) : google_workspace_public_url($row[0]);
+            if($page===null)continue;
         } catch (InvalidArgumentException) {
             continue; // Never render arbitrary external or private provider URLs.
         }
@@ -86,6 +87,6 @@ function google_search_review(int $days, ?callable $transport=null, ?string $asO
         'note'=>'Read-only signals from up to 1,000 top page rows in each equal-length, finalized Search Console period. '
            .'These samples are not complete traffic totals. A missing earlier or current row is unavailable, never zero. '
            .'CTR, position and click changes are prompts for editorial review, not diagnoses or predicted results. '
-           .'Only supported canonical public editorial pages are shown. No automatic editing, indexing request or publication occurs.'
+           .'Only supported canonical public page URL shapes are shown; verify current availability separately. No automatic editing, indexing request or publication occurs.'
     ];
 }
