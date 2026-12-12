@@ -61,6 +61,7 @@ function letter_layout_docx(array $l,string $signature,bool $approved):string{
 function letter_layout_output(array $l,string $format,string $signature,bool $approved):array{
  if($signature!==''&&(!$approved||$format==='txt'))throw new InvalidArgumentException('Signed output requires an approved letter and a supported format.');
  return match($format){
+  'pdf'=>wn_pdf_letter($l,$signature,$approved),
   'docx'=>['bytes'=>letter_layout_docx($l,$signature,$approved),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
   'print'=>['bytes'=>letter_layout_html($l,$signature,$approved),'mime'=>'text/html; charset=UTF-8','ext'=>'html','inline'=>true],
   'txt'=>['bytes'=>letter_layout_text($l,$approved),'mime'=>'text/plain; charset=UTF-8','ext'=>'txt','inline'=>false],
@@ -70,7 +71,7 @@ function letter_layout_output(array $l,string $format,string $signature,bool $ap
 /** Human-readable names; references retain their original allocation month.
  * Sanitize all user text before using it in a response header. */
 function letter_layout_filename(array $l,string $ext,bool $signed,bool $approved):string{
- if(!in_array($ext,['docx','html','txt'],true)||!preg_match('~^IWN/[0-9]{2,5}/(?:0[1-9]|1[0-2])/[0-9]{2}$~D',$l['reference']))throw new InvalidArgumentException('Invalid letter reference or format.');
+ if(!in_array($ext,['docx','html','txt','pdf'],true)||!preg_match('~^IWN/[0-9]{2,5}/(?:0[1-9]|1[0-2])/[0-9]{2}$~D',$l['reference']))throw new InvalidArgumentException('Invalid letter reference or format.');
  $subject=trim((string)preg_replace('/[^A-Za-z0-9 -]+/',' ',preg_replace('/^RE:\s*/iu','',$l['subject'])));$subject=trim((string)preg_replace('/\s+/',' ',$subject));
  $subject=trim(substr($subject,0,96),' -');if($subject==='')$subject='Personal letter';
  $recipient=trim((string)preg_replace('/\s+/',' ',preg_replace('/[^A-Za-z0-9 -]+/',' ',$l['recipient'])));$recipient=trim(substr($recipient,0,64),' -');if($recipient==='')$recipient='Recipient';

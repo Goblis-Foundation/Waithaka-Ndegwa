@@ -35,6 +35,7 @@ function ph_request(string $path,?array $fields=null):array{
 function ph_form(string $body,string $action):array{
  $doc=new DOMDocument();@$doc->loadHTML($body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);$xp=new DOMXPath($doc);$query=$action==='login'?'//form[@action="'.htmlspecialchars(url('/write/login'),ENT_QUOTES).'"]':'//form[.//input[@name="action" and @value="'.$action.'"]]';$form=$xp->query($query)->item(0);if(!$form)throw new RuntimeException('Fixture form not found: '.$action);$out=[];foreach($xp->query('.//input[@type="hidden"]',$form)as$input)$out[$input->getAttribute('name')]=$input->getAttribute('value');return $out;
 }
+function ph_pdf(array $r):bool{return $r['status']===200&&str_contains($r['headers']['content-type']??'','application/pdf')&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['content-disposition']??'','attachment;')&&str_starts_with($r['body'],'%PDF-')&&str_ends_with(rtrim($r['body']),'%%EOF');}
 function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessionIds)as$id)db()->prepare('DELETE FROM app_sessions WHERE id=?')->execute([$id]);}
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
@@ -63,6 +64,8 @@ try{
  $edit=ph_form($notes['body'],'save');$reviewed=ph_request($notePath,array_replace($edit,['title'=>'SYNTHETIC MEETING NOTE','date'=>'2026-11-02','notes'=>'Fixture discussion only','report'=>'Reviewed fixture report','approve_report'=>'1']));ph_check($reviewed['status']===302,'Report can be reviewed explicitly');
  parse_str((string)parse_url($notePath,PHP_URL_QUERY),$noteQuery);$report=ph_request('/write/notes/report/'.$noteQuery['id']);ph_check($report['status']===200&&str_contains($report['body'],'Reviewed fixture report')&&str_contains($report['body'],'data-document-qr'),'Report has a protected printed reference');
  $savedNote=comm_get('notes.'.$actor.'.'.$noteQuery['id']);ph_check((int)($savedNote['user']??0)===$actor&&($savedNote['id']??null)===$noteQuery['id'],'Report export uses the exact owned fixture');$noteOutput='/write/notes/report/'.$noteQuery['id'].'?version='.$savedNote['version'];$brandedNote=ph_request($noteOutput.'&format=txt');ph_check($brandedNote['status']===200&&str_contains($brandedNote['body'],'Waithaka Ndegwa')&&str_contains($brandedNote['body'],'Reviewed fixture report'),'Ordinary note reports use the shared document brand');
+ ph_check(ph_pdf(ph_request($noteOutput.'&format=pdf')),'Current owned report offers a native PDF download');
+ ph_check(ph_request('/write/notes/report/'.$noteQuery['id'].'?version=0&format=pdf')['status']===409,'Stale native PDF report is rejected');
  ph_check(ph_request('/write/notes/report/'.$noteQuery['id'].'?version=0&format=docx')['status']===409,'Stale note export is rejected');
  $notes=ph_request($notePath);$mail=ph_form($notes['body'],'email');$denied=ph_request($notePath,$mail+['to'=>'fixture@example.invalid','name'=>'Fixture']);ph_check($denied['status']===200&&str_contains($denied['body'],'Confirm this recipient'),'Report email needs an explicit send action');
  // Meeting workbench: real protected route, explicit consent, review-gated export.
@@ -224,6 +227,7 @@ try{
   ph_check(ph_request($tripPath,$cancel)['status']===302,'Leg can be marked cancelled locally');
   $cancelledTrip=field_owned($actor,'trip',$tripId);ph_check(count($cancelledTrip['legs'])===3&&!empty($cancelledTrip['legs'][$leg['id']]['cancelled'])&&field_map($cancelledTrip['legs'][$leg['id']])===''&&comm_get('planner.item.'.$actor.'.'.$handoffRecord['id'])===$storedActivity,'Cancelled leg remains retained without changing its programme');
   $tripOutput=ph_request('/write/travel/output?id='.$tripId.'&version='.$cancelledTrip['version'].'&format=txt');ph_check($tripOutput['status']===200&&str_contains($tripOutput['body'],'Waithaka Ndegwa')&&str_contains($tripOutput['body'],'Cancelled locally')&&str_contains($tripOutput['body'],'USD 10.25')&&str_contains($tripOutput['body'],'Voided; excluded from totals'),'Branded travel document retains local status, cancellation and expense evidence');
+  ph_check(ph_pdf(ph_request('/write/travel/output?id='.$tripId.'&version='.$cancelledTrip['version'].'&format=pdf')),'Current private itinerary offers native PDF');
   ph_check(ph_request('/write/travel/output?id='.$tripId.'&version=1&format=docx')['status']===409,'Stale itinerary export is rejected');
   $studio=ph_request('/write/live-studio');ph_check($studio['status']===200&&str_contains($studio['body'],'data-field-capture')&&str_contains($studio['body'],'capture="environment"'),'Owner studio provides private local capture');
   $session=ph_form($studio['body'],'create')+['title'=>'HTTP field interview','entity'=>'goblis-foundation','trip'=>$tripId,'format'=>'interview','channel'=>'youtube','brief'=>'Synthetic private brief','questions'=>'What changed?','confirm'=>'1'];
@@ -276,6 +280,8 @@ try{
   $speech=speech_owned($actor,$sid);ph_check(speech_reviewed($speech)&&count($speech['rehearsals'])===1&&array_values($speech['rehearsals'])[0]['words']===speech_words($speech['body']),'Rehearsal does not change manuscript approval');
   ph_check(ph_request($spPath,$result)['status']===302&&speech_owned($actor,$sid)===$speech&&ph_request($rehearsePath)['status']===409,'Rehearsal replay is idempotent and stale view denied');
   $outPath='/write/speeches/output?id='.$sid.'&version='.$speech['version'];$cues=ph_request($outPath.'&format=cue-print');
+  ph_check(ph_pdf(ph_request($outPath.'&format=pdf'))&&ph_pdf(ph_request($outPath.'&format=cue-pdf')),'Native manuscript and cue PDF downloads');
+  ph_check(ph_request($outPath.'&format=cue-pdf&appendix=1')['status']===409,'Native cue PDF cannot include private evidence appendix');
   ph_check($cues['status']===200&&str_contains($cues['body'],'Cue 1 / 2')&&str_contains($cues['body'],'Cue 2 / 2')&&str_contains($cues['body'],'&lt;fixture&gt;')&&!str_contains($cues['body'],'SYNTHETIC PRIVATE SOURCE REFERENCE'),'Branded cue cards preserve exact manuscript paragraphs without private notes');
   $print=ph_request($outPath.'&format=print');ph_check($print['status']===200&&str_contains($print['body'],'Waithaka Ndegwa')&&str_contains($print['body'],'Owner-reviewed manuscript')&&str_contains($print['body'],'&lt;fixture&gt;')&&!str_contains($print['body'],'SYNTHETIC PRIVATE SOURCE REFERENCE'),'Branded print output escapes text and omits private review appendix by default');
   $appendix=ph_request($outPath.'&format=txt&appendix=1');ph_check($appendix['status']===200&&str_contains($appendix['body'],'SYNTHETIC PRIVATE SOURCE REFERENCE')&&str_contains($appendix['body'],'Private review appendix'),'Private evidence appendix is explicit');
@@ -329,6 +335,9 @@ try{
   $signedForm=['csrf'=>ph_form($lp['body'],'approve')['csrf'],'version'=>(string)$folder['version'],'approval_digest'=>$entry['approval']['digest'],'signed_export'=>'1','signature'=>$signature['id'].':'.$signature['sha256'],'confirm'=>'1'];
   ph_check(ph_request($out.'&format=docx',array_replace($signedForm,['confirm'=>'0']))['status']===409,'Explicit per-export signature choice required');
   $plainWord=ph_request($out.'&format=docx');$signedWord=ph_request($out.'&format=docx',$signedForm);
+  $plainPdf=ph_request($out.'&format=pdf');$signedPdf=ph_request($out.'&format=pdf',$signedForm);
+  ph_check(ph_pdf($plainPdf)&&ph_pdf($signedPdf)&&str_contains($plainPdf['headers']['content-disposition'],'Unsigned.pdf')&&str_contains($signedPdf['headers']['content-disposition'],'Signed.pdf'),'Native PDF downloads retain signed/unsigned distinction');
+  ph_check(ph_request($out.'&format=pdf',array_replace($signedForm,['confirm'=>'0']))['status']===409,'PDF signature requires explicit approval');
   ph_check($plainWord['status']===200&&$signedWord['status']===200&&str_contains($plainWord['headers']['content-disposition'],'Unsigned')&&str_contains($signedWord['headers']['content-disposition'],'Signed'),'Separate signed and unsigned native Word exports');
   foreach([[$plainWord,false],[$signedWord,true]]as[$export,$hasSignature]){
    $tmpLetter=tempnam(sys_get_temp_dir(),'letter-docx-');file_put_contents($tmpLetter,$export['body']);
@@ -525,7 +534,7 @@ try{
   ph_check(ph_request($commercial.'?kind=rate',$rate)['status']===302,'Custom rate card saves');
   $cards=cj_rows($actor,'rate');ph_check(count($cards)===1&&$cards[0]['items'][0]['rate']===100000,'Rate card stores exact integer amount');
   ph_check(ph_request($commercial.'?kind=rate',$rate)['status']===302&&count(cj_rows($actor,'rate'))===1,'Rate card replay does not duplicate');
-  $card=$cards[0];$rateOut=ph_request('/write/jobs/output?kind=rate&id='.$card['id'].'&version=1&type=rate&format=txt');ph_check($rateOut['status']===200&&str_contains($rateOut['body'],'Waithaka Ndegwa')&&str_contains($rateOut['body'],'KES 1,000.00'),'Rate card export is branded and accurate');
+  $card=$cards[0];ph_check(ph_pdf(ph_request('/write/jobs/output?kind=rate&id='.$card['id'].'&version=1&type=rate&format=pdf')),'Native commercial rate PDF retained');$rateOut=ph_request('/write/jobs/output?kind=rate&id='.$card['id'].'&version=1&type=rate&format=txt');ph_check($rateOut['status']===200&&str_contains($rateOut['body'],'Waithaka Ndegwa')&&str_contains($rateOut['body'],'KES 1,000.00'),'Rate card export is branded and accurate');
   $jp=ph_request($commercial.'?rate='.$card['id']);$jobForm=ph_form($jp['body'],'job-create')+['title'=>'Synthetic consulting job','entity'=>'personal','currency'=>'KES','client_name'=>'Synthetic Client','client_address'=>'Fixture client Kenya','scope'=>'Two consulting days','terms'=>'Bank transfer within reviewed term','tax'=>'standard_exclusive','tax_basis'=>'Synthetic standard VAT basis','valid_until'=>$today,'items'=>[['description'=>'Professional day','unit'=>'day','rate'=>'1000.00','quantity'=>'2','discount'=>'10']],'confirm'=>'1'];
   ph_check(ph_request($commercial,array_replace($jobForm,['tax'=>'not_registered']))['status']===200&&cj_rows($actor,'job')===[],'Tax treatment must agree with supplier registration');
   ph_check(ph_request($commercial,$jobForm)['status']===302,'Draft custom quotation created');
