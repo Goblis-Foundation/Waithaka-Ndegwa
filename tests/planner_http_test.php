@@ -303,17 +303,17 @@ try{
   $jp=ph_request($jpath);$accept=ph_form($jp['body'],'accept')+['accepted_date'=>$today,'evidence'=>'Synthetic acceptance evidence','confirm'=>'1'];
   ph_check(ph_request($jpath,$accept)['status']===302&&cj_owned($actor,'job',$jid)['quote_state']==='accepted','Client acceptance retained for exact quotation');
   $job=cj_owned($actor,'job',$jid);$jp=ph_request($jpath);
-  $identity=ph_form($jp['body'],'identity')+['identity_type'=>'ke_id','number'=>'00000000','purpose'=>'Synthetic domestic contracting purpose','retain_until'=>$today,'necessity_confirm'=>'1','confirm'=>'1'];
+  $identity=ph_form($jp['body'],'identity')+['identity_type'=>'ke_id','number'=>'00001234','purpose'=>'Synthetic domestic contracting purpose','retain_until'=>$today,'necessity_confirm'=>'1','confirm'=>'1'];
   ph_check(ph_request($jpath,$identity)['status']===302,'Kenyan national ID stored separately with purpose and retention review');
   $jp=ph_request($jpath);$passport=array_replace(ph_form($jp['body'],'identity'),['role'=>'client','identity_version'=>'0','identity_type'=>'passport','number'=>'TEST0000001','country'=>'United Kingdom','purpose'=>'Synthetic international contracting purpose','retain_until'=>$today,'necessity_confirm'=>'1','confirm'=>'1']);
   ph_check(ph_request($jpath,$passport)['status']===302&&cj_identity($actor,$jid,'client')['country']==='United Kingdom','International passport and issuing country retained independently');
   $job=cj_owned($actor,'job',$jid);$baseOut='/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'];
-  $qdoc=ph_request($baseOut.'&type=quote&format=txt');ph_check($qdoc['status']===200&&str_contains($qdoc['body'],'KES 2,088.00')&&!str_contains($qdoc['body'],'TEST0000001')&&!str_contains($qdoc['body'],'00000000')&&!str_contains($qdoc['body'],'000000000001'),'Ordinary quotation omits full personal identifiers and bank details');
+  $qdoc=ph_request($baseOut.'&type=quote&format=txt');ph_check($qdoc['status']===200&&str_contains($qdoc['body'],'KES 2,088.00')&&!str_contains($qdoc['body'],'TEST0000001')&&!str_contains($qdoc['body'],'00001234')&&!str_contains($qdoc['body'],'000000000001'),'Ordinary quotation omits full personal identifiers and bank details');
   $jp=ph_request($jpath);$restricted=ph_form($jp['body'],'identity-export')+['identity_document'=>'quote','confirm'=>'1'];$restrictedPath='/write/jobs/identity-output?kind=job&id='.$jid;
   ph_check(ph_request($restrictedPath,$restricted)['status']===409,'Full identity disclosure requires its own confirmation');
   $restricted['disclosure_confirm']='1';$restricted['role']='client';$restricted['identity_version']='1';$file=ph_request($restrictedPath,$restricted);
   ph_check($file['status']===200&&str_starts_with($file['body'],'PK'),'Explicit restricted Word identity annex generated');
-  $tmp=tempnam(sys_get_temp_dir(),'identity-docx-');file_put_contents($tmp,$file['body']);try{$z=new ZipArchive();ph_check($z->open($tmp)===true,'Restricted identity package opens');$xml=$z->getFromName('word/document.xml');ph_check(is_string($xml)&&str_contains($xml,'TEST0000001')&&str_contains($xml,'United Kingdom')&&!str_contains($xml,'00000000'),'Restricted document includes only selected identity');$z->close();}finally{unlink($tmp);}
+  $tmp=tempnam(sys_get_temp_dir(),'identity-docx-');file_put_contents($tmp,$file['body']);try{$z=new ZipArchive();ph_check($z->open($tmp)===true,'Restricted identity package opens');$xml=$z->getFromName('word/document.xml');ph_check(is_string($xml)&&str_contains($xml,'TEST0000001')&&str_contains($xml,'United Kingdom')&&!str_contains($xml,'00001234'),'Restricted document includes only selected identity');$z->close();}finally{unlink($tmp);}
   $jp=ph_request($jpath);$pf=ph_form($jp['body'],'proforma')+['issue_date'=>$today,'due_date'=>$today,'account_confirm'=>'1','confirm'=>'1'];
   ph_check(ph_request($jpath,array_replace($pf,['bank_hash'=>str_repeat('0',64)]))['status']===200&&cj_owned($actor,'job',$jid)['proforma']===null,'Stale bank fingerprint cannot issue payment directions');
   ph_check(ph_request($jpath,$pf)['status']===302,'Accepted quote becomes pro forma with reviewed receiving account');
