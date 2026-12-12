@@ -6,6 +6,7 @@ final class NewsletterValidationException extends InvalidArgumentException {}
 final class NewsletterConflictException extends RuntimeException {}
 
 require_once __DIR__.'/newsletter_sender_config.php';
+require_once __DIR__.'/email_design.php';
 
 function newsletter_json(array $value): string { return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); }
 function newsletter_text(mixed $value, string $label, int $max, bool $required = false): string {
@@ -109,7 +110,7 @@ function newsletter_snapshot(array $campaign): array {
     if($sender['name']===''||mb_strlen($sender['name'])>120||$sender['postal_address']===''||mb_strlen($sender['postal_address'])>500)throw new NewsletterValidationException('Configure the sender name and mailing address before approval.');
     $sourceUrl='';if($values['source_post_id']){$post=newsletter_public_article($values['source_post_id']);if(!$post)throw new NewsletterValidationException('The linked article must still be public.');$sourceUrl=url('/my-thoughts/'.$post['slug']);}
     $site=base_url();if(!newsletter_public_url($site.'/'))throw new NewsletterValidationException('Configure the canonical HTTPS website address before approval.');
-    return $values+['draft_version'=>(int)$campaign['draft_version'],'source_url'=>$sourceUrl,'sender'=>$sender,'site_url'=>$site]+(function_exists('reader_newsletter_audience')?['reader_audience'=>reader_newsletter_audience($values['source_post_id'])]:[]);
+    return $values+['draft_version'=>(int)$campaign['draft_version'],'source_url'=>$sourceUrl,'sender'=>$sender,'site_url'=>$site,'brand_version'=>email_design_brand_version()]+(function_exists('reader_newsletter_audience')?['reader_audience'=>reader_newsletter_audience($values['source_post_id'])]:[]);
 }
 function newsletter_approve(int $id,int $expectedVersion,string $reviewHash,int $actor): int {
     if(!preg_match('/^[a-f0-9]{64}$/D',$reviewHash))throw new NewsletterValidationException('Open the saved preview before approving.');
@@ -160,6 +161,7 @@ function newsletter_schedule(int $id,int $revisionId,string $localTime,int $expe
     }catch(Throwable $error){if(db()->inTransaction())db()->rollBack();throw $error;}finally{newsletter_unlock($lock);}
 }
 function newsletter_assert_snapshot_current(array $snapshot): void {
+    if(($snapshot['brand_version']??null)!==email_design_brand_version())throw new NewsletterConflictException('The approved edition uses a retired email design. Preserve its record and prepare a new edition for review.');
     require_once __DIR__.'/goal_retirement.php';
     if(retired_goal_mentions($snapshot))throw new NewsletterConflictException('The approved edition contains a withdrawn commitment. Prepare a new edition for review.');
     if(!hash_equals(hash('sha256',newsletter_json($snapshot['sender']??[])),hash('sha256',newsletter_json(newsletter_sender())))||($snapshot['site_url']??'')!==base_url())throw new NewsletterConflictException('Sender or website settings changed after approval. Restore the approved settings or cancel and prepare a new edition.');
