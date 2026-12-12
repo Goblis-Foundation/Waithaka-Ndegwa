@@ -13,6 +13,27 @@ function workspace_home_agenda(array $rows,int $now):array {
 }
 /** Minimal retained work queues for the signed-in writer. Separate failures
  * preserve the remaining dashboard, and never become a false zero. */
+/** Separate private inventories; do not infer a ChatGPT project from a local project name. */
+function workspace_home_projects(int $uid):array {
+ $out=['native_projects'=>null,'local_projects'=>null];
+ if($uid<1)return $out;
+ try{
+  $native=[];foreach(chatlaunch_list($uid,'all','',false)as$l){
+   if(($l['kind']??'')!=='project')continue;
+   $native[]=['title'=>$l['title'],'url'=>$l['url'],'entity'=>portfolio_record_context($l),'pinned'=>(bool)$l['pinned'],'workspace'=>$l['workspace']];
+  }
+  $out['native_projects']=$native;
+ }catch(Throwable){}
+ try{
+  $local=[];foreach(execproj_rows($uid)as$p){
+   if((int)($p['user']??0)!==$uid)continue;
+   $local[]=['id'=>execproj_id($p['id']),'title'=>$p['title'],'state'=>$p['state'],'entity'=>portfolio_record_context($p),'due'=>$p['due'],'updated'=>(int)($p['updated']??0)];
+  }
+  usort($local,static fn($a,$b)=>[!in_array($a['state'],['active','on_hold'],true),-$a['updated'],mb_strtolower($a['title']),$a['id']]<=>[!in_array($b['state'],['active','on_hold'],true),-$b['updated'],mb_strtolower($b['title']),$b['id']]);
+  $out['local_projects']=$local;
+ }catch(Throwable){}
+ return $out;
+}
 function workspace_home_work(int $uid,int $now):array {
  $out=['commitments_open'=>null,'commitments_due'=>null,'commitment_queue'=>null,'projects_active'=>null,'documents_review'=>null];
  try{
@@ -46,7 +67,7 @@ function workspace_home_snapshot(int $uid): array {
         $notify=comm_get('preferences.'.$uid,[]);$out['reminder_enabled']=!empty($notify['enabled'])&&in_array('planner',$notify['categories']??[],true);
         if($out['is_owner']){$out['worker_heartbeat']=comm_get('planner.worker',[])['heartbeat']??null;$f=comm_get('followup.worker.'.$uid);$out['followup_critical']=$f['critical']??null;$out['followup_checked']=$f['heartbeat']??null;$out['followup_state']=$f['state']??null;}
     }catch(Throwable){/* Unavailable is not an empty day. */}
-    return array_replace($out,workspace_home_work($uid,$out['observed_at']));
+    return array_replace($out,workspace_home_work($uid,$out['observed_at']),workspace_home_projects($uid));
 }
 
 /** Public-to-private journey pairs contain routes only, never reader or provider data. */
