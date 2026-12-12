@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/document_pdf.php';
 /** Local brand system. Do not change or relabel original uploaded documents. */
 function wn_document_name():string{return 'Waithaka Ndegwa';}
 function wn_document_site():string{return 'www.waithakandegwa.com';}
@@ -43,6 +44,7 @@ function wn_document_html(array $lines,string $label,string $status,bool $delive
  * inject headers, filenames, external images or active document relationships. */
 function wn_document_output(array $lines,string $label,string $status,string $format,bool $delivery=false):array{
  return match($format){
+  'pdf'=>wn_pdf_document($lines,$label,$status,$delivery),
   'docx'=>['bytes'=>wn_document_docx($lines,$label,$status,$delivery),'mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','ext'=>'docx','inline'=>false],
   'txt'=>['bytes'=>wn_document_text($lines,$label,$status),'mime'=>'text/plain; charset=UTF-8','ext'=>'txt','inline'=>false],
   'print'=>['bytes'=>wn_document_html($lines,$label,$status,$delivery),'mime'=>'text/html; charset=UTF-8','ext'=>'html','inline'=>true],
