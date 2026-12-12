@@ -20,7 +20,7 @@ function workspace_home_projects(int $uid):array {
  try{
   $native=[];foreach(chatlaunch_list($uid,'all','',false)as$l){
    if(($l['kind']??'')!=='project')continue;
-   $native[]=['title'=>$l['title'],'url'=>$l['url'],'entity'=>portfolio_record_context($l),'pinned'=>(bool)$l['pinned'],'workspace'=>$l['workspace']];
+   $native[]=['id'=>$l['id']??'','title'=>$l['title'],'url'=>$l['url'],'entity'=>portfolio_record_context($l),'pinned'=>(bool)$l['pinned'],'workspace'=>$l['workspace'],'bound_id'=>$l['local_project']??''];
   }
   $out['native_projects']=$native;
  }catch(Throwable){}
@@ -32,6 +32,17 @@ function workspace_home_projects(int $uid):array {
   usort($local,static fn($a,$b)=>[!in_array($a['state'],['active','on_hold'],true),-$a['updated'],mb_strtolower($a['title']),$a['id']]<=>[!in_array($b['state'],['active','on_hold'],true),-$b['updated'],mb_strtolower($b['title']),$b['id']]);
   $out['local_projects']=$local;
  }catch(Throwable){}
+ if(is_array($out['native_projects'])){
+  $localById=array_column($out['local_projects']??[],null,'id');
+  $boundCounts=[];foreach($out['native_projects']as$r)if(is_string($r['bound_id'])&&$r['bound_id']!=='')$boundCounts[$r['bound_id']]=($boundCounts[$r['bound_id']]??0)+1;
+  foreach($out['native_projects']as&$r){
+   $bound=$r['bound_id'];unset($r['bound_id']);$r['local_project']=null;$r['link_state']='unlinked';
+   if($bound!==''){
+    $r['link_state']='review';$p=is_string($bound)?($localById[$bound]??null):null;
+    if($p&&($boundCounts[$bound]??0)===1&&$p['entity']===$r['entity']&&$r['entity']!=='unassigned'){$r['local_project']=$p['id'];$r['link_state']='linked';}
+   }
+  }unset($r);
+ }
  return $out;
 }
 function workspace_home_work(int $uid,int $now):array {
