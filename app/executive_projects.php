@@ -114,7 +114,7 @@ function execproj_milestone_create(int $uid,string $id,array $in,bool $fromAudit
   }else $mid=substr(hash('sha256','executive-milestone|'.$uid.'|'.$id.'|'.$nonce),0,32);
   // The request identity is tied to selected source IDs, not mutable source versions.
   $signature=$fields;foreach(['commitment','activity']as$kind)if($signature[$kind])$signature[$kind]=$signature[$kind]['id'];$digest=execproj_digest($signature);
-  if(isset($p['milestones'][$mid])){if(!hash_equals($p['milestones'][$mid]['create_digest'],$digest))throw new RuntimeException('This milestone was already recorded with different content. Review the saved milestone before editing.');return $p;}
+  if(isset($p['milestones'][$mid])){if(!hash_equals($p['milestones'][$mid]['create_digest'],$digest))throw new RuntimeException($fromAudit?'This audit excerpt already has a remediation milestone. Review the saved milestone before editing.':'This milestone form was already used for different content. Reload.');return $p;}
   execproj_version($p,$in);execproj_open($p);
   $total=0;foreach(execproj_rows($uid)as$other)$total+=count($other['milestones']);if($total>=1000)throw new RuntimeException('The private workspace has reached 1,000 retained milestones.');
   $p['milestones'][$mid]=$fields+['id'=>$mid,'state'=>'open','create_digest'=>$digest,'created'=>time(),'updated'=>time(),'history'=>[['at'=>time(),'type'=>'created','reason'=>$fromAudit?'Explicitly accepted finding from retained Claude audit':'Explicitly recorded milestone']]];
@@ -177,7 +177,9 @@ function execproj_exceptions(int $uid,int $now,string $selected,array $commitmen
    if($open&&$deadline==='undated')$reasons[]='No milestone deadline recorded.';
    if($open&&in_array($deadline,['overdue','today','soon'],true))$reasons[]='Due '.$m['due'].' · '.$deadline.'.';
    if($changed)$reasons[]='Linked source changed or is unavailable; check the original record.';
-   if($reasons)$out[]=['kind'=>'project milestone','title'=>$p['title'].' — '.$m['title'],'entity'=>$p['entity'],'reason'=>implode(' ',$reasons),'url'=>$url.'#milestone-'.$m['id'],'critical'=>!empty($blocked)||$changed||($open&&in_array($deadline,['overdue','today','soon'],true))];
+   $auditUrgent=$open&&in_array($m['audit_source']['severity']??null,['critical','high'],true);
+   if($auditUrgent)$reasons[]='Accepted '.($m['audit_source']['severity']).'-severity Claude finding requires corrective work and verification.';
+   if($reasons)$out[]=['kind'=>'project milestone','title'=>$p['title'].' — '.$m['title'],'entity'=>$p['entity'],'reason'=>implode(' ',$reasons),'url'=>$url.'#milestone-'.$m['id'],'critical'=>!empty($blocked)||$changed||$auditUrgent||($open&&in_array($deadline,['overdue','today','soon'],true))];
   }
  }
  return $out;
