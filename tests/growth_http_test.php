@@ -147,9 +147,27 @@ try{
     $profilePages=[];foreach($schemas[1]as$json){$value=json_decode($json,true,512,JSON_THROW_ON_ERROR);if(($value['@type']??'')==='ProfilePage')$profilePages[]=$value;}
     growth_check(count($profilePages)===1,'About includes exactly one ProfilePage schema.');
     growth_check(!array_key_exists('dateModified',$profilePages[0]),'About does not invent a modification timestamp.');
+    growth_check($profilePages[0]['@id']===$base.'/about#webpage'&&$profilePages[0]['mainEntity']['@id']===$base.'/about#person'&&!str_contains($about['body'],'"@type": "WebPage"'),'ProfilePage owns one stable page identity without a competing generic page entity.');
+    $article=growth_request('/my-thoughts/'.$prefix);preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s',$article['body'],$articleSchemas);
+    $nodes=array_map(static fn($v)=>json_decode($v,true,512,JSON_THROW_ON_ERROR),$articleSchemas[1]);$nodeTypes=array_column($nodes,'@type');
+    $blog=$nodes[array_search('BlogPosting',$nodeTypes,true)];
+    growth_check(count(array_filter($nodeTypes,static fn($t)=>$t==='BreadcrumbList'))===1&&$blog['@id']===$base.'/my-thoughts/'.$prefix.'#article'&&$blog['author']['@id']===$base.'/about#person'&&$blog['mainEntityOfPage']['@id']===$base.'/my-thoughts/'.$prefix.'#webpage','Article metadata links one breadcrumb, authoritative person and exact article/page identifiers.');
+    $filt=growth_request('/opportunities?type=scholarship&q=SEO-PRIVATE-QUERY-FIXTURE');$fd=new DOMDocument();@$fd->loadHTML($filt['body']);$fx=new DOMXPath($fd);
+    growth_check($filt['status']===200&&str_contains($fx->evaluate('string(//meta[@name="robots"]/@content)'),'noindex')&&$fx->evaluate('string(//link[@rel="canonical"]/@href)')===$base.'/opportunities'&&$fx->query('//script[@type="application/ld+json"]')->length===0,'Filtered directory remains usable without indexed facets or misleading public structured data.');
+    $countryFiltered=growth_request('/opportunities/country/kenya?status=closed');$cd=new DOMDocument();@$cd->loadHTML($countryFiltered['body']);$cx=new DOMXPath($cd);
+    growth_check($countryFiltered['status']===200&&str_contains($cx->evaluate('string(//meta[@name="robots"]/@content)'),'noindex')&&$cx->query('//script[@type="application/ld+json"]')->length===0,'Country filters do not inherit indexable country rich results.');
+    $allBrowse=growth_request('/opportunities?browse=all&utm_source=fixture');$bd=new DOMDocument();@$bd->loadHTML($allBrowse['body']);$bx=new DOMXPath($bd);
+    growth_check($bx->evaluate('string(//link[@rel="canonical"]/@href)')===$base.'/opportunities?browse=all','Complete directory uses its own canonical without tracking parameters.');
+
     $sitemap=growth_request('/sitemap.xml');$xml=simplexml_load_string($sitemap['body']);growth_check($sitemap['status']===200&&$xml!==false,'The public sitemap is valid XML.');
     $locations=[];foreach($xml->url as$item)$locations[]=(string)$item->loc;growth_check(count($locations)===count(array_unique($locations)),'Sitemap canonical entries are not duplicated.');
     growth_check(in_array($base.'/start-here',$locations,true)&&in_array($base.'/resources',$locations,true),'New public collections are discoverable in the sitemap.');
+    foreach(['/opportunities','/opportunities/countries','/partner-stories','/explore']as$publicPath)growth_check(in_array($base.$publicPath,$locations,true),'Primary sitemap includes canonical public collection '.$publicPath);
+    foreach($locations as$loc)growth_check(!str_contains($loc,'?')&&!str_starts_with($loc,$base.'/write/')&&$loc!==$base.'/promote','Sitemap excludes private and faceted destinations.');
+    $publishedQuery=db()->prepare('SELECT published_at FROM posts WHERE id=?');$publishedQuery->execute([$post]);$publishedDate=(string)$publishedQuery->fetchColumn();
+    $lastmod=null;foreach($xml->url as$item)if((string)$item->loc===$base.'/my-thoughts/'.$prefix)$lastmod=(string)$item->lastmod;
+    growth_check($lastmod!==null&&strtotime($lastmod)===strtotime($publishedDate),'Article sitemap date reflects meaningful publication rather than private row updated_at.');
+
     $home=growth_request('/');growth_check(str_contains($home['body'],'srcset=')&&str_contains($home['body'],'480w'),'Actual smaller public photography is offered to responsive browsers.');
     db()->exec("UPDATE settings SET setting_value='' WHERE setting_key='google.ga4'");growth_check(!str_contains(growth_request('/')['body'],'googletagmanager.com'),'A blank setting has no fallback tag.');
     db()->exec("UPDATE settings SET setting_value='G-RN0YXC2WCH' WHERE setting_key='google.ga4'");db()->exec("UPDATE settings SET setting_value='0' WHERE setting_key='google.analytics_enabled'");growth_check(!str_contains(growth_request('/')['body'],'googletagmanager.com'),'The explicit off switch disables the shared tag.');
