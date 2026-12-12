@@ -1,5 +1,5 @@
 <main class="write-main studio-main">
-<div class="writer-head"><div><span class="writer-kicker">Private · phone, tablet or desktop</span><h1>Studio</h1><p>Capture a thought. Shape a draft. Review it. Publish when ready.</p></div><div><a class="wbtn" href="<?=url('/write/voice')?>">Speak a post idea</a> <a class="wbtn" href="<?=url('/write')?>">Open saved drafts</a></div></div>
+<div class="writer-head"><div><span class="writer-kicker">Private · phone, tablet or desktop</span><h1>Studio</h1><p>Capture a thought. Shape a draft. Review it. Publish when ready.</p></div><div><a class="wbtn" href="<?=url('/write/voice')?>">Speak a post idea</a> <a class="wbtn" href="<?=url('/write/articles')?>">Open saved drafts</a><?php if(!empty($canExecutiveAi)):?> <a class="wbtn primary" href="<?=url('/write/ai')?>">AI Operations Centre</a><?php endif;?></div></div>
 <?php if($error):?><div class="notice error" role="alert"><?=e($error)?></div><?php endif;?>
 <nav class="studio-steps" aria-label="Publishing workflow"><?php foreach(['/write/capture#capture'=>'1 · Capture','/write/new'=>'2 · Write','/write/media'=>'3 · Add media','/write/publishing'=>'4 · Prepare social posts','/write/connections'=>'5 · Check connections']as$link=>$label):?><a class="wbtn" href="<?=url($link)?>"><?=e($label)?></a><?php endforeach;?></nav>
 <div class="studio-grid">

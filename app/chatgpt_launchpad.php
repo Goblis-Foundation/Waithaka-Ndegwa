@@ -134,5 +134,5 @@ function chatlaunch_dispatch(string $path):bool {
   if($action!=='context')redirect(url('/write/chatgpt'.($archived?'?archived=1':'')));
  }catch(InvalidArgumentException|RuntimeException $e){$error=$e->getMessage();}catch(Throwable){$error='The local action could not be completed. No ChatGPT account was changed.';}}
  $rows=[];try{$rows=chatlaunch_list($uid,$selected,$q,$archived);}catch(Throwable){$error='Saved directory could not be read. Review retained records; an empty list is not proof that no shortcuts exist.';}
- render_write('chatgpt_launchpad',['writeTitle'=>'ChatGPT workspace','shortcuts'=>$rows,'selected'=>$selected,'q'=>$q,'archived'=>$archived,'handoff'=>$handoff,'bridgePolicy'=>chatlaunch_bridge_policy($uid),'error'=>$error]);return true;
+ render_write('chatgpt_launchpad',['writeTitle'=>'ChatGPT workspace','shortcuts'=>$rows,'selected'=>$selected,'q'=>$q,'archived'=>$archived,'handoff'=>$handoff,'bridgePolicy'=>chatlaunch_bridge_policy($uid),'canExecutiveAi'=>$uid>0&&$uid===(int)(comm_config()['owner']??0),'error'=>$error]);return true;
 }

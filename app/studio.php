@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/text_editor.php';
+require_once __DIR__.'/executive_ai.php';
 
 function studio_ai_provider(mixed $value): string {
     if(!is_string($value)||!in_array($value,['openai','gemini'],true))throw new InvalidArgumentException('Choose OpenAI or Google Gemini.');return $value;
@@ -24,6 +25,7 @@ function studio_capture_fields(string $title,string $idea): array {
     return ['id'=>0,'title'=>$title,'content_html'=>workspace_rich_text($idea),'writer_note'=>'Captured in Studio. Check evidence, permissions and sources before publishing.'];
 }
 function studio_dispatch(string $path): bool {
+    if(executive_ai_dispatch($path))return true;
     if($path==='/write/mail-test'){
         require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
         $result=null;
@@ -82,5 +84,5 @@ function studio_dispatch(string $path): bool {
             if($suggestion==='')throw new InvalidArgumentException('No suggestion was returned. Your text remains below; retry or continue manually.');
         }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){$error=($e instanceof PublishingRemoteException || $e instanceof GeminiRequestException || $e instanceof OpenAiRequestException)?$e->getMessage().' Your text remains below.':'The request could not be completed. Your text remains below. Continue manually or check the provider settings.';}
     }
-    render_write('studio',compact('idea','ideaTitle','input','suggestion','error','mode','providers','provider')+['writeTitle'=>'Studio','aiReady'=>$providers['openai']['ready']||$providers['gemini']['ready']]);return true;
+    render_write('studio',compact('idea','ideaTitle','input','suggestion','error','mode','providers','provider')+['writeTitle'=>'Studio','canExecutiveAi'=>(int)current_user()['id']>0&&(int)current_user()['id']===(int)(comm_config()['owner']??0),'aiReady'=>$providers['openai']['ready']||$providers['gemini']['ready']]);return true;
 }
