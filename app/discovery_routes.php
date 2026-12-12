@@ -32,7 +32,7 @@ function discovery_dispatch(string $path): bool {
         if(strtoupper($_SERVER['REQUEST_METHOD']??'GET')==='HEAD')return true;
         $notifications=db()->query('SELECT id,canonical_url,event_type,status,attempt_count,available_at,attempted_at,accepted_at,last_http_status,error_code FROM discovery_indexnow_queue ORDER BY id DESC LIMIT 30 OFFSET '.$pagination['offset'])->fetchAll();
         $receipts=db()->query('SELECT id,queue_id,attempt_number,result,http_status,error_code,started_at,finished_at FROM discovery_indexnow_attempts ORDER BY id DESC LIMIT 20')->fetchAll();
-        render_write('discovery',['writeTitle'=>'Discovery and reports','days'=>(int)$days,'report'=>discovery_gsc_latest((int)$days),
+        render_write('discovery',['writeTitle'=>'Discovery and reports','days'=>(int)$days,'report'=>discovery_gsc_latest((int)$days,(int)(current_user()['id']??0)),
             'settings'=>discovery_indexnow_settings(),'notifications'=>$notifications,'pagination'=>$pagination,'receipts'=>$receipts,'exceptions'=>discovery_operations_summary()]);return true;
     }
     journeys_method(['POST']);journeys_verify_csrf();$user=current_user();
