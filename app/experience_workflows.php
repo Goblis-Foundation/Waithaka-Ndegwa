@@ -29,14 +29,58 @@ function ux_public_metadata(): array {
   '/monthly-roundup'=>['Monthly roundups · Waithaka Ndegwa','Explore the monthly public record of writing and practical updates, with a welcome to each new month.']
  ];
 }
+/** Keep curated country and genuine paginated directories indexable. Search,
+ * eligibility, status and arbitrary facet combinations are reader tools only. */
 function ux_seo(array $seo,string $path,bool $private=false,array $query=[]): array {
- if($private||str_contains(strtolower((string)($seo['robots']??'')),'noindex'))return $seo;
- $meta=ux_public_metadata()[$path]??null;if($meta){$seo['title']=$meta[0];$seo['description']=$meta[1];}
- if($path==='/partner-stories'){
-  $page=archive_page_number($query['page']??null);if($page!==null&&$page>1){$seo['canonical']=url(archive_page_path($path,$page));$seo['title'].=' · Page '.$page;}
-  foreach(['q','type','country','sector','status']as$key)if(isset($query[$key])&&is_string($query[$key])&&$query[$key]!==''){$seo['robots']='noindex,follow';break;}
+ if($private)return $seo;
+ $blocked=str_contains(strtolower((string)($seo['robots']??'')),'noindex');
+ $meta=ux_public_metadata()[$path]??null;if($meta&&!$blocked){$seo['title']=$meta[0];$seo['description']=$meta[1];}
+ $directory=in_array($path,['/opportunities','/partner-stories'],true)||preg_match('~^/opportunities/country/[a-z0-9-]+$~D',$path);
+ if($directory){
+  $facets=$path==='/opportunities'||$path==='/partner-stories'?['q','type','country','sector','status']:['q','type','sector','status'];
+  $filtered=false;foreach($facets as$key)if(isset($query[$key])&&(!is_string($query[$key])||trim($query[$key])!=='')){$filtered=true;break;}
+  $page=archive_page_number($query['page']??null);
+  if($filtered||$page===null){$seo['robots']='noindex,follow';$seo['canonical']=url($path);return $seo;}
+  $browse=$path==='/opportunities'&&($query['browse']??null)==='all'?['browse'=>'all']:[];
+  $seo['canonical']=url(archive_page_path($path,$page,$browse));
+  if($path==='/partner-stories'&&$page>1&&!$blocked)$seo['title'].=' · Page '.$page;
  }
  return $seo;
+}
+/** One page identity and one breadcrumb trail. Preserve specific route markup
+ * (e.g. ProfilePage and CollectionPage) rather than emit a competing WebPage. */
+function ux_page_schema(array $schema,array $seo,array $crumbs,bool $private=false):array {
+ if($private||str_contains(strtolower((string)($seo['robots']??'')),'noindex')||(http_response_code()?:200)>=400)return [];
+ $out=[];$pageIndex=null;$hasBreadcrumb=false;$global=global_webpage_schema($seo);
+ foreach($schema as$node){
+  if(!is_array($node))continue;$type=$node['@type']??'';
+  if($type==='BreadcrumbList'){if($hasBreadcrumb)continue;$hasBreadcrumb=true;}
+  if(in_array($type,['WebPage','ProfilePage','CollectionPage','AboutPage','ContactPage'],true)&&$global){
+   if($pageIndex!==null){if(($out[$pageIndex]['@type']??'')==='WebPage'&&$type!=='WebPage')$out[$pageIndex]=array_replace($global,$node,['@id'=>$global['@id'],'url'=>$global['url']]);continue;}
+   $node=array_replace($global,$node,['@id'=>$global['@id'],'url'=>$global['url']]);$pageIndex=count($out);
+  }
+  $out[]=$node;
+ }
+ if(!$hasBreadcrumb&&$crumbs)$out[]=ux_breadcrumb_schema($crumbs);
+ if($global&&$pageIndex===null)$out[]=$global;
+ return $out;
+}
+/** At this site sitemaps enumerate clean canonical public routes, not search
+ * filters, private forms, tokens, other hosts or arbitrary URL spellings. */
+function ux_clean_sitemap_entries(array $entries):array {
+ $out=[];foreach($entries as$entry){
+  $loc=$entry['loc']??null;if(!is_string($loc)||strlen($loc)>2048)continue;$parts=parse_url($loc);
+  if(!$parts||isset($parts['query'])||isset($parts['fragment'])||isset($parts['user'])||isset($parts['pass']))continue;
+  $path=$parts['path']??'';if(!preg_match('~^/(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)?$~D',$path)||$loc!==url($path))continue;
+  if(preg_match('~^/(?:write|client|app|storage|install|payments|consent|webhooks)(?:/|$)~',$path)||in_array($path,['/promote','/search','/opportunities/suggest','/opportunities/submit'],true)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence))(?:/|$)~',$path))continue;
+  $row=['loc'=>$loc];$last=$entry['lastmod']??null;
+  if(is_string($last)&&preg_match('/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?$/D',$last)){
+   $stamp=strtotime($last);$date=DateTimeImmutable::createFromFormat('!Y-m-d',substr($last,0,10),new DateTimeZone('UTC'));
+   if($stamp!==false&&$stamp<=time()&&$date&&$date->format('Y-m-d')===substr($last,0,10))$row['lastmod']=$last;
+  }
+  if(!isset($out[$loc])||isset($row['lastmod'])&&(!isset($out[$loc]['lastmod'])||strtotime($row['lastmod'])>strtotime($out[$loc]['lastmod'])))$out[$loc]=$row;
+ }
+ return array_values($out);
 }
 function ux_breadcrumbs(array $seo,string $path,bool $private=false): array {
  if($private||$path==='/'||str_contains(strtolower((string)($seo['robots']??'')),'noindex')||(http_response_code()?:200)>=400||str_starts_with($path,'/write')||str_starts_with($path,'/client'))return [];
@@ -52,8 +96,7 @@ function ux_breadcrumb_schema(array $crumbs): array {
 function ux_sitemap_entries(): array {
  $entries=desk_sitemap();$extra=['/explore','/advertise','/advertising-policy','/monthly-roundup'];foreach($extra as$path)$entries[]=['loc'=>url($path)];
  foreach(comm_records('roundup.edition',240)as$r)if(!empty($r['public'])&&is_int($r['published_at']??null)&&$r['published_at']<=time()&&preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D',$r['key']??''))$entries[]=['loc'=>url('/monthly-roundup/'.$r['key']),'lastmod'=>gmdate(DATE_ATOM,$r['published_at'])];
- $out=[];foreach($entries as$entry){$path=(string)parse_url($entry['loc']??'',PHP_URL_PATH);if($path==='/promote'||str_starts_with($path,'/client')||str_starts_with($path,'/write')||str_contains($entry['loc']??'','?'))continue;$out[$entry['loc']]=$entry;}
- return array_values($out);
+ return ux_clean_sitemap_entries($entries);
 }
 function ux_pending_counts(): array {
  $queries=['Enquiries awaiting a next step'=>"SELECT COUNT(*) FROM reader_enquiries WHERE status IN ('new','waiting')",'Email needing attention'=>"SELECT COUNT(*) FROM email_outbox WHERE status IN ('failed','ambiguous')",'Publishing jobs needing review'=>"SELECT COUNT(*) FROM publishing_jobs WHERE status IN ('failed','ambiguous','reconnect')",'Private article drafts'=>"SELECT COUNT(*) FROM posts WHERE status='draft'"];
