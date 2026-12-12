@@ -79,6 +79,9 @@ function executive_ai_response(string $provider,array $data):string {
   }else throw new ExecutiveAiException('Unsupported response adapter.');
   $out='';foreach($parts as$p)if(is_array($p)&&is_string($p['text']??null)&&($provider==='bedrock'||($p['type']??'')==='text'))$out.=$p['text'];
  }
+ return executive_ai_bounded_text($out);
+}
+function executive_ai_bounded_text(string $out):string {
  $out=trim($out);if($out===''||strlen($out)>65536||!mb_check_encoding($out,'UTF-8'))throw new ExecutiveAiException('The selected AI returned no bounded usable text.');
  return $out;
 }
@@ -91,10 +94,10 @@ function executive_ai_http(string $url,array $headers,array $payload):array {
  $data=json_decode($raw,true,32);if(!is_array($data))throw new ExecutiveAiException('The selected provider returned an unreadable response.');return $data;
 }
 function executive_ai_generate(string $provider,array $config,string $instructions,string $source,?callable $transport=null):string {
- if($provider==='openai')return openai_generate($config['key'],$config['model'],$instructions,$source,1800);
+ if($provider==='openai')return executive_ai_bounded_text(openai_generate($config['key'],$config['model'],$instructions,$source,1800,$transport));
  if($provider==='gemini'){
   try{$response=publishing_http('POST','https://generativelanguage.googleapis.com/v1beta/interactions',['x-goog-api-key: '.$config['key']],google_gemini_interaction_body($config['model'],$instructions,$source,1800))['data'];}catch(Throwable){throw new ExecutiveAiException('Gemini did not return a completed interpretation.');}
-  return google_gemini_interaction_text($response);
+  return executive_ai_bounded_text(google_gemini_interaction_text($response));
  }
  $payload=executive_ai_payload($provider,$config['model'],$instructions,$source);
  if($provider==='anthropic')$response=($transport??'executive_ai_http')('https://api.anthropic.com/v1/messages',['x-api-key: '.$config['key'],'anthropic-version: 2026-10-21'],$payload);
