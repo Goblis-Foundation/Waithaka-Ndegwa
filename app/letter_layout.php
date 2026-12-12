@@ -73,7 +73,8 @@ function letter_layout_filename(array $l,string $ext,bool $signed,bool $approved
  if(!in_array($ext,['docx','html','txt'],true)||!preg_match('~^IWN/[0-9]{2,5}/(?:0[1-9]|1[0-2])/[0-9]{2}$~D',$l['reference']))throw new InvalidArgumentException('Invalid letter reference or format.');
  $subject=trim((string)preg_replace('/[^A-Za-z0-9 -]+/',' ',preg_replace('/^RE:\s*/iu','',$l['subject'])));$subject=trim((string)preg_replace('/\s+/',' ',$subject));
  $subject=trim(substr($subject,0,96),' -');if($subject==='')$subject='Personal letter';
- return $l['ref_month'].' - '.str_replace('/','-',$l['reference']).' - '.$subject.' - R'.$l['revision'].' - '.($approved?'Reviewed':'Draft').' - '.($signed?'Signed':'Unsigned').'.'.$ext;
+ $recipient=trim((string)preg_replace('/\s+/',' ',preg_replace('/[^A-Za-z0-9 -]+/',' ',$l['recipient'])));$recipient=trim(substr($recipient,0,64),' -');if($recipient==='')$recipient='Recipient';
+ return $l['ref_month'].' - '.str_replace('/','-',$l['reference']).' - '.$recipient.' - '.$subject.' - R'.$l['revision'].' - '.($approved?'Reviewed':'Draft').' - '.($signed?'Signed':'Unsigned').'.'.$ext;
 }
 function letter_layout_serve(array $out,array $l,bool $signed,bool $approved):void{
  $name=letter_layout_filename($l,$out['ext'],$signed,$approved);private_response_headers();
