@@ -21,7 +21,7 @@ public=json.loads(read("/manifest.webmanifest"))
 writer=json.loads(read("/writer.webmanifest"))
 if public.get("start_url")!="/" or public.get("id")!="/" or public.get("scope")!="/":
     raise RuntimeError("Public website PWA must launch public content, not Writer")
-if writer.get("start_url")!="/write/communication" or writer.get("id")!="/write/" or writer.get("scope")!="/write/":
+if writer.get("start_url")!="/portal/communication" or writer.get("id")!="/write/" or writer.get("scope")!="/portal":
     raise RuntimeError("Writer PWA must launch the isolated private Communications Centre")
 for label,item in [("public",public),("writer",writer)]:
     icons=item.get("icons",[])
@@ -44,7 +44,7 @@ for p in ["/","/about","/start-here"]:
     html=read(p).decode("utf-8")
     if "favicon.svg?v=20261029c" not in html:
         raise RuntimeError("Outdated website icon reference on "+p)
-writerHTML=read("/write/login").decode("utf-8")
-if "writer.webmanifest" not in writerHTML:
+writerHTML=read("/portal/login").decode("utf-8")
+if "writer.webmanifest" not in writerHTML or 'data-workspace-prefix="/portal"' not in writerHTML:
     raise RuntimeError("Writer app does not load its own install manifest")
 print("PASS: Circular favicon retains the approved blue/green WN vector, served consistently on website and Writer.")

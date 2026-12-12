@@ -1,13 +1,13 @@
 {
-  "name": "Waithaka Ndegwa Writer",
-  "short_name": "WN Writer",
+  "name": "Waithaka Ndegwa Portal",
+  "short_name": "WN Portal",
   "id": "/write/",
-  "start_url": "/write/communication",
-  "scope": "/write/",
+  "start_url": "/portal/communication",
+  "scope": "/portal",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#073b6a",
-  "description": "Private communications, editorial calendar and publishing workspace for Waithaka Ndegwa.",
+  "description": "Private executive workspace for projects, daily activities, communications, AI and publishing.",
   "icons": [
     {
       "src": "/assets/images/icon-192.png?v=20261029c",
@@ -31,23 +31,23 @@
   "shortcuts": [
     {
       "name": "Communication Centre",
-      "url": "/write/communication"
+      "url": "/portal/communication"
     },
     {
       "name": "New thought",
-      "url": "/write/new"
+      "url": "/portal/new"
     },
     {
       "name": "Publishing",
-      "url": "/write/publishing"
+      "url": "/portal/publishing"
     },
     {
       "name": "Social Operations",
-      "url": "/write/social-operations"
+      "url": "/portal/social-operations"
     },
     {
       "name": "Newsletter",
-      "url": "/write/newsletter"
+      "url": "/portal/newsletter"
     }
   ]
 }
