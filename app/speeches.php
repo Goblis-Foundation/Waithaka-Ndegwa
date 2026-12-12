@@ -92,6 +92,7 @@ function speech_infer(int $uid,string $id,array $in):array{
  if(($in['ai_consent']??null)!=='1')throw new InvalidArgumentException('Confirm the exact selected text and provider.');
  $request=speech_token_check($uid,$r,$in['request_token']??null);$key='speech.ai.receipts.'.$uid;
  $config=comm_lock($key,function()use($uid,$id,$r,$request,$key,$mode,$provider,$source){
+  if(speech_owned($uid,$id)['version']!==$r['version'])throw new RuntimeException('The speech changed. Reload before sending selected text.');
   $rows=comm_get($key);if(isset($rows[$request['id']]))throw new RuntimeException('This request was already attempted. Review its retained outcome.');
   if($request['expires']<=time())throw new RuntimeException('This request expired.');
   $config=executive_ai_config($provider);

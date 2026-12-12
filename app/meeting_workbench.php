@@ -202,13 +202,13 @@ function meeting_deck_html(array $note,array $r):string {
 function meeting_print_html(array $note,array $r):string {return wn_document_html(meeting_report_lines($note,$r),'Meeting report','Owner-reviewed revision '.$r['revision']);}
 function meeting_output(array $note,array $record,string $format):array {
  return match($format){
-  'txt'=>['mime'=>'text/plain; charset=UTF-8','name'=>'meeting-report.txt','bytes'=>meeting_plain_report($note,$record),'download'=>true],
-  'csv'=>['mime'=>'text/csv; charset=UTF-8','name'=>'meeting-actions.csv','bytes'=>meeting_csv($record),'download'=>true],
-  'docx'=>['mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','name'=>'meeting-report.docx','bytes'=>meeting_docx($note,$record),'download'=>true],
-  'xlsx'=>['mime'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','name'=>'meeting-actions.xlsx','bytes'=>meeting_xlsx($note,$record),'download'=>true],
-  'pptx'=>['mime'=>'application/vnd.openxmlformats-officedocument.presentationml.presentation','name'=>'meeting-presentation.pptx','bytes'=>meeting_pptx($note,$record),'download'=>true],
-  'report'=>['mime'=>'text/html; charset=UTF-8','name'=>'meeting-report.html','bytes'=>meeting_print_html($note,$record),'download'=>false],
-  'presentation','deck'=>['mime'=>'text/html; charset=UTF-8','name'=>'meeting-presentation.html','bytes'=>meeting_deck_html($note,$record),'download'=>$format==='deck'],
+  'txt'=>['mime'=>'text/plain; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-report.txt','bytes'=>meeting_plain_report($note,$record),'download'=>true],
+  'csv'=>['mime'=>'text/csv; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-actions.csv','bytes'=>meeting_csv($record),'download'=>true],
+  'docx'=>['mime'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document','name'=>'waithaka-ndegwa-meeting-report.docx','bytes'=>meeting_docx($note,$record),'download'=>true],
+  'xlsx'=>['mime'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','name'=>'waithaka-ndegwa-meeting-actions.xlsx','bytes'=>meeting_xlsx($note,$record),'download'=>true],
+  'pptx'=>['mime'=>'application/vnd.openxmlformats-officedocument.presentationml.presentation','name'=>'waithaka-ndegwa-meeting-presentation.pptx','bytes'=>meeting_pptx($note,$record),'download'=>true],
+  'report'=>['mime'=>'text/html; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-report.html','bytes'=>meeting_print_html($note,$record),'download'=>false],
+  'presentation','deck'=>['mime'=>'text/html; charset=UTF-8','name'=>'waithaka-ndegwa-meeting-presentation.html','bytes'=>meeting_deck_html($note,$record),'download'=>$format==='deck'],
   default=>throw new InvalidArgumentException('Choose a supported meeting output.')
  };
 }
