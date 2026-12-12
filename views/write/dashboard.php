@@ -60,7 +60,7 @@ if($dashboard['is_owner']){
 }
 ?>
 <main class="write-main writer-dashboard dashboard-home executive-home">
-  <div class="writer-head dashboard-heading"><div><span class="writer-kicker">Executive operations</span><h1>My day</h1><p class="muted">Plan, capture, decide and follow through across your workspaces.</p><span class="admin-day-label"><?=e($today->format('l, j F Y'))?> · <?=e($dashboard['timezone'])?></span></div><div class="dashboard-day-actions"><a class="wbtn primary" href="<?=url('/write/program')?>">Plan an activity</a><a class="wbtn" href="<?=url('/write/chatgpt')?>">ChatGPT workspace</a><a class="wbtn" href="<?=url('/write/program#program-intake')?>">Upload or take a photo</a><a class="wbtn" href="<?=url('/write/voice')?>">Capture voice</a></div></div>
+  <div class="writer-head dashboard-heading"><div><span class="writer-kicker">Executive operations</span><h1>My day</h1><p class="muted">Plan, capture, decide and follow through across your workspaces.</p><span class="admin-day-label"><?=e($today->format('l, j F Y'))?> · <?=e($dashboard['timezone'])?></span></div><div class="dashboard-day-actions"><a class="wbtn primary" href="<?=url('/write/program')?>">Plan an activity</a><a class="wbtn" href="<?=url('/write/chatgpt')?>">ChatGPT workspace</a><a class="wbtn" href="<?=url('/write/projects')?>">Projects</a><a class="wbtn" href="<?=url('/write/documents')?>">Documents & photos</a><a class="wbtn" href="<?=url('/write/voice')?>">Capture voice</a></div></div>
   <?php foreach(flashes()as$f):?><div class="notice <?=$f['type']==='error'?'error':''?>"><?=e($f['message'])?></div><?php endforeach;?>
   <nav class="dashboard-jump" data-page-outline aria-label="Dashboard sections"><a href="#day">Today</a><a href="#attention">Needs attention</a><a href="#projects">Projects</a><a href="#workspaces">Workspaces</a><a href="#library">Publishing</a></nav>
   <section class="admin-dashboard-metrics executive-metrics" aria-label="Executive work overview">
@@ -95,12 +95,12 @@ if($dashboard['is_owner']){
   </div>
   <?php require __DIR__.'/dashboard_projects.php';?>
   <section class="executive-workspaces" id="workspaces" aria-labelledby="workspace-title">
-    <div class="dashboard-section-heading"><div><span class="writer-kicker">Workspaces</span><h2 id="workspace-title">Everything in its place</h2><p class="muted">Go directly to the original module and authoritative record. No duplicated activity or article feed.</p></div><?php if($dashboard['is_owner']):?><a href="<?=url('/write/control-centre')?>">Full directory →</a><?php endif;?></div>
+    <div class="dashboard-section-heading"><div><span class="writer-kicker">Workspaces</span><h2 id="workspace-title">Workspaces and tools</h2><p class="muted">Go directly to the original module and authoritative record. No duplicated activity or article feed.</p></div><?php if($dashboard['is_owner']):?><a href="<?=url('/write/control-centre')?>">Full directory →</a><?php endif;?></div>
     <div class="executive-workspace-grid">
     <?php foreach($groups as[$label,$description,$links]):?><section class="executive-workspace-card" <?=$label==='Publishing & opportunities'?'id="library"':''?>><h3><?=e($label)?></h3><p><?=e($description)?></p><ul><?php foreach($links as[$href,$name,$detail]):?><li><a href="<?=url($href)?>"><span><strong><?=e($name)?></strong><small><?=e($detail)?></small></span><span aria-hidden="true">→</span></a></li><?php endforeach;?></ul></section><?php endforeach;?>
     </div>
   </section>
   <details class="dashboard-journeys"><summary>Website &amp; workspace · manage each visitor journey</summary><p>Public pages serve visitors. Reviews, personal information and delivery controls stay in the protected workspace.</p><div class="dashboard-destination-grid">
-    <?php foreach(workspace_home_journeys()as[$label,$public,$private,$flow]):?><article><h3><?=e($label)?></h3><small><?=e($flow)?></small><div><a href="<?=url($public)?>" target="_blank" rel="noopener noreferrer">View public page<span class="sr-only">: <?=e($label)?></span> ↗</a> · <a href="<?=url($private)?>">Manage<span class="sr-only"> <?=e($label)?></span> →</a></div></article><?php endforeach;?>
+    <?php foreach(workspace_home_journeys(!empty($dashboard['is_owner']))as[$label,$public,$private,$flow]):?><article><h3><?=e($label)?></h3><small><?=e($flow)?></small><div><a href="<?=url($public)?>" target="_blank" rel="noopener noreferrer">View public page<span class="sr-only">: <?=e($label)?></span> ↗</a> · <a href="<?=url($private)?>">Manage<span class="sr-only"> <?=e($label)?></span> →</a></div></article><?php endforeach;?>
   </div><p><a class="wbtn" href="<?=url('/write/control-centre')?>">All workspaces →</a></p></details>
 </main>
