@@ -550,6 +550,7 @@ function cj_dispatch(string $path):bool{
    }else{
     $version=$_GET['version']??null;$format=$_GET['format']??null;$type=$_GET['type']??null;$transaction=$_GET['transaction']??'';
     if(!is_string($version)||$version!==(string)$r['version']||!is_string($format)||!is_string($type)||!is_string($transaction))throw new InvalidArgumentException('Reload the current document.');
+    if($format==='pdf'&&!journeys_rate_limit('private-native-pdf',(string)$uid,30,3600))throw new RuntimeException('PDF export limit reached.');
     $d=cj_document($uid,$r,$type,$transaction);wn_document_serve(wn_document_output($d['lines'],$d['label'],$d['status'],$format),$d['slug']);
    }
   }catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');echo 'The current private commercial document is unavailable. Reload and review the record.';}return true;
