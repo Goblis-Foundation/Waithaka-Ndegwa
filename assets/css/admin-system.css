@@ -56,3 +56,39 @@ body.workspace-auth .ux-card .ux-action-list a{font-size:.85rem;min-height:44px;
 .writer-editor-page .editor-layout-refined>*{min-width:0;max-width:100%}
 .writer-editor-page .editor-side-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:600px){.writer-editor-page .editor-layout-refined{grid-template-columns:minmax(0,1fr)}.writer-editor-page .toolbar{flex-wrap:wrap;overflow-x:visible}.writer-editor-page .title-input,.writer-editor-page .standfirst-input{min-width:0;max-width:100%}}
+
+
+/* Executive home is day-first. The article library remains a separate route. */
+.workspace-auth .executive-home .dashboard-heading{align-items:flex-start}
+.workspace-auth .executive-home .dashboard-heading .dashboard-day-actions{justify-content:flex-end;max-width:640px}
+.workspace-auth .executive-home .executive-metrics{margin:12px 0 24px}
+.workspace-auth .executive-home .admin-dashboard-metric{min-width:0;overflow-wrap:anywhere}
+.workspace-auth .executive-home .dashboard-day-grid{grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:18px}
+.workspace-auth .executive-deadlines{padding:16px 0;border-bottom:1px solid #e1e8ef}
+.workspace-auth .executive-deadlines h3{font-size:.92rem;margin:0 0 10px;color:#173b57}
+.workspace-auth .executive-deadlines ol{list-style:none;padding:0;margin:0 0 12px}
+.workspace-auth .executive-deadlines li+li{border-top:1px solid #e6edf3}
+.workspace-auth .executive-deadlines li a{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0;text-decoration:none;color:#173b57;overflow-wrap:anywhere}
+.workspace-auth .executive-deadlines li a:hover strong{text-decoration:underline}
+.workspace-auth .executive-deadlines li strong{font-size:.86rem;line-height:1.5}
+.workspace-auth .executive-deadlines li small{font-size:.73rem;color:#53677b;line-height:1.5}
+.workspace-auth .executive-deadline-state{font-size:.72rem;color:#53677b}
+.workspace-auth .executive-deadline-state[data-deadline=overdue]{color:#972f24;font-weight:700}
+.workspace-auth .executive-deadline-state[data-deadline=today]{color:#825000;font-weight:700}
+.workspace-auth .executive-workspaces{margin:28px 0;scroll-margin-top:95px}
+.workspace-auth .executive-workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.workspace-auth .executive-workspace-card{background:#fff;border:1px solid #dce4ec;border-radius:14px;padding:20px;min-width:0;scroll-margin-top:95px}
+.workspace-auth .executive-workspace-card h3{font-size:1.04rem;color:#173b57;margin:0 0 8px}
+.workspace-auth .executive-workspace-card>p{font-size:.82rem;color:#53677b;line-height:1.65;margin:0 0 12px}
+.workspace-auth .executive-workspace-card ul{list-style:none;margin:0;padding:0}
+.workspace-auth .executive-workspace-card li+li{border-top:1px solid #e5edf3}
+.workspace-auth .executive-workspace-card li a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 0;text-decoration:none;color:#173b57}
+.workspace-auth .executive-workspace-card li a span:first-child{min-width:0}
+.workspace-auth .executive-workspace-card li a strong,.workspace-auth .executive-workspace-card li a small{display:block;overflow-wrap:anywhere}
+.workspace-auth .executive-workspace-card li a strong{font-size:.86rem}
+.workspace-auth .executive-workspace-card li a small{margin-top:4px;color:#53677b;font-size:.72rem;line-height:1.5}
+.workspace-auth .executive-workspace-card li a:hover strong{text-decoration:underline}
+.workspace-auth .executive-home a:focus-visible{outline:2px solid #075da8;outline-offset:3px}
+@media(max-width:1150px){.workspace-auth .executive-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.workspace-auth .executive-home .dashboard-day-grid{grid-template-columns:minmax(0,1fr)}.workspace-auth .executive-home .dashboard-heading .dashboard-day-actions{justify-content:flex-start}.workspace-auth .executive-home .executive-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.workspace-auth .executive-workspace-grid{grid-template-columns:minmax(0,1fr)}.workspace-auth .executive-workspace-card{padding:18px}.workspace-auth .executive-home .admin-dashboard-metric{padding:12px}.workspace-auth .executive-home .admin-dashboard-metric strong{font-size:1.4rem}}
