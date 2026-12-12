@@ -45,15 +45,18 @@ function execproj_write(int $uid,array $r):array {
 function execproj_project_fields(array $in):array {
  return ['title'=>reader_text($in['title']??'','Project title',200,true),'responsible'=>reader_text($in['responsible']??'','Responsible person',180),'objective'=>reader_text($in['objective']??'','Project objective',2000),'due'=>execproj_date($in['due']??'')];
 }
-function execproj_create(int $uid,array $in):array {
+/** Caller must hold the executive-project writer lock. Shared by ordinary
+ * creation and the atomic native-project linkage workflow. */
+function execproj_create_locked(int $uid,array $in):array {
  execproj_confirm($in);$nonce=execproj_id($in['request_id']??null);$id=substr(hash('sha256','executive-project|'.$uid.'|'.$nonce),0,32);
  $fields=execproj_project_fields($in)+['entity'=>portfolio_context($in['entity']??null),'timezone'=>comm_zone($in['timezone']??followup_timezone($uid))->getName()];$digest=execproj_digest($fields);
- return comm_lock('executive.project.'.$uid,function()use($uid,$id,$fields,$digest){
-  $prior=comm_get(execproj_key($uid,$id));if($prior){if((int)$prior['user']!==$uid||!hash_equals($prior['create_digest'],$digest))throw new RuntimeException('This creation form was already used for different content. Reload.');return $prior;}
-  if(count(execproj_rows($uid))>=50)throw new RuntimeException('The private project register has reached 50 retained projects.');
-  $r=$fields+['id'=>$id,'user'=>$uid,'state'=>'active','version'=>1,'created'=>time(),'updated'=>time(),'create_digest'=>$digest,'milestones'=>[],'history'=>[['at'=>time(),'type'=>'created','reason'=>'Explicitly created private project']]];
-  return execproj_write($uid,$r);
- });
+ $prior=comm_get(execproj_key($uid,$id));if($prior){if((int)$prior['user']!==$uid||!hash_equals($prior['create_digest'],$digest))throw new RuntimeException('This creation form was already used for different content. Reload.');return $prior;}
+ if(count(execproj_rows($uid))>=50)throw new RuntimeException('The private project register has reached 50 retained projects.');
+ $r=$fields+['id'=>$id,'user'=>$uid,'state'=>'active','version'=>1,'created'=>time(),'updated'=>time(),'create_digest'=>$digest,'milestones'=>[],'history'=>[['at'=>time(),'type'=>'created','reason'=>'Explicitly created private project']]];
+ return execproj_write($uid,$r);
+}
+function execproj_create(int $uid,array $in):array {
+ return comm_lock('executive.project.'.$uid,static fn()=>execproj_create_locked($uid,$in));
 }
 function execproj_link(int $uid,string $entity,string $kind,mixed $id):?array {
  if($id===''||$id===null)return null;$id=execproj_id($id);
