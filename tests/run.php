@@ -314,6 +314,7 @@ try {
                   'gemini_unit.php'=>'Stateless Gemini document and model boundaries',
                   'executive_ai_unit.php'=>'Owner-scoped multi-provider AI routing and safe output boundaries',
                   'kra_oscu_sandbox_unit.php'=>'Sandbox-only KRA OSCU reference access and secret isolation',
+                  'kra_oscu_device_unit.php'=>'Sandbox device initialization, encrypted credential retention and replay guard',
                   'communication_mail_unit.php'=>'Mailbox privacy and draft header boundaries',
                   'app_security_unit.php'=>'Passkey origin, challenge and assertion verification',
                   'communication_unit.php'=>'Availability, DST and notification boundaries','booking_public_alias_unit.php'=>'Permanent organisation booking identity and fail-closed link routing',
