@@ -64,7 +64,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    if(key==='opportunities-filtered'){
     const selected=page.locator('nav[aria-label="Opportunity categories"] a[aria-current="page"]');
     ok(await selected.innerText()==='Scholarships','Selected opportunity category remains visible');
-    const research=new URL(await page.locator('nav[aria-label="Opportunity categories"] a').filter({hasText:/^Research$/}).getAttribute('href'));
+    const categories=page.locator('nav[aria-label="Opportunity categories"] a');
+    ok(await categories.count()===11,'One all-categories link and ten individual opportunity categories');
+    ok(await categories.filter({hasText:/Ubunifu|Jikimu|Jobs/}).count()===0,'Institutional resources and jobs do not masquerade as opportunity categories');
+    const resources=page.locator('nav[aria-label="Employment and institutional resources"] a');
+    ok(await resources.count()===4,'Employment and institutional resources remain separately reachable');
+    const research=new URL(await page.locator('nav[aria-label="Opportunity categories"] a').filter({hasText:/^Research opportunities$/}).getAttribute('href'));
     ok(research.searchParams.get('type')==='research'&&research.searchParams.get('q')==='study'&&research.searchParams.get('country')==='Kenya'&&research.searchParams.get('status')==='rolling'&&research.searchParams.get('browse')==='all','Category change retains search, country, rolling status and browse-all');
     ok(await page.locator('.desk-filter input[name="type"]').inputValue()==='scholarship','Search submission retains selected category');
     ok((await page.locator('[data-public-filter-context]').innerText()).includes('study'),'Applied filters visible before search controls');
