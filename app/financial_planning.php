@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/custom_jobs.php';
 require_once __DIR__.'/document_inbox.php';
 require_once __DIR__.'/paypal_reporting.php';
+require_once __DIR__.'/financial_exports.php';
 
 /** Private management planning and owner-reviewed cash observations. No
  * connection to bank accounts, statutory accounting, tax or payment writes. */
@@ -384,6 +385,11 @@ function finplan_dispatch(string $path):bool{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
  $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;
  try{if(isset($_GET['id']))$r=finplan_owned($uid,field_nonce($_GET['id']));}catch(Throwable){not_found();return true;}
+ if(array_key_exists('export',$_GET)){
+  journeys_method(['GET','HEAD']);
+  try{finplan_export_response($uid,$r,$_GET);}catch(Throwable){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo 'Private review extract unavailable. Reload the current period and try again.';}
+  return true;
+ }
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??'';
   if($action==='create')$r=finplan_create($uid,$_POST);
