@@ -17,7 +17,7 @@ BASE="https://www.waithakandegwa.com"
 PAGES={
     "/": ["/start-here","/my-thoughts","/opportunities","/about","/newsletter","/resources/problem-interview-worksheet"],
     "/start-here": ["/my-thoughts","/opportunities","/startup-journeys","/founders","/resources","/contact"],
-    "/explore": ["/opportunities","/founders/submit","/promote","/contribute"],
+    "/explore": ["/opportunities","/founders/submit","/promote"],
     "/my-thoughts": ["/my-thoughts/group/personal-experiences","/my-thoughts/group/my-enterprise-journey","/my-thoughts/group/ideas-perspectives","/founders"],
     "/my-thoughts/group/personal-experiences": ["/my-thoughts"],
     "/my-thoughts/group/my-enterprise-journey": ["/my-thoughts","/enterprises","/startup-journeys"],
@@ -140,6 +140,10 @@ def verify(path:str,page:Page,length:int)->list[str]:
     found={route_of(link) for link in page.links}
     for target in PAGES[path]:
         if target not in found:failures.append("missing next-step link to "+target)
+    # Support is contextual to articles, not a destination in All sections.
+    # The standalone destination is still verified below through PAGES/fields.
+    if path == "/explore" and "/contribute" in found:
+        failures.append("unexpected global Support link")
     for field in REQUIRED_FIELDS.get(path,set()):
         if field not in page.fields:failures.append("missing form field "+field)
     if path in PRIVATE_INTAKES and not any("noindex" in r for r in page.robots):

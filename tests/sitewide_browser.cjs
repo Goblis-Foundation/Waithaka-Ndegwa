@@ -56,6 +56,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
     ok(await page.locator('.catalogue-results .post-card').count()===2,'Every fixture article retained in the reading list');
     ok(await page.locator('.catalogue-sidebar a[href$="/topic/innovation"]').count()===1,'Topic route retained');
     ok(await page.locator('.catalogue-sidebar a[href$="/founders"]').count()===1,'Founder stories remain reachable');
+    const archiveSearch=page.locator('form[aria-label="Search the full article archive"]');
+    ok(await archiveSearch.count()===1&&new URL(await archiveSearch.getAttribute('action')).pathname==='/search'&&await archiveSearch.locator('input[name="type"]').inputValue()==='post','Full article archive search uses the scoped server search');
+    const local=page.locator('[data-thought-filter]');await local.fill('zzfixture-no-match');ok(await page.locator('[data-thought-count]').innerText()==='0 thoughts on this page','Local title filtering reports its actual scope');
+    await page.locator('[data-thought-reset]').click();ok(await local.inputValue()===''&&await page.locator('[data-thought-count]').innerText()==='2 thoughts on this page','Reset restores local results without changing the archive route');
    }
    if(key==='opportunities-filtered'){
     const selected=page.locator('nav[aria-label="Opportunity categories"] a[aria-current="page"]');
@@ -63,10 +67,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
     const research=new URL(await page.locator('nav[aria-label="Opportunity categories"] a').filter({hasText:/^Research$/}).getAttribute('href'));
     ok(research.searchParams.get('type')==='research'&&research.searchParams.get('q')==='study'&&research.searchParams.get('country')==='Kenya'&&research.searchParams.get('status')==='rolling'&&research.searchParams.get('browse')==='all','Category change retains search, country, rolling status and browse-all');
     ok(await page.locator('.desk-filter input[name="type"]').inputValue()==='scholarship','Search submission retains selected category');
+    ok((await page.locator('[data-public-filter-context]').innerText()).includes('study'),'Applied filters visible before search controls');
+    const reset=new URL(await page.locator('[data-filter-reset]').getAttribute('href'));ok(reset.pathname==='/opportunities'&&reset.searchParams.get('browse')==='all'&&!reset.searchParams.has('q')&&!reset.searchParams.has('type'),'Clear filters retains browse-all route and removes search/category');
    }
    if(key==='opportunity-kenya'){
     const scholarship=new URL(await page.locator('nav[aria-label="Opportunity categories"] a').filter({hasText:/^Scholarships$/}).getAttribute('href'));
     ok(scholarship.pathname==='/opportunities/country/kenya'&&scholarship.searchParams.get('type')==='scholarship','Country navigation stays in the country-specific directory');
+    ok((await page.locator('[data-public-filter-context]').innerText()).includes('Kenya'),'Country context is visible beside search');
    }
    if(key==='group-filtered'){
     const agriculture=new URL(await page.locator('nav[aria-label="Article categories"] a').filter({hasText:/^Agribusiness$/}).getAttribute('href'));

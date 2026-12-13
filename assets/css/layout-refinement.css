@@ -553,3 +553,19 @@ body #main .experience-explore .experience-card h3{line-height:1.25}
 body #main .experience-explore .experience-card p{line-height:1.55}
 body #main .home-opportunity-paths a:focus-visible{outline:3px solid #073b6a;outline-offset:3px}
 
+
+/* Task-first search panels and explicit filter states. Use the established
+ * brand and responsive catalogue rather than introducing another site menu. */
+body #main .archive-search-panel{border:1px solid #d3e1e8;border-radius:14px;padding:clamp(16px,2.8vw,24px);margin:0 0 20px;background:#fff}
+body #main .archive-search-panel h2,body #main .public-filter-context h2{font:700 clamp(1.13rem,1.8vw,1.4rem)/1.35 var(--sans,system-ui,sans-serif);color:#073b6a;margin:0 0 10px}
+body #main .archive-search-panel label{display:block;font-weight:650;margin:0 0 8px}
+body #main .archive-search-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+body #main .archive-search-row input{flex:1 1 220px;min-width:0;max-width:100%;min-height:44px;padding:10px 12px;border:1px solid #849ca9;border-radius:8px;background:white;color:#173c51;font:inherit}
+body #main .archive-search-row button{flex:0 0 auto;min-height:44px}
+body #main .archive-search-panel>p,body #main .public-filter-context p{font-size:.91rem;line-height:1.5;color:#405967;margin:10px 0 0;overflow-wrap:anywhere}
+body #main [data-local-thought-tools][hidden]{display:none!important}
+body #main .public-filter-context{margin:0 0 14px;min-width:0}
+body #main .public-filter-context a{display:inline-flex;min-height:44px;align-items:center}
+body #main :is(.archive-search-panel,.public-filter-context) :is(a,button,input):focus-visible{outline:3px solid #073b6a;outline-offset:3px}
+body #main .contact-section-heading h2{margin:0 0 8px;font:700 clamp(1.3rem,2vw,1.65rem)/1.3 var(--sans,system-ui,sans-serif);color:#073b6a}
+@media(max-width:540px){body #main .archive-search-row input,body #main .archive-search-row button{flex-basis:100%;width:100%}}
