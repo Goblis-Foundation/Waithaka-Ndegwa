@@ -92,6 +92,66 @@ function finplan_entry_fields(int $uid,array $r,array $in):array{
   'source'=>$source,'basis'=>reader_text($in['basis']??'','Exact source line or evidence basis',500,true),
   'dedupe'=>field_digest([$r['entity'],$r['currency'],finplan_ref($alias),finplan_ref($ref)])];
 }
+/** Account-specific, month-to-date statement comparison. A review receipt
+ * records owner-entered evidence and the exact observed subset, not a bank
+ * connection, line-item import, accounting balance or settlement receipt. */
+function finplan_statement_observations(array $r,string $alias,string $through):array{
+ $rows=[];$totals=['in'=>0,'out'=>0];$ids=[];
+ foreach($r['entries']as$e)if($e['state']==='observed'&&finplan_ref($e['account_alias'])===finplan_ref($alias)&&$e['date']<=$through){
+  $rows[$e['id']]=$e['digest'];$ids[]=$e['id'];$totals[$e['direction']]+=$e['amount'];
+ }
+ ksort($rows,SORT_STRING);sort($ids,SORT_STRING);
+ return ['digest'=>field_digest($rows),'ids'=>$ids,'count'=>count($rows),'in'=>$totals['in'],'out'=>$totals['out']];
+}
+function finplan_statement_fields(int $uid,array $r,array $in):array{
+ $alias=reader_text($in['statement_account']??'','Non-sensitive account label',80,true);
+ if(preg_match('/[\r\n\t]/u',$alias))throw new InvalidArgumentException('Use a single-line non-sensitive account label.');
+ $through=comm_date($in['statement_through']??null);
+ if(substr($through,0,7)!==$r['month']||$through>cj_today())throw new InvalidArgumentException('Choose an actual statement closing date in this reporting month.');
+ if(($in['statement_review']??null)!=='1')throw new InvalidArgumentException('Confirm reviewing the complete original account statement from the first day of the month through the selected date.');
+ $source=finplan_source($uid,$r,$in['statement_source']??null);
+ $observed=finplan_statement_observations($r,$alias,$through);
+ $opening=finplan_amount($in['statement_opening']??null,'statement opening',true);
+ $closing=finplan_amount($in['statement_closing']??null,'statement closing',true);
+ $credit=finplan_amount($in['statement_in']??null,'statement cash in');
+ $debit=finplan_amount($in['statement_out']??null,'statement cash out');
+ $linesReviewed=($in['statement_lines_reviewed']??null)==='1';
+ return ['account_alias'=>$alias,'from'=>$r['month'].'-01','through'=>$through,'source'=>$source,
+  'opening'=>$opening,'closing'=>$closing,'in'=>$credit,'out'=>$debit,
+  'basis'=>reader_text($in['statement_basis']??'','Exact statement pages, references and coverage',500,true),
+  'lines_reviewed'=>$linesReviewed,'observations'=>$observed];
+}
+function finplan_statement_id(array $r,string $alias,string $through):string{
+ return substr(hash('sha256','finance-statement|'.$r['id'].'|'.field_digest([finplan_ref($alias),$through])),0,32);
+}
+function finplan_statement_differences(array $s):array{
+ return ['statement_arithmetic'=>$s['closing']-($s['opening']+$s['in']-$s['out']),
+  'in'=>$s['in']-$s['observations']['in'],'out'=>$s['out']-$s['observations']['out'],
+  'closing'=>$s['closing']-($s['opening']+$s['observations']['in']-$s['observations']['out'])];
+}
+function finplan_statement_status(int $uid,array $r,array $s,array $statuses):string{
+ $current=finplan_statement_observations($r,$s['account_alias'],$s['through']);
+ if($current!==$s['observations'])return 'Observations changed — review again';
+ if(finplan_source_status($uid,$r,$s)!=='review current')return 'Statement source review changed or unavailable';
+ foreach($current['ids']as$id)if(($statuses[$id]??'')!=='review current')return 'Observation source review changed or unavailable';
+ foreach(finplan_statement_differences($s)as$n)if($n!==0)return 'Differences remain';
+ return $s['lines_reviewed']?'Owner-reviewed lines and totals match — local evidence only':'Totals match — line-by-line review outstanding';
+}
+function finplan_statement_save(int $uid,array $r,array $in):array{
+ $fields=finplan_statement_fields($uid,$r,$in);
+ $id=finplan_statement_id($r,$fields['account_alias'],$fields['through']);
+ $rows=$r['statements']??[];$prior=$rows[$id]??null;$digest=field_digest($fields);
+ if($prior&&hash_equals($prior['digest'],$digest))return $r;
+ if(!$prior&&count($rows)>=30)throw new RuntimeException('Statement review capacity reached; preserve retained evidence.');
+ $history=$prior['history']??[];
+ if($prior){
+  if(!is_string($in['statement_digest']??null)||!hash_equals($prior['digest'],$in['statement_digest']))throw new InvalidArgumentException('Review the exact existing statement receipt before revising it.');
+  if(count($history)>=10)throw new RuntimeException('Statement review history capacity reached.');
+  $history[]=['prior'=>array_diff_key($prior,['history'=>true]),'reason'=>reader_text($in['statement_reason']??'','Statement correction reason',500,true),'at'=>time()];
+ }elseif(($in['statement_digest']??'')!=='')throw new InvalidArgumentException('The selected statement review identity changed.');
+ $rows[$id]=$fields+['id'=>$id,'digest'=>$digest,'history'=>$history,'reviewed_at'=>time()];
+ $r['statements']=$rows;return finplan_store($uid,$r);
+}
 function finplan_change(int $uid,string $id,array $in,string $action):array{
  finplan_owner($uid);field_confirm($in);
  // Stable lock order matches the original document and agreement modules.
@@ -106,6 +166,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
     if(count($r['history'])>=30)throw new RuntimeException('Budget revision history capacity reached.');
     $r['history'][]=['prior'=>$prior,'at'=>time(),'reason'=>reader_text($in['reason']??'','Planning revision reason',500,true)];return finplan_store($uid,array_replace($r,$fields));
    }
+   if($action==='statement')return finplan_statement_save($uid,$r,$in);
    if($action==='observe'){
     $a=finplan_entry_fields($uid,$r,$in);$nonce=field_nonce($in['request_id']??null);$eid=substr(hash('sha256','financial-movement|'.$id.'|'.$nonce),0,32);
     if(isset($r['entries'][$eid])){if(!hash_equals($r['entries'][$eid]['digest'],field_digest($a)))throw new InvalidArgumentException('This form belongs to a different observation.');return $r;}
