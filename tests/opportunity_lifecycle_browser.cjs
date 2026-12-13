@@ -39,7 +39,7 @@ const {chromium}=require('playwright');const fs=require('node:fs');const path=re
     }
    }
    await page.goto(base+'/opportunities',{waitUntil:'networkidle'});assert.equal(await page.locator('select[name=status] option[value=archived]').count(),1);
-   await page.goto(base+'/opportunities?status=archived',{waitUntil:'networkidle'});assert.equal(await page.locator('[data-opportunity-support]').count(),1);
+   await page.goto(base+'/opportunities?status=archived',{waitUntil:'networkidle'});assert.equal(await page.locator('[data-opportunity-support]').count(),0,'Archived directory contains no support solicitation');
   }
   for(const location of ['/feed.xml','/sitemap.xml']){
    const response=await context.request.get(base+location);assert.equal(response.status(),200);const xml=await response.text();
