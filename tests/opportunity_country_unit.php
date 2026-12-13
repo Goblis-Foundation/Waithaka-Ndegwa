@@ -184,4 +184,28 @@ $view=(string)file_get_contents(dirname(__DIR__).'/views/write/opportunity_revie
 $ok(str_contains($view,'African country research coverage')&&str_contains($view,'No verified current listing'),'Private review workspace exposes honest country research gaps');
 $ok(str_contains($view,"/opportunities/country/"),'Coverage ledger links to public country pages without exposing a new public data endpoint');
 
+$manifest=json_decode((string)file_get_contents(dirname(__DIR__).'/app/content/ubunifu-personal-opportunities-20261205.json'),true,64,JSON_THROW_ON_ERROR);
+$reviewed=opportunity_ubunifu_reviewed_categories();
+$ok(count($manifest['classifications'])===73&&count($reviewed)===10,'Reviewed source transfer and complete historical inventory retained');
+$fixtureTransfers=[];
+foreach($manifest['entries']as$entry){
+    $ok($reviewed[$entry['slug']]===['source'=>$entry['source_slug'],'type'=>$entry['type']],'Correct reviewed category for '.$entry['slug']);
+    $r=['id'=>str_repeat('a',32),'kind'=>'opportunity','slug'=>$entry['slug'],'state'=>'published','public_visible'=>true,'person_eligibility'=>'verified_individual','curated_release'=>$manifest['release'],'research_origin'=>['file'=>'ubunifu-personal-opportunities-20261205.json','identity'=>$entry['source_slug']],'public'=>['fields'=>['type'=>$entry['type'],'title'=>$entry['title'],'sponsored'=>false]]];
+    $ok(opportunity_ubunifu_category_review($r)['state']==='matched'&&opportunity_person_visible_record($r),'Correct source-bound category remains eligible subject to existing gates');
+    $wrong=$r;$wrong['public']['fields']['type']=$entry['type']==='grant'?'training':'grant';
+    $ok(opportunity_ubunifu_category_review($wrong)['state']==='review_required'&&!opportunity_person_visible_record($wrong),'Incorrect imported category held even with legacy eligibility');
+    $wrong=$r;$wrong['research_origin']['identity']='another-source';
+    $ok(!opportunity_person_visible_record($wrong),'Source identity mismatch held');
+    $fixtureTransfers[]=$r;
+}
+$unknownTransfer=$fixtureTransfers[0];$unknownTransfer['slug']='unreviewed-institutional-call';$unknownTransfer['research_origin']['identity']='acumen-social-entrepreneurship';
+$ok(!opportunity_person_visible_record($unknownTransfer),'Unreviewed source transfer cannot appear as personal listing');
+$independent=$unknownTransfer;unset($independent['curated_release'],$independent['research_origin']);
+$ok(opportunity_ubunifu_category_review($independent)===null&&opportunity_person_visible_record($independent),'Independent reviewed records are not classified by name or source keywords');
+$categoryAudit=opportunity_category_audit(array_merge($fixtureTransfers,[$unknownTransfer]));
+$ok($categoryAudit['counts']['scholarship']===1&&$categoryAudit['counts']['grant']===5&&$categoryAudit['counts']['fellowship']===1&&$categoryAudit['counts']['training']===3&&$categoryAudit['ubunifu_review_required']===1,'Private audit uses the visible approved category and distinguishes holds');
+$ok(array_keys(opportunity_public_categories())===['scholarship','fellowship','research','grant','training','competition','accelerator','startup-capital','conference','call'],'Stable person-focused category taxonomy');
+$nav=(string)file_get_contents(dirname(__DIR__).'/views/desk/index.php');
+$ok(str_contains($nav,'foreach(opportunity_public_categories()')&&str_contains($nav,'aria-label="Employment and institutional resources"')&&str_contains($nav,"opportunity_public_category_label"),'Directory uses common category labels and separates source resources');
+
 if($fail){fwrite(STDERR,"FAIL: ".implode('; ',$fail)."\n");exit(1);}echo "PASS: African country eligibility, exclusions, SEO and deadline ordering.\n";

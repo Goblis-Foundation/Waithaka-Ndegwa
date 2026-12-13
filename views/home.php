@@ -29,7 +29,7 @@
   </nav>
   <?php if(!empty($homeOpportunities)):?><div class="home-opportunity-current"><div class="home-opportunity-current-head"><span class="eyebrow">Current listings</span><a class="text-link" href="<?=url('/opportunities')?>">All current listings →</a></div><div class="home-opportunity-grid">
   <?php foreach($homeOpportunities as$r):$of=$r['public']['fields'];?><article class="home-opportunity-card">
-    <div class="home-opportunity-meta"><span><?=e(desk_types()[$of['type']]??'Opportunity')?></span><span><?=e(ol_status(ol_public_record($r)))?></span></div>
+    <div class="home-opportunity-meta"><span><?=e(opportunity_public_category_label($of['type']??null))?></span><span><?=e(ol_status(ol_public_record($r)))?></span></div>
     <h3><a href="<?=e(url(desk_path($r)))?>"><?=e($of['title'])?></a></h3>
     <p><?=e($of['summary'])?></p>
     <div class="home-opportunity-foot"><span><?=e($of['organisation'])?></span><strong><?php if(!empty($of['deadline_label'])):?><?=e($of['deadline_label'])?><?php elseif(!empty($of['deadline'])):?>Closes <?=e((new DateTimeImmutable('@'.$of['deadline']))->setTimezone(new DateTimeZone($of['timezone']))->format('j M Y'))?><?php elseif(($of['deadline_mode']??'')==='rolling'):?>Rolling<?php else:?>Check current deadline<?php endif;?></strong></div>

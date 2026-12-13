@@ -81,6 +81,7 @@ function url($v):string{return $v;}
 $collections=['programmes'=>['state'=>'available','items'=>[$g],'checked_at'=>$now],'cohorts'=>['state'=>'available','items'=>[],'checked_at'=>$now],'partners'=>['state'=>'unavailable','items'=>[],'checked_at'=>$now]];
 ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$html=ob_get_clean();
 chk(substr_count($html,'data-ubip-section=')===3,'Existing catalogue source boundaries remain independent');
+chk(str_contains($html,'Programme or pathway')&&str_contains($html,'separate from individual opportunity listings'),'Ubunifu programme category is separate from individual opportunities');
 chk(substr_count($html,'data-jikimu-access-handoff')===1,'One separate public Jikimu handoff');
 chk(str_contains($html,'https://www.goblisfoundation.org/join-jikimu/')&&str_contains($html,'no fixed numerical quota')&&!str_contains($html,'1,000'),'Public access uses canonical Foundation pathway with no fixed quota');
 chk(!str_contains($html,'/uims/foundation-access.php'),'Public visitor cannot be directed to the protected issuer workspace');

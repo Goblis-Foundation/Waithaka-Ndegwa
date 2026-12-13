@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/opportunity_categories.php';
 
 /**
  * Africa opportunity discovery: structured country metadata, eligibility matching,
@@ -176,6 +177,8 @@ function opportunity_person_legacy_scope_holds(): array {
 }
 function opportunity_person_visible_record(array $record): bool {
     if(($record['kind']??'opportunity')!=='opportunity')return true;
+    $sourceCategory=opportunity_ubunifu_category_review($record);
+    if($sourceCategory!==null&&$sourceCategory['state']!=='matched')return false;
     // A documented entity-only round (or unresolved mixed route) cannot be exposed by
     // generic founder/citizen keywords or a stale legacy eligibility assertion.
     if(isset(opportunity_person_legacy_scope_holds()[(string)($record['slug']??'')]))return false;

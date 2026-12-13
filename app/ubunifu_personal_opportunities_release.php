@@ -11,7 +11,10 @@ function ubunifu_personal_release_catalog(): array {
     if(($data['release']??null)!=='ubunifu-personal-opportunities-20261205'||($data['checked_on']??null)!=='2026-12-05'||($data['review_through']??null)!=='2026-12-12'||array_column($data['entries'],'slug')!==$expected)throw new RuntimeException('Unexpected reviewed personal release manifest.');
     $classification=array_column($data['classifications'],null,'slug');
     if(count($data['classifications'])!==73||count($classification)!==73)throw new RuntimeException('Expected the complete observed catalogue inventory.');
+    $categories=opportunity_ubunifu_reviewed_categories();
+    if(array_keys($categories)!==array_column($data['entries'],'slug'))throw new RuntimeException('Reviewed transfer category inventory changed.');
     foreach($data['entries']as$entry){
+        if($categories[$entry['slug']]!==['source'=>$entry['source_slug'],'type'=>$entry['type']])throw new RuntimeException('Reviewed source category changed: '.$entry['slug']);
         if(($classification[$entry['source_slug']]['target']??null)!==$entry['slug']||($classification[$entry['source_slug']]['decision']??null)!=='reviewed_destination_release')throw new RuntimeException('Unreviewed source record.');
         foreach(['slug','title','organisation','type','topic','sectors','summary','support','deadline_label','countries','apply_url','routing']as$key)desk_text($entry[$key]??null,$key,2000,true);
         if(!isset(desk_types()[$entry['type']])||!in_array($entry['deadline_mode'],['rolling','unknown'],true)||$entry['deadline_iso']!==null)throw new RuntimeException('Unsupported reviewed deadline or type.');

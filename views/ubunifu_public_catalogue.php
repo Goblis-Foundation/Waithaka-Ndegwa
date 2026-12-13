@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 $destinations=['programmes'=>UBIP_ORIGIN.'/courses','cohorts'=>UBIP_ORIGIN.'/bootcamp#bc-cohorts','partners'=>UBIP_ORIGIN.'/partners'];
-$descriptions=['programmes'=>'Explore the Institute’s publicly documented learning and enterprise pathways.','cohorts'=>'Discover source-published Launch Boot Camp cohorts, including completed cohorts. These dates do not imply an open application or an admission.','partners'=>'These are Ubunifu Institute’s published institutional partnerships, not a claim of personal partnership with Waithaka Ndegwa.'];
+$descriptions=['programmes'=>'Explore the Institute’s publicly documented learning and enterprise pathways.','cohorts'=>'Discover source-published enterprise immersion cohorts, including completed cohorts. These dates do not imply an open application or an admission.','partners'=>'These are Ubunifu Institute’s published institutional partnerships, not a claim of personal partnership with Waithaka Ndegwa.'];
 ?>
 <link rel="stylesheet" href="<?=e(asset('css/publishing-desk.css'))?>">
 <link rel="stylesheet" href="<?=e(asset('css/curated-opportunities.css'))?>">
 <section class="desk desk-public opportunity-compact-directory" data-ubunifu-public-catalogue>
-<header class="desk-hero opportunity-directory-hero"><div><p class="desk-kicker">Discover · Ubunifu Institute</p><h1>Explore programmes, cohorts and partnerships.</h1><p>Find enterprise learning, published cohorts and institutional collaborations in one place. Programme details are synchronized from Ubunifu Institute; Jikimu supported access begins with Goblis Foundation.</p></div></header>
+<header class="desk-hero opportunity-directory-hero"><div><p class="desk-kicker">Discover · Ubunifu Institute</p><h1>Ubunifu Institute programmes and pathways.</h1><p>Find the Institute's enterprise learning, published cohorts and institutional collaborations. These source-owned resources are separate from individual opportunity listings. Jikimu supported access begins with Goblis Foundation.</p></div></header>
 <nav class="desk-tabs" aria-label="Discover"><a href="<?=e(url('/opportunities'))?>">Opportunities</a><a href="<?=e(url('/events'))?>">Ubunifu events</a><a href="<?=e(url('/ubunifu'))?>" aria-current="page">Ubunifu programmes, cohorts &amp; partners</a><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a></nav>
 <section aria-labelledby="wa-access-public" class="desk-card"><h2 id="wa-access-public">Waithaka Ndegwa Access</h2><p>Have an innovative idea or an enterprise you want to develop? Submit your idea for private review and possible referral to the Foundation Course through an approved sponsorship or direct waiver. This is separate from Jikimu and does not establish admission.</p><a class="button button-primary" href="<?=e(url('/ubunifu/access'))?>">Request Foundation Course access</a></section>
 <section aria-labelledby="jikimu-public-access" id="jikimu-access" class="jikimu-access" data-jikimu-access-handoff>
@@ -35,7 +35,7 @@ $descriptions=['programmes'=>'Explore the Institute’s publicly documented lear
 <div class="desk-list opportunity-directory-list">
 <?php foreach(array_slice($items,0,$kind==='cohorts'?6:count($items)) as $item):?>
 <article class="desk-card desk-feature-card opportunity-compact-card" data-ubip-card><div class="opportunity-card-copy">
-<div class="desk-row"><span class="desk-tag">Ubunifu Institute</span><?php if($kind==='cohorts'):?><span class="opportunity-card-status"><?=e(['published'=>'Published','registration_closed'=>'Registration closed','completed'=>'Completed'][$item['status']])?></span><?php endif;?></div>
+<div class="desk-row"><span class="desk-tag"><?=e(['programmes'=>'Programme or pathway','cohorts'=>'Enterprise cohort','partners'=>'Institutional partner'][$kind])?></span><?php if($kind==='cohorts'):?><span class="opportunity-card-status"><?=e(['published'=>'Published','registration_closed'=>'Registration closed','completed'=>'Completed'][$item['status']])?></span><?php endif;?></div>
 <h3><a href="<?=e($item['url'])?>"><?=e($item['title']??$item['name'])?></a></h3>
 <?php if($kind==='cohorts'):?><dl class="opportunity-card-dates"><div><dt>Starts</dt><dd><?=e($item['start_date'])?></dd></div><div><dt>Ends</dt><dd><?=e($item['end_date'])?></dd></div></dl>
 <p class="desk-note"><?=e(implode(' · ',array_filter([$item['location'],$item['sector'],$item['cohort_type']],static fn($v)=>$v!=='')))?></p>
