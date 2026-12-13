@@ -220,6 +220,42 @@ fail(){ echo "$*" >&2; exit 1; }
         self.assertIn("/contribute", audit.PAGES)
         self.assertIn("contribution_acknowledgement", audit.REQUIRED_FIELDS["/contribute"])
 
+    def test_experience_release_validates_current_explore_and_preserves_seo(self):
+        spec = importlib.util.spec_from_file_location(
+            "verify_experience_release", ROOT / "deploy/aws/verify_experience_release.py")
+        assert spec and spec.loader
+        audit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(audit)
+        destinations = ('/opportunities', '/my-thoughts', '/founders/submit',
+                        '/resources', '/promote', '/contact')
+        html = ('<link rel="canonical" href="' + audit.BASE + '/explore">'
+                '<meta name="robots" content="index,follow">'
+                '<link rel="stylesheet" href="/assets/css/unified-experience.css">'
+                '<script src="/assets/js/unified-experience.js"></script>'
+                '<script type="application/ld+json">{"@type":"BreadcrumbList"}</script>'
+                '<nav aria-label="Breadcrumb"></nav><main><h1>All sections</h1>' +
+                ''.join('<a href="' + path + '">Destination</a>' for path in destinations) +
+                '</main>')
+        audit.verify_public_page('/explore', html, 'All sections')
+        for changed, reason in (
+            (html.replace('<h1>All sections</h1>', '<h1>What would you like to do?</h1>'), 'content marker'),
+            (html.replace('<h1>All sections</h1>', '<h1>All sections</h1><h1>Duplicate</h1>'), 'one main heading'),
+            (html.replace(audit.BASE + '/explore', audit.BASE + '/other'), 'canonical'),
+            (html.replace('index,follow', 'noindex,follow'), 'excluded from indexing'),
+            (html.replace('aria-label="Breadcrumb"', 'aria-label="Other"'), 'breadcrumb'),
+            (html.replace('BreadcrumbList', 'WebPage'), 'breadcrumb'),
+            (html.replace('href="/founders/submit"', 'href="/unrelated"'), 'directory destinations'),
+            (html.replace('href="/resources"', 'href="https://other.example/resources"'), 'directory destinations'),
+            (html.replace('</main>', '<a href="/contribute">Support</a></main>'), 'global Support'),
+            (html.replace('unified-experience.js', 'outdated.js'), 'assets missing'),
+        ):
+            with self.subTest(reason=reason):
+                with self.assertRaisesRegex(RuntimeError, reason):
+                    audit.verify_public_page('/explore', changed, 'All sections')
+        source = (ROOT / "views/experience/hub.php").read_text()
+        self.assertIn('<h1>All sections</h1>', source)
+        self.assertNotIn('What would you like to do?', source)
+
     def test_start_here_is_a_real_website_page_not_a_placeholder(self):
         page_source = (ROOT / "views/editorial/start.php").read_text()
         for marker in ("Start here: learn and take your next step", "Explore My Thoughts",
