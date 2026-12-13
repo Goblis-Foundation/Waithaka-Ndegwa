@@ -150,11 +150,15 @@ function docbox_save_review(int $uid,string $id,array $in):array {
 function docbox_archive(int $uid,string $id,array $in):void {
  comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){$r=docbox_owned($uid,$id);docbox_version($r,$in,true);if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm changing the retained source visibility.');comm_lock('planner.'.$uid,function()use($uid,$id,$r){$r['archived']=!$r['archived'];$r['version']++;$r['updated']=time();comm_put(docbox_key($uid,$id),$r);if($r['archived']){$keys=docbox_program_ids($r);$stage=comm_get('planner.import.'.$uid.'.'.$keys['stage']);if($stage&&empty($stage['consumed'])){$stage['expires']=time()-1;comm_put('planner.import.'.$uid.'.'.$keys['stage'],$stage);}}});});
 }
+function docbox_provider_label(array $ps):string{
+ if(($ps['provider']??null)==='wise'&&($ps['kind']??null)==='balance-statement')return 'Wise balance statement';
+ return meeting_bridge_platforms()[$ps['provider']??'']??'Meeting provider transcript';
+}
 function docbox_note_handoff(int $uid,string $id,array $in):array {
  return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
   $r=docbox_owned($uid,$id);docbox_version($r,$in);
   if($r['state']!=='reviewed'||($in['confirm']??'')!=='1')throw new InvalidArgumentException('Review and confirm the current document interpretation first.');
-  $request=substr(hash('sha256','document-note|'.$id),0,32);$text="Reviewed document interpretation (source statements and proposals, not independently verified).\nDocument reference: ".$id."\nOriginal SHA-256: ".$r['sha256'].(isset($r['provider_source'])?"\nProvider transcript source: ".meeting_bridge_platforms()[$r['provider_source']['provider']]."\nProvider reference: ".$r['provider_source']['reference']."\nFormat: ".$r['provider_source']['format']:'')."\n\n".$r['report'];
+  $request=substr(hash('sha256','document-note|'.$id),0,32);$text="Reviewed document interpretation (source statements and proposals, not independently verified).\nDocument reference: ".$id."\nOriginal SHA-256: ".$r['sha256'].(isset($r['provider_source'])?"\nProvider source: ".docbox_provider_label($r['provider_source'])."\nProvider reference: ".$r['provider_source']['reference']."\nFormat: ".$r['provider_source']['format']:'')."\n\n".$r['report'];
   return workspace_note_save($uid,['request_id'=>$request,'title'=>mb_substr($r['title'],0,240),'date'=>(new DateTimeImmutable('now',comm_zone(planner_effective_preferences($uid)['timezone'])))->format('Y-m-d'),'notes'=>$text,'report'=>'','entity'=>$r['entity']]);
  });
 }
