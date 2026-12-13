@@ -165,6 +165,41 @@ function projectwork_send(int $uid,string $pid,array $in):array{
   return projectwork_store($uid,$r);
  });
 }
+/** Link only exact completed local API responses to the authoritative
+ * existing project AI review register. No milestone or provider action. */
+function projectwork_review_turn(array $p,array $t,mixed $id):array{
+ $id=execproj_id($id);$d=$t['turns'][$id]??null;
+ if(!is_array($d)||($d['id']??null)!==$id||($d['state']??null)!=='completed suggestion'||!is_int($d['project_version']??null)||$d['project_version']<1||$d['project_version']>(int)$p['version']||!is_string($d['response']??null)||!is_string($d['response_digest']??null)||!hash_equals($d['response_digest'],hash('sha256',$d['response']))||!is_int($d['attempted']??null)||!is_int($d['finished']??null)||!is_string($d['digest']??null))throw new InvalidArgumentException('Choose an exact completed local AI response, not imported history or an unconfirmed attempt.');
+ $preview=array_diff_key($d,array_flip(['digest','state','attempted','finished','response','response_digest']));
+ if(!hash_equals($d['digest'],execproj_digest($preview)))throw new InvalidArgumentException('Retained AI request integrity needs review.');
+ projectwork_provider(['mode'=>$d['mode'],'provider'=>$d['provider']]);
+ return $d;
+}
+function projectwork_promote_review(int $uid,string $pid,array $in):array{
+ projectwork_owner($uid);execproj_confirm($in);
+ return comm_lock(projectwork_key($uid,$pid),static function()use($uid,$pid,$in){
+  $p=execproj_owned($uid,$pid);$r=projectwork_get($uid,$p);projectwork_exact($p,$r,$in);execproj_open($p);
+  $t=projectwork_thread($r,$in['thread']??null);$d=projectwork_review_turn($p,$t,$in['turn']??null);
+  if(!is_string($in['response_digest']??null)||!hash_equals($d['response_digest'],$in['response_digest']))throw new InvalidArgumentException('Selected response changed. Reload before retaining it.');
+  $key=executive_ai_review_key($uid,$pid);
+  return comm_lock($key,static function()use($p,$r,$t,$d,$key){
+   $rows=comm_get($key,[]);$response=executive_ai_bounded_text(str_replace(["\r\n","\r"],"\n",$d['response']));
+   $saved=['request_id'=>$d['id'],'project'=>$p['id'],'entity'=>$r['entity'],'provider'=>$d['provider'],'task'=>$d['mode']==='audit'?'audit':($d['mode']==='lead'?'technical':'research'),'project_version'=>$d['project_version'],'response'=>$response,'digest'=>hash('sha256',$response),'attempted_at'=>$d['attempted'],'saved_at'=>time(),'workspace_thread'=>$t['id'],'workspace_turn'=>$d['id'],'workspace_request_digest'=>$d['digest'],'workspace_response_digest'=>$d['response_digest']];
+   if($d['mode']==='audit'){
+    $lead=projectwork_review_turn($p,$t,$d['audit_turn']??null);$original=$rows[$lead['id']]??null;
+    if($lead['provider']!=='openai'||!is_array($original)||($original['project']??null)!==$p['id']||($original['entity']??null)!==$r['entity']||($original['provider']??null)!=='openai'||($original['workspace_thread']??null)!==$t['id']||($original['workspace_turn']??null)!==$lead['id']||($original['workspace_request_digest']??null)!==$lead['digest']||($original['workspace_response_digest']??null)!==$lead['response_digest']||!is_string($original['response']??null)||!is_string($original['digest']??null)||!hash_equals($original['digest'],hash('sha256',$original['response']))||$original['response']!==executive_ai_bounded_text(str_replace(["\r\n","\r"],"\n",$lead['response'])))throw new InvalidArgumentException('Retain the exact linked OpenAI response in the project review register before retaining its independent Claude audit.');
+    $saved['audit_of']=$lead['id'];$saved['audit_digest']=$original['digest'];
+   }
+   if(isset($rows[$d['id']])){
+    if(array_diff_key($rows[$d['id']],['saved_at'=>true])!==array_diff_key($saved,['saved_at'=>true]))throw new InvalidArgumentException('Existing review differs from this exact conversation response. Review the retained records.');
+    return $rows[$d['id']];
+   }
+   $rows[$d['id']]=$saved;
+   if(count($rows)>20||strlen(json_encode($rows,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>500000)throw new InvalidArgumentException('Project review capacity reached. The original conversation remains retained.');
+   comm_put($key,$rows);return $saved;
+  });
+ });
+}
 function projectwork_dispatch(string $path):bool{
  if($path!=='/write/project-workspace')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
@@ -174,6 +209,7 @@ function projectwork_dispatch(string $path):bool{
  if(is_post()){verify_csrf();try{
   if(!$project||!$workspace)throw new InvalidArgumentException('Choose a retained project.');
   $action=$_POST['action']??'';if(!is_string($action))throw new InvalidArgumentException('Choose a workspace action.');
+  if($action==='promote-review'){projectwork_promote_review($uid,$project['id'],$_POST);flash('success','Exact completed AI suggestion retained in project reviews. No milestone, provider or external action was performed.');redirect(url('/write/projects?id='.$project['id'].'#project-ai-reviews'));}
   $updated=$action==='send'?projectwork_send($uid,$project['id'],$_POST):projectwork_change($uid,$project['id'],$_POST,$action);
   $tid=in_array($action,['thread-create','thread-import'],true)?execproj_id($_POST['request_id']):($thread['id']??null);
   if($action==='send')flash('success','AI attempt retained. Review its exact outcome; no external action was performed.');

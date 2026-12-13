@@ -931,6 +931,28 @@ try{
    ph_check(str_contains(ph_request($importedPath,$staleSend)['body'],'document changed')&&projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']===$pending,'Changed original review blocks send before provider configuration');
    ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard changed preview and retain imported history');
    ph_check(execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No native, source, project plan or external AI mutation from selected import and evidence review');
+   // Synthetic completed local-turn receipts exercise the review handoff without invoking a provider.
+   $reviewKey=executive_ai_review_key($actor,$aiProject['id']);
+   $reviewPrepare=ph_form(ph_request($importedPath)['body'],'prepare')+['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic review handoff fixture'];
+   ph_check(ph_request($importedPath,$reviewPrepare)['status']===302,'Prepare exact lead handoff fixture');
+   $w=projectwork_get($actor,$aiProject);$d=$w['threads'][$importedId]['pending'];$leadId=$d['id'];$response='Synthetic completed lead response for review';
+   unset($w['threads'][$importedId]['pending']);$w['threads'][$importedId]['turns'][$leadId]=$d+['state'=>'completed suggestion','attempted'=>time(),'finished'=>time(),'response'=>$response,'response_digest'=>hash('sha256',$response)];$w['version']++;comm_put(projectwork_key($actor,$aiProject['id']),$w);
+   $saveReview=ph_form(ph_request($importedPath)['body'],'promote-review');
+   ph_check(str_contains(ph_request($importedPath,$saveReview)['body'],'Confirm')&&comm_get($reviewKey,[])===[],'No review retention without explicit confirmation');
+   ph_check(str_contains(ph_request($importedPath,array_replace($saveReview,['confirm'=>'1','response_digest'=>str_repeat('0',64)]))['body'],'Selected response changed')&&comm_get($reviewKey,[])===[],'Forged response digest rejected');
+   $saveReview['confirm']='1';ph_check(ph_request($importedPath,$saveReview)['status']===302,'Exact synthetic completed turn retained as existing project AI review');
+   $retained=comm_get($reviewKey,[]);ph_check(count($retained)===1&&$retained[$leadId]['workspace_thread']===$importedId&&$retained[$leadId]['response']===$response,'Review retains exact turn provenance and response');
+   ph_check(ph_request($importedPath,$saveReview)['status']===302&&comm_get($reviewKey,[])===$retained,'Repeated retention is idempotent');
+   $auditPrepare=ph_form(ph_request($importedPath)['body'],'prepare')+['mode'=>'audit','provider'=>'anthropic','prompt'=>'Synthetic independent audit fixture','audit_turn'=>$leadId];
+   ph_check(ph_request($importedPath,$auditPrepare)['status']===302,'Prepare audit against exact completed local OpenAI turn');
+   $w=projectwork_get($actor,$aiProject);$d=$w['threads'][$importedId]['pending'];$auditId=$d['id'];$auditText='Synthetic independent audit finding: verify the cited evidence.';
+   unset($w['threads'][$importedId]['pending']);$w['threads'][$importedId]['turns'][$auditId]=$d+['state'=>'completed suggestion','attempted'=>time(),'finished'=>time(),'response'=>$auditText,'response_digest'=>hash('sha256',$auditText)];$w['version']++;comm_put(projectwork_key($actor,$aiProject['id']),$w);
+   $auditSave=array_replace(ph_form(ph_request($importedPath)['body'],'promote-review'),['turn'=>$auditId,'response_digest'=>hash('sha256',$auditText),'confirm'=>'1']);
+   ph_check(ph_request($importedPath,$auditSave)['status']===302,'Retain completed audit linked to the retained lead response');
+   $retained=comm_get($reviewKey,[]);ph_check(count($retained)===2&&$retained[$auditId]['audit_of']===$leadId&&$retained[$auditId]['audit_digest']===$retained[$leadId]['digest'],'Independent review provenance preserved');
+   $remedy=executive_ai_remediation_source($actor,$aiProject,['audit_review'=>$auditId,'audit_digest'=>$retained[$auditId]['digest'],'audit_excerpt'=>'verify the cited evidence','audit_severity'=>'medium']);
+   ph_check($remedy['review']===$auditId&&execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Existing explicit remediation can use retained audit; no milestone or external action automatically created');
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$reviewKey]);
    $aiProjectPage=ph_request('/write/projects?id='.$aiProject['id']);ph_check($aiProjectPage['status']===200&&str_contains($aiProjectPage['body'],'/write/ai?project='.$aiProject['id']),'Owner project provides exact review route');
    $aiPreviewPage=ph_request('/write/ai?project='.$aiProject['id']);ph_check($aiPreviewPage['status']===200&&str_contains($aiPreviewPage['body'],'Review retained project evidence')&&!str_contains($aiPreviewPage['body'],'PRIVATE-AI-RESPONSIBILITY-FIXTURE')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Local preview has no provider attempt and excludes responsibility labels');
    $codingPage=ph_request('/write/ai?project='.$aiProject['id'].'&mode=coding');
