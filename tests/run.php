@@ -318,6 +318,7 @@ try {
                   'kra_oscu_device_unit.php'=>'Sandbox device initialization, encrypted credential retention and replay guard',
                   'kra_oscu_device_catalogue_unit.php'=>'Scoped encrypted device reference bridge and sandbox classification review',
                   'wise_statement_unit.php'=>'Scoped read-only Wise statement request and response contract',
+                  'paypal_reporting_unit.php'=>'Bounded PayPal transaction evidence and pagination contracts',
                   'communication_mail_unit.php'=>'Mailbox privacy and draft header boundaries',
                   'app_security_unit.php'=>'Passkey origin, challenge and assertion verification',
                   'communication_unit.php'=>'Availability, DST and notification boundaries','booking_public_alias_unit.php'=>'Permanent organisation booking identity and fail-closed link routing',

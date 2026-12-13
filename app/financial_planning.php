@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/custom_jobs.php';
 require_once __DIR__.'/document_inbox.php';
+require_once __DIR__.'/paypal_reporting.php';
 
 /** Private management planning and owner-reviewed cash observations. No
  * connection to bank accounts, statutory accounting, tax or payment writes. */
@@ -302,6 +303,28 @@ function finplan_summary(array $r):array{
   'planned_closing'=>$r['opening']===null||!$r['budget_reviewed']?null:$r['opening']+$plannedIn-$plannedOut,
   'recorded_balance'=>$r['opening']===null?null:$r['opening']+$in-$out];
 }
+/** Fetch before acquiring the financial write lock. Recheck exact period
+ * version and the existing credential fingerprint before retaining evidence. */
+function finplan_paypal_report(int $uid,string $id,array $in):array{
+ finplan_owner($uid);field_confirm($in);$r=finplan_owned($uid,$id);field_revision($r,$in);
+ if($r['archived'])throw new InvalidArgumentException('Reopen the reporting period first.');
+ $plan=wn_paypal_report_plan($r,$in);
+ if(paypal_base()!=='https://api-m.paypal.com'||(string)setting('paypal.client_id','')===''||(string)setting('paypal.secret','')==='')throw new InvalidArgumentException('Configure the exact live PayPal credentials and separate reporting permission first.');
+ if(count($r['paypal_reports']??[])>=6)throw new RuntimeException('Report capacity reached; preserve previous snapshots.');
+ if(!journeys_rate_limit('finance-paypal-report',(string)$uid,4,3600))throw new RuntimeException('Reporting read limit reached. Review existing evidence.');
+ $connection=paypal_connection_fingerprint();$token=paypal_token();
+ if(!hash_equals($connection,paypal_connection_fingerprint())||paypal_base()!=='https://api-m.paypal.com')throw new RuntimeException('PayPal connection changed.');
+ $snapshot=wn_paypal_report_collect($plan,static fn($path)=>wn_paypal_report_transport($token,$path));
+ return comm_lock('finance.period.'.$uid,function()use($uid,$id,$in,$connection,$snapshot){
+  $r=finplan_owned($uid,$id);field_revision($r,$in);
+  if($r['archived']||!hash_equals($connection,paypal_connection_fingerprint())||paypal_base()!=='https://api-m.paypal.com')throw new RuntimeException('Account connection or reporting period changed; report not retained.');
+  $digest=field_digest([$connection,$snapshot]);$key=substr(hash('sha256','paypal-report|'.$id.'|'.$digest),0,32);
+  if(isset($r['paypal_reports'][$key]))return $r;
+  if(count($r['paypal_reports']??[])>=6)throw new RuntimeException('Report capacity reached; preserve existing evidence.');
+  $r['paypal_reports'][$key]=$snapshot+['id'=>$key,'digest'=>$digest,'connection'=>$connection,'at'=>time()];
+  return finplan_store($uid,$r);
+ });
+}
 function finplan_dispatch(string $path):bool{
  if($path!=='/write/finance')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
@@ -311,6 +334,7 @@ function finplan_dispatch(string $path):bool{
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??'';
   if($action==='create')$r=finplan_create($uid,$_POST);
+  elseif($r&&$action==='paypal-report')$r=finplan_paypal_report($uid,$r['id'],$_POST);
   elseif($r&&is_string($action))$r=finplan_change($uid,$r['id'],$_POST,$action);
   else throw new InvalidArgumentException('Choose a supported financial planning action.');
   flash('success','Private financial planning record retained. No payment, bank or statutory accounting record changed.');
