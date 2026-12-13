@@ -10,6 +10,7 @@ require_once __DIR__.'/financial_bookkeeping.php';
 require_once __DIR__.'/financial_ledger.php';
 require_once __DIR__.'/financial_open_items.php';
 require_once __DIR__.'/financial_control_accounts.php';
+require_once __DIR__.'/financial_ledger_history.php';
 
 /** Private management planning and owner-reviewed cash observations. No
  * connection to bank accounts, statutory accounting, tax or payment writes. */
@@ -406,7 +407,7 @@ function finplan_dispatch(string $path):bool{
  if($path!=='/write/finance')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
- $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;$timing=null;$timingSources=null;$bookChart=null;$bookTrial=null;$bookLedger=null;$bookLocked=false;$openItems=null;$openIndex=null;$openControl=null;
+ $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;$timing=null;$timingSources=null;$bookChart=null;$bookTrial=null;$bookLedger=null;$bookLocked=false;$openItems=null;$openIndex=null;$openControl=null;$accountHistory=null;$historyError='';
  if(array_key_exists('overview',$_GET)){
   journeys_method(['GET','HEAD']);
   try{
@@ -439,7 +440,7 @@ function finplan_dispatch(string $path):bool{
   $docs=array_values(array_filter(docbox_records($uid),static fn($d)=>$d['entity']===$r['entity']&&empty($d['archived'])&&$d['state']==='reviewed'&&trim($d['report'])!==''));
   foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
   if(isset($_GET['timing'])){$timing=finplan_timing_view($uid,$r);if($timing&&!$r['archived'])$timingSources=finplan_timing_sources($uid,$r);}
-  if(isset($_GET['bookkeeping'])){$bookChart=finbook_chart($uid,$r);$bookTrial=finbook_trial($uid,$r,$bookChart);$bookLedger=finledger_build($uid,$r,$bookChart);if(isset($_GET['open_items'])){$openIndex=finar_index($uid,$r);$openItems=finar_report($uid,$r,$openIndex);$openControl=fincontrol_report($uid,$r,$openItems,$openIndex,$bookLedger,$bookChart);}try{finledger_posting_guard($uid,$r);}catch(InvalidArgumentException){$bookLocked=true;}}
+  if(isset($_GET['bookkeeping'])){$bookChart=finbook_chart($uid,$r);$bookTrial=finbook_trial($uid,$r,$bookChart);$bookLedger=finledger_build($uid,$r,$bookChart);if(isset($_GET['ledger_account'])){try{$accountHistory=finhistory_report($uid,$r,finbook_code($_GET['ledger_account']),finhistory_range($_GET['ledger_range']??null),$bookChart,null,$bookLedger);}catch(InvalidArgumentException $e){$historyError=$e->getMessage();}}if(isset($_GET['open_items'])){$openIndex=finar_index($uid,$r);$openItems=finar_report($uid,$r,$openIndex);$openControl=fincontrol_report($uid,$r,$openItems,$openIndex,$bookLedger,$bookChart);}try{finledger_posting_guard($uid,$r);}catch(InvalidArgumentException){$bookLocked=true;}}
  }}catch(Throwable){if($error==='')$error='Some financial or source records could not be read. Coverage is incomplete.';}
- render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources,'financeBookChart'=>$bookChart,'financeBookTrial'=>$bookTrial,'financeBookLedger'=>$bookLedger,'financeBookLocked'=>$bookLocked,'financeOpenItems'=>$openItems,'financeOpenIndex'=>$openIndex,'financeOpenControl'=>$openControl]);return true;
+ render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources,'financeBookChart'=>$bookChart,'financeBookTrial'=>$bookTrial,'financeBookLedger'=>$bookLedger,'financeBookLocked'=>$bookLocked,'financeOpenItems'=>$openItems,'financeOpenIndex'=>$openIndex,'financeOpenControl'=>$openControl,'financeAccountHistory'=>$accountHistory,'financeHistoryError'=>$historyError]);return true;
 }

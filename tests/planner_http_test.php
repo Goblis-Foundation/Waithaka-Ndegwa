@@ -862,6 +862,21 @@ try{
   $controlCsv=ph_request($controlPath.field_digest($control));$unallocatedCsv=ph_request($financePath.'&version='.$financeRecord['version'].'&export=control-unallocated&control_snapshot='.field_digest($control));
   ph_check($controlCsv['status']===200&&str_contains($controlCsv['body'],'bridge_residual')&&str_contains($controlCsv['body'],'64.75')&&$unallocatedCsv['status']===200&&str_contains($unallocatedCsv['body'],'FIXTURE-AR-UNALLOCATED'),'Separate private control reconciliation and unallocated exports');
   ph_check(finplan_owned($actor,$financeId)===$financeRecord&&$financeRecord['journals'][$unallocated['id']]===$unallocated,'Control-account reporting does not alter existing journals or allocations');
+  $history=finhistory_report($actor,$financeRecord,'1100',3);
+  ph_check($history['ready']&&$history['covered_from']===$priorMonth&&$history['opening']===0&&$history['debit']===10500&&$history['credit']===4025&&$history['closing']===6475&&count($history['rows'])===3&&count($history['months'])===2,'Exact account transaction history reconciles to opening, posted lines and cumulative closing');
+  $cashHistory=finhistory_report($actor,$financeRecord,'1000',1);
+  ph_check($cashHistory['opening']===12505&&$cashHistory['closing']===10000&&count($cashHistory['rows'])===3,'Cross-period reversal included in running balance with separate prior opening');
+  $historyPath=$bookPath.'&ledger_account=1100&ledger_range=3';
+  $historyPage=ph_request($historyPath);ph_check($historyPage['status']===200&&str_contains($historyPage['body'],'General ledger account history')&&str_contains($historyPage['body'],'FIXTURE-AR-UNALLOCATED'),'Private account history renders exact posted references');
+  $historyExport=$financePath.'&version='.$financeRecord['version'].'&export=ledger-history&ledger_account=1100&ledger_range=3&history_snapshot=';
+  $csv=ph_request($historyExport.field_digest($history));
+  ph_check($csv['status']===200&&str_contains($csv['body'],'monthly subtotal')&&str_contains($csv['body'],'posted transaction')&&str_contains($csv['body'],'64.75')&&str_contains($csv['body'],'FIXTURE-AR-AP-ORIGINAL'),'Account history export includes scoped movements and separate monthly subtotals');
+  ph_check(ph_request($historyExport.str_repeat('0',64))['status']===409,'Stale account history export rejected');
+  $unknown=ph_request($bookPath.'&ledger_account=UNKNOWN&ledger_range=3');
+  ph_check($unknown['status']===200&&str_contains($unknown['body'],'Choose an account in the exact organisation and currency.'),'Unknown account rejected without disclosing unrelated records');
+  $missing=finhistory_report($actor,$financeRecord,'1100',3,$chart,[$financeMonth=>$financeRecord]);
+  ph_check(!$missing['ready']&&$missing['opening']===null&&$missing['closing']===null&&$missing['rows']===[],'Missing reviewed ledger coverage withholds running balances');
+  ph_check(finplan_owned($actor,$financeId)===$financeRecord,'General ledger history and exports remain read-only');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');

@@ -124,7 +124,11 @@ function finplan_export_response(int $uid,?array $r,array $query):void{
  if($query['export']==='ledger'){ $ledger=finledger_build($uid,$r,finbook_chart($uid,$r));if(!$ledger['ready']||!is_string($query['ledger_snapshot']??null)||!hash_equals(finledger_snapshot($ledger),$query['ledger_snapshot']))throw new InvalidArgumentException('Reload the exact current cumulative ledger.');}
  if(in_array($query['export'],['open-items','open-allocations'],true)&&(!is_string($query['open_snapshot']??null)||!hash_equals(field_digest(finar_report($uid,$r)),$query['open_snapshot'])))throw new InvalidArgumentException('Reload the exact current open-item report.');
  if(in_array($query['export'],['control-accounts','control-unallocated'],true)&&(!is_string($query['control_snapshot']??null)||!hash_equals(field_digest(fincontrol_report($uid,$r)),$query['control_snapshot'])))throw new InvalidArgumentException('Reload the exact current control-account reconciliation.');
- $data=finplan_export_data($uid,$r,$query['export']);
+ if($query['export']==='ledger-history'){
+  $history=finhistory_report($uid,$r,finbook_code($query['ledger_account']??null),finhistory_range($query['ledger_range']??null));
+  if(!$history['ready']||!is_string($query['history_snapshot']??null)||!hash_equals(field_digest($history),$query['history_snapshot']))throw new InvalidArgumentException('Reload the exact current account transaction history.');
+  $data=finhistory_export($history,$r);
+ }else $data=finplan_export_data($uid,$r,$query['export']);
  $body=finplan_export_csv($data['headers'],$data['rows']);
  // All components are canonical retained identifiers or allow-listed types.
  $filename='wa-finance-'.$r['entity'].'-'.$r['month'].'-'.$r['currency'].'-v'.$r['version'].'-'.$query['export'].'.csv';
