@@ -237,7 +237,7 @@ function finplan_receipt_link(int $uid,array $r,array $in):array{
  $match=$matches[$key];$id=substr(hash('sha256','financial-receipt-link|'.$r['id'].'|'.$row['dedupe']),0,32);$links=$r['receipt_links']??[];
  $fields=$match+['import'=>$batch['id'],'row'=>$row['id'],'row_digest'=>$row['digest'],'dedupe'=>$row['dedupe'],'source'=>$source,'basis'=>reader_text($in['receipt_basis']??'','Independent account and receipt verification evidence',500,true)];
  if(isset($links[$id])){if(hash_equals($links[$id]['link_digest'],field_digest($fields)))return $r;throw new InvalidArgumentException('A link already exists for this movement. Retain and reconcile its original evidence.');}
- foreach(finplan_rows($uid)as$p)foreach($p['receipt_links']??[]as$l)if($l['job']===$match['job']&&$l['payment']===$match['payment'])throw new InvalidArgumentException('This commercial receipt already has retained statement evidence.');
+ foreach(finplan_rows($uid)as$p){foreach($p['receipt_links']??[]as$l)if($l['job']===$match['job']&&$l['payment']===$match['payment'])throw new InvalidArgumentException('This commercial receipt already has retained statement evidence.');foreach($p['payouts']??[]as$l)if($p['entity']===$r['entity']&&$p['currency']===$r['currency']&&$l['bank_dedupe']===$row['dedupe'])throw new InvalidArgumentException('This receiving credit is reserved for a reviewed provider payout.');}
  if(count($links)>=100)throw new RuntimeException('Receipt evidence capacity reached.');
  $links[$id]=$fields+['id'=>$id,'link_digest'=>field_digest($fields),'created'=>time()];$r['receipt_links']=$links;return finplan_store($uid,$r);
 }
@@ -249,6 +249,58 @@ function finplan_receipt_status(int $uid,array $r,array $link,?array $jobs=null)
   if(!$m||count($matches)!==1||!hash_equals($m['digest'],$link['digest'])||!hash_equals($m['bank_scope'],$link['bank_scope']))return 'Commercial receipt changed, voided or ambiguous';
   return 'Owner-reviewed statement-to-receipt evidence match — no provider settlement verification';
  }catch(Throwable){return 'Evidence unavailable';}
+}
+/** Owner-reviewed payout advice to original bank-statement credit. A
+ * provider checkout is not a bank payout; preserve both sources separately.
+ * No contribution, commercial ledger, provider or bank write. */
+function finplan_payout_fields(int $uid,array $r,array $in):array{
+ [$batch,$row]=finplan_import_row($r,$in);
+ if($row['direction']!=='in')throw new InvalidArgumentException('Select the actual receiving-account credit.');
+ $bank=$batch['source'];$token=$bank['id'].':'.$bank['revision'].':'.$bank['sha256'];
+ if(finplan_source($uid,$r,$token)!==$bank)throw new InvalidArgumentException('The original bank statement review changed.');
+ $advice=finplan_source($uid,$r,$in['payout_source']??null);
+ if(hash_equals($advice['sha256'],$bank['sha256']))throw new InvalidArgumentException('Retain the original provider payout advice separately from the receiving-bank statement.');
+ if(($in['payout_review']??null)!=='1')throw new InvalidArgumentException('Independently review the provider payout advice, receiving account, currency, components and bank credit.');
+ $provider=field_choice($in['payout_provider']??null,['pesapal'=>'Pesapal','mpesa'=>'M-Pesa','paypal'=>'PayPal','wise'=>'Wise','other'=>'Other reviewed provider'],'payout provider');
+ $ref=reader_text($in['payout_reference']??'','Actual provider payout reference',160,true);
+ $account=reader_text($in['payout_account']??'','Non-sensitive merchant account label',80,true);
+ foreach([$ref,$account]as$text)if(preg_match('/[\r\n\t]/u',$text))throw new InvalidArgumentException('Use single-line labels and references.');
+ $gross=finplan_amount($in['payout_gross']??null,'gross eligible payout',false,false);
+ $fees=finplan_amount($in['payout_fees']??null,'fees');
+ $refunds=finplan_amount($in['payout_refunds']??null,'refunds and chargebacks');
+ $adjustment=finplan_amount($in['payout_adjustment']??null,'other net adjustment',true);
+ $net=$gross-$fees-$refunds+$adjustment;
+ if($net<=0)throw new InvalidArgumentException('This receiving-credit workflow requires positive expected net payout. Reconcile net debits separately.');
+ $basis=reader_text($in['payout_basis']??'','Exact advice lines, receiving-account verification and adjustments',500,true);
+ return ['provider'=>$provider,'merchant_alias'=>$account,'reference'=>$ref,'gross'=>$gross,'fees'=>$fees,'refunds'=>$refunds,'adjustment'=>$adjustment,'expected_net'=>$net,'bank_amount'=>$row['amount'],'difference'=>$row['amount']-$net,'currency'=>$r['currency'],'bank_alias'=>$batch['account_alias'],'bank_date'=>$row['date'],'bank_reference'=>$row['reference'],'bank_dedupe'=>$row['dedupe'],'import'=>$batch['id'],'row'=>$row['id'],'row_digest'=>$row['digest'],'bank_source'=>$bank,'source'=>$advice,'basis'=>$basis,'identity'=>field_digest([$r['entity'],$r['currency'],$provider,finplan_ref($account),finplan_ref($ref)])];
+}
+function finplan_payout_save(int $uid,array $r,array $in):array{
+ $f=finplan_payout_fields($uid,$r,$in);$id=substr(hash('sha256','finance-payout|'.$r['id'].'|'.$f['identity']),0,32);
+ $all=$r['payouts']??[];$prior=$all[$id]??null;$digest=field_digest($f);
+ if($prior&&hash_equals($prior['digest'],$digest))return $r;
+ foreach(finplan_rows($uid)as$p)if($p['entity']===$r['entity']&&$p['currency']===$r['currency']){
+  foreach($p['payouts']??[]as$old)if(!($p['id']===$r['id']&&$old['id']===$id)&&($old['identity']===$f['identity']||$old['bank_dedupe']===$f['bank_dedupe']))throw new InvalidArgumentException('This provider payout or receiving credit is already reserved. Reconcile the retained evidence.');
+  foreach($p['receipt_links']??[]as$link)if($link['dedupe']===$f['bank_dedupe'])throw new InvalidArgumentException('This receiving credit is already linked to an individual commercial receipt. Reconcile the existing evidence rather than treating it as a separate payout.');
+ }
+ $history=$prior['history']??[];
+ if($prior){
+  if(!is_string($in['payout_digest']??null)||!hash_equals($prior['digest'],$in['payout_digest'])||$prior['bank_dedupe']!==$f['bank_dedupe'])throw new InvalidArgumentException('Review the exact retained payout and the same receiving credit before revising.');
+  if(count($history)>=10)throw new RuntimeException('Payout revision capacity reached; preserve evidence.');
+  $history[]=['prior'=>array_diff_key($prior,['history'=>true]),'reason'=>reader_text($in['payout_reason']??'','Payout revision reason',500,true),'at'=>time()];
+ }elseif(($in['payout_digest']??'')!==''||count($all)>=30)throw new InvalidArgumentException('Payout identity changed or capacity reached.');
+ $all[$id]=$f+['id'=>$id,'digest'=>$digest,'history'=>$history,'at'=>time()];$r['payouts']=$all;
+ return finplan_store($uid,$r);
+}
+function finplan_payout_status(int $uid,array $r,array $p):string{
+ try{
+  $batch=$r['imports'][$p['import']]??null;$row=$batch['rows'][$p['row']]??null;
+  if(!$row||!hash_equals($row['digest'],$p['row_digest'])||$batch['source']!==$p['bank_source']||finplan_source_status($uid,$r,['source'=>$p['bank_source']])!=='review current'||finplan_source_status($uid,$r,$p)!=='review current')return 'Original payout or bank evidence changed — review again';
+  if($p['difference']!==0)return 'Net payout difference remains';
+  $m=finplan_import_match($r,$row);
+  if(!$m['entry'])return 'Payout and bank credit amounts match; cash observation not matched';
+  if(finplan_source_status($uid,$r,$m['entry'])!=='review current')return 'Cash observation source changed — review again';
+  return 'Owner-reviewed payout and receiving credit match — no live settlement verification';
+ }catch(Throwable){return 'Payout evidence unavailable';}
 }
 function finplan_change(int $uid,string $id,array $in,string $action):array{
  finplan_owner($uid);field_confirm($in);
@@ -268,6 +320,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='statement-import')return finplan_import_save($uid,$r,$in);
    if($action==='statement-adopt')return finplan_import_adopt($uid,$r,$in);
    if($action==='statement-receipt')return finplan_receipt_link($uid,$r,$in);
+   if($action==='statement-payout')return finplan_payout_save($uid,$r,$in);
    if($action==='observe'){
     $a=finplan_entry_fields($uid,$r,$in);$nonce=field_nonce($in['request_id']??null);$eid=substr(hash('sha256','financial-movement|'.$id.'|'.$nonce),0,32);
     if(isset($r['entries'][$eid])){if(!hash_equals($r['entries'][$eid]['digest'],field_digest($a)))throw new InvalidArgumentException('This form belongs to a different observation.');return $r;}
