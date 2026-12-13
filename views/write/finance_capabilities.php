@@ -24,7 +24,7 @@ $capRows=$capProvider==='wise'?[
  ['Refund and reversal notices','Review only','Incoming refund/reversal notices are held for review. The site does not initiate a refund.'],
  ['Refund creation','Not implemented','PayPal’s Payments API supports eligible refunds; an owner-reviewed exact payment, amount and reason would be needed.'],
  ['Authorizations and delayed capture','Not implemented','The site uses CAPTURE orders. Authorize/void and delayed/partial capture workflows are separate products.'],
- ['Transaction search and financial reports','Not implemented; permission-dependent','Account-wide search, fee/net reporting and statement-style reconciliation require reporting access. An Orders token does not establish that permission.'],
+ ['Transaction search and financial reports','Read-only candidate; permission-dependent','Personal USD/EUR/GBP reporting periods support bounded account activity and signed fee evidence. Live reporting access, accounting exports and bank settlement reconciliation require separate verification. An Orders token does not establish reporting permission.'],
  ['Disputes and evidence','Not implemented','Dispute listing, deadlines, evidence, offers and resolution actions need a dedicated private workflow and permitted API access.'],
  ['Invoices and reminders','Not implemented','PayPal can create, send and track invoices. Voluntary writing support remains distinct from invoiced goods/services.'],
  ['Payouts and batch disbursements','Not implemented; approval-dependent','Merchant approval, supported country/currency and recipient-specific payment authorization are separate from receiving contributions.'],
