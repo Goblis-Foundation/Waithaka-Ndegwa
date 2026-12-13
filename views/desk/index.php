@@ -47,6 +47,6 @@ $groupLink=static function(string $type)use($groupPath,$groupQuery):string{$quer
 <nav class="desk-pagination" aria-label="Pages"><span>Page <?=$pageNumber?> of <?=$directoryPages?></span><?php if($pageNumber>1):?><a rel="prev" href="<?=e($directoryLink($pageNumber-1))?>">← Previous</a><?php endif;?><?php if($pageNumber<$directoryPages):?><a rel="next" href="<?=e($directoryLink($pageNumber+1))?>">Next →</a><?php endif;?></nav><?php endif;?>
 <?php if($jobs):?><section class="desk-card"><h2>Jobs and volunteering</h2><p>Existing founder-approved enterprise opportunities remain available.</p><div class="desk-list"><?php foreach(array_slice($jobs,0,18)as$j):?><article><h3><a href="<?=url('/opportunities/'.$j['id'])?>"><?=e($j['title'])?></a></h3><p><?=e($j['organisation'])?></p></article><?php endforeach;?></div><a href="<?=url('/opportunities/jobs')?>">Browse every approved role →</a> · <a href="<?=url('/opportunities/submit')?>">Submit an employment opportunity →</a></section><?php endif;?>
 <?php if($kind==='opportunity'):?></div></div><?php endif;?>
-<?php if($kind==='opportunity'&&empty($landing))require __DIR__.'/partials_opportunity_support.php';?>
+
 
 </section>

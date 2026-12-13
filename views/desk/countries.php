@@ -15,5 +15,5 @@ ksort($regions);
 <?php endforeach;?>
 </div></section>
 <?php endforeach;?>
-<?php require __DIR__.'/partials_opportunity_support.php';?>
+
 </section>
