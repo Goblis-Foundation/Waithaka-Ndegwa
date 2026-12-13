@@ -1,0 +1,8 @@
+# Public page task-flow improvements — 13 December 2026
+
+Follows the merged single-menu redesign (#469). Preserve approved brand, article URLs and content, individual opportunity eligibility rules, country/filter query behavior, private booking links and existing form validation.
+
+- My Thoughts: a server-side full published article search, clearly distinct from optional local title filtering/sorting; local controls progressively enhanced, announced result counts, reset button, helpful empty state.
+- Opportunity and partner directories: visible applied filters, route-aware clear action preserving country and browse-all mode, contextual empty-state alternatives, removal of the unrelated commercial tabs from the opportunity directory. Existing category navigation and country/eligibility constraints remain.
+- Public search: direct title and useful query example. Resources/Watch and Start Here: descriptive page titles, actionable resource links, shorter introductory text. About retains all biography, values and Goal 2030 anchors. Contact: direct headings and enquiry purpose; existing six cards, form names, validation, receipts and booking links retained. Booking: plain-language request versus confirmation and no misleading active step sequence when calendar verification is unavailable.
+- Shared responsive styling and accessible focus, server search and keyboard-operable local filtering. Tests exercise the actual fixture routes, reset and context. No provider calls, email changes, payment or application submissions. Real visitor usability evidence and full live acceptance remain required. The financial implementation register is preserved separately.
