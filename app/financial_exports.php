@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Integer amounts in the retained record are rendered as exact major-unit
  * decimal numbers. All other cells are text, protected from CSV formula injection. */
 function finplan_export_types():array{
- return ['summary'=>'Period summary','budget'=>'Budget and observed movements by category','cash'=>'Retained cash observations (including voided)','staged'=>'Staged statement lines (not additional cash)','statements'=>'Statement comparisons','payouts'=>'Provider payout evidence','receipts'=>'Commercial receipt evidence links','paypal'=>'PayPal transaction report snapshots','timing'=>'Dated cash scenario results','timing-events'=>'Dated cash assumptions and source status'];
+ return ['summary'=>'Period summary','budget'=>'Budget and observed movements by category','cash'=>'Retained cash observations (including voided)','staged'=>'Staged statement lines (not additional cash)','statements'=>'Statement comparisons','payouts'=>'Provider payout evidence','receipts'=>'Commercial receipt evidence links','paypal'=>'PayPal transaction report snapshots','timing'=>'Dated cash scenario results','timing-events'=>'Dated cash assumptions and source status','journals'=>'Local journal lines','trial'=>'Posted journal movement trial balance'];
 }
 function finplan_export_cell(mixed $v):string{
  if($v===null)return '';
@@ -29,7 +29,7 @@ function finplan_export_source(array $source):array{
  return [$source['id']??null,isset($source['revision'])?(string)$source['revision']:null,$source['sha256']??null];
 }
 function finplan_export_data(int $uid,array $r,string $type):array{
- if(!isset(finplan_export_types()[$type]))throw new InvalidArgumentException('Choose a supported review extract.');
+ if($type!=='chart'&&!isset(finplan_export_types()[$type]))throw new InvalidArgumentException('Choose a supported review extract.');
  $base=['wa-finance-review-v1',$r['entity'],$r['currency'],$r['month'],(string)$r['version'],$r['archived']?'archived':'active',gmdate('Y-m-d\TH:i:s\Z')];
  $headers=[];$rows=[];$statuses=[];
  foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
@@ -74,6 +74,18 @@ function finplan_export_data(int $uid,array $r,string $type):array{
   $p=$r['timing']??null;$timed=finplan_timing_view($uid,$r);
   if($p&&$timed)foreach($p['items']as$i)$rows[]=array_merge([$p['digest'],$i['id'],$i['kind'],$i['reference'],$i['title'],$i['date'],$i['direction'],$i['amount'],$i['state'],$timed['statuses'][$i['id']]],finplan_export_source($i['source']??[]),[$i['commitment']['id']??null,isset($i['commitment']['revision'])?(string)$i['commitment']['revision']:null,$i['invoice']['id']??null,isset($i['invoice']['revision'])?(string)$i['invoice']['revision']:null,$i['invoice']['balance']??null,$i['basis'],(string)count($i['history'])]);
   break;
+ case 'chart':
+  $headers=['chart_revision','code','name','classification','account_revision','source_id','source_revision','source_sha256','source_review_status_at_export','classification_basis'];
+  $chart=finbook_chart($uid,$r);foreach($chart['accounts']as$a)$rows[]=array_merge([(string)$chart['version'],$a['code'],$a['name'],$a['type'],(string)$a['chart_revision']],finplan_export_source($a['source']),[finplan_source_status($uid,$r,$a),$a['basis']]);
+  break;
+ case 'journals':
+  $headers=['journal_id','reference','date','kind','description','state','included_in_posted_movements','reversal_of','account_code','account_name','account_classification','debit','credit','source_id','source_revision','source_sha256','source_review_status_at_export','basis','posting_basis'];
+  $chart=finbook_chart($uid,$r);foreach($r['journals']??[]as$j){finbook_validate($chart,$j);$status=finplan_source_status($uid,$r,$j);foreach($j['lines']as$l)$rows[]=array_merge([$j['id'],$j['reference'],$j['date'],$j['kind'],$j['description'],$j['state'],$j['state']==='posted'?'yes':'no',$j['reversal_of'],$l['code'],$l['name'],$l['type'],$l['debit'],$l['credit']],finplan_export_source($j['source']),[$status,$j['basis'],$j['posting_basis']??null]);}
+  break;
+ case 'trial':
+  $headers=['account_code','account_name','classification','posted_debits','posted_credits','net_debit_minus_credit','posted_journal_count','source_warning_count','qualification'];
+  $trial=finbook_trial($uid,$r,finbook_chart($uid,$r));foreach($trial['accounts']as$a)$rows[]=[$a['code'],$a['name'],$a['type'],$a['debit'],$a['credit'],$a['net'],(string)$trial['posted'],(string)count($trial['warnings']),'Posted period movements only; not accumulated balances or statutory accounts'];
+  break;
  case 'paypal':
   $headers=['report_id','from','through','provider_refreshed_utc','retained_at_utc','connection_status_at_export','transaction_id','event_code','provider_status','initiated_utc','updated_utc','related_reference','related_reference_type','gross_signed','fee_signed','coverage'];
   foreach($r['paypal_reports']??[]as$p){$connection=hash_equals($p['connection'],paypal_connection_fingerprint())?'same saved connection fingerprint':'historical connection';foreach($p['rows']as$e)$rows[]=[$p['id'],$p['from'],$p['through'],$p['refreshed'],gmdate('Y-m-d\TH:i:s\Z',$p['at']),$connection,$e['transaction'],$e['event'],$e['status'],$e['initiated'],$e['updated'],$e['reference'],$e['reference_type'],$e['gross'],$e['fee'],'Provider activity; overlapping snapshots are not additive and do not verify bank settlement'];}
@@ -83,6 +95,7 @@ function finplan_export_data(int $uid,array $r,string $type):array{
 }
 function finplan_export_response(int $uid,?array $r,array $query):void{
  if(!$r||!is_string($query['export']??null)||!is_string($query['version']??null)||$query['version']!==(string)$r['version'])throw new InvalidArgumentException('Reload the exact current reporting period.');
+ if($query['export']==='chart'&&($query['chart_version']??null)!==(string)finbook_chart($uid,$r)['version'])throw new InvalidArgumentException('Reload the exact current chart.');
  $data=finplan_export_data($uid,$r,$query['export']);
  $body=finplan_export_csv($data['headers'],$data['rows']);
  // All components are canonical retained identifiers or allow-listed types.
