@@ -64,6 +64,7 @@ function finledger_period_digest(array $p,?string $previous):string{
  $fields=[$p['entity'],$p['currency'],$p['month'],$p['ledger_opening']['digest']??null,$previous,$journals];
  // Preserve existing closure digests when no allocation layer exists.
  if(!empty($p['open_items'])||!empty($p['open_allocations'])){$items=$p['open_items']??[];$alloc=$p['open_allocations']??[];ksort($items,SORT_STRING);ksort($alloc,SORT_STRING);$fields[]=['open_items'=>$items,'open_allocations'=>$alloc];}
+ if(isset($p['open_control_review']))$fields[]=['open_control_review'=>$p['open_control_review']];
  return field_digest($fields);
 }
 /** Revalidate the immutable original, exact opposite lines and historical

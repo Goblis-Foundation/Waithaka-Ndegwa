@@ -846,6 +846,22 @@ try{
   ph_check($arCsv['status']===200&&str_contains($arCsv['body'],'FIXTURE-AR-001')&&str_contains($arCsv['body'],'59.75'),'Private open-item ageing CSV preserves exact amounts');
   $openPage=ph_request($openPath);ph_check($openPage['status']===200&&str_contains($openPage['body'],'Accounts receivable and payable'),'Open-item review workspace renders');
   ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Open-item reporting is read-only');
+  $control=fincontrol_report($actor,$financeRecord);
+  ph_check($control['accounts']['a:1100']['ledger_balance']===5975&&$control['accounts']['a:2100']['ledger_balance']===5975&&$control['status']==='Review required','Equal amounts alone do not establish reviewed control-account scope');
+  $controlInput=['action'=>'book-open-control','csrf'=>$draft['csrf'],'version'=>(string)$financeRecord['version'],'chart_version'=>(string)$chart['version'],'control_digest'=>'','control_mode'=>'accounts','control_codes'=>['1100','2100'],'control_source'=>finplan_source_token($statementSource),'control_basis'=>'Synthetic reviewed complete control scope','control_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($openPath,array_replace($controlInput,['control_review'=>'0']))['status']===200,'Explicit scope review required');
+  ph_check(ph_request($openPath,array_replace($controlInput,['control_codes'=>['4000']]))['status']===200,'Income account cannot be an AR/AP control account');
+  ph_check(ph_request($openPath,$controlInput)['status']===302,'Retain exact reviewed control scope');
+  $financeRecord=finplan_owned($actor,$financeId);$control=fincontrol_report($actor,$financeRecord);
+  ph_check($control['status']==='Reviewed control-account amounts agree — local evidence only'&&$control['accounts']['a:1100']['difference']===0&&$control['accounts']['a:2100']['difference']===0,'Normal-balance receivables and payables reconcile separately');
+  $controlBefore=$control;$unallocated=$postFixture('FIXTURE-AR-UNALLOCATED',[['code'=>'1100','debit'=>'5.00','credit'=>''],['code'=>'4000','debit'=>'','credit'=>'5.00']]);
+  $financeRecord=finplan_owned($actor,$financeId);$control=fincontrol_report($actor,$financeRecord);
+  ph_check($control['accounts']['a:1100']['difference']===500&&$control['accounts']['a:1100']['unallocated_increase']===500&&$control['accounts']['a:1100']['bridge_residual']===0&&$control['unallocated_count']===1&&$control['status']==='Review required','Unallocated posted amount explains difference but is not silently matched');
+  $controlPath=$financePath.'&version='.$financeRecord['version'].'&export=control-accounts&control_snapshot=';
+  ph_check(ph_request($controlPath.field_digest($controlBefore))['status']===409,'Changed underlying control-account snapshot rejected');
+  $controlCsv=ph_request($controlPath.field_digest($control));$unallocatedCsv=ph_request($financePath.'&version='.$financeRecord['version'].'&export=control-unallocated&control_snapshot='.field_digest($control));
+  ph_check($controlCsv['status']===200&&str_contains($controlCsv['body'],'bridge_residual')&&str_contains($controlCsv['body'],'64.75')&&$unallocatedCsv['status']===200&&str_contains($unallocatedCsv['body'],'FIXTURE-AR-UNALLOCATED'),'Separate private control reconciliation and unallocated exports');
+  ph_check(finplan_owned($actor,$financeId)===$financeRecord&&$financeRecord['journals'][$unallocated['id']]===$unallocated,'Control-account reporting does not alter existing journals or allocations');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');

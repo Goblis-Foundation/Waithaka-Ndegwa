@@ -9,6 +9,7 @@ require_once __DIR__.'/financial_timing.php';
 require_once __DIR__.'/financial_bookkeeping.php';
 require_once __DIR__.'/financial_ledger.php';
 require_once __DIR__.'/financial_open_items.php';
+require_once __DIR__.'/financial_control_accounts.php';
 
 /** Private management planning and owner-reviewed cash observations. No
  * connection to bank accounts, statutory accounting, tax or payment writes. */
@@ -332,7 +333,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='timing-withdraw')return finplan_timing_withdraw($uid,$r,$in);
    if($action==='book-account')return finbook_add_account($uid,$r,$in);
    if($action==='book-account-review')return finbook_refresh_account($uid,$r,$in);
-   if(in_array($action,['book-draft','book-post','book-withdraw','book-reverse','book-cross-reverse','book-open-item','book-open-allocation'],true))finledger_posting_guard($uid,$r);
+   if(in_array($action,['book-draft','book-post','book-withdraw','book-reverse','book-cross-reverse','book-open-item','book-open-allocation','book-open-control'],true))finledger_posting_guard($uid,$r);
    if($action==='book-ledger-opening')return finledger_opening($uid,$r,$in);
    if($action==='book-ledger-close')return finledger_close($uid,$r,$in);
    if($action==='book-ledger-reopen')return finledger_reopen($uid,$r,$in);
@@ -343,6 +344,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='book-cross-reverse')return finbook_reverse($uid,$r,$in,true);
    if($action==='book-open-item')return finar_recognize($uid,$r,$in);
    if($action==='book-open-allocation')return finar_allocate($uid,$r,$in);
+   if($action==='book-open-control')return fincontrol_save($uid,$r,$in);
    if($action==='observe'){
     $a=finplan_entry_fields($uid,$r,$in);$nonce=field_nonce($in['request_id']??null);$eid=substr(hash('sha256','financial-movement|'.$id.'|'.$nonce),0,32);
     if(isset($r['entries'][$eid])){if(!hash_equals($r['entries'][$eid]['digest'],field_digest($a)))throw new InvalidArgumentException('This form belongs to a different observation.');return $r;}
@@ -404,7 +406,7 @@ function finplan_dispatch(string $path):bool{
  if($path!=='/write/finance')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
- $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;$timing=null;$timingSources=null;$bookChart=null;$bookTrial=null;$bookLedger=null;$bookLocked=false;$openItems=null;$openIndex=null;
+ $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;$timing=null;$timingSources=null;$bookChart=null;$bookTrial=null;$bookLedger=null;$bookLocked=false;$openItems=null;$openIndex=null;$openControl=null;
  if(array_key_exists('overview',$_GET)){
   journeys_method(['GET','HEAD']);
   try{
@@ -437,7 +439,7 @@ function finplan_dispatch(string $path):bool{
   $docs=array_values(array_filter(docbox_records($uid),static fn($d)=>$d['entity']===$r['entity']&&empty($d['archived'])&&$d['state']==='reviewed'&&trim($d['report'])!==''));
   foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
   if(isset($_GET['timing'])){$timing=finplan_timing_view($uid,$r);if($timing&&!$r['archived'])$timingSources=finplan_timing_sources($uid,$r);}
-  if(isset($_GET['bookkeeping'])){$bookChart=finbook_chart($uid,$r);$bookTrial=finbook_trial($uid,$r,$bookChart);$bookLedger=finledger_build($uid,$r,$bookChart);if(isset($_GET['open_items'])){$openIndex=finar_index($uid,$r);$openItems=finar_report($uid,$r,$openIndex);}try{finledger_posting_guard($uid,$r);}catch(InvalidArgumentException){$bookLocked=true;}}
+  if(isset($_GET['bookkeeping'])){$bookChart=finbook_chart($uid,$r);$bookTrial=finbook_trial($uid,$r,$bookChart);$bookLedger=finledger_build($uid,$r,$bookChart);if(isset($_GET['open_items'])){$openIndex=finar_index($uid,$r);$openItems=finar_report($uid,$r,$openIndex);$openControl=fincontrol_report($uid,$r,$openItems,$openIndex,$bookLedger,$bookChart);}try{finledger_posting_guard($uid,$r);}catch(InvalidArgumentException){$bookLocked=true;}}
  }}catch(Throwable){if($error==='')$error='Some financial or source records could not be read. Coverage is incomplete.';}
- render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources,'financeBookChart'=>$bookChart,'financeBookTrial'=>$bookTrial,'financeBookLedger'=>$bookLedger,'financeBookLocked'=>$bookLocked,'financeOpenItems'=>$openItems,'financeOpenIndex'=>$openIndex]);return true;
+ render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources,'financeBookChart'=>$bookChart,'financeBookTrial'=>$bookTrial,'financeBookLedger'=>$bookLedger,'financeBookLocked'=>$bookLocked,'financeOpenItems'=>$openItems,'financeOpenIndex'=>$openIndex,'financeOpenControl'=>$openControl]);return true;
 }
