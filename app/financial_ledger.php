@@ -17,7 +17,10 @@ function finledger_current_close(array $p):?array{
  return $last['state']==='closed'?$last:null;
 }
 function finledger_posting_guard(int $uid,array $r):void{
- foreach(finledger_scope($uid,$r)as$p)if($p['month']>=$r['month']&&finledger_current_close($p)!==null)throw new InvalidArgumentException('This or a later ledger period is closed. Reopen closed periods in reverse order before changing journals.');
+ foreach(finledger_scope($uid,$r)as$p){
+  if(isset($p['ledger_opening'])&&$p['month']>$r['month'])throw new InvalidArgumentException('This period predates the retained ledger opening. Earlier journal changes would invalidate the migration basis.');
+  if($p['month']>=$r['month']&&finledger_current_close($p)!==null)throw new InvalidArgumentException('This or a later ledger period is closed. Reopen closed periods in reverse order before changing journals.');
+ }
 }
 function finledger_opening(int $uid,array $r,array $in):array{
  finledger_posting_guard($uid,$r);
@@ -82,6 +85,7 @@ function finledger_build(int $uid,array $r,array $chart,?array $periods=null):ar
   $close=finledger_current_close($p);
   if($month<$r['month']&&!$close){$result['reason']='Earlier ledger period is not closed: '.$month;return $result;}
   if($close&&($close['previous_close']!==$previous||!hash_equals($close['period_digest'],finledger_period_digest($p,$previous))))throw new RuntimeException('Closed ledger chain or retained journal history requires reconciliation.');
+  if($close&&finplan_source_status($uid,$p,$close)!=='review current')$result['warnings'][]=$month.' · Original closing review changed or unavailable';
   $trial=finbook_trial($uid,$p,$chart);
   foreach($trial['warnings']as$id=>$warning)$result['warnings'][]=$month.' · '.$id.' · '.$warning;
   foreach($trial['accounts']as$key=>$a){
