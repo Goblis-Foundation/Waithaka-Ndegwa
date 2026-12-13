@@ -100,7 +100,7 @@ function finbook_assert_unique(int $uid,array $r,string $id):void{
  foreach(finplan_rows($uid)as$p)if($p['entity']===$r['entity']&&$p['currency']===$r['currency']&&$p['id']!==$r['id']&&isset($p['journals'][$id]))throw new InvalidArgumentException('This journal reference is already reserved in another period. Review the existing record.');
 }
 function finbook_fields(array $journal):array{
- return array_intersect_key($journal,array_fill_keys(['reference','date','kind','description','source','basis','lines','reversal_of'],true));
+ return array_intersect_key($journal,array_fill_keys(['reference','date','kind','description','source','basis','lines','reversal_of','reversal_source'],true));
 }
 function finbook_validate(array $chart,array $journal):void{
  if(!is_string($journal['digest']??null)||!hash_equals($journal['digest'],field_digest(finbook_fields($journal))))throw new RuntimeException('Retained journal integrity requires reconciliation.');
@@ -150,14 +150,41 @@ function finbook_withdraw(int $uid,array $r,array $in):array{
  $j=finbook_exact($r,$in);if($j['state']!=='draft')throw new InvalidArgumentException('Only an unposted draft may be withdrawn.');
  $j['state']='withdrawn';$j['withdrawn_at']=time();$j['withdrawn_reason']=reader_text($in['journal_reason']??'','Withdrawal reason',500,true);$r['journals'][$j['id']]=$j;return finplan_store($uid,$r);
 }
-function finbook_reversed(array $r,string $id):bool{
- foreach($r['journals']??[]as$j)if($j['state']==='posted'&&($j['reversal_of']??null)===$id)return true;return false;
+/** Original journal IDs are unique across months within the entity/currency.
+ * Reserve the original across the entire scope, not merely its own month. */
+function finbook_reversal_index(array $periods,array $scope):array{
+ $index=[];
+ foreach($periods as$p)if($p['entity']===$scope['entity']&&$p['currency']===$scope['currency'])foreach($p['journals']??[]as$j){
+  if($j['state']!=='posted'||($j['reversal_of']??null)===null)continue;
+  $id=$j['reversal_of'];
+  if(isset($index[$id]))throw new RuntimeException('Duplicate retained reversals require reconciliation.');
+  $index[$id]=['period'=>$p['id'],'month'=>$p['month'],'journal'=>$j['id'],'reference'=>$j['reference']];
+ }
+ return $index;
 }
-function finbook_reverse(int $uid,array $r,array $in):array{
- $original=finbook_exact($r,$in);
- if($original['state']!=='posted'||$original['reversal_of']!==null||finbook_reversed($r,$original['id']))throw new InvalidArgumentException('Choose a posted original not already reversed. Reversal entries cannot be reversed through this workflow.');
+function finbook_reversed(array $r,string $id):bool{
+ return isset(finbook_reversal_index([$r],$r)[$id]);
+}
+function finbook_cross_original(int $uid,array $r,array $in,array $chart):array{
+ $source=finplan_owned($uid,field_nonce($in['source_period']??null));
+ if($source['entity']!==$r['entity']||$source['currency']!==$r['currency']||$source['month']>=$r['month'])throw new InvalidArgumentException('Choose an earlier period in the same organisation and currency.');
+ $close=finledger_current_close($source);
+ if(!$close||!is_string($in['source_close']??null)||!hash_equals($close['digest'],$in['source_close']))throw new InvalidArgumentException('Review the exact current closed-period receipt before retaining a later reversal.');
+ $ledger=finledger_build($uid,$r,$chart);
+ if(!$ledger['ready']||$ledger['closed']!==null)throw new InvalidArgumentException('Require an open destination period and contiguous reviewed ledger coverage.');
+ $original=finbook_exact($source,$in);
+ return [$source,$original,$close];
+}
+function finbook_reverse(int $uid,array $r,array $in,bool $cross=false):array{
+ $chart=finbook_chart($uid,$r);
+ if(($in['chart_version']??null)!==(string)$chart['version'])throw new InvalidArgumentException('Reload the current chart.');
+ if($cross){
+  if(($in['cross_period_review']??null)!=='1')throw new InvalidArgumentException('Independently review and confirm the accounting treatment in the later period, rather than restating the original closed period.');
+  [$sourcePeriod,$original,$close]=finbook_cross_original($uid,$r,$in,$chart);
+ }else{$original=finbook_exact($r,$in);}
+ $reserved=finbook_reversal_index(finledger_scope($uid,$r),$r);
+ if($original['state']!=='posted'||$original['reversal_of']!==null||isset($reserved[$original['id']]))throw new InvalidArgumentException('Choose a posted original not already reversed in any period. Reversal entries cannot be reversed through this workflow.');
  if(($in['journal_reverse_review']??null)!=='1')throw new InvalidArgumentException('Independently review and authorize the exact reversal.');
- $chart=finbook_chart($uid,$r);if(($in['chart_version']??null)!==(string)$chart['version'])throw new InvalidArgumentException('Reload the current chart.');
  finbook_validate($chart,$original);
  $reference=reader_text($in['reversal_reference']??'','Distinct reversal reference',160,true);
  if(preg_match('/[\r\n\t]/u',$reference))throw new InvalidArgumentException('Use a single-line reversal reference.');
@@ -168,6 +195,7 @@ function finbook_reverse(int $uid,array $r,array $in):array{
  $reason=reader_text($in['reversal_reason']??'','Reason and independently reviewed reversal evidence',500,true);
  $lines=array_map(static fn($l)=>array_replace($l,['debit'=>$l['credit'],'credit'=>$l['debit']]),$original['lines']);
  $fields=['reference'=>$reference,'date'=>$date,'kind'=>'reversal','description'=>'Reversal of '.$original['reference'],'source'=>$source,'basis'=>$reason,'lines'=>$lines,'reversal_of'=>$original['id']];
+ if($cross)$fields['reversal_source']=['period'=>$sourcePeriod['id'],'month'=>$sourcePeriod['month'],'reference'=>$original['reference'],'journal_digest'=>$original['digest'],'close_digest'=>$close['digest']];
  $r['journals'][$id]=$fields+['id'=>$id,'digest'=>field_digest($fields),'state'=>'posted','chart_revision'=>$chart['version'],'history'=>[],'at'=>time(),'posted_at'=>time(),'posted_chart_revision'=>$chart['version'],'posting_basis'=>$reason,'posted_account_reviews'=>finbook_account_reviews($uid,$r,$chart,$lines,true)];return finplan_store($uid,$r);
 }
 function finbook_trial(int $uid,array $r,array $chart):array{

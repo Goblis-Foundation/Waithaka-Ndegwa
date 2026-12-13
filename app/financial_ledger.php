@@ -63,8 +63,26 @@ function finledger_period_digest(array $p,?string $previous):string{
  $journals=$p['journals']??[];ksort($journals,SORT_STRING);
  return field_digest([$p['entity'],$p['currency'],$p['month'],$p['ledger_opening']['digest']??null,$previous,$journals]);
 }
+/** Revalidate the immutable original, exact opposite lines and historical
+ * receipt. A newer reclose is disclosed, not substituted into old evidence. */
+function finledger_reversal_warning(array $periods,array $p,array $j):?string{
+ $link=$j['reversal_source']??null;
+ if($link===null)return null;
+ if(!is_array($link)||$j['state']!=='posted'||$j['kind']!=='reversal'||!is_string($j['reversal_of']??null)||!is_string($link['month']??null)||$link['month']>=$p['month'])throw new RuntimeException('Cross-period reversal scope requires reconciliation.');
+ $source=$periods[$link['month']]??null;
+ if(!$source||$source['id']!==$link['period']||$source['entity']!==$p['entity']||$source['currency']!==$p['currency'])throw new RuntimeException('Cross-period original scope requires reconciliation.');
+ $original=$source['journals'][$j['reversal_of']]??null;
+ if(!$original||$original['state']!=='posted'||$original['reversal_of']!==null||$original['reference']!==$link['reference']||!hash_equals($original['digest'],$link['journal_digest'])||$j['date']<$original['date'])throw new RuntimeException('Cross-period original journal requires reconciliation.');
+ $opposite=array_map(static fn($line)=>array_replace($line,['debit'=>$line['credit'],'credit'=>$line['debit']]),$original['lines']);
+ if($j['lines']!==$opposite)throw new RuntimeException('Cross-period reversal amounts require reconciliation.');
+ $matched=false;
+ foreach($source['ledger_closures']??[]as$receipt)if($receipt['state']==='closed'&&hash_equals($receipt['digest'],$link['close_digest'])&&hash_equals($receipt['digest'],field_digest(array_diff_key($receipt,['digest'=>true]))))$matched=true;
+ if(!$matched)throw new RuntimeException('Original cross-period closure receipt requires reconciliation.');
+ $current=finledger_current_close($source);
+ return !$current||!hash_equals($current['digest'],$link['close_digest'])?'Original reversal closure has since been reopened or superseded; review the retained original receipt':null;
+}
 function finledger_build(int $uid,array $r,array $chart,?array $periods=null):array{
- $periods=$periods??finledger_scope($uid,$r);ksort($periods,SORT_STRING);
+ $periods=$periods??finledger_scope($uid,$r);ksort($periods,SORT_STRING);finbook_reversal_index($periods,$r);
  $anchor=null;foreach($periods as$p)if($p['entity']===$r['entity']&&$p['currency']===$r['currency']&&isset($p['ledger_opening'])){
   if($anchor!==null)throw new RuntimeException('Multiple retained openings require reconciliation.');
   $anchor=$p;
@@ -87,6 +105,7 @@ function finledger_build(int $uid,array $r,array $chart,?array $periods=null):ar
   if($close&&($close['previous_close']!==$previous||!hash_equals($close['period_digest'],finledger_period_digest($p,$previous))))throw new RuntimeException('Closed ledger chain or retained journal history requires reconciliation.');
   if($close&&finplan_source_status($uid,$p,$close)!=='review current')$result['warnings'][]=$month.' · Original closing review changed or unavailable';
   $trial=finbook_trial($uid,$p,$chart);
+  foreach($p['journals']??[]as$j)if(isset($j['reversal_source'])){$warning=finledger_reversal_warning($periods,$p,$j);if($warning!==null)$result['warnings'][]=$month.' · '.$j['id'].' · '.$warning;}
   foreach($trial['warnings']as$id=>$warning)$result['warnings'][]=$month.' · '.$id.' · '.$warning;
   foreach($trial['accounts']as$key=>$a){
    if($month===$r['month']){$accounts[$key]['period_debit']=$a['debit'];$accounts[$key]['period_credit']=$a['credit'];}

@@ -331,7 +331,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='timing-withdraw')return finplan_timing_withdraw($uid,$r,$in);
    if($action==='book-account')return finbook_add_account($uid,$r,$in);
    if($action==='book-account-review')return finbook_refresh_account($uid,$r,$in);
-   if(in_array($action,['book-draft','book-post','book-withdraw','book-reverse'],true))finledger_posting_guard($uid,$r);
+   if(in_array($action,['book-draft','book-post','book-withdraw','book-reverse','book-cross-reverse'],true))finledger_posting_guard($uid,$r);
    if($action==='book-ledger-opening')return finledger_opening($uid,$r,$in);
    if($action==='book-ledger-close')return finledger_close($uid,$r,$in);
    if($action==='book-ledger-reopen')return finledger_reopen($uid,$r,$in);
@@ -339,6 +339,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='book-post')return finbook_post($uid,$r,$in);
    if($action==='book-withdraw')return finbook_withdraw($uid,$r,$in);
    if($action==='book-reverse')return finbook_reverse($uid,$r,$in);
+   if($action==='book-cross-reverse')return finbook_reverse($uid,$r,$in,true);
    if($action==='observe'){
     $a=finplan_entry_fields($uid,$r,$in);$nonce=field_nonce($in['request_id']??null);$eid=substr(hash('sha256','financial-movement|'.$id.'|'.$nonce),0,32);
     if(isset($r['entries'][$eid])){if(!hash_equals($r['entries'][$eid]['digest'],field_digest($a)))throw new InvalidArgumentException('This form belongs to a different observation.');return $r;}

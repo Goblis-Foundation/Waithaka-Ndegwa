@@ -780,6 +780,31 @@ try{
   $bp=ph_request($priorPath);$close=ph_form($bp['body'],'book-ledger-close')+['close_source'=>finplan_source_token($statementSource),'close_basis'=>'Synthetic renewed full period review','close_review'=>'1','confirm'=>'1'];
   ph_check(ph_request($priorPath,$close)['status']===302&&finledger_build($actor,$financeRecord,$chart)['ready'],'Explicit renewed closure restores contiguous coverage');
   ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Ledger close and opening in another period leave existing posted journals unchanged');
+  // Synthetic earlier original is posted while the prior month is explicitly reopened.
+  $priorPeriod=finplan_owned($actor,$priorPeriod['id']);$bp=ph_request($priorPath);
+  $reopen=ph_form($bp['body'],'book-ledger-reopen')+['reopen_reason'=>'Fixture add independently reviewed earlier original','reopen_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,$reopen)['status']===302,'Reopen prior month for synthetic original');
+  $priorPeriod=finplan_owned($actor,$priorPeriod['id']);
+  $priorDraft=array_replace($draft,['version'=>(string)$priorPeriod['version'],'chart_version'=>(string)$chart['version'],'journal_date'=>$priorMonth.'-01','journal_reference'=>'FIXTURE-PRIOR-ORIGINAL']);
+  ph_check(ph_request($priorPath,$priorDraft)['status']===302,'Retain prior original draft');
+  $bp=ph_request($priorPath);$priorPost=ph_form($bp['body'],'book-post')+['posting_basis'=>'Fixture prior posting review','journal_post_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,$priorPost)['status']===302,'Post prior original');
+  $bp=ph_request($priorPath);$close=ph_form($bp['body'],'book-ledger-close')+['close_source'=>finplan_source_token($statementSource),'close_basis'=>'Fixture prior original and full close review','close_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,$close)['status']===302,'Close earlier period containing posted original');
+  $priorPeriod=finplan_owned($actor,$priorPeriod['id']);$priorOriginal=array_values($priorPeriod['journals'])[0];$priorReceipt=finledger_current_close($priorPeriod);
+  $crossPath=$bookPath.'&reversal_from='.$priorPeriod['id'];$bp=ph_request($crossPath);
+  ph_check($bp['status']===200&&str_contains($bp['body'],'FIXTURE-PRIOR-ORIGINAL')&&str_contains($bp['body'],'Later-period journal correction'),'Eligible closed original shown in selected current context');
+  $cross=ph_form($bp['body'],'book-cross-reverse')+['reversal_reference'=>'FIXTURE-CROSS-REVERSAL','reversal_date'=>cj_today(),'reversal_source'=>finplan_source_token($statementSource),'reversal_reason'=>'Synthetic independently reviewed later-period treatment','cross_period_review'=>'1','journal_reverse_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($crossPath,array_replace($cross,['cross_period_review'=>'0']))['status']===200,'Separate later-period treatment review required');
+  ph_check(ph_request($crossPath,array_replace($cross,['source_close'=>str_repeat('0',64)]))['status']===200,'Stale original closure rejected');
+  ph_check(ph_request($crossPath,array_replace($cross,['source_period'=>$usdPeriod['id']]))['status']===200,'Cross-currency source rejected');
+  ph_check(ph_request($crossPath,$cross)['status']===302,'Post reviewed correction only in later open period');
+  $financeRecord=finplan_owned($actor,$financeId);$offset=$financeRecord['journals'][finbook_id($financeRecord,'FIXTURE-CROSS-REVERSAL')];$ledger=finledger_build($actor,$financeRecord,$chart);
+  ph_check($offset['reversal_of']===$priorOriginal['id']&&$offset['reversal_source']['close_digest']===$priorReceipt['digest']&&$offset['reversal_source']['journal_digest']===$priorOriginal['digest']&&finplan_owned($actor,$priorPeriod['id'])===$priorPeriod,'Earlier original and closure remain byte-for-byte unchanged');
+  ph_check($ledger['ready']&&$ledger['accounts']['a:1000']['opening']===12505&&$ledger['accounts']['a:1000']['closing']===10000&&$ledger['accounts']['a:4000']['closing']===-10000,'Later exact opposite offsets cumulative amount without restating original month');
+  $cross=array_replace($cross,['version'=>(string)$financeRecord['version'],'reversal_reference'=>'FIXTURE-DUPLICATE-CROSS']);
+  ph_check(ph_request($crossPath,$cross)['status']===200&&count(finplan_owned($actor,$financeId)['journals'])===3,'Duplicate cross-period reversal refused across scope');
+  $export=ph_request($financePath.'&version='.$financeRecord['version'].'&export=journals');ph_check($export['status']===200&&str_contains($export['body'],'reversal_original_close_digest')&&str_contains($export['body'],$priorReceipt['digest']),'Cross-period original links included in journal extract');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');
