@@ -329,6 +329,7 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='timing-item')return finplan_timing_item($uid,$r,$in);
    if($action==='timing-withdraw')return finplan_timing_withdraw($uid,$r,$in);
    if($action==='book-account')return finbook_add_account($uid,$r,$in);
+   if($action==='book-account-review')return finbook_refresh_account($uid,$r,$in);
    if($action==='book-draft')return finbook_draft($uid,$r,$in);
    if($action==='book-post')return finbook_post($uid,$r,$in);
    if($action==='book-withdraw')return finbook_withdraw($uid,$r,$in);

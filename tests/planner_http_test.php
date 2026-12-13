@@ -708,7 +708,9 @@ try{
   $financeRecord=finplan_owned($actor,$financeId);ph_check(count($financeRecord['timing']['history'])===1&&count($financeRecord['timing']['history'][0]['prior']['items'])===2&&$financeRecord['timing']['items']===[],'Earlier complete scenario retained');
   // Synthetic local double-entry workflow; no actual cash or commercial record is posted.
   $bookPath=$financePath.'&bookkeeping=1';$bp=ph_request($bookPath);
-  $chartInput=ph_form($bp['body'],'book-account')+['account_code'=>'1000','account_name'=>'Fixture cash account','account_type'=>'asset','account_source'=>finplan_source_token($statementSource),'account_basis'=>'Synthetic reviewed chart mapping','account_review'=>'1','confirm'=>'1'];
+  $chartSource=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Synthetic reviewed chart evidence','storage_consent'=>'1'],'Fixture classification of cash and income','fixture-chart.txt');
+  $chartSource=docbox_save_review($actor,$chartSource['id'],['version'=>(string)$chartSource['version'],'report'=>'Fixture reviewed chart classification','approve'=>'1']);
+  $chartInput=ph_form($bp['body'],'book-account')+['account_code'=>'1000','account_name'=>'Fixture cash account','account_type'=>'asset','account_source'=>finplan_source_token($chartSource),'account_basis'=>'Synthetic reviewed chart mapping','account_review'=>'1','confirm'=>'1'];
   ph_check(ph_request($bookPath,array_replace($chartInput,['account_review'=>'0']))['status']===200&&finbook_chart($actor,$financeRecord)['version']===0,'Chart creation requires classification review');
   ph_check(ph_request($bookPath,$chartInput)['status']===302,'Retain reviewed chart account');
   $chartInput=array_replace($chartInput,['account_code'=>'4000','account_name'=>'Fixture income account','account_type'=>'income']);
@@ -726,7 +728,16 @@ try{
   ph_check($journal['state']==='draft'&&$trial['posted']===0&&$trial['drafts']===1,'Draft excluded from posted totals');
   $bp=ph_request($bookPath);$post=ph_form($bp['body'],'book-post')+['posting_basis'=>'Synthetic independent posting review','journal_post_review'=>'1','confirm'=>'1'];
   ph_check(ph_request($bookPath,array_replace($post,['journal_post_review'=>'0']))['status']===200,'Posting needs explicit separate review');
-  ph_check(ph_request($bookPath,$post)['status']===302,'Post exact reviewed balanced journal');
+  $chartSource=docbox_save_review($actor,$chartSource['id'],['version'=>(string)$chartSource['version'],'report'=>'Fixture updated independent chart review','approve'=>'1']);
+  ph_check(ph_request($bookPath,$post)['status']===200,'Changed chart source blocks posting until reviewed again');
+  $refresh=['action'=>'book-account-review','csrf'=>$chartInput['csrf'],'version'=>(string)$financeRecord['version'],'chart_version'=>'2','account_code'=>'1000','account_digest'=>$chart['accounts']['a:1000']['digest'],'account_source'=>finplan_source_token($chartSource),'account_basis'=>'Synthetic refreshed evidence','account_reason'=>'Fixture source review changed','account_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($bookPath,$refresh)['status']===302,'Refresh account evidence without changing account definition');
+  $refresh=array_replace($refresh,['chart_version'=>'3','account_code'=>'4000','account_digest'=>$chart['accounts']['a:4000']['digest']]);
+  ph_check(ph_request($bookPath,$refresh)['status']===302,'Refresh second account evidence');
+  $newChart=finbook_chart($actor,$financeRecord);
+  ph_check($newChart['version']===4&&$newChart['accounts']['a:1000']['definition_digest']===$chart['accounts']['a:1000']['definition_digest']&&count($newChart['accounts']['a:1000']['review_history'])===1,'Immutable mapping and prior source evidence preserved');
+  $chart=$newChart;$post['chart_version']='4';
+  ph_check(ph_request($bookPath,$post)['status']===302,'Post exact reviewed balanced journal after refreshing source evidence');
   $financeRecord=finplan_owned($actor,$financeId);$posted=finbook_trial($actor,$financeRecord,$chart);$original=$financeRecord['journals'][$journal['id']];
   ph_check($posted['debit']===2505&&$posted['credit']===2505&&$posted['posted']===1&&finplan_summary($financeRecord)['observed_in']===1025,'Balanced local posting does not change actual cash observations');
   $draft['version']=(string)$financeRecord['version'];ph_check(ph_request($bookPath,$draft)['status']===200&&finplan_owned($actor,$financeId)['journals'][$journal['id']]===$original,'Posted journal immutable');
@@ -736,7 +747,7 @@ try{
   ph_check($trial['posted']===2&&$trial['debit']===5010&&$trial['credit']===5010&&$trial['accounts']['a:1000']['net']===0&&$trial['accounts']['a:4000']['net']===0&&$financeRecord['journals'][$journal['id']]===$original,'Reversal offsets but preserves original');
   $reverse=array_replace($reverse,['version'=>(string)$financeRecord['version'],'reversal_reference'=>'FIXTURE-REVERSAL-002']);ph_check(ph_request($bookPath,$reverse)['status']===200&&count(finplan_owned($actor,$financeId)['journals'])===2,'Duplicate reversal rejected');
   $bookExport=$financePath.'&version='.$financeRecord['version'].'&export=';
-  ph_check(ph_request($bookExport.'chart&chart_version=2')['status']===200&&ph_request($bookExport.'chart&chart_version=1')['status']===409,'Chart export bound to exact chart revision');
+  ph_check(ph_request($bookExport.'chart&chart_version=4')['status']===200&&ph_request($bookExport.'chart&chart_version=2')['status']===409,'Chart export bound to exact chart revision');
   $journalCsv=ph_request($bookExport.'journals');$trialCsv=ph_request($bookExport.'trial');
   ph_check($journalCsv['status']===200&&str_contains($journalCsv['body'],'FIXTURE-REVERSAL-001')&&$trialCsv['status']===200&&str_contains($trialCsv['body'],'50.10')&&str_contains($trialCsv['body'],'not accumulated balances'),'Journal and period movement trial balance separately exported');
   ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Bookkeeping exports are read-only');

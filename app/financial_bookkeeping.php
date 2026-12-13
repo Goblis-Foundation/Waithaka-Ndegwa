@@ -9,12 +9,13 @@ function finbook_types():array{return ['asset'=>'Assets','liability'=>'Liabiliti
 function finbook_code(mixed $value):string{
  if(!is_string($value)||!preg_match('/^[A-Z0-9]{3,12}$/D',$value))throw new InvalidArgumentException('Use a stable uppercase alphanumeric account code of 3–12 characters.');return $value;
 }
+function finbook_definition(array $account):string{return field_digest(array_intersect_key($account,['code'=>true,'name'=>true,'type'=>true]));}
 function finbook_key(int $uid,array $r):string{return 'finance.chart.'.$uid.'.'.finplan_entity($r['entity']).'.'.cj_currency($r['currency']);}
 function finbook_chart(int $uid,array $r):array{
  finplan_owner($uid);$chart=comm_get(finbook_key($uid,$r));
  if(!$chart)return ['owner'=>$uid,'entity'=>$r['entity'],'currency'=>$r['currency'],'version'=>0,'accounts'=>[]];
  if(($chart['owner']??null)!==$uid||($chart['entity']??null)!==$r['entity']||($chart['currency']??null)!==$r['currency']||!is_int($chart['version']??null)||!is_array($chart['accounts']??null))throw new RuntimeException('Chart scope requires reconciliation.');
- foreach($chart['accounts']as$key=>$account)if($key!=='a:'.finbook_code($account['code']??null)||!isset(finbook_types()[$account['type']??''])||!is_string($account['digest']??null)||!hash_equals($account['digest'],field_digest(array_diff_key($account,['digest'=>true]))))throw new RuntimeException('Chart account integrity requires reconciliation.');
+ foreach($chart['accounts']as$key=>$account)if($key!=='a:'.finbook_code($account['code']??null)||!isset(finbook_types()[$account['type']??''])||!is_string($account['definition_digest']??null)||!hash_equals($account['definition_digest'],finbook_definition($account))||!is_string($account['digest']??null)||!hash_equals($account['digest'],field_digest(array_diff_key($account,['digest'=>true]))))throw new RuntimeException('Chart account integrity requires reconciliation.');
  return $chart;
 }
 function finbook_add_account(int $uid,array $r,array $in):array{
@@ -33,8 +34,34 @@ function finbook_add_account(int $uid,array $r,array $in):array{
  }
  foreach($chart['accounts']as$old)if(finplan_ref($old['name'])===finplan_ref($name))throw new InvalidArgumentException('This account name is already reserved. Review the existing chart.');
  if(count($chart['accounts'])>=100)throw new RuntimeException('Chart capacity reached; preserve retained accounts.');
- $chart['version']++;$record=$fields+['chart_revision'=>$chart['version'],'at'=>time()];$chart['accounts'][$key]=$record+['digest'=>field_digest($record)];
- ksort($chart['accounts'],SORT_STRING);comm_put(finbook_key($uid,$r),$chart);return $r;
+ $chart['version']++;$record=$fields+['definition_digest'=>finbook_definition($fields),'chart_revision'=>$chart['version'],'review_history'=>[],'at'=>time()];$chart['accounts'][$key]=$record+['digest'=>field_digest($record)];
+ ksort($chart['accounts'],SORT_STRING);if(strlen(json_encode($chart,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>400000)throw new RuntimeException('Chart capacity reached; preserve retained evidence.');comm_put(finbook_key($uid,$r),$chart);return $r;
+}
+/** Refresh only the reviewed evidence, never the permanent code/type/name.
+ * Historical journals bind the stable definition and the review used at posting. */
+function finbook_refresh_account(int $uid,array $r,array $in):array{
+ $chart=finbook_chart($uid,$r);
+ if(($in['chart_version']??null)!==(string)$chart['version'])throw new InvalidArgumentException('Reload the current chart.');
+ $code=finbook_code($in['account_code']??null);$key='a:'.$code;$old=$chart['accounts'][$key]??null;
+ if(!$old||!is_string($in['account_digest']??null)||!hash_equals($old['digest'],$in['account_digest']))throw new InvalidArgumentException('Review the exact current account definition and evidence.');
+ if(($in['account_review']??null)!=='1')throw new InvalidArgumentException('Explicitly review the original and unchanged classification.');
+ $source=finplan_source($uid,$r,$in['account_source']??null);$basis=reader_text($in['account_basis']??'','Updated classification review evidence',500,true);
+ if($source===$old['source']&&$basis===$old['basis'])return $r;
+ $history=$old['review_history'];if(count($history)>=8)throw new RuntimeException('Account review history capacity reached.');
+ $history[]=['prior'=>array_diff_key($old,['review_history'=>true]),'reason'=>reader_text($in['account_reason']??'','Account evidence review reason',500,true),'at'=>time()];
+ $chart['version']++;
+ $record=array_replace(array_diff_key($old,['digest'=>true]),['source'=>$source,'basis'=>$basis,'chart_revision'=>$chart['version'],'review_history'=>$history,'at'=>time()]);
+ $chart['accounts'][$key]=$record+['digest'=>field_digest($record)];
+ if(strlen(json_encode($chart,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>400000)throw new RuntimeException('Chart review capacity reached; preserve retained evidence.');
+ comm_put(finbook_key($uid,$r),$chart);return $r;
+}
+function finbook_account_reviews(int $uid,array $r,array $chart,array $lines,bool $requireCurrent):array{
+ $reviews=[];
+ foreach($lines as$l){
+  $a=$chart['accounts']['a:'.$l['code']];
+  if($requireCurrent)finbook_source_current($uid,$r,$a['source']);
+  $reviews['a:'.$l['code']]=['definition_digest'=>$a['definition_digest'],'review_digest'=>$a['digest'],'source'=>$a['source'],'basis'=>$a['basis'],'chart_revision'=>$a['chart_revision']];
+ }return $reviews;
 }
 function finbook_lines(array $chart,mixed $input):array{
  if(!is_array($input)||!array_is_list($input)||count($input)<2||count($input)>12)throw new InvalidArgumentException('Use 2–12 journal lines.');
@@ -49,7 +76,7 @@ function finbook_lines(array $chart,mixed $input):array{
   $dr=$d===''?0:finplan_amount($d,'debit');$cr=$c===''?0:finplan_amount($c,'credit');
   if(($dr>0)===($cr>0))throw new InvalidArgumentException('Each journal line must have one positive debit or credit, not both.');
   $debit+=$dr;$credit+=$cr;
-  $lines[]=['code'=>$code,'name'=>$account['name'],'type'=>$account['type'],'account_digest'=>$account['digest'],'debit'=>$dr,'credit'=>$cr];
+  $lines[]=['code'=>$code,'name'=>$account['name'],'type'=>$account['type'],'account_digest'=>$account['definition_digest'],'debit'=>$dr,'credit'=>$cr];
  }
  if(count($lines)<2||$debit<=0||$debit!==$credit)throw new InvalidArgumentException('Total debits and credits must be positive and exactly equal.');
  return $lines;
@@ -80,7 +107,7 @@ function finbook_validate(array $chart,array $journal):void{
  finbook_totals($journal['lines']);
  foreach($journal['lines']as$l){
   $a=$chart['accounts']['a:'.$l['code']]??null;
-  if(!$a||$l['name']!==$a['name']||$l['type']!==$a['type']||!hash_equals($l['account_digest'],$a['digest']))throw new RuntimeException('Journal account mapping changed; reconcile the original.');
+  if(!$a||$l['name']!==$a['name']||$l['type']!==$a['type']||!hash_equals($l['account_digest'],$a['definition_digest']))throw new RuntimeException('Journal account mapping changed; reconcile the original.');
  }
 }
 function finbook_source_current(int $uid,array $r,array $source):void{
@@ -115,7 +142,7 @@ function finbook_post(int $uid,array $r,array $in):array{
  if(($in['journal_post_review']??null)!=='1')throw new InvalidArgumentException('Explicitly confirm the economic event, unique reference, accounting treatment and exact balanced lines.');
  $chart=finbook_chart($uid,$r);if(($in['chart_version']??null)!==(string)$chart['version'])throw new InvalidArgumentException('Reload the current chart.');
  finbook_validate($chart,$j);finbook_source_current($uid,$r,$j['source']);finbook_assert_unique($uid,$r,$j['id']);
- foreach($j['lines']as$l)finbook_source_current($uid,$r,$chart['accounts']['a:'.$l['code']]['source']);
+ $j['posted_account_reviews']=finbook_account_reviews($uid,$r,$chart,$j['lines'],true);
  $j['state']='posted';$j['posted_at']=time();$j['posted_chart_revision']=$chart['version'];$j['posting_basis']=reader_text($in['posting_basis']??'','Posting review evidence',500,true);
  $r['journals'][$j['id']]=$j;return finplan_store($uid,$r);
 }
@@ -141,7 +168,7 @@ function finbook_reverse(int $uid,array $r,array $in):array{
  $reason=reader_text($in['reversal_reason']??'','Reason and independently reviewed reversal evidence',500,true);
  $lines=array_map(static fn($l)=>array_replace($l,['debit'=>$l['credit'],'credit'=>$l['debit']]),$original['lines']);
  $fields=['reference'=>$reference,'date'=>$date,'kind'=>'reversal','description'=>'Reversal of '.$original['reference'],'source'=>$source,'basis'=>$reason,'lines'=>$lines,'reversal_of'=>$original['id']];
- $r['journals'][$id]=$fields+['id'=>$id,'digest'=>field_digest($fields),'state'=>'posted','chart_revision'=>$chart['version'],'history'=>[],'at'=>time(),'posted_at'=>time(),'posted_chart_revision'=>$chart['version'],'posting_basis'=>$reason];return finplan_store($uid,$r);
+ $r['journals'][$id]=$fields+['id'=>$id,'digest'=>field_digest($fields),'state'=>'posted','chart_revision'=>$chart['version'],'history'=>[],'at'=>time(),'posted_at'=>time(),'posted_chart_revision'=>$chart['version'],'posting_basis'=>$reason,'posted_account_reviews'=>finbook_account_reviews($uid,$r,$chart,$lines,true)];return finplan_store($uid,$r);
 }
 function finbook_trial(int $uid,array $r,array $chart):array{
  $accounts=[];$count=0;$drafts=0;$withdrawn=0;$debit=0;$credit=0;$warnings=[];
@@ -152,7 +179,9 @@ function finbook_trial(int $uid,array $r,array $chart):array{
   if(finplan_source_status($uid,$r,$j)!=='review current')$warnings[$j['id']]='Original source review changed or unavailable';
   foreach($j['lines']as$l){
    $key='a:'.$l['code'];$a=$chart['accounts'][$key];
-   if(finplan_source_status($uid,$r,$a)!=='review current')$warnings[$j['id']]='Original journal or account review changed or unavailable';
+   $review=$j['posted_account_reviews'][$key]??null;
+   if(!$review||!hash_equals($review['definition_digest'],$l['account_digest']))throw new RuntimeException('Posted account review snapshot requires reconciliation.');
+   if(finplan_source_status($uid,$r,$a)!=='review current'||finplan_source_status($uid,$r,$review)!=='review current')$warnings[$j['id']]='Original journal or account review changed or unavailable';
    $accounts[$key]??=['code'=>$l['code'],'name'=>$l['name'],'type'=>$l['type'],'debit'=>0,'credit'=>0,'net'=>0];
    $accounts[$key]['debit']+=$l['debit'];$accounts[$key]['credit']+=$l['credit'];$accounts[$key]['net']+=$l['debit']-$l['credit'];$debit+=$l['debit'];$credit+=$l['credit'];
   }
