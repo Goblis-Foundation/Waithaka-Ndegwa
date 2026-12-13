@@ -7,7 +7,17 @@ $ga4 = analytics_measurement_id($seo, !empty($suppressAnalytics) || !empty($priv
 $verification = (string)setting('google.search_verification','');
 $recaptchaSite = (string)setting('recaptcha.site_key','');
 $isArticle = ($seo['type'] ?? '') === 'article';
-$stablePageOutline=empty($privatePage)&&in_array(path_only(),['/','/start-here'],true);
+$publicPath=path_only();
+$stablePageOutline=empty($privatePage)&&$publicPath==='/start-here';
+$allowPublicOutline=$stablePageOutline||$isArticle;
+// One shared site menu. Context-specific filters, breadcrumbs and long-form
+// article navigation remain in the content, not a second global rail.
+$primaryNav=['/'=>'Home','/my-thoughts'=>'My Thoughts','/opportunities'=>'Opportunities','/resources'=>'Resources','/about'=>'About','/contact'=>'Contact','/explore'=>'All sections'];
+$navDestination=static function(string $destination)use($publicPath):bool{
+ if($destination==='/')return $publicPath==='/';
+ if($destination==='/my-thoughts'&&str_starts_with($publicPath,'/topic/'))return true;
+ return $publicPath===$destination||str_starts_with($publicPath,$destination.'/');
+};
 ?>
 <!doctype html>
 <html lang="en">
@@ -39,28 +49,23 @@ $stablePageOutline=empty($privatePage)&&in_array(path_only(),['/','/start-here']
   <div class="container header-inner">
     <a class="brand brand-approved" href="<?=url('/')?>" aria-label="Waithaka Ndegwa home"><picture><source type="image/webp" srcset="<?=asset('images/brand-lockup.webp')?>"><img src="<?=asset('images/brand-lockup.png')?>" alt="Waithaka Ndegwa" width="190" height="42"></picture></a>
     <nav id="site-main-nav" class="main-nav" data-main-nav aria-label="Main navigation">
-      <a href="<?=url('/')?>" <?=path_only()==='/'?'aria-current="page"':''?>>Home</a>
-      <a href="<?=url('/start-here')?>" <?=path_only()==='/start-here'?'aria-current="page"':''?>>Start here</a>
-      <a href="<?=url('/my-thoughts')?>" <?=$page==='thoughts'||$page==='post'?'aria-current="page"':''?>>My Thoughts</a>
-      <a href="<?=url('/opportunities')?>" <?=$page==='opportunities'?'aria-current="page"':''?>>Opportunities</a>
-      <a class="nav-mobile-search" href="<?=url('/search')?>" <?=path_only()==='/search'?'aria-current="page"':''?>>Search</a>
-      <a href="<?=url('/about')?>" <?=$page==='about'?'aria-current="page"':''?>>About</a>
-      <a href="<?=url('/contact')?>" <?=$page==='contact'?'aria-current="page"':''?>>Contact</a>
-      <a class="nav-mobile-book" href="<?=url('/book')?>">Book time</a>
-      <a class="nav-mobile-support" href="<?=url('/contribute')?>">Support the writing</a>
+      <?php foreach($primaryNav as$destination=>$label):?><a href="<?=e(url($destination))?>" <?=$navDestination($destination)?'aria-current="page"':''?>><?=e($label)?></a><?php endforeach;?>
+      <a class="nav-mobile-search" href="<?=url('/search')?>" <?=$publicPath==='/search'?'aria-current="page"':''?>>Search</a>
+      <a class="nav-mobile-book" href="<?=url('/book')?>" <?=$publicPath==='/book'?'aria-current="page"':''?>>Book time</a>
     </nav>
     <div class="header-actions">
       <a class="icon-button" href="<?=url('/search')?>" aria-label="Search articles and opportunities"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg></a>
-      <a class="header-support-link" href="<?=url('/contribute')?>">Support</a><a class="support-button header-book-button" href="<?=url('/book')?>">Book time</a>
+      <a class="support-button header-book-button" href="<?=url('/book')?>">Book time</a>
       <button class="menu-button" data-menu type="button" aria-label="Open menu" aria-controls="site-main-nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="menu-label">Menu</span></button>
     </div>
   </div>
 </header>
-<main id="main"><?php include __DIR__.'/partials_public_explore.php';include __DIR__.'/partials_experience_navigation.php';?><?php if($stablePageOutline):?><nav class="ux-page-outline container" aria-label="On this page" data-page-outline data-page-outline-pending><label>On this page<select aria-label="Jump to a section" disabled><option>Choose a section…</option></select></label></nav><?php endif;?><?=$content?></main>
+<main id="main" <?=!$allowPublicOutline?'data-no-auto-outline':''?>><?php include __DIR__.'/partials_experience_navigation.php';?><?php if($stablePageOutline):?><nav class="ux-page-outline container" aria-label="On this page" data-page-outline data-page-outline-pending><label>On this page<select aria-label="Jump to a section" disabled><option>Choose a section…</option></select></label></nav><?php endif;?><?=$content?></main>
 <footer class="site-footer">
   <div class="container footer-main">
     <div class="footer-about"><a class="footer-brand brand-approved" href="<?=url('/')?>"><picture><source type="image/webp" srcset="<?=asset('images/brand-lockup.webp')?>"><img src="<?=asset('images/brand-lockup.png')?>" alt="Waithaka Ndegwa" width="720" height="160" loading="lazy"></picture></a><p>My experience and views on social entrepreneurship, agribusiness, infrastructure, innovation, and the world I encounter along the way.</p></div>
-    <div class="footer-nav"><span>Explore</span><a href="<?=url('/')?>">Home</a><a href="<?=url('/book')?>">Book time</a><a href="<?=url('/start-here')?>">Start Here</a><a href="<?=url('/resources')?>">Resources</a><a href="<?=url('/watch')?>">Watch</a><a href="<?=url('/professional-information')?>">Professional information</a><a href="<?=url('/my-thoughts')?>">My Thoughts</a><a href="<?=url('/opportunities')?>">Opportunities</a><a href="<?=url('/about')?>">About</a><a href="<?=url('/about#goals-2030')?>">Goal 2030</a><a href="<?=url('/contact')?>">Contact</a></div><div class="footer-nav"><span>Discover</span><a href="<?=url('/explore')?>">All sections</a><a href="<?=url('/advertise')?>">Sponsored publishing</a><a href="<?=url('/partner-stories')?>">Partner stories</a><a href="<?=url('/startup-journeys')?>">Startup Journeys</a><a href="<?=url('/enterprises')?>">My Enterprise Journey</a><a href="<?=url('/founders')?>">Founder Stories</a><a href="<?=url('/newsletter')?>" data-analytics-event="newsletter_signup_open" data-content-id="weekly-updates">Email updates</a><a href="<?=url('/feed.xml')?>">RSS feed</a></div>
+    <div class="footer-nav"><span>Read &amp; learn</span><a href="<?=url('/my-thoughts')?>">My Thoughts</a><a href="<?=url('/opportunities')?>">Opportunities</a><a href="<?=url('/resources')?>">Resources</a><a href="<?=url('/startup-journeys')?>">Startup Journeys</a><a href="<?=url('/enterprises')?>">My Enterprise Journey</a><a href="<?=url('/founders')?>">Founder Stories</a><a href="<?=url('/watch')?>">Watch</a><a href="<?=url('/start-here')?>">Start here</a><a href="<?=url('/explore')?>">All sections</a></div>
+    <div class="footer-nav"><span>About &amp; connect</span><a href="<?=url('/about')?>">About</a><a href="<?=url('/about#goals-2030')?>">Goal 2030</a><a href="<?=url('/contact')?>">Contact</a><a href="<?=url('/book')?>">Book time</a><a href="<?=url('/professional-information')?>">Professional information</a><a href="<?=url('/advertise')?>">Sponsored publishing</a><a href="<?=url('/partner-stories')?>">Partner stories</a><a href="<?=url('/newsletter')?>" data-analytics-event="newsletter_signup_open" data-content-id="weekly-updates">Email updates</a><a href="<?=url('/feed.xml')?>">RSS feed</a></div>
     <div class="footer-nav"><span>Follow</span><?php foreach(social_links() as $name=>$link):?><a href="<?=e($link)?>" rel="me noopener noreferrer"><?=e($name)?> ↗</a><?php endforeach;?></div>
   </div>
   <div class="container footer-note"><p><strong>Personal views.</strong> Views expressed here are my own unless explicitly stated otherwise.</p><a href="<?=url('/editorial-independence')?>">Editorial independence →</a></div>

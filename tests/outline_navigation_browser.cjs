@@ -62,7 +62,7 @@ const checksWidths=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
      const options=nav?[...nav.querySelectorAll('option')].map(o=>({value:o.value,text:o.textContent})):null;
      return{
       viewWidth:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,
-      generated:navs.length,headingCount:selectors.length,explicit,
+      generated:navs.length,headingCount:selectors.length,explicit,autoDisabled:content.hasAttribute('data-no-auto-outline'),
       navRoot:!!nav&&nav.parentElement===content,
       rootBefore:!!nav&&!!root&&nav.nextElementSibling===root,
       classes:nav?.className||'',marker:nav?.hasAttribute('data-page-outline')||false,
@@ -72,12 +72,12 @@ const checksWidths=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
       options
      };
     });
-    const expected=state.headingCount>=3&&!state.explicit;
+    const expected=state.headingCount>=3&&!state.explicit&&!state.autoDisabled;
     check(state.generated===(expected?1:0),
       path+' has '+(expected?'one correctly generated':'no unnecessary')+' page selector at '+width+
       'px; headings='+state.headingCount+' explicit='+state.explicit+' actual='+state.generated);
     check(state.overflow<=2,path+' has no horizontal overflow at '+width+'px');
-    if(keyPages.has(path))check(expected,path+' has eligible section headings to build the selector');
+    if(keyPages.has(path))check(path.includes('start-here')?expected:!expected,path+' follows explicit homepage / long-guide outline policy');
     if(state.generated){
      used.add(path);
      check(state.navRoot&&state.rootBefore,path+' selector is a sibling BEFORE the content surface, not inside the hero');
@@ -105,7 +105,7 @@ const checksWidths=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
      await purpose.last().click();
      check(await page.locator('[data-contact-reason]').inputValue()==='opportunity_suggestion'&&await page.locator('[data-contact-context-title]').textContent()==='Share an opportunity','Live sixth contact card sets the correct form purpose and prompts without submitting');
     }
-    if(keyPages.has(path)&&width===390){
+    if(expected&&keyPages.has(path)&&width===390){
      const outline=page.locator('#main > nav.ux-page-outline');
      await outline.locator('select').selectOption({index:1});
      const focus=await page.evaluate(()=>{
@@ -121,7 +121,7 @@ const checksWidths=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
    }
   }
   const note=[...used].join(', ');
-  check(used.size>=2,'Home and Start Here must both have the centered selector');
+  check(used.has(live?'/start-here':'/sitewide-start-here.html')&&!used.has(live?'/':'/public-home.html'),'Start Here keeps its useful selector; Home has none');
   console.log('PASS: '+checks+' '+(live?'LIVE read-only':'isolated PHP fixture')+
     ' on-page selector checks across '+pages.length+' pages.');
   console.log('Selector visible on these checked pages: '+note);
