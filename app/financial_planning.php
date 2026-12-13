@@ -429,7 +429,8 @@ function finplan_dispatch(string $path):bool{
   elseif($r&&is_string($action))$r=finplan_change($uid,$r['id'],$_POST,$action);
   else throw new InvalidArgumentException('Choose a supported financial planning action.');
   flash('success','Private financial planning record retained. No payment, bank or statutory accounting record changed.');
-  redirect(url('/write/finance?id='.$r['id'].(is_string($action)&&str_starts_with($action,'timing-')?'&timing=1#dated-cash-scenario':(is_string($action)&&str_starts_with($action,'book-open-')?'&bookkeeping=1&open_items=1#open-items':(str_starts_with($action,'book-')?'&bookkeeping=1#bookkeeping':''))))));
+  $returnSuffix=str_starts_with($action,'timing-')?'&timing=1#dated-cash-scenario':(str_starts_with($action,'book-open-')?'&bookkeeping=1&open_items=1#open-items':(str_starts_with($action,'book-')?'&bookkeeping=1#bookkeeping':''));
+  redirect(url('/write/finance?id='.$r['id'].$returnSuffix));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Private financial record could not be confirmed.';}}
  try{$rows=finplan_rows($uid);if($r){
   $r=finplan_owned($uid,$r['id']);$summary=finplan_summary($r);
