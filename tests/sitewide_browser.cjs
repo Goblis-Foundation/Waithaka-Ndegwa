@@ -76,7 +76,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
     ok((await page.locator('[data-public-filter-context]').innerText()).includes('Kenya'),'Country context is visible beside search');
    }
    if(key==='group-filtered'){
-    const agriculture=new URL(await page.locator('nav[aria-label="Article categories"] a').filter({hasText:/^Agribusiness$/}).getAttribute('href'));
+    const agriculture=new URL(await page.locator('nav[aria-label="Article topics"] a').filter({hasText:/^Agribusiness$/}).getAttribute('href'));
     ok(agriculture.pathname==='/my-thoughts/group/ideas-perspectives'&&agriculture.searchParams.get('topic')==='agribusiness'&&agriculture.searchParams.get('q')==='enterprise','Topic selection preserves server-side group search');
     ok(await page.locator('.article-group-filters input[name="topic"]').inputValue()==='innovation','Group search retains selected topic');
     ok(await page.locator('.article-group-filters a[href$="/my-thoughts/group/ideas-perspectives"]').count()===1,'Clear filters remains on the original group');
@@ -169,10 +169,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.setViewportSize({width:390,height:900});
  await page.goto(host+'sitewide-my-thoughts.html');
  await page.locator('.catalogue-category-panel summary').click();
- ok(!(await page.locator('nav[aria-label="Article categories"]').isVisible()),'Mobile reader can collapse the categories without losing the result list');
+ ok(!(await page.locator('nav[aria-label="Article topics"]').isVisible()),'Mobile reader can collapse the categories without losing the result list');
  ok(await page.locator('.catalogue-results .post-card').first().isVisible(),'Articles stay accessible with categories collapsed');
  await page.locator('.catalogue-category-panel summary').click();
- ok(await page.locator('nav[aria-label="Article categories"]').isVisible(),'Mobile reader can reopen the categories');
+ ok(await page.locator('nav[aria-label="Article topics"]').isVisible(),'Mobile reader can reopen the categories');
  // Check form-only paths never publish or charge through the browser fixture.
  ok(errors.length===0,'No page JavaScript exceptions: '+errors.join('; '));
  const dir=process.env.EXPERIENCE_EVIDENCE_DIR;
