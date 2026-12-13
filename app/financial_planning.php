@@ -413,14 +413,13 @@ function finplan_dispatch(string $path):bool{
   elseif($r&&is_string($action))$r=finplan_change($uid,$r['id'],$_POST,$action);
   else throw new InvalidArgumentException('Choose a supported financial planning action.');
   flash('success','Private financial planning record retained. No payment, bank or statutory accounting record changed.');
-  redirect(url('/write/finance?id='.$r['id']));
+  redirect(url('/write/finance?id='.$r['id'].(is_string($action)&&str_starts_with($action,'timing-')?'&timing=1#dated-cash-scenario':'')));
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Private financial record could not be confirmed.';}}
  try{$rows=finplan_rows($uid);if($r){
   $r=finplan_owned($uid,$r['id']);$summary=finplan_summary($r);
   $docs=array_values(array_filter(docbox_records($uid),static fn($d)=>$d['entity']===$r['entity']&&empty($d['archived'])&&$d['state']==='reviewed'&&trim($d['report'])!==''));
   foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
-  $timing=finplan_timing_view($uid,$r);
-  if(isset($_GET['timing'])&&!$r['archived'])$timingSources=finplan_timing_sources($uid,$r);
+  if(isset($_GET['timing'])){$timing=finplan_timing_view($uid,$r);if($timing&&!$r['archived'])$timingSources=finplan_timing_sources($uid,$r);}
  }}catch(Throwable){if($error==='')$error='Some financial or source records could not be read. Coverage is incomplete.';}
  render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources]);return true;
 }

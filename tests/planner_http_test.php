@@ -696,6 +696,10 @@ try{
   ph_check(ph_request($timingPath,$event)['status']===302,'Retain separate same-day expected receipt');
   $financeRecord=finplan_owned($actor,$financeId);$timed=finplan_timing_view($actor,$financeRecord);
   ph_check($timed['result']['minimum']===-2500&&$timed['result']['closing']===2500&&$timed['result']['first_shortfall']===cj_today()&&finplan_summary($financeRecord)['observed_in']===1025,'Conservative same-day timing detects shortfall without changing actual cash');
+  $timingExport=ph_request($financePath.'&version='.$financeRecord['version'].'&export=timing');
+  $eventExport=ph_request($financePath.'&version='.$financeRecord['version'].'&export=timing-events');
+  ph_check($timingExport['status']===200&&str_contains($timingExport['body'],'after_outflows_before_inflows')&&str_contains($timingExport['body'],'-25.00')&&$eventExport['status']===200&&str_contains($eventExport['body'],'FIXTURE-EXPECTED-001'),'Dated scenario and source assumptions separately exported');
+  ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Dated exports remain read-only');
   $payoutSource=docbox_save_review($actor,$payoutSource['id'],['version'=>(string)$payoutSource['version'],'report'=>'Revised fixture timing source','approve'=>'1']);
   $timed=finplan_timing_view($actor,$financeRecord);
   ph_check($timed['result']['blocked']&&$timed['result']['closing']===null&&$timed['result']['stale']===2,'Changed source withholds all projected balances');

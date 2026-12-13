@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Integer amounts in the retained record are rendered as exact major-unit
  * decimal numbers. All other cells are text, protected from CSV formula injection. */
 function finplan_export_types():array{
- return ['summary'=>'Period summary','budget'=>'Budget and observed movements by category','cash'=>'Retained cash observations (including voided)','staged'=>'Staged statement lines (not additional cash)','statements'=>'Statement comparisons','payouts'=>'Provider payout evidence','receipts'=>'Commercial receipt evidence links','paypal'=>'PayPal transaction report snapshots'];
+ return ['summary'=>'Period summary','budget'=>'Budget and observed movements by category','cash'=>'Retained cash observations (including voided)','staged'=>'Staged statement lines (not additional cash)','statements'=>'Statement comparisons','payouts'=>'Provider payout evidence','receipts'=>'Commercial receipt evidence links','paypal'=>'PayPal transaction report snapshots','timing'=>'Dated cash scenario results','timing-events'=>'Dated cash assumptions and source status'];
 }
 function finplan_export_cell(mixed $v):string{
  if($v===null)return '';
@@ -63,6 +63,16 @@ function finplan_export_data(int $uid,array $r,string $type):array{
  case 'receipts':
   $headers=['link_id','commercial_job_id','receipt_reference','import_id','line_id','movement_date','movement_reference','amount','status_at_export','source_id','source_revision','source_sha256','coverage'];
   $jobs=cj_rows($uid,'job');foreach($r['receipt_links']??[]as$l){$row=$r['imports'][$l['import']]['rows'][$l['row']]??[];$rows[]=array_merge([$l['id'],$l['job'],$l['receipt'],$l['import'],$l['row'],$row['date']??null,$row['reference']??null,$row['amount']??null,finplan_receipt_status($uid,$r,$l,$jobs)],finplan_export_source($l['source']),['Evidence link only; no new receipt or settlement']);}
+  break;
+ case 'timing':
+  $headers=['scenario_digest','start','end','opening_source_id','opening_source_revision','opening_source_sha256','historical_start','scenario_status','date','opening','expected_out','expected_in','after_outflows_before_inflows','closing','qualification'];
+  $p=$r['timing']??null;$timed=finplan_timing_view($uid,$r);
+  if($p&&$timed)foreach($timed['result']['rows']as$day)$rows[]=array_merge([$p['digest'],$p['start'],$p['end']],finplan_export_source($p['source']),[$timed['historical']?'yes':'no',$timed['result']['blocked']?'Evidence changed or period archived; projections withheld':'Reviewed assumptions only',$day['date'],$day['opening'],$day['out'],$day['in'],$day['before_inflows'],$day['closing'],'Expected movements, not actual bank cash; scenarios are not additive']);
+  break;
+ case 'timing-events':
+  $headers=['scenario_digest','event_id','kind','reference','title','expected_date','direction','expected_amount','state','review_status_at_export','source_id','source_revision','source_sha256','linked_commitment_id','linked_commitment_revision','linked_invoice_id','linked_invoice_revision','invoice_balance_at_review','basis','revision_count'];
+  $p=$r['timing']??null;$timed=finplan_timing_view($uid,$r);
+  if($p&&$timed)foreach($p['items']as$i)$rows[]=array_merge([$p['digest'],$i['id'],$i['kind'],$i['reference'],$i['title'],$i['date'],$i['direction'],$i['amount'],$i['state'],$timed['statuses'][$i['id']]],finplan_export_source($i['source']??[]),[$i['commitment']['id']??null,isset($i['commitment']['revision'])?(string)$i['commitment']['revision']:null,$i['invoice']['id']??null,isset($i['invoice']['revision'])?(string)$i['invoice']['revision']:null,$i['invoice']['balance']??null,$i['basis'],(string)count($i['history'])]);
   break;
  case 'paypal':
   $headers=['report_id','from','through','provider_refreshed_utc','retained_at_utc','connection_status_at_export','transaction_id','event_code','provider_status','initiated_utc','updated_utc','related_reference','related_reference_type','gross_signed','fee_signed','coverage'];
