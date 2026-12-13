@@ -21,10 +21,11 @@ def read(path, expected=200, extra_headers=None):
         return response.read(2*1024*1024).decode('utf-8'),response.headers
 class Page(HTMLParser):
     def __init__(self):
-        super().__init__();self.canonicals=[];self.h1=0;self.robots='';self.country=False;self.phone=False;self.fields=set();self.breadcrumb=False;self.scripts=[]
+        super().__init__();self.canonicals=[];self.h1=0;self.robots='';self.country=False;self.phone=False;self.fields=set();self.breadcrumb=False;self.scripts=[];self.links=[];self.heading_text=[];self.in_heading=False
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
-        if tag=='h1': self.h1+=1
+        if tag=='h1': self.h1+=1;self.in_heading=True
+        if tag=='a' and a.get('href'):self.links.append(a['href'])
         if tag=='link' and a.get('rel')=='canonical':self.canonicals.append(a.get('href'))
         if tag=='meta' and a.get('name')=='robots':self.robots=a.get('content','')
         if tag=='option' and a.get('value')=='Kenya' and 'selected' in a:self.country=True
@@ -32,6 +33,10 @@ class Page(HTMLParser):
         if tag in ['input','select','textarea']:self.fields.add(a.get('name',''))
         if tag=='nav' and a.get('aria-label')=='Breadcrumb':self.breadcrumb=True
         if tag=='script' and a.get('src'):self.scripts.append(a['src'])
+    def handle_endtag(self,tag):
+        if tag=='h1':self.in_heading=False
+    def handle_data(self,data):
+        if self.in_heading:self.heading_text.append(data)
 
 def verify_shared_asset(html):
     page=Page();page.feed(html)
@@ -45,12 +50,32 @@ def verify_shared_asset(html):
         raise RuntimeError('Live shared interaction script differs from the validated release')
     print('PASS: exact deployed shared-journey script hash, including complete optional-field review and edit controls.')
 
+def verify_public_page(path,html,marker):
+    p=Page();p.feed(html);p.close()
+    failures=[]
+    if marker not in html:failures.append('missing approved content marker')
+    if p.h1!=1:failures.append('expected one main heading')
+    if p.canonicals!=[BASE+path]:failures.append('incorrect canonical')
+    if 'noindex' in p.robots.lower():failures.append('public page excluded from indexing')
+    if not p.breadcrumb or 'BreadcrumbList' not in html:failures.append('missing visible or structured breadcrumb')
+    if path=='/explore':
+        heading=' '.join(''.join(p.heading_text).split())
+        if heading!='All sections':failures.append('unexpected directory heading')
+        links=set()
+        for link in p.links:
+            u=urlparse(link)
+            if (not u.scheme and not u.netloc and u.path.startswith('/')) or (u.scheme=='https' and u.netloc==urlparse(BASE).netloc):
+                links.add(u.path)
+        if not {'/opportunities','/my-thoughts','/founders/submit','/resources','/promote','/contact'}<=links:
+            failures.append('missing directory destinations')
+        if '/contribute' in links:failures.append('unexpected global Support link')
+    if 'unified-experience.css' not in html or 'unified-experience.js' not in html:failures.append('shared experience assets missing')
+    if failures:raise RuntimeError('Public page/SEO acceptance failed: '+path+': '+', '.join(failures))
+
 def verify():
-    for path,marker in [('/explore','What would you like to do?'),('/advertise','Suitability comes before payment.'),('/advertising-policy','Advertising with care.')]:
-        html,_=read(path);p=Page();p.feed(html)
-        if marker not in html or p.h1!=1 or p.canonicals!=[BASE+path] or 'noindex' in p.robots or not p.breadcrumb or 'BreadcrumbList' not in html:
-            raise RuntimeError('Public page/SEO acceptance failed: '+path)
-        if 'unified-experience.css' not in html or 'unified-experience.js' not in html:raise RuntimeError('Shared experience assets missing')
+    for path,marker in [('/explore','All sections'),('/advertise','Suitability comes before payment.'),('/advertising-policy','Advertising with care.')]:
+        html,_=read(path)
+        verify_public_page(path,html,marker)
     html,headers=read('/promote');p=Page();p.feed(html)
     if not p.country or not p.phone or not {'county','sub_county','city','phone','advertising_category','suitability_ack'}<=p.fields or 'Town / Area' not in html:
         raise RuntimeError('Kenya-first intake or suitability controls missing')
