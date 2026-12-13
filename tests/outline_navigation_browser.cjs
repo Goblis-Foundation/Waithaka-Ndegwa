@@ -77,6 +77,8 @@ const checksWidths=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
       path+' has '+(expected?'one correctly generated':'no unnecessary')+' page selector at '+width+
       'px; headings='+state.headingCount+' explicit='+state.explicit+' actual='+state.generated);
     check(state.overflow<=2,path+' has no horizontal overflow at '+width+'px');
+    check(await page.locator('.site-header #site-main-nav').count()===1,path+' has one primary menu');
+    check(await page.locator('.public-explore-strip,.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count()===0,path+' has no duplicate discovery rail or global support links');
     if(keyPages.has(path))check(path.includes('start-here')?expected:!expected,path+' follows explicit homepage / long-guide outline policy');
     if(state.generated){
      used.add(path);

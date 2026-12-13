@@ -16,6 +16,7 @@ $primaryNav=['/'=>'Home','/my-thoughts'=>'My Thoughts','/opportunities'=>'Opport
 $navDestination=static function(string $destination)use($publicPath):bool{
  if($destination==='/')return $publicPath==='/';
  if($destination==='/my-thoughts'&&str_starts_with($publicPath,'/topic/'))return true;
+ if($destination==='/resources'&&$publicPath==='/start-here')return true;
  return $publicPath===$destination||str_starts_with($publicPath,$destination.'/');
 };
 ?>
