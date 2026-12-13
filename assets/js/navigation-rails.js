@@ -1,6 +1,6 @@
 /* Keep the current destination visible in horizontally scrolling navigation. */
 (()=>{'use strict';
- const selector='.workspace-section-tabs,.comm-tabs,.pub-nav,.wise-tabs,.public-explore-strip nav,.personal-page-nav,.goal-tabs,.editor-side-tabs';
+ const selector='.workspace-section-tabs,.comm-tabs,.pub-nav,.wise-tabs,.personal-page-nav,.goal-tabs,.editor-side-tabs';
  document.querySelectorAll(selector).forEach(rail=>{
   function reveal(item){
    if(!item||rail.scrollWidth<=rail.clientWidth)return;
