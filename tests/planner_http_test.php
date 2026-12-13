@@ -671,6 +671,13 @@ try{
   $dp=ph_request($draftPath);$repeated=array_replace($prepareFiscal,['version'=>(string)$draft['version']]);
   ph_check(ph_request($draftPath,$repeated)['status']===200&&cj_owned($actor,'job',$draftId)['fiscal_intent']===$fiscal,'Fresh replay cannot duplicate a retained intent');
   $taxOut=ph_request($draftOut);ph_check($taxOut['status']===200&&str_contains($taxOut['body'],'NOT A TAX INVOICE')&&str_contains($taxOut['body'],'Different Synthetic Client')&&str_contains($taxOut['body'],'KES 2,088.00')&&!str_contains($taxOut['body'],'FIXTURE123')&&!str_contains($taxOut['body'],'000000000002'),'Worksheet includes exact accepted amounts and omits personal identity and bank account');
+  // Synthetic pre-upgrade record, not an actual production migration.
+  $legacy=cj_owned($actor,'job',$draftId);unset($legacy['fiscal_intent']['solution'],$legacy['fiscal_intent']['history'][0]['solution']);$legacy=cj_store($actor,$legacy);
+  ph_check(ph_request('/write/jobs/output?kind=job&id='.$draftId.'&version='.$legacy['version'].'&type=kra-worksheet&format=txt')['status']===409,'Legacy unknown solution blocks worksheet until independent review');
+  $dp=ph_request($draftPath);$bind=ph_form($dp['body'],'kra-bind-solution')+['solution'=>'online_portal','evidence'=>'Synthetic original solution review','confirm'=>'1'];
+  ph_check(ph_request($draftPath,$bind)['status']===200&&!isset(cj_owned($actor,'job',$draftId)['fiscal_intent']['solution']),'Legacy solution cannot be assumed without explicit original verification');
+  $bind['original_solution_confirm']='1';ph_check(ph_request($draftPath,$bind)['status']===302,'Independently verified legacy solution bound');
+  $legacy=cj_owned($actor,'job',$draftId);ph_check($legacy['fiscal_intent']['solution']==='online_portal'&&count($legacy['fiscal_intent']['history'])===2&&$legacy['fiscal_intent']['history'][1]['action']==='legacy-solution-bound','Legacy binding retains original review and adds evidence');
   $dp=ph_request($draftPath);$startFiscal=ph_form($dp['body'],'kra-start')+['evidence'=>'Synthetic manual handoff','confirm'=>'1'];
   ph_check(ph_request($draftPath,$startFiscal)['status']===302,'Awaiting official evidence is retained');
   $draft=cj_owned($actor,'job',$draftId);$draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
@@ -680,7 +687,7 @@ try{
   $dp=ph_request($draftPath);$reopenFiscal=ph_form($dp['body'],'kra-reopen')+['evidence'=>'Synthetic official absence check','confirm'=>'1','tax_review'=>'1'];
   ph_check(ph_request($draftPath,$reopenFiscal)['status']===200&&cj_owned($actor,'job',$draftId)['fiscal_intent']['state']==='held','No reopening without independent absence check');
   $reopenFiscal['absence_confirm']='1';$reopenFiscal['solution']='client';ph_check(ph_request($draftPath,$reopenFiscal)['status']===302,'Owner can reopen after specific official absence review');
-  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['fiscal_intent']['digest']===$fiscal['digest']&&$draft['fiscal_intent']['solution']==='client'&&$draft['fiscal_intent']['history'][3]['previous_solution']==='online_portal'&&count($draft['fiscal_intent']['history'])===4,'Reopening preserves one original preparation and complete event history');
+  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['fiscal_intent']['digest']===$fiscal['digest']&&$draft['fiscal_intent']['solution']==='client'&&$draft['fiscal_intent']['history'][4]['previous_solution']==='online_portal'&&count($draft['fiscal_intent']['history'])===5,'Reopening preserves one original preparation and complete event history');
   $dp=ph_request($draftPath);$fiscalInvoice=ph_form($dp['body'],'invoice')+['source'=>'etims','external_reference'=>'SYNTH-ETIMS-FISCAL-002','evidence'=>'Synthetic actual statutory invoice evidence','issue_date'=>$today,'due_date'=>$today,'official_confirm'=>'1','account_confirm'=>'1','confirm'=>'1'];
   ph_check(ph_request($draftPath,$fiscalInvoice)['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'Existing official invoice linkage needs specific fiscal reconciliation');
   $fiscalInvoice['fiscal_reconcile_confirm']='1';
@@ -689,7 +696,7 @@ try{
   $fiscalInvoice['actual_solution']='client';
   ph_check(ph_request($draftPath,array_replace($fiscalInvoice,['external_reference'=>'SYNTH-ETIMS-001']))['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'An already linked official reference cannot be reused');
   ph_check(ph_request($draftPath,$fiscalInvoice)['status']===302,'Existing independently reviewed statutory invoice can be linked');
-  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['fiscal_intent']['state']==='linked'&&$draft['invoice']['fiscal_intent_digest']===$fiscal['digest']&&$draft['invoice']['etims_solution']==='client'&&count($draft['fiscal_intent']['history'])===5,'Fiscal preparation and original official reference close together');
+  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['fiscal_intent']['state']==='linked'&&$draft['invoice']['fiscal_intent_digest']===$fiscal['digest']&&$draft['invoice']['etims_solution']==='client'&&count($draft['fiscal_intent']['history'])===6,'Fiscal preparation and original official reference close together');
   ph_check(ph_request('/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt')['status']===409,'Linked statutory invoice blocks further worksheet issuance');
   $job=cj_owned($actor,'job',$jid);ph_check(ph_request('/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'].'&type=kra-worksheet&format=txt')['status']===409,'Already invoiced job cannot prepare another fiscal invoice worksheet');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailBefore,'Commercial workflow neither sends nor queues mail');
