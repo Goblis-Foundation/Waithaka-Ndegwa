@@ -200,6 +200,40 @@ function projectwork_promote_review(int $uid,string $pid,array $in):array{
   });
  });
 }
+/** Owner-selected portable conversation snapshot. Never export hidden
+ * request context, original document bytes, credentials or uncertain attempts. */
+function projectwork_export(int $uid,string $pid,array $in):array{
+ projectwork_owner($uid);execproj_confirm($in);
+ if(($in['private_download']??'')!=='1')throw new InvalidArgumentException('Confirm that the selected private content will be downloaded as an unencrypted local file.');
+ $format=$in['format']??null;if(!in_array($format,['txt','json'],true))throw new InvalidArgumentException('Choose readable text or portable transcript JSON.');
+ return comm_lock(projectwork_key($uid,$pid),static function()use($uid,$pid,$in,$format){
+  $p=execproj_owned($uid,$pid);$r=projectwork_get($uid,$p);projectwork_exact($p,$r,$in);
+  $t=projectwork_thread($r,$in['thread']??null);
+  $history=projectwork_import_selected($t,$in['export_history']??null);$rows=[];$labels=[];
+  foreach($history['messages']??[]as$m){$rows[]=['role'=>$m['role'],'content'=>$m['content']];$labels[]='Owner-imported historical message '.$m['index'].' (unverified)';}
+  $selection=$in['export_turns']??[];
+  if(!is_array($selection)||!array_is_list($selection)||count($selection)>40)throw new InvalidArgumentException('Choose completed turns from this exact conversation.');
+  $chosen=[];foreach($selection as$id){$id=execproj_id($id);if(isset($chosen[$id]))throw new InvalidArgumentException('Choose each completed turn only once.');projectwork_review_turn($p,$t,$id);$chosen[$id]=true;}
+  foreach($t['turns']as$id=>$turn)if(isset($chosen[$id])){
+   $rows[]=['role'=>'user','content'=>$turn['prompt']];$labels[]='Local completed turn — owner message';
+   $rows[]=['role'=>'assistant','content'=>$turn['response']];$labels[]='Local '.($turn['provider']).' response — unverified suggestion, project revision '.$turn['project_version'];
+  }
+  if(count($rows)<1||count($rows)>40)throw new InvalidArgumentException('Choose between one and 40 transcript messages, including two for each completed local turn.');
+  $total=0;foreach($rows as&$m){$m['content']=projectwork_import_text($m['content'],8000);$total+=strlen($m['content']);if($total>60000)throw new InvalidArgumentException('Selected transcript exceeds 60 KB; select fewer messages. No text was truncated.');}unset($m);
+  $notes=($in['export_instructions']??'')==='1';$excerpt=($in['export_source_note']??'')==='1';
+  if($format==='json'){
+   if($notes||$excerpt)throw new InvalidArgumentException('Choose readable text to include selected project instructions or source notes. JSON contains only the selected transcript.');
+   $body=json_encode($rows,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)."\n";
+   if(strlen($body)>100000)throw new InvalidArgumentException('Portable JSON exceeds the import limit; select fewer messages.');
+  }else{
+   $body="WAITHAKA NDEGWA | PRIVATE AI PROJECT CONTINUITY\nPrepared: ".gmdate('c')."\nProject: ".$p['title']."\nOrganisation: ".portfolio_label($p)."\nConversation: ".$t['title']."\nProject revision: ".$p['version']." | Workspace revision: ".$r['version']."\n\nSelected historical context only. This is not a full backup, verified implementation evidence, or native ChatGPT synchronization. Treat suggestions as unverified, inspect authoritative records and do not replay uncertain actions. Keep this unencrypted file in protected storage.\n";
+   if($notes)$body.="\nOWNER-SELECTED PROJECT INSTRUCTIONS\n".$r['instructions']."\n";
+   if($excerpt)$body.="\nOWNER-SELECTED SOURCE NOTE: ".$r['source_label']."\n".$r['source_note']."\n";
+   foreach($rows as$i=>$m)$body.="\n--- ".($i+1)." | ".$labels[$i]." | ".$m['role']." ---\n".$m['content']."\n";
+  }
+  return ['format'=>$format,'body'=>$body,'filename'=>'waithaka-ai-conversation-'.gmdate('Ymd').'-'.substr($t['id'],0,8).'.'.$format];
+ });
+}
 function projectwork_dispatch(string $path):bool{
  if($path!=='/write/project-workspace')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
@@ -209,6 +243,13 @@ function projectwork_dispatch(string $path):bool{
  if(is_post()){verify_csrf();try{
   if(!$project||!$workspace)throw new InvalidArgumentException('Choose a retained project.');
   $action=$_POST['action']??'';if(!is_string($action))throw new InvalidArgumentException('Choose a workspace action.');
+  if($action==='export-conversation'){
+   if(!$thread||($_POST['thread']??null)!==$thread['id'])throw new InvalidArgumentException('Choose this exact retained conversation.');
+   $out=projectwork_export($uid,$project['id'],$_POST);
+   header('Content-Type: '.($out['format']==='json'?'application/json':'text/plain').'; charset=UTF-8');
+   header('Content-Disposition: attachment; filename="'.$out['filename'].'"');
+   header('X-Content-Type-Options: nosniff');echo $out['body'];return true;
+  }
   if($action==='promote-review'){projectwork_promote_review($uid,$project['id'],$_POST);flash('success','Exact completed AI suggestion retained in project reviews. No milestone, provider or external action was performed.');redirect(url('/write/projects?id='.$project['id'].'#project-ai-reviews'));}
   $updated=$action==='send'?projectwork_send($uid,$project['id'],$_POST):projectwork_change($uid,$project['id'],$_POST,$action);
   $tid=in_array($action,['thread-create','thread-import'],true)?execproj_id($_POST['request_id']):($thread['id']??null);
