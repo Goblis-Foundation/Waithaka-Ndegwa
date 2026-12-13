@@ -128,6 +128,10 @@ function finplan_export_response(int $uid,?array $r,array $query):void{
   $history=finhistory_report($uid,$r,finbook_code($query['ledger_account']??null),finhistory_range($query['ledger_range']??null));
   if(!$history['ready']||!is_string($query['history_snapshot']??null)||!hash_equals(field_digest($history),$query['history_snapshot']))throw new InvalidArgumentException('Reload the exact current account transaction history.');
   $data=finhistory_export($history,$r);
+ }elseif($query['export']==='statement-review'){
+  $statement=finstmt_report($uid,$r);
+  if(!$statement['ready']||!is_string($query['statement_snapshot']??null)||!hash_equals(field_digest($statement),$query['statement_snapshot']))throw new InvalidArgumentException('Reload the exact current statement review.');
+  $data=finstmt_export($statement);
  }else $data=finplan_export_data($uid,$r,$query['export']);
  $body=finplan_export_csv($data['headers'],$data['rows']);
  // All components are canonical retained identifiers or allow-listed types.

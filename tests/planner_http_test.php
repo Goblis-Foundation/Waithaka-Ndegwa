@@ -877,6 +877,14 @@ try{
   $missing=finhistory_report($actor,$financeRecord,'1100',3,$chart,[$financeMonth=>$financeRecord]);
   ph_check(!$missing['ready']&&$missing['opening']===null&&$missing['closing']===null&&$missing['rows']===[],'Missing reviewed ledger coverage withholds running balances');
   ph_check(finplan_owned($actor,$financeId)===$financeRecord,'General ledger history and exports remain read-only');
+  $statement=finstmt_report($actor,$financeRecord);
+  ph_check($statement['ready']&&$statement['totals']['asset']['closing']===16475&&$statement['totals']['liability']['closing']===5975&&$statement['totals']['income']['closing']===10500&&$statement['profit']['net']===-2005&&$statement['bridge']['closing']['difference']===0&&$statement['bridge']['opening']['nominal_net']===12505,'Statement review separates actual monthly nominal movement from accumulated nominal balances and balances position bridge');
+  $statementPage=ph_request($bookPath.'&statements=1');ph_check($statementPage['status']===200&&str_contains($statementPage['body'],'Monthly financial statement review')&&str_contains($statementPage['body'],'Unclosed income and expense balances')&&str_contains($statementPage['headers']['cache-control']??'','no-store'),'Private statement review renders with qualifications');
+  $statementExport=$financePath.'&version='.$financeRecord['version'].'&export=statement-review&statement_snapshot=';
+  $statementCsv=ph_request($statementExport.field_digest($statement));ph_check($statementCsv['status']===200&&str_contains($statementCsv['body'],'wa-statement-review-v1')&&str_contains($statementCsv['body'],'164.75')&&str_contains($statementCsv['body'],'-20.05'),'Statement review export preserves signed amounts and exact scope');
+  ph_check(ph_request($statementExport.str_repeat('0',64))['status']===409,'Changed statement snapshot rejected');
+  $missingStatement=finstmt_report($actor,$financeRecord,$chart,[$financeMonth=>$financeRecord]);ph_check(!$missingStatement['ready']&&$missingStatement['totals']===[]&&$missingStatement['profit']===null&&$missingStatement['bridge']===null,'Incomplete reviewed coverage withholds statement figures');
+  ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Statement review and export do not alter ledger or source records');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');
