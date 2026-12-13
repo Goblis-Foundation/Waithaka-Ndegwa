@@ -17,6 +17,12 @@ require_once dirname(__DIR__).'/app/executive_ai.php';
 require_once dirname(__DIR__).'/app/article_studio.php';
 require_once dirname(__DIR__).'/app/field_operations.php';
 require_once dirname(__DIR__).'/app/speeches.php';
+require_once dirname(__DIR__).'/app/letters.php';
+require_once dirname(__DIR__).'/app/knowledge.php';
+require_once dirname(__DIR__).'/app/followups.php';
+require_once dirname(__DIR__).'/app/agreements.php';
+require_once dirname(__DIR__).'/app/document_library.php';
+require_once dirname(__DIR__).'/app/action_inbox.php';
 require_once dirname(__DIR__).'/app/custom_jobs.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
@@ -29,11 +35,12 @@ function ph_request(string $path,?array $fields=null):array{
 function ph_form(string $body,string $action):array{
  $doc=new DOMDocument();@$doc->loadHTML($body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);$xp=new DOMXPath($doc);$query=$action==='login'?'//form[@action="'.htmlspecialchars(url('/write/login'),ENT_QUOTES).'"]':'//form[.//input[@name="action" and @value="'.$action.'"]]';$form=$xp->query($query)->item(0);if(!$form)throw new RuntimeException('Fixture form not found: '.$action);$out=[];foreach($xp->query('.//input[@type="hidden"]',$form)as$input)$out[$input->getAttribute('name')]=$input->getAttribute('value');return $out;
 }
+function ph_pdf(array $r):bool{return $r['status']===200&&str_contains($r['headers']['content-type']??'','application/pdf')&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['content-disposition']??'','attachment;')&&str_starts_with($r['body'],'%PDF-')&&str_ends_with(rtrim($r['body']),'%%EOF');}
 function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessionIds)as$id)db()->prepare('DELETE FROM app_sessions WHERE id=?')->execute([$id]);}
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
- foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
+ foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
  $login=ph_request('/write/login');ph_check(ph_request('/write/login',ph_form($login['body'],'login')+['email'=>$email,'password'=>$password,'trust_device'=>'1'])['status']===302,'Remembered fixture sign-in');
  $page=ph_request('/write/program?date=2026-11-02');ph_check($page['status']===200&&(str_contains($page['body'],'Daily &amp; weekly program')||str_contains($page['body'],'Daily & weekly program')),'Daily program renders');ph_check(str_contains($page['headers']['cache-control']??'','no-store'),'Private program not cacheable');
@@ -57,6 +64,8 @@ try{
  $edit=ph_form($notes['body'],'save');$reviewed=ph_request($notePath,array_replace($edit,['title'=>'SYNTHETIC MEETING NOTE','date'=>'2026-11-02','notes'=>'Fixture discussion only','report'=>'Reviewed fixture report','approve_report'=>'1']));ph_check($reviewed['status']===302,'Report can be reviewed explicitly');
  parse_str((string)parse_url($notePath,PHP_URL_QUERY),$noteQuery);$report=ph_request('/write/notes/report/'.$noteQuery['id']);ph_check($report['status']===200&&str_contains($report['body'],'Reviewed fixture report')&&str_contains($report['body'],'data-document-qr'),'Report has a protected printed reference');
  $savedNote=comm_get('notes.'.$actor.'.'.$noteQuery['id']);ph_check((int)($savedNote['user']??0)===$actor&&($savedNote['id']??null)===$noteQuery['id'],'Report export uses the exact owned fixture');$noteOutput='/write/notes/report/'.$noteQuery['id'].'?version='.$savedNote['version'];$brandedNote=ph_request($noteOutput.'&format=txt');ph_check($brandedNote['status']===200&&str_contains($brandedNote['body'],'Waithaka Ndegwa')&&str_contains($brandedNote['body'],'Reviewed fixture report'),'Ordinary note reports use the shared document brand');
+ ph_check(ph_pdf(ph_request($noteOutput.'&format=pdf')),'Current owned report offers a native PDF download');
+ ph_check(ph_request('/write/notes/report/'.$noteQuery['id'].'?version=0&format=pdf')['status']===409,'Stale native PDF report is rejected');
  ph_check(ph_request('/write/notes/report/'.$noteQuery['id'].'?version=0&format=docx')['status']===409,'Stale note export is rejected');
  $notes=ph_request($notePath);$mail=ph_form($notes['body'],'email');$denied=ph_request($notePath,$mail+['to'=>'fixture@example.invalid','name'=>'Fixture']);ph_check($denied['status']===200&&str_contains($denied['body'],'Confirm this recipient'),'Report email needs an explicit send action');
  // Meeting workbench: real protected route, explicit consent, review-gated export.
@@ -128,7 +137,7 @@ try{
 
  // A provider-labelled meeting can be prepared entirely locally, with no provider or AI request.
  ph_check(ph_request('/write/meetings/artifacts')['status']===403,'Non-owner cannot read or manage provider artifacts');
- foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output']as$path)ph_check(ph_request($path)['status']===403,'Collaborator cannot read private travel and production records');
+ foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox']as$path)ph_check(ph_request($path)['status']===403,'Collaborator cannot read private travel and production records');
  $bridge=ph_request('/write/meetings/workbench?provider=zoom');ph_check($bridge['status']===200&&str_contains($bridge['body'],'Connected meeting workbench')&&str_contains($bridge['headers']['cache-control']??'','no-store'),'Private provider meeting workbench renders');
  $capture=ph_form($bridge['body'],'capture-manual');$capture+=['provider'=>'zoom','entity'=>'labl-group','title'=>'HTTP meeting provider fixture','date'=>'2026-12-11','notes'=>'Synthetic discussion for local capture only.'];
  $denied=ph_request('/write/meetings/workbench',$capture);ph_check($denied['status']===200&&str_contains($denied['body'],'Confirm retaining'),'Explicit retention consent required');
@@ -218,6 +227,7 @@ try{
   ph_check(ph_request($tripPath,$cancel)['status']===302,'Leg can be marked cancelled locally');
   $cancelledTrip=field_owned($actor,'trip',$tripId);ph_check(count($cancelledTrip['legs'])===3&&!empty($cancelledTrip['legs'][$leg['id']]['cancelled'])&&field_map($cancelledTrip['legs'][$leg['id']])===''&&comm_get('planner.item.'.$actor.'.'.$handoffRecord['id'])===$storedActivity,'Cancelled leg remains retained without changing its programme');
   $tripOutput=ph_request('/write/travel/output?id='.$tripId.'&version='.$cancelledTrip['version'].'&format=txt');ph_check($tripOutput['status']===200&&str_contains($tripOutput['body'],'Waithaka Ndegwa')&&str_contains($tripOutput['body'],'Cancelled locally')&&str_contains($tripOutput['body'],'USD 10.25')&&str_contains($tripOutput['body'],'Voided; excluded from totals'),'Branded travel document retains local status, cancellation and expense evidence');
+  ph_check(ph_pdf(ph_request('/write/travel/output?id='.$tripId.'&version='.$cancelledTrip['version'].'&format=pdf')),'Current private itinerary offers native PDF');
   ph_check(ph_request('/write/travel/output?id='.$tripId.'&version=1&format=docx')['status']===409,'Stale itinerary export is rejected');
   $studio=ph_request('/write/live-studio');ph_check($studio['status']===200&&str_contains($studio['body'],'data-field-capture')&&str_contains($studio['body'],'capture="environment"'),'Owner studio provides private local capture');
   $session=ph_form($studio['body'],'create')+['title'=>'HTTP field interview','entity'=>'goblis-foundation','trip'=>$tripId,'format'=>'interview','channel'=>'youtube','brief'=>'Synthetic private brief','questions'=>'What changed?','confirm'=>'1'];
@@ -270,6 +280,8 @@ try{
   $speech=speech_owned($actor,$sid);ph_check(speech_reviewed($speech)&&count($speech['rehearsals'])===1&&array_values($speech['rehearsals'])[0]['words']===speech_words($speech['body']),'Rehearsal does not change manuscript approval');
   ph_check(ph_request($spPath,$result)['status']===302&&speech_owned($actor,$sid)===$speech&&ph_request($rehearsePath)['status']===409,'Rehearsal replay is idempotent and stale view denied');
   $outPath='/write/speeches/output?id='.$sid.'&version='.$speech['version'];$cues=ph_request($outPath.'&format=cue-print');
+  ph_check(ph_pdf(ph_request($outPath.'&format=pdf'))&&ph_pdf(ph_request($outPath.'&format=cue-pdf')),'Native manuscript and cue PDF downloads');
+  ph_check(ph_request($outPath.'&format=cue-pdf&appendix=1')['status']===409,'Native cue PDF cannot include private evidence appendix');
   ph_check($cues['status']===200&&str_contains($cues['body'],'Cue 1 / 2')&&str_contains($cues['body'],'Cue 2 / 2')&&str_contains($cues['body'],'&lt;fixture&gt;')&&!str_contains($cues['body'],'SYNTHETIC PRIVATE SOURCE REFERENCE'),'Branded cue cards preserve exact manuscript paragraphs without private notes');
   $print=ph_request($outPath.'&format=print');ph_check($print['status']===200&&str_contains($print['body'],'Waithaka Ndegwa')&&str_contains($print['body'],'Owner-reviewed manuscript')&&str_contains($print['body'],'&lt;fixture&gt;')&&!str_contains($print['body'],'SYNTHETIC PRIVATE SOURCE REFERENCE'),'Branded print output escapes text and omits private review appendix by default');
   $appendix=ph_request($outPath.'&format=txt&appendix=1');ph_check($appendix['status']===200&&str_contains($appendix['body'],'SYNTHETIC PRIVATE SOURCE REFERENCE')&&str_contains($appendix['body'],'Private review appendix'),'Private evidence appendix is explicit');
@@ -280,6 +292,272 @@ try{
   $newSpeechRecord=speech_owned($actor,$sid);ph_check(!speech_reviewed($newSpeechRecord)&&$newSpeechRecord['evidence']===[]&&count($newSpeechRecord['history'])===2&&$newSpeechRecord['history'][1]['approval']!==null&&ph_request($outPath.'&format=docx')['status']===409,'Revisions preserve approved history, reset review and reject stale download');
   $draftOutput=ph_request('/write/speeches/output?id='.$sid.'&version='.$newSpeechRecord['version'].'&format=txt');ph_check($draftOutput['status']===200&&str_contains($draftOutput['body'],'DRAFT')&&str_contains($draftOutput['body'],'Waithaka Ndegwa'),'Unreviewed manuscript remains conspicuously draft-branded');
   ph_check(count($newSpeechRecord['rehearsals'])===1&&array_values($newSpeechRecord['rehearsals'])[0]['draft_revision']!==$newSpeechRecord['draft_revision'],'Prior rehearsal remains linked to its historical manuscript');
+  // Private letters: stable recipient folders, monthly numbering and opt-in signature exports.
+  $letterBase='/write/letters';$lp=ph_request($letterBase);
+  ph_check($lp['status']===200&&str_contains($lp['body'],'Recipient folders')&&str_contains($lp['headers']['cache-control']??'','no-store'),'Owner-only private correspondence renders');
+  $newLetter=ph_form($lp['body'],'create')+['recipient_type'=>'organisation','recipient_name'=>'Synthetic Organisation','recipient_distinction'=>'','title'=>'Fixture formal request','category'=>'request','ideas'=>'PRIVATE FIXTURE IDEA','confirm'=>'1'];
+  $made=ph_request($letterBase,$newLetter);ph_check($made['status']===302,'New recipient folder and letter created');
+  $letterPath=parse_url($made['headers']['location'],PHP_URL_PATH).'?'.parse_url($made['headers']['location'],PHP_URL_QUERY);parse_str((string)parse_url($letterPath,PHP_URL_QUERY),$lq);
+  $fid=$lq['id'];$lid=$lq['letter'];$folder=letter_owned($actor,$fid);$first=letter_entry($folder,$lid);
+  ph_check($folder['title']==='Synthetic Organisation'&&$first['recipient']==='Synthetic Organisation'&&$first['sequence']===1&&count(letter_folders($actor))===1,'Folder named after recipient, not subject');
+  ph_check(ph_request($letterBase,$newLetter)['headers']['location']===$made['headers']['location'],'Repeated form opens exact original letter');
+  $next=array_replace($newLetter,['request_id'=>bin2hex(random_bytes(16)),'recipient_name'=>'  synthetic   organisation  ','title'=>'Fixture second subject']);
+  $second=ph_request($letterBase,$next);ph_check($second['status']===302,'Exact normalized recipient reuses folder');
+  $folder=letter_owned($actor,$fid);ph_check(count(letter_folders($actor))===1&&count($folder['letters'])===2&&array_values($folder['letters'])[1]['sequence']===2,'Separate subject gets next reference in same folder');
+  $other=ph_request($letterBase,array_replace($newLetter,['request_id'=>bin2hex(random_bytes(16)),'recipient_type'=>'person','recipient_name'=>'Synthetic Person','title'=>'Fixture other recipient']));
+  ph_check($other['status']===302&&count(letter_folders($actor))===2,'Different person receives separate recipient folder');
+  $namesake=ph_request($letterBase,array_replace($newLetter,['request_id'=>bin2hex(random_bytes(16)),'recipient_distinction'=>'Separate jurisdiction','title'=>'Fixture namesake']));
+  ph_check($namesake['status']===302&&count(letter_folders($actor))===3,'Explicit namesake distinction prevents unrelated correspondence merging');
+  $alloc=letter_reference([['letters'=>[['ref_month'=>'2026-12','sequence'=>5]]]],'2027-01');
+  ph_check($alloc['reference']==='IWN/01/01/27'&&letter_reference([['letters'=>[['ref_month'=>'2026-12','sequence'=>5]]]],'2026-12')['reference']==='IWN/06/12/26','Monthly reference resets and advances independently of recipient');
+  $incoming=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Synthetic incoming original','storage_consent'=>'1'],'Synthetic incoming original text','fixture-incoming.txt');
+  $source=letter_source($actor,'document',$incoming['id']);$withSource=array_replace($newLetter,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Fixture response','category'=>'reply','source_kind'=>'document','source_id'=>$incoming['id'],'source_confirm'=>'1']);
+  $response=ph_request($letterBase,$withSource);ph_check($response['status']===302,'Incoming source joins recipient folder');
+  $originalFolder=letter_owned($actor,$fid);$again=ph_request($letterBase,array_replace($withSource,['request_id'=>bin2hex(random_bytes(16))]));
+  ph_check($again['headers']['location']===$response['headers']['location']&&letter_owned($actor,$fid)===$originalFolder,'Same original opens its existing letter without duplication');
+  $blocked=ph_request($letterBase,array_replace($withSource,['request_id'=>bin2hex(random_bytes(16)),'recipient_name'=>'Unrelated Synthetic Recipient']));
+  ph_check($blocked['status']===200&&str_contains($blocked['body'],'already in another recipient folder')&&count(letter_folders($actor))===3,'Original cannot be silently moved or duplicated under a different recipient');
+  $lp=ph_request($letterPath);
+  $edit=ph_form($lp['body'],'save')+['sender'=>'Fixture Sender','address'=>'Fixture postal address','email'=>'fixture@example.invalid','phone'=>'','date'=>letter_today(),'category'=>'request','subject'=>'Fixture formal request','ideas'=>'PRIVATE FIXTURE IDEA','recipient'=>'Synthetic Organisation','attention'=>'Managing Director','recipient_address'=>'Fixture recipient address','body'=>"Please consider this fixture request.\n\nThank you for your review. <fixture>",'salutation'=>'Dear Sir/Madam,','closing'=>'Yours faithfully,','cc'=>'','enclosures'=>'','confirm'=>'1'];
+  ph_check(ph_request($letterPath,array_replace($edit,['recipient'=>'Another Person']))['status']===200&&letter_entry(letter_owned($actor,$fid),$lid)['body']==='','Changing recipient cannot misfile a letter');
+  ph_check(ph_request($letterPath,$edit)['status']===302,'Letter body and attention line saved within recipient folder');
+  $folder=letter_owned($actor,$fid);$entry=letter_entry($folder,$lid);$out='/write/letters/output?id='.$fid.'&letter='.$lid.'&version='.$folder['version'];
+  $unsigned=ph_request($out.'&format=txt');
+  ph_check($unsigned['status']===200&&str_contains($unsigned['body'],'DRAFT')&&str_contains($unsigned['body'],"Managing Director\nSynthetic Organisation")&&!str_contains($unsigned['body'],'PRIVATE FIXTURE IDEA')&&str_contains($unsigned['headers']['content-disposition']??'','Fixture formal request'),'Readable export excludes private notes and has descriptive filename');
+  $lp=ph_request($letterPath);$approve=ph_form($lp['body'],'approve')+['facts'=>'1','authority'=>'1','presentation'=>'1','confirm'=>'1'];
+  ph_check(ph_request($letterPath,array_replace($approve,['facts'=>'0']))['status']===200&&!letter_reviewed(letter_entry(letter_owned($actor,$fid),$lid)),'Explicit factual review required');
+  ph_check(ph_request($letterPath,$approve)['status']===302,'Exact current letter approved');
+  $folder=letter_owned($actor,$fid);$entry=letter_entry($folder,$lid);$out='/write/letters/output?id='.$fid.'&letter='.$lid.'&version='.$folder['version'];
+  ph_check(letter_reviewed($entry)&&str_contains($entry['approval']['readable_copy'],'Fixture formal request'),'Readable approved copy retained');
+  $fixtureImage=imagecreatetruecolor(60,20);imagefill($fixtureImage,0,0,imagecolorallocate($fixtureImage,255,255,255));imageline($fixtureImage,3,14,57,7,imagecolorallocate($fixtureImage,0,0,120));ob_start();imagepng($fixtureImage);$fixturePng=(string)ob_get_clean();imagedestroy($fixtureImage);
+  $signature=letter_signature_save($actor,['request_id'=>bin2hex(random_bytes(16)),'label'=>'Synthetic test artwork','signature_authority'=>'1','confirm'=>'1'],$fixturePng);
+  $lp=ph_request($letterPath);
+  $signedForm=['csrf'=>ph_form($lp['body'],'approve')['csrf'],'version'=>(string)$folder['version'],'approval_digest'=>$entry['approval']['digest'],'signed_export'=>'1','signature'=>$signature['id'].':'.$signature['sha256'],'confirm'=>'1'];
+  ph_check(ph_request($out.'&format=docx',array_replace($signedForm,['confirm'=>'0']))['status']===409,'Explicit per-export signature choice required');
+  $plainWord=ph_request($out.'&format=docx');$signedWord=ph_request($out.'&format=docx',$signedForm);
+  $plainPdf=ph_request($out.'&format=pdf');$signedPdf=ph_request($out.'&format=pdf',$signedForm);
+  ph_check(ph_pdf($plainPdf)&&ph_pdf($signedPdf)&&str_contains($plainPdf['headers']['content-disposition'],'Unsigned.pdf')&&str_contains($signedPdf['headers']['content-disposition'],'Signed.pdf'),'Native PDF downloads retain signed/unsigned distinction');
+  ph_check(ph_request($out.'&format=pdf',array_replace($signedForm,['confirm'=>'0']))['status']===409,'PDF signature requires explicit approval');
+  ph_check($plainWord['status']===200&&$signedWord['status']===200&&str_contains($plainWord['headers']['content-disposition'],'Unsigned')&&str_contains($signedWord['headers']['content-disposition'],'Signed'),'Separate signed and unsigned native Word exports');
+  foreach([[$plainWord,false],[$signedWord,true]]as[$export,$hasSignature]){
+   $tmpLetter=tempnam(sys_get_temp_dir(),'letter-docx-');file_put_contents($tmpLetter,$export['body']);
+   try{$z=new ZipArchive();ph_check($z->open($tmpLetter)===true,'Letter Word package opens');$xml=$z->getFromName('word/document.xml');ph_check(is_string($xml)&&str_contains($xml,'&lt;fixture&gt;')&&!str_contains($xml,'PRIVATE FIXTURE IDEA')&&$z->getFromName('word/media/brand.png')!==false&&($z->getFromName('word/media/signature.png')!==false)===$hasSignature,'Branded literal Word text, signature present only when explicitly selected');$z->close();}finally{unlink($tmpLetter);}
+  }
+  // Ordinary output is read-only; retention is explicit and immutable.
+  $archivePath='/write/letters/archive';ph_check(letter_copy_rows($actor)===[],'Ordinary signed and unsigned exports do not retain copies');
+  $retainInput=['action'=>'retain','csrf'=>$signedForm['csrf'],'folder'=>$fid,'letter'=>$lid,'version'=>(string)$folder['version'],'approval_digest'=>$entry['approval']['digest'],'copy_mode'=>'unsigned','retain_confirm'=>'1','confirm'=>'1'];
+  ph_check(ph_request($archivePath,array_replace($retainInput,['retain_confirm'=>'0']))['status']===409&&letter_copy_rows($actor)===[],'Private retention requires explicit consent');
+  ph_check(ph_request($archivePath,array_replace($retainInput,['approval_digest'=>str_repeat('0',64)]))['status']===409&&letter_copy_rows($actor)===[],'Retained copy requires exact approved digest');
+  ph_check(ph_request($archivePath,$retainInput)['status']===302,'Retain reviewed unsigned PDF');
+  $unsignedCopy=letter_copy_rows($actor,$fid,$lid)[0];$unsignedCopyPath=$archivePath.'?copy='.$unsignedCopy['id'];$unsignedBytes=ph_request($unsignedCopyPath);
+  ph_check(ph_pdf($unsignedBytes)&&hash('sha256',$unsignedBytes['body'])===$unsignedCopy['sha256']&&str_contains($unsignedBytes['headers']['content-disposition'],'Unsigned.pdf'),'Retained unsigned bytes and readable filename verified');
+  ph_check(ph_request($archivePath,$retainInput)['status']===302&&count(letter_copy_rows($actor,$fid,$lid))===1&&ph_request($unsignedCopyPath)['body']===$unsignedBytes['body'],'Replay retrieves identical retained bytes, not regenerated copy');
+  $signedRetain=array_replace($retainInput,['copy_mode'=>'signed','signature'=>$signedForm['signature'],'signature_confirm'=>'1']);
+  ph_check(ph_request($archivePath,array_replace($signedRetain,['signature_confirm'=>'0']))['status']===409&&count(letter_copy_rows($actor,$fid,$lid))===1,'Explicit signature retention approval required');
+  ph_check(ph_request($archivePath,$signedRetain)['status']===302&&count(letter_copy_rows($actor,$fid,$lid))===2,'Retain reviewed signed PDF separately');
+  $signedCopy=array_values(array_filter(letter_copy_rows($actor,$fid,$lid),static fn($r)=>$r['signature_mode']==='signed'))[0];$signedCopyPath=$archivePath.'?copy='.$signedCopy['id'];$signedBytes=ph_request($signedCopyPath);
+  ph_check(ph_pdf($signedBytes)&&hash('sha256',$signedBytes['body'])===$signedCopy['sha256']&&str_contains($signedBytes['headers']['content-disposition'],'Signed.pdf')&&$signedCopy['signature_sha256']===$signature['sha256'],'Signed archive has separate exact-byte and signature receipts');
+  ph_check(letter_owned($actor,$fid)===$folder,'Retaining copies does not revise or mark original letter delivered');
+  // Simulate a lost metadata finalization after a successful private object write.
+  $pendingCopy=$signedCopy;$pendingCopy['state']='pending';$pendingCopy['verified_at']=null;comm_put(letter_copy_key($actor,$pendingCopy['id']),$pendingCopy);
+  ph_check(ph_request($signedCopyPath)['status']===409,'Pending copy cannot be downloaded before storage verification');
+  $reconcile=['action'=>'reconcile','csrf'=>$signedForm['csrf'],'copy'=>$pendingCopy['id'],'copy_digest'=>$pendingCopy['sha256'],'confirm'=>'1'];
+  ph_check(ph_request($archivePath,array_replace($reconcile,['copy_digest'=>str_repeat('0',64)]))['status']===409,'Reconciliation requires exact reserved digest');
+  ph_check(ph_request($archivePath,$reconcile)['status']===302&&ph_request($signedCopyPath)['body']===$signedBytes['body'],'Explicit reconciliation verifies existing bytes without rendering a replacement');
+  ph_check($signedCopy['driver']==='local','Archive integration fixture uses isolated local storage');
+  $copyFile=dirname(__DIR__).'/storage/'.docbox_storage_key($signedCopy);$copyOriginal=file_get_contents($copyFile);
+  ph_check(is_string($copyOriginal)&&$copyOriginal===$signedBytes['body'],'Verified local archive fixture bytes');
+  try{
+   $damaged=$copyOriginal;$damaged[10]=$damaged[10]==='A'?'B':'A';file_put_contents($copyFile,$damaged,LOCK_EX);
+   ph_check(ph_request($signedCopyPath)['status']===409,'Changed archive bytes cannot be downloaded');
+   comm_put(letter_copy_key($actor,$pendingCopy['id']),$pendingCopy);
+   ph_check(ph_request($archivePath,$reconcile)['status']===409&&letter_copy_owned($actor,$pendingCopy['id'])['state']==='pending','Corrupt pending object remains unresolved, not replaced');
+   ph_check(file_get_contents($copyFile)===$damaged,'Failed reconciliation does not overwrite uncertain object');
+  }finally{file_put_contents($copyFile,$copyOriginal,LOCK_EX);}
+  ph_check(ph_request($archivePath,$reconcile)['status']===302&&ph_request($signedCopyPath)['body']===$signedBytes['body'],'Restored exact object passes explicit reconciliation');
+  $lp=ph_request($letterPath);$edit=array_replace($edit,ph_form($lp['body'],'save'),['body'=>'Fixture changed body.']);
+  ph_check(ph_request($letterPath,$edit)['status']===302&&ph_request($out.'&format=docx',$signedForm)['status']===409,'Edited draft invalidates signed export of prior revision');
+  $entry=letter_entry(letter_owned($actor,$fid),$lid);
+  ph_check(!letter_reviewed($entry)&&count($entry['history'])>=2&&str_contains($entry['history'][1]['approval']['readable_copy'],'Fixture formal request'),'Previous approved readable copy retained after editing');
+  ph_check(ph_request($signedCopyPath)['body']===$signedBytes['body']&&ph_request($unsignedCopyPath)['body']===$unsignedBytes['body']&&ph_request($archivePath,$signedRetain)['status']===409,'Earlier retained copies remain exact after revision; stale approval cannot create another');
+  $archivePage=ph_request($letterPath);ph_check(str_contains($archivePage['body'],'Retained approved PDF copies')&&str_contains($archivePage['body'],'Download retained PDF'),'Historical copy receipts remain in recipient folder');
+  letter_signature_disable($actor,['signature_id'=>$signature['id'],'signature_hash'=>$signature['sha256'],'confirm'=>'1']);
+  ph_check(!isset(comm_get(letter_signature_key($actor,$signature['id']))['png']),'Disabled signature image removed from active vault');
+  ph_check(ph_request($signedCopyPath)['body']===$signedBytes['body'],'Retiring source signature does not remove previously retained approved PDF');
+  // Cross-module knowledge search and explicitly reviewed recipient association.
+  $knowledge='/write/knowledge';$relations='/write/relationships';$kp=ph_request($knowledge);
+  ph_check($kp['status']===200&&str_contains($kp['headers']['cache-control']??'','no-store')&&str_contains($kp['body'],'Knowledge &amp; search'),'Owner-only private knowledge route renders');
+  $search=ph_form($kp['body'],'search')+['query'=>'Fixture formal request','entity'=>'personal','kind'=>'letter','from'=>'','to'=>''];
+  $hit=ph_request($knowledge,$search);
+  ph_check($hit['status']===200&&str_contains($hit['body'],'Fixture formal request')&&str_contains($hit['body'],'Open original')&&!str_contains($hit['body'],'PRIVATE FIXTURE IDEA')&&!str_contains($hit['body'],'Fixture changed body.'),'Search uses original metadata, not private bodies or drafting notes');
+  $filtered=ph_request($knowledge,array_replace($search,['entity'=>'ubunifu-institute']));
+  ph_check($filtered['status']===200&&str_contains($filtered['body'],'No matching records in the available sources.'),'Organisation filter excludes personal letters');
+  $row=knowledge_owned($actor,'letter',$fid.'.'.$lid);
+  ph_check($row['path']==='/write/letters?id='.$fid.'&letter='.$lid&&!isset($row['body'],$row['contact'],$row['ideas'])&&$row['entity']==='personal','Allowlisted metadata and fixed original route');
+  $rp=ph_request($relations.'?recipient_folder='.$fid);
+  ph_check($rp['status']===200&&str_contains($rp['body'],'Synthetic Organisation'),'Recipient folder prefill remains private');
+  $relationInput=ph_form($rp['body'],'create')+['entity'=>'personal','recipient_type'=>'organisation','recipient_name'=>'Synthetic Organisation','recipient_distinction'=>'','email'=>'relationship-fixture@example.invalid','phone'=>'','role'=>'Fixture role','evidence'=>'Fixture review','confirm'=>'1'];
+  $madeRelation=ph_request($relations,$relationInput);ph_check($madeRelation['status']===302,'Private relationship created');
+  $rel=relation_rows($actor)[0];$rid=$rel['id'];$relationPath=$relations.'?id='.$rid;
+  ph_check(count(relation_correspondence($actor,$rel))===1&&relation_correspondence($actor,$rel)[0]['id']===$fid,'Exact recipient match excludes explicitly distinct namesakes');
+  $sameRelation=ph_request($relations,array_replace($relationInput,['recipient_name'=>'  synthetic organisation  ','email'=>'different@example.invalid']));
+  ph_check($sameRelation['status']===302&&count(relation_rows($actor))===1&&relation_owned($actor,$rid)['contact']['email']==='relationship-fixture@example.invalid','Reopen exact normalized relationship without overwriting existing details');
+  $kp=ph_request($knowledge.'?relationship='.$rid);$contextSearch=ph_form($kp['body'],'search')+['query'=>'Fixture formal request','kind'=>'letter','from'=>'','to'=>''];
+  $contextSearch['entity']='personal';$contextResult=ph_request($knowledge.'?relationship='.$rid,$contextSearch);
+  ph_check($contextResult['status']===200&&str_contains($contextResult['body'],'Link / renew review'),'Search exposes explicit reviewed association in same context');
+  $linkForm=ph_form($contextResult['body'],'link')+['confirm'=>'1'];
+  ph_check(ph_request($relationPath,array_replace($linkForm,['source_digest'=>str_repeat('0',64)]))['status']===200&&relation_owned($actor,$rid)['links']===[],'Forged source digest cannot link');
+  ph_check(ph_request($relationPath,$linkForm)['status']===302,'Reviewed source is linked');
+  $rel=relation_owned($actor,$rid);$timeline=relation_timeline($actor,$rel);
+  ph_check(count($timeline)===1&&$timeline[0]['status']==='reviewed link'&&$timeline[0]['source']['id']===$fid.'.'.$lid,'Relationship resolves original reviewed letter');
+  $mailboxBeforeSearch=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
+  $sourceOther=knowledge_owned($actor,'folder',array_values(array_filter(letter_folders($actor),static fn($x)=>$x['id']!==$fid))[0]['id']);
+  $badLink=array_replace($linkForm,['version'=>(string)$rel['version'],'source_kind'=>'folder','source_id'=>$sourceOther['id'],'source_digest'=>$sourceOther['digest']]);
+  ph_check(ph_request($relationPath,$badLink)['status']===200&&count(relation_owned($actor,$rid)['links'])===1,'Another recipient folder cannot be associated');
+  $cross=relation_create($actor,array_replace($relationInput,['entity'=>'ubunifu-institute']));
+  $crossLink=array_replace($linkForm,['version'=>(string)$cross['version']]);
+  ph_check(ph_request($relations.'?id='.$cross['id'],$crossLink)['status']===200&&relation_owned($actor,$cross['id'])['links']===[],'Personal source cannot be linked into another organisation context');
+  $lp=ph_request($letterPath);$edit=array_replace($edit,ph_form($lp['body'],'save'),['body'=>'Fixture revised after relationship link.']);
+  ph_check(ph_request($letterPath,$edit)['status']===302,'Original letter can still be edited in its authoritative module');
+  $rel=relation_owned($actor,$rid);ph_check(relation_timeline($actor,$rel)[0]['status']==='source changed — review again','Source revision invalidates earlier link review');
+  $rp=ph_request($relationPath);$unlink=ph_form($rp['body'],'unlink')+['confirm'=>'1'];
+  ph_check(ph_request($relationPath,$unlink)['status']===302&&relation_timeline($actor,relation_owned($actor,$rid))===[]&&letter_entry(letter_owned($actor,$fid),$lid)['body']==='Fixture revised after relationship link.','Removing association preserves original letter');
+  ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailboxBeforeSearch,'Search and relationships do not send or queue mail');
+  // Source-linked agreements use the existing durable commitment register.
+  $agreementBase='/write/agreements';$originalContract=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Synthetic agreement original','storage_consent'=>'1'],'Synthetic fixture original agreement clause','fixture-agreement.txt');
+  $ap=ph_request($agreementBase.'?document='.$originalContract['id']);
+  ph_check($ap['status']===200&&str_contains($ap['body'],'No eligible reviewed originals.')||$ap['status']===200&&!str_contains($ap['body'],e(agreement_source_token($originalContract))),'Unreviewed original is not an eligible agreement source');
+  $originalContract=docbox_save_review($actor,$originalContract['id'],['version'=>(string)$originalContract['version'],'report'=>'Fixture reviewed interpretation','approve'=>'1']);
+  $ap=ph_request($agreementBase.'?document='.$originalContract['id']);
+  ph_check($ap['status']===200&&str_contains($ap['body'],e(agreement_source_token($originalContract))),'Exact reviewed original offered');
+  $todayAgreement=letter_today();$agreementInput=ph_form($ap['body'],'create')+['source_token'=>agreement_source_token($originalContract),'title'=>'Synthetic agreement','counterparty'=>'Synthetic Organisation','type'=>'services','state'=>'proposal','effective'=>$todayAgreement,'expiry'=>$todayAgreement,'notice'=>$todayAgreement,'renewal'=>'','timezone'=>'Africa/Nairobi','evidence'=>'Fixture evidence reference','terms'=>'PRIVATE FIXTURE CONTRACT TERMS','source_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($agreementBase,array_replace($agreementInput,['source_token'=>$originalContract['id'].':'.$originalContract['version'].':'.str_repeat('0',64)]))['status']===200&&agreement_rows($actor)===[],'Forged original hash cannot create an agreement');
+  ph_check(ph_request($agreementBase,$agreementInput)['status']===302,'Source-bound agreement retained');
+  $agreement=agreement_rows($actor)[0];$aid=$agreement['id'];$agreementPath=$agreementBase.'?id='.$aid;
+  ph_check(ph_request($agreementBase,array_replace($agreementInput,['title'=>'Changed duplicate title']))['status']===302&&count(agreement_rows($actor))===1&&agreement_owned($actor,$aid)['title']==='Synthetic agreement','Reopening original never overwrites terms');
+  $agreementMeta=knowledge_owned($actor,'agreement',$aid);
+  ph_check($agreementMeta['party']==='Synthetic Organisation'&&!isset($agreementMeta['terms'],$agreementMeta['evidence']),'Agreement search metadata omits reviewed terms and evidence');
+  $ap=ph_request($agreementPath);$obligationInput=ph_form($ap['body'],'obligation')+['category'=>'contractual','obligation_title'=>'Fixture agreed delivery','responsible'=>'Fixture owner','due'=>$todayAgreement,'clause'=>'Fixture source clause','obligation_review'=>'1','confirm'=>'1'];
+  $initialCommitments=count(followup_rows($actor));
+  ph_check(ph_request($agreementPath,$obligationInput)['status']===200&&count(followup_rows($actor))===$initialCommitments,'Proposal cannot create a claimed contractual obligation');
+  $revision=ph_form($ap['body'],'revise')+$agreementInput;
+  $revision=array_replace($revision,['action'=>'revise','state'=>'executed','evidence'=>'Synthetic execution evidence independently reviewed','reason'=>'Fixture execution reviewed']);
+  ph_check(ph_request($agreementPath,$revision)['status']===302,'Owner records reviewed execution evidence without signing');
+  $agreement=agreement_owned($actor,$aid);$ap=ph_request($agreementPath);
+  $obligationInput=array_replace($obligationInput,ph_form($ap['body'],'obligation'));
+  ph_check(ph_request($agreementPath,array_replace($obligationInput,['terms_digest'=>str_repeat('0',64)]))['status']===200,'Forged terms digest blocks obligation');
+  ph_check(ph_request($agreementPath,$obligationInput)['status']===302,'Reviewed obligation creates one authoritative commitment');
+  $agreement=agreement_owned($actor,$aid);$obligation=array_values($agreement['obligations'])[0];$commitment=followup_owned($actor,$obligation['commitment']);
+  ph_check(count(followup_rows($actor))===$initialCommitments+1&&$commitment['agreement_source']['agreement']===$aid&&agreement_commitment_state($commitment)==='current','Atomic source association and commitment readback');
+  ph_check(ph_request($agreementPath,array_replace($obligationInput,['version'=>(string)$agreement['version']]))['status']===302&&count(followup_rows($actor))===$initialCommitments+1,'Identical obligation replay does not duplicate');
+  $deadlines=agreement_exceptions($actor,time(),'personal');ph_check(count(array_filter($deadlines,static fn($x)=>$x['url']===$agreementPath&&$x['kind']==='agreement deadline'))>=2,'Notice and expiry appear in existing deadline exception stream');
+  $originalContract=docbox_save_review($actor,$originalContract['id'],['version'=>(string)$originalContract['version'],'report'=>'Synthetic updated reviewed interpretation','approve'=>'1']);
+  ph_check(agreement_source_status($actor,agreement_owned($actor,$aid))==='source review changed'&&agreement_commitment_state($commitment)==='agreement source or terms changed'&&followup_owned($actor,$commitment['id'])['state']==='open','Changed document flags obligation without auto-completion');
+  $agreement=agreement_owned($actor,$aid);$newObligation=array_replace($obligationInput,['version'=>(string)$agreement['version'],'request_id'=>bin2hex(random_bytes(16))]);
+  ph_check(ph_request($agreementPath,$newObligation)['status']===200&&count(followup_rows($actor))===$initialCommitments+1,'Stale source blocks new obligation');
+  $amendment=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'ubunifu-institute','title'=>'Synthetic unrelated amendment','storage_consent'=>'1'],'Unrelated synthetic amendment text','fixture-amendment.txt');
+  $amendment=docbox_save_review($actor,$amendment['id'],['version'=>(string)$amendment['version'],'report'=>'Fixture review of unrelated amendment','approve'=>'1']);
+  $ap=ph_request($agreementPath);$revise=array_replace($revision,ph_form($ap['body'],'revise'),['source_token'=>agreement_source_token($amendment),'amendment_confirm'=>'1','reason'=>'Fixture wrong context']);
+  ph_check(ph_request($agreementPath,$revise)['status']===200&&agreement_owned($actor,$aid)['source']['id']===$originalContract['id'],'Cross-context amendment cannot change agreement source');
+  $revise=array_replace($revise,['source_token'=>agreement_source_token($originalContract),'reason'=>'Fixture reviewed updated original']);
+  ph_check(ph_request($agreementPath,$revise)['status']===302&&agreement_source_status($actor,agreement_owned($actor,$aid))==='current'&&count(agreement_owned($actor,$aid)['history'])===2,'Current source can be re-reviewed while earlier versions remain retained');
+  ph_check(followup_owned($actor,$commitment['id'])['state']==='open','Re-review does not silently resolve prior obligation');
+  // Private document filing and version comparison retain immutable originals.
+  $libraryBase='/write/document-library';
+  $firstDoc=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Fixture earlier document','storage_consent'=>'1'],"First line\nOld clause\nLast line",'fixture-earlier.txt');
+  $laterDoc=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Fixture later document','storage_consent'=>'1'],"First line\nNew clause\nLast line\nAdded appendix",'fixture-later.txt');
+  $libraryPath=$libraryBase.'?id='.$laterDoc['id'];$lp=ph_request($libraryPath);
+  ph_check($lp['status']===200&&str_contains($lp['headers']['cache-control']??'','no-store')&&str_contains($lp['body'],'Fixture later document'),'Owner-only document library renders the original');
+  $filing=ph_form($lp['body'],'save')+['category'=>'agreement','folder'=>'Fixture contract folder','tags'=>'Terms, Review, terms','previous_token'=>doclib_token($firstDoc),'version_confirm'=>'1','review_due'=>letter_today(),'retention_note'=>'Fixture annual retention check','confirm'=>'1'];
+  ph_check(ph_request($libraryPath,array_replace($filing,['version_confirm'=>'0']))['status']===200&&doclib_meta($actor,$laterDoc)['version']===0,'Version link requires explicit review');
+  ph_check(ph_request($libraryPath,array_replace($filing,['previous_token'=>doclib_token($amendment)]))['status']===200&&doclib_meta($actor,$laterDoc)['version']===0,'Cross-context version link rejected');
+  ph_check(ph_request($libraryPath,$filing)['status']===302,'Filing metadata saved separately from original');
+  $filingRecord=doclib_meta($actor,$laterDoc);ph_check($filingRecord['version']===1&&$filingRecord['tags']===['Terms','Review']&&$filingRecord['previous']['id']===$firstDoc['id']&&docbox_owned($actor,$laterDoc['id'])===$laterDoc,'Original source unchanged; normalized tags and previous original retained');
+  ph_check(ph_request($libraryPath,$filing)['status']===200&&doclib_meta($actor,$laterDoc)['version']===1,'Stale metadata revision cannot overwrite filing');
+  $ep=ph_request($libraryBase.'?id='.$firstDoc['id']);$cycle=ph_form($ep['body'],'save')+['category'=>'agreement','folder'=>'Fixture','tags'=>'','previous_token'=>doclib_token($laterDoc),'version_confirm'=>'1','review_due'=>'','retention_note'=>'','confirm'=>'1'];
+  ph_check(ph_request($libraryBase.'?id='.$firstDoc['id'],$cycle)['status']===200&&doclib_meta($actor,$firstDoc)['version']===0,'Cyclic document version links rejected');
+  ph_check(count(doclib_chain($actor,$laterDoc))===1&&doclib_chain($actor,$laterDoc)[0]['id']===$firstDoc['id'],'Earlier version chain resolves original');
+  $filingSearch=knowledge_search($actor,knowledge_filters(['query'=>'Fixture contract folder Terms','kind'=>'document','entity'=>'personal']));
+  ph_check($filingSearch['total']===1&&$filingSearch['rows'][0]['id']===$laterDoc['id']&&!isset($filingSearch['rows'][0]['filing']['retention_note']),'Private search finds filing labels and tags without projecting retention evidence');
+  $reviews=doclib_exceptions($actor,time(),'personal');ph_check(count(array_filter($reviews,static fn($x)=>$x['url']===$libraryPath&&$x['critical']))===1,'Retention review date appears in authoritative exception stream');
+  $lp=ph_request($libraryPath);$compare=ph_form($lp['body'],'compare')+['before_token'=>doclib_token($firstDoc),'after_token'=>doclib_token($laterDoc),'confirm'=>'1'];
+  $cmp=doclib_compare($actor,$compare);ph_check($cmp['counts']===['same'=>2,'removed'=>1,'added'=>2]&&$cmp['rows'][1]['before']['ref']==='L2','Bounded exact text diff preserves original line references');
+  $rendered=ph_request($libraryPath,$compare);ph_check($rendered['status']===200&&str_contains($rendered['body'],'Comparison results')&&str_contains($rendered['body'],'Old clause')&&str_contains($rendered['body'],'Added appendix'),'Comparison rendered as escaped source text');
+  $rejected=ph_request($libraryPath,array_replace($compare,['before_token'=>doclib_token($amendment)]));ph_check($rejected['status']===200&&!str_contains($rejected['body'],'Comparison results'),'Cross-context source comparison rejected');
+  $lp=ph_request($libraryPath);$fileAgain=array_replace($filing,ph_form($lp['body'],'save'),['folder'=>'Fixture updated folder']);
+  ph_check(ph_request($libraryPath,$fileAgain)['status']===302&&count(doclib_meta($actor,$laterDoc)['history'])===1,'Prior filing metadata retained after revision');
+  ph_check(docbox_owned($actor,$firstDoc['id'])===$firstDoc&&docbox_owned($actor,$laterDoc['id'])===$laterDoc,'Comparison, filing and deadline review leave original records unchanged');
+  // Reviewed action plans use the existing commitment register and atomic receipts.
+  $actionBase='/write/action-inbox';$actionSource=actionplan_source($actor,'document',$originalContract['id']);
+  $actionPath=$actionBase.'?kind=document&source='.$originalContract['id'];$actionPage=ph_request($actionPath);
+  ph_check($actionPage['status']===200&&str_contains($actionPage['headers']['cache-control']??'','no-store')&&str_contains($actionPage['body'],'Save draft for review'),'Owner-only action inbox renders exact source');
+  $planInput=ph_form($actionPage['body'],'create')+['title'=>'Fixture action review','timezone'=>'Africa/Nairobi','items'=>[['title'=>'Fixture source review decision','responsible'=>'Fixture owner','due'=>letter_today(),'type'=>'decision','evidence'=>'Fixture source clause A'],['title'=>'Fixture action preparation','responsible'=>'Fixture owner','due'=>'','type'=>'task','evidence'=>'Fixture source clause B']],'source_review'=>'1','confirm'=>'1'];
+  $countBefore=count(followup_rows($actor));
+  ph_check(ph_request($actionPath,array_replace($planInput,['source_token'=>'document:'.$originalContract['id'].':'.str_repeat('0',64)]))['status']===200&&actionplan_rows($actor)===[],'Forged source digest cannot create plan');
+  ph_check(ph_request($actionPath,array_replace($planInput,['source_review'=>'0']))['status']===200&&actionplan_rows($actor)===[],'Source review explicitly required');
+  ph_check(ph_request($actionPath,$planInput)['status']===302&&count(followup_rows($actor))===$countBefore,'Draft does not create commitments');
+  $plan=actionplan_rows($actor)[0];$pid=$plan['id'];$planPath=$actionBase.'?id='.$pid;
+  ph_check(ph_request($actionPath,$planInput)['status']===302&&count(actionplan_rows($actor))===1,'Repeated draft form returns existing plan');
+  $actionPage=ph_request($planPath);$execute=ph_form($actionPage['body'],'commit')+['approve_actions'=>'1','confirm'=>'1'];
+  ph_check(ph_request($planPath,array_replace($execute,['plan_digest'=>str_repeat('0',64)]))['status']===200&&count(followup_rows($actor))===$countBefore,'Forged plan digest cannot create commitments');
+  $pause=ph_form($actionPage['body'],'preference')+['confirm'=>'1'];ph_check(ph_request($actionBase,$pause)['status']===302&&actionplan_preference($actor)['paused'],'Execution pause retained');
+  ph_check(ph_request($planPath,$execute)['status']===200&&count(followup_rows($actor))===$countBefore,'Paused plan cannot execute');
+  $actionPage=ph_request($planPath);$resume=ph_form($actionPage['body'],'preference')+['confirm'=>'1'];ph_check(ph_request($actionBase,$resume)['status']===302&&!actionplan_preference($actor)['paused'],'Owner resumes local plan execution');
+  $beforeMail=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
+  ph_check(ph_request($planPath,$execute)['status']===302&&count(followup_rows($actor))===$countBefore+2,'Exact plan creates both commitments once');
+  $plan=actionplan_owned($actor,$pid);ph_check($plan['state']==='committed'&&count($plan['receipt']['commitments'])===2,'Durable local receipt retained');
+  $c=actionplan_verify_commitment($actor,$plan,$plan['receipt']['commitments'][0]);ph_check(actionplan_commitment_state($c)==='current'&&$c['state']==='open','Commitment resolves exact approved plan and source');
+  ph_check(ph_request($planPath,$execute)['status']===302&&count(followup_rows($actor))===$countBefore+2,'Lost response replay retrieves existing receipt');
+  $copyInput=array_replace($planInput,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Duplicate fixture plan']);
+  ph_check(ph_request($actionPath,$copyInput)['status']===302,'Separate draft retained for review');
+  $copy=array_values(array_filter(actionplan_rows($actor),static fn($x)=>$x['id']!==$pid))[0];$copyPath=$actionBase.'?id='.$copy['id'];$copyPage=ph_request($copyPath);
+  $copyExecute=ph_form($copyPage['body'],'commit')+['approve_actions'=>'1','confirm'=>'1'];
+  ph_check(ph_request($copyPath,$copyExecute)['status']===200&&count(followup_rows($actor))===$countBefore+2&&actionplan_owned($actor,$copy['id'])['state']==='draft','Duplicate source action blocks entire new batch');
+  $originalContract=docbox_save_review($actor,$originalContract['id'],['version'=>(string)$originalContract['version'],'report'=>'Fixture review changed after approved local actions','approve'=>'1']);
+  ph_check(actionplan_status($actor,$plan)!=='current'&&actionplan_commitment_state($c)!=='current'&&followup_owned($actor,$c['id'])['state']==='open','Source changes flag but do not close approved commitments');
+  $reviewQueue=actionplan_exceptions($actor,time(),'personal');ph_check(count(array_filter($reviewQueue,static fn($x)=>$x['url']===$copyPath&&$x['critical']))===1,'Changed draft source appears in shared exception stream');
+  ph_check(ph_request($copyPath,$copyExecute)['status']===200&&count(followup_rows($actor))===$countBefore+2,'Stale draft source cannot execute');
+  $copyPage=ph_request($copyPath);$cancel=ph_form($copyPage['body'],'cancel')+['reason'=>'Fixture duplicate source reviewed','confirm'=>'1'];
+  ph_check(ph_request($copyPath,$cancel)['status']===302&&actionplan_owned($actor,$copy['id'])['state']==='cancelled','Cancelled unexecuted plan retained');
+  ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Reviewed action plans do not send or queue mail');
+  // AI assistance remains detached from approval and external execution.
+  $aiActionPath=$actionBase.'?kind=document&source='.$originalContract['id'];
+  $aiSourcePage=ph_request($aiActionPath);
+  $aiDraftInput=ph_form($aiSourcePage['body'],'create')+['title'=>'Fixture AI preparation','timezone'=>'Africa/Nairobi','items'=>[['title'=>'','responsible'=>'','due'=>'','type'=>'task','evidence'=>'']],'empty_draft'=>'1','source_review'=>'1','confirm'=>'1'];
+  $aiCountBefore=count(followup_rows($actor));
+  ph_check(ph_request($aiActionPath,$aiDraftInput)['status']===302&&count(followup_rows($actor))===$aiCountBefore,'Explicit AI preparation draft may start empty without creating a commitment');
+  $aiDrafts=array_values(array_filter(actionplan_rows($actor),static fn($x)=>$x['title']==='Fixture AI preparation'));
+  $aiDraft=$aiDrafts[0];$aiPid=$aiDraft['id'];$aiPlanPath=$actionBase.'?id='.$aiPid;$aiPage=ph_request($aiPlanPath);
+  ph_check($aiDraft['items']===[]&&str_contains($aiPage['body'],'AI preparation and independent review'),'AI controls available for empty current draft');
+  $emptyApproval=['action'=>'commit','csrf'=>ph_form($aiPage['body'],'ai-infer')['csrf'],'version'=>(string)$aiDraft['version'],'plan_digest'=>actionplan_digest($aiDraft),'approve_actions'=>'1','confirm'=>'1'];
+  ph_check(ph_request($aiPlanPath,$emptyApproval)['status']===200&&count(followup_rows($actor))===$aiCountBefore,'Empty plan cannot be executed even by forged approval form');
+  $aiRequest=ph_form($aiPage['body'],'ai-infer')+['selected'=>'Synthetic selected excerpt only','mode'=>'draft','ai_consent'=>'1','confirm'=>'1'];
+  $mockCalls=0;$mockProviders=[];$fixtureConfigure=static fn($provider)=>['model'=>'fixture-only'];
+  $fixtureGenerate=static function($provider,$config,$instructions,$selected)use(&$mockCalls,&$mockProviders){
+   $mockCalls++;$mockProviders[]=$provider;
+   if($selected!=='Synthetic selected excerpt only'||$config['model']!=='fixture-only')throw new RuntimeException('Fixture disclosure boundary violated.');
+   return $provider==='openai'?'{"items":[{"title":"Fixture AI review task","responsible":"","due":"","type":"review","evidence":"Selected fixture excerpt"}]}':'Fixture independent audit: review the unknown deadline.';
+  };
+  try{actionplan_ai_infer($actor,$aiPid,array_replace($aiRequest,['ai_consent'=>'0']),$fixtureConfigure,$fixtureGenerate);ph_check(false,'AI without consent blocked');}catch(InvalidArgumentException){ph_check($mockCalls===0,'Missing AI consent prevents provider attempt');}
+  $suggested=actionplan_ai_infer($actor,$aiPid,$aiRequest,$fixtureConfigure,$fixtureGenerate);
+  $suggestions=array_values($suggested['ai_attempts']);$suggestion=$suggestions[0];
+  ph_check($mockCalls===1&&$mockProviders===['openai']&&$suggestion['state']==='completed'&&$suggestion['selection_hash']===hash('sha256',$aiRequest['selected'])&&$suggested['items']===[]&&count(followup_rows($actor))===$aiCountBefore,'Mock OpenAI output retained separately, exact selection hashed, no tasks executed');
+  try{actionplan_ai_infer($actor,$aiPid,$aiRequest,$fixtureConfigure,$fixtureGenerate);ph_check(false,'Replayed AI request blocked');}catch(RuntimeException|InvalidArgumentException){ph_check($mockCalls===1,'Replayed request cannot invoke provider again');}
+  $aiPage=ph_request($aiPlanPath);$adopt=ph_form($aiPage['body'],'ai-adopt')+['adopt_reviewed'=>'1','confirm'=>'1'];
+  ph_check(ph_request($aiPlanPath,array_replace($adopt,['suggestion_digest'=>str_repeat('0',64)]))['status']===200&&actionplan_owned($actor,$aiPid)['items']===[],'Forged suggestion digest cannot replace draft items');
+  ph_check(ph_request($aiPlanPath,$adopt)['status']===302,'Explicit suggestion adoption saves editable draft');
+  $aiDraft=actionplan_owned($actor,$aiPid);
+  ph_check($aiDraft['state']==='draft'&&count($aiDraft['items'])===1&&$aiDraft['items'][0]['title']==='Fixture AI review task'&&$aiDraft['items'][0]['due']===''&&count($aiDraft['history'])===1&&count(followup_rows($actor))===$aiCountBefore,'Adoption retains earlier draft, unknown date and approval boundary');
+  $aiPage=ph_request($aiPlanPath);$auditRequest=ph_form($aiPage['body'],'ai-infer')+['selected'=>'Synthetic selected excerpt only','mode'=>'audit','ai_consent'=>'1','confirm'=>'1'];
+  $audited=actionplan_ai_infer($actor,$aiPid,$auditRequest,$fixtureConfigure,$fixtureGenerate);
+  $lastAudit=array_values($audited['ai_attempts'])[1];
+  ph_check($mockProviders===['openai','anthropic']&&$lastAudit['result']['audit']==='Fixture independent audit: review the unknown deadline.'&&$audited['items']===$aiDraft['items'],'Independent Claude audit retains review notes without changing draft');
+  try{actionplan_ai_parse('{"items":[{"title":"Fixture","responsible":"","due":"","type":"send","evidence":"Fixture"}]}','draft');ph_check(false,'Unsupported action type rejected');}catch(Throwable $e){if($e instanceof RuntimeException&&$e->getMessage()==='Unsupported action type rejected')throw $e;ph_check(true,'Unsupported model action cannot be adopted');}
+  $aiPage=ph_request($aiPlanPath);$badRequest=ph_form($aiPage['body'],'ai-infer')+['selected'=>'Synthetic selected excerpt only','mode'=>'draft','ai_consent'=>'1','confirm'=>'1'];
+  $invalidResponse=actionplan_ai_infer($actor,$aiPid,$badRequest,$fixtureConfigure,static fn()=>'{"items":[],"execute":true}');
+  $lastInvalid=array_values($invalidResponse['ai_attempts'])[2];
+  ph_check($lastInvalid['state']==='invalid response'&&$lastInvalid['result']===null&&$invalidResponse['items']===$aiDraft['items']&&count(followup_rows($actor))===$aiCountBefore,'Unexpected model response retained only as failed receipt, no execution');
+  ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Mock AI drafting, review and adoption do not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');
   $bank=ph_form($jp['body'],'profile')+['entity'=>'personal','currency'=>'KES','seller'=>'Synthetic Supplier','email'=>'supplier@example.invalid','address'=>'Fixture billing address','tax_registration'=>'registered','pin'=>'A000000000Z','holder'=>'Synthetic Supplier','account'=>'000000000001','bank_name'=>'Fixture Bank','branch'=>'Fixture Branch','swift'=>'TESTKE00','verification'=>'Synthetic independently checked evidence','active'=>'1','supplier_review'=>'1','confirm'=>'1'];
@@ -291,7 +569,7 @@ try{
   ph_check(ph_request($commercial.'?kind=rate',$rate)['status']===302,'Custom rate card saves');
   $cards=cj_rows($actor,'rate');ph_check(count($cards)===1&&$cards[0]['items'][0]['rate']===100000,'Rate card stores exact integer amount');
   ph_check(ph_request($commercial.'?kind=rate',$rate)['status']===302&&count(cj_rows($actor,'rate'))===1,'Rate card replay does not duplicate');
-  $card=$cards[0];$rateOut=ph_request('/write/jobs/output?kind=rate&id='.$card['id'].'&version=1&type=rate&format=txt');ph_check($rateOut['status']===200&&str_contains($rateOut['body'],'Waithaka Ndegwa')&&str_contains($rateOut['body'],'KES 1,000.00'),'Rate card export is branded and accurate');
+  $card=$cards[0];ph_check(ph_pdf(ph_request('/write/jobs/output?kind=rate&id='.$card['id'].'&version=1&type=rate&format=pdf')),'Native commercial rate PDF retained');$rateOut=ph_request('/write/jobs/output?kind=rate&id='.$card['id'].'&version=1&type=rate&format=txt');ph_check($rateOut['status']===200&&str_contains($rateOut['body'],'Waithaka Ndegwa')&&str_contains($rateOut['body'],'KES 1,000.00'),'Rate card export is branded and accurate');
   $jp=ph_request($commercial.'?rate='.$card['id']);$jobForm=ph_form($jp['body'],'job-create')+['title'=>'Synthetic consulting job','entity'=>'personal','currency'=>'KES','client_name'=>'Synthetic Client','client_address'=>'Fixture client Kenya','scope'=>'Two consulting days','terms'=>'Bank transfer within reviewed term','tax'=>'standard_exclusive','tax_basis'=>'Synthetic standard VAT basis','valid_until'=>$today,'items'=>[['description'=>'Professional day','unit'=>'day','rate'=>'1000.00','quantity'=>'2','discount'=>'10']],'confirm'=>'1'];
   ph_check(ph_request($commercial,array_replace($jobForm,['tax'=>'not_registered']))['status']===200&&cj_rows($actor,'job')===[],'Tax treatment must agree with supplier registration');
   ph_check(ph_request($commercial,$jobForm)['status']===302,'Draft custom quotation created');
@@ -380,32 +658,40 @@ try{
   $dr=ph_form($dp['body'],'ready')+['confirm'=>'1'];ph_check(ph_request($draftPath,$dr)['status']===302,'Prepare the reviewed quote for fiscal handoff');
   $dp=ph_request($draftPath);$da=ph_form($dp['body'],'accept')+['accepted_date'=>$today,'evidence'=>'Synthetic acceptance for worksheet','confirm'=>'1'];ph_check(ph_request($draftPath,$da)['status']===302,'Accept exact worksheet source quote');
   $draft=cj_owned($actor,'job',$draftId);$draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
+  ph_check(ph_request($draftOut)['status']===409,'Accepted quote alone cannot create an unreviewed fiscal worksheet');
+  $dp=ph_request($draftPath);$prepareFiscal=ph_form($dp['body'],'kra-prepare')+['evidence'=>'Synthetic fiscal review reference','confirm'=>'1','tax_review'=>'1'];
+  ph_check(ph_request($draftPath,$prepareFiscal)['status']===200&&!isset(cj_owned($actor,'job',$draftId)['fiscal_intent']),'Fiscal preparation requires an independent existing-invoice check');
+  $prepareFiscal['absence_confirm']='1';
+  ph_check(ph_request($draftPath,$prepareFiscal)['status']===200&&!isset(cj_owned($actor,'job',$draftId)['fiscal_intent']),'Preparation requires a reviewed solution');
+  $prepareFiscal['solution']='online_portal';
+  ph_check(ph_request($draftPath,array_replace($prepareFiscal,['fiscal_digest'=>str_repeat('0',64)]))['status']===200,'Altered fiscal digest rejected');
+  ph_check(ph_request($draftPath,$prepareFiscal)['status']===302,'Owner creates one local fiscal preparation');
+  $draft=cj_owned($actor,'job',$draftId);$fiscal=$draft['fiscal_intent'];$draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
+  ph_check($fiscal['state']==='prepared'&&$fiscal['solution']==='online_portal'&&count($fiscal['history'])===1&&!isset($fiscal['provider_receipt']),'Local intent is not a fiscal issuance receipt');
+  $dp=ph_request($draftPath);$repeated=array_replace($prepareFiscal,['version'=>(string)$draft['version']]);
+  ph_check(ph_request($draftPath,$repeated)['status']===200&&cj_owned($actor,'job',$draftId)['fiscal_intent']===$fiscal,'Fresh replay cannot duplicate a retained intent');
   $taxOut=ph_request($draftOut);ph_check($taxOut['status']===200&&str_contains($taxOut['body'],'NOT A TAX INVOICE')&&str_contains($taxOut['body'],'Different Synthetic Client')&&str_contains($taxOut['body'],'KES 2,088.00')&&!str_contains($taxOut['body'],'FIXTURE123')&&!str_contains($taxOut['body'],'000000000002'),'Worksheet includes exact accepted amounts and omits personal identity and bank account');
+  $dp=ph_request($draftPath);$startFiscal=ph_form($dp['body'],'kra-start')+['evidence'=>'Synthetic manual handoff','confirm'=>'1'];
+  ph_check(ph_request($draftPath,$startFiscal)['status']===302,'Awaiting official evidence is retained');
+  $draft=cj_owned($actor,'job',$draftId);$draftOut='/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt';
+  ph_check(ph_request($draftOut)['status']===409,'No new worksheet while awaiting official evidence');
+  $dp=ph_request($draftPath);$holdFiscal=ph_form($dp['body'],'kra-hold')+['evidence'=>'Synthetic uncertain outcome','confirm'=>'1'];
+  ph_check(ph_request($draftPath,$holdFiscal)['status']===302,'Uncertain result is durably held');
+  $dp=ph_request($draftPath);$reopenFiscal=ph_form($dp['body'],'kra-reopen')+['evidence'=>'Synthetic official absence check','confirm'=>'1','tax_review'=>'1'];
+  ph_check(ph_request($draftPath,$reopenFiscal)['status']===200&&cj_owned($actor,'job',$draftId)['fiscal_intent']['state']==='held','No reopening without independent absence check');
+  $reopenFiscal['absence_confirm']='1';$reopenFiscal['solution']='client';ph_check(ph_request($draftPath,$reopenFiscal)['status']===302,'Owner can reopen after specific official absence review');
+  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['fiscal_intent']['digest']===$fiscal['digest']&&$draft['fiscal_intent']['solution']==='client'&&$draft['fiscal_intent']['history'][3]['previous_solution']==='online_portal'&&count($draft['fiscal_intent']['history'])===4,'Reopening preserves one original preparation and complete event history');
+  $dp=ph_request($draftPath);$fiscalInvoice=ph_form($dp['body'],'invoice')+['source'=>'etims','external_reference'=>'SYNTH-ETIMS-FISCAL-002','evidence'=>'Synthetic actual statutory invoice evidence','issue_date'=>$today,'due_date'=>$today,'official_confirm'=>'1','account_confirm'=>'1','confirm'=>'1'];
+  ph_check(ph_request($draftPath,$fiscalInvoice)['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'Existing official invoice linkage needs specific fiscal reconciliation');
+  $fiscalInvoice['fiscal_reconcile_confirm']='1';
+  ph_check(ph_request($draftPath,$fiscalInvoice)['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'Missing actual solution cannot link a retained preparation');
+  $fiscalInvoice['actual_solution']='online_portal';ph_check(ph_request($draftPath,$fiscalInvoice)['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'Mismatched original solution cannot link an invoice');
+  $fiscalInvoice['actual_solution']='client';
+  ph_check(ph_request($draftPath,array_replace($fiscalInvoice,['external_reference'=>'SYNTH-ETIMS-001']))['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'An already linked official reference cannot be reused');
+  ph_check(ph_request($draftPath,$fiscalInvoice)['status']===302,'Existing independently reviewed statutory invoice can be linked');
+  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['fiscal_intent']['state']==='linked'&&$draft['invoice']['fiscal_intent_digest']===$fiscal['digest']&&$draft['invoice']['etims_solution']==='client'&&count($draft['fiscal_intent']['history'])===5,'Fiscal preparation and original official reference close together');
+  ph_check(ph_request('/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt')['status']===409,'Linked statutory invoice blocks further worksheet issuance');
   $job=cj_owned($actor,'job',$jid);ph_check(ph_request('/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'].'&type=kra-worksheet&format=txt')['status']===409,'Already invoiced job cannot prepare another fiscal invoice worksheet');
-
-  // A durable local fiscal intent protects the exact accepted quote and uncertain external handoff.
-  $dp=ph_request($draftPath);$prep=ph_form($dp['body'],'kra-intent-prepare')+['solution'=>'online_portal','fiscal_evidence'=>'Synthetic classified quote review','confirm'=>'1','classification_review'=>'1'];
-  ph_check(ph_request($draftPath,$prep)['status']===200&&!isset(cj_owned($actor,'job',$draftId)['kra_intent']),'Fiscal preparation requires duplicate check');
-  $prep['duplicate_review']='1';ph_check(ph_request($draftPath,array_replace($prep,['quote_hash'=>str_repeat('0',64)]))['status']===200,'Changed quote digest rejected');
-  ph_check(ph_request($draftPath,$prep)['status']===302,'Fiscal preparation saved locally');
-  $draft=cj_owned($actor,'job',$draftId);$intent=$draft['kra_intent'];ph_check($intent['state']==='prepared'&&$intent['amount']===208800&&cj_kra_intent_current($draft,$intent),'Exact accepted quote and taxpayer retained');
-  ph_check(ph_request($draftPath,array_replace($prep,['version'=>(string)$draft['version']]))['status']===200&&cj_owned($actor,'job',$draftId)['kra_intent']['id']===$intent['id'],'Second preparation blocked');
-  $dp=ph_request($draftPath);$hold=ph_form($dp['body'],'kra-intent-hold')+['fiscal_evidence'=>'Synthetic external attempt uncertain','confirm'=>'1'];
-  ph_check(ph_request($draftPath,$hold)['status']===302,'External attempt held before repeat');
-  $draft=cj_owned($actor,'job',$draftId);
-  ph_check($draft['kra_intent']['state']==='awaiting'&&ph_request('/write/jobs/output?kind=job&id='.$draftId.'&version='.$draft['version'].'&type=kra-worksheet&format=txt')['status']===409,'Uncertain handoff blocks another worksheet');
-  $dp=ph_request($draftPath);$clear=ph_form($dp['body'],'kra-intent-clear')+['fiscal_evidence'=>'Synthetic official absence check','confirm'=>'1'];
-  ph_check(ph_request($draftPath,$clear)['status']===200&&cj_owned($actor,'job',$draftId)['kra_intent']['state']==='awaiting','Cannot clear without actual absence confirmation');
-  $clear['absence_confirm']='1';ph_check(ph_request($draftPath,$clear)['status']===302,'Reviewed absence permits a fresh local preparation');
-  $dp=ph_request($draftPath);$prep=array_replace($prep,ph_form($dp['body'],'kra-intent-prepare'));
-  ph_check(ph_request($draftPath,$prep)['status']===302,'Reprepare after reviewed absence');
-  $draft=cj_owned($actor,'job',$draftId);
-  ph_check($draft['kra_intent']['id']!==$intent['id']&&count($draft['kra_intent_history'])===1&&$draft['kra_intent_history'][0]['state']==='cleared','Cleared intent history preserved');
-  $dp=ph_request($draftPath);$inv=ph_form($dp['body'],'invoice')+['issue_date'=>$today,'due_date'=>$today,'account_confirm'=>'1','confirm'=>'1','official_confirm'=>'1','source'=>'etims','external_reference'=>'SYNTH-ETIMS-FISCAL-REVIEW','evidence'=>'Synthetic actual original reference'];
-  ph_check(ph_request($draftPath,$inv)['status']===200&&cj_owned($actor,'job',$draftId)['invoice']===null,'Exact fiscal intent requires separate reconciliation');
-  $inv['intent_reconcile']='1';$inv['actual_solution']='ecitizen_lite';ph_check(ph_request($draftPath,$inv)['status']===200,'Wrong fiscal solution cannot be substituted');
-  $inv['actual_solution']='online_portal';ph_check(ph_request($draftPath,$inv)['status']===302,'Actual official invoice evidence linked to matching fiscal intent');
-  $draft=cj_owned($actor,'job',$draftId);ph_check($draft['kra_intent']['state']==='linked'&&$draft['invoice']['fiscal_intent_id']===$draft['kra_intent']['id']&&$draft['invoice']['etims_solution']==='online_portal','Local linkage retains exact solution, reference and intent');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$mailBefore,'Commercial workflow neither sends nor queues mail');
 
 
@@ -588,7 +874,7 @@ try{
  echo 'Program and trusted-device HTTP checks: '.$checks.' passed.'.PHP_EOL;
 }finally{
  ph_expire_sessions();
- if($actor){foreach(['speech.ai.receipts.','chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(comm_records('document.inbox.'.$actor,200)as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['customjob.profile.','customjob.rate.','customjob.job.','customjob.identity.','speech.record.','field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
+ if($actor){foreach(['actionplan.preference.','letter.ai.receipts.','letter.profile.','speech.ai.receipts.','chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(array_merge(comm_records('document.inbox.'.$actor,200),comm_records('letter.copy.'.$actor,200))as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['actionplan.record.','document.library.','agreement.record.','relationship.record.','letter.copy.','letter.folder.','letter.signature.','customjob.profile.','customjob.rate.','customjob.job.','customjob.identity.','speech.record.','field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
  if(is_file($jar))unlink($jar);
 }
 
