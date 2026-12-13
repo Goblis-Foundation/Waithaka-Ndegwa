@@ -63,8 +63,8 @@ function finbook_account_reviews(int $uid,array $r,array $chart,array $lines,boo
   $reviews['a:'.$l['code']]=['definition_digest'=>$a['definition_digest'],'review_digest'=>$a['digest'],'source'=>$a['source'],'basis'=>$a['basis'],'chart_revision'=>$a['chart_revision']];
  }return $reviews;
 }
-function finbook_lines(array $chart,mixed $input):array{
- if(!is_array($input)||!array_is_list($input)||count($input)<2||count($input)>12)throw new InvalidArgumentException('Use 2–12 journal lines.');
+function finbook_lines(array $chart,mixed $input,int $maximum=12):array{
+ if(!is_array($input)||!array_is_list($input)||count($input)<2||count($input)>$maximum)throw new InvalidArgumentException('Use between two and the allowed number of distinct account lines.');
  $lines=[];$seen=[];$debit=0;$credit=0;
  foreach($input as$row){
   if(!is_array($row)||array_diff_key($row,['code'=>true,'debit'=>true,'credit'=>true]))throw new InvalidArgumentException('Invalid journal line fields.');

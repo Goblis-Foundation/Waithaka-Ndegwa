@@ -751,6 +751,35 @@ try{
   $journalCsv=ph_request($bookExport.'journals');$trialCsv=ph_request($bookExport.'trial');
   ph_check($journalCsv['status']===200&&str_contains($journalCsv['body'],'FIXTURE-REVERSAL-001')&&$trialCsv['status']===200&&str_contains($trialCsv['body'],'50.10')&&str_contains($trialCsv['body'],'not accumulated balances'),'Journal and period movement trial balance separately exported');
   ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Bookkeeping exports are read-only');
+  // Use a prior month to exercise actual close/reopen controls, not an override of the production date.
+  $priorMonth=finplan_shift_month($financeMonth,-1);
+  $priorPeriod=finplan_create($actor,array_replace($financeCreate,['month'=>$priorMonth]));
+  $priorPath=$financeBase.'?id='.$priorPeriod['id'].'&bookkeeping=1';
+  $bp=ph_request($priorPath);
+  $opening=ph_form($bp['body'],'book-ledger-opening')+['ledger_opening_mode'=>'balances','ledger_opening_lines'=>[['code'=>'1000','debit'=>'100.00','credit'=>''],['code'=>'4000','debit'=>'','credit'=>'100.00']],'ledger_opening_source'=>finplan_source_token($statementSource),'ledger_opening_basis'=>'Synthetic independently reviewed opening migration','opening_complete'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,array_replace($opening,['opening_complete'=>'0']))['status']===200&&empty(finplan_owned($actor,$priorPeriod['id'])['ledger_opening']),'Opening requires explicit all-account review');
+  $unbalanced=$opening;$unbalanced['ledger_opening_lines'][1]['credit']='99.00';
+  ph_check(ph_request($priorPath,$unbalanced)['status']===200,'Unbalanced opening rejected');
+  ph_check(ph_request($priorPath,$opening)['status']===302,'Permanent reviewed balanced opening retained');
+  $priorPeriod=finplan_owned($actor,$priorPeriod['id']);$ledger=finledger_build($actor,$financeRecord,$chart);
+  ph_check(!$ledger['ready']&&str_contains($ledger['reason'],'not closed'),'Unclosed preceding period blocks cumulative balances');
+  $opening['version']=(string)$priorPeriod['version'];ph_check(ph_request($priorPath,$opening)['status']===200,'Second opening cannot replace original');
+  $bp=ph_request($priorPath);$close=ph_form($bp['body'],'book-ledger-close')+['close_source'=>finplan_source_token($statementSource),'close_basis'=>'Synthetic full prior-month review','close_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,array_replace($close,['close_snapshot'=>str_repeat('0',64)]))['status']===200,'Stale cumulative close snapshot rejected');
+  ph_check(ph_request($priorPath,$close)['status']===302,'Completed month closed with reviewed source');
+  $priorPeriod=finplan_owned($actor,$priorPeriod['id']);$ledger=finledger_build($actor,$financeRecord,$chart);
+  ph_check($ledger['ready']&&$ledger['accounts']['a:1000']['opening']===10000&&$ledger['accounts']['a:1000']['closing']===10000&&$ledger['accounts']['a:4000']['closing']===-10000&&count($ledger['periods'])===2,'Cumulative ledger carries reviewed opening and exact offset journals');
+  $ledgerExport=ph_request($financePath.'&version='.$financeRecord['version'].'&ledger_snapshot='.finledger_snapshot($ledger).'&export=ledger');
+  ph_check($ledgerExport['status']===200&&str_contains($ledgerExport['body'],'100.00')&&str_contains($ledgerExport['body'],'closing_net_debit'),'Cumulative ledger export bound to exact coverage and snapshot');
+  $lockedDraft=array_replace($draft,['version'=>(string)$priorPeriod['version'],'journal_date'=>$priorMonth.'-01','journal_reference'=>'FIXTURE-CLOSED-DRAFT']);
+  ph_check(ph_request($priorPath,$lockedDraft)['status']===200&&empty(finplan_owned($actor,$priorPeriod['id'])['journals']),'Closed month blocks journal creation');
+  $bp=ph_request($priorPath);$reopen=ph_form($bp['body'],'book-ledger-reopen')+['reopen_reason'=>'Synthetic reviewed reopen reason','reopen_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,$reopen)['status']===302,'Latest closed month reopened explicitly');
+  $priorPeriod=finplan_owned($actor,$priorPeriod['id']);ph_check(count($priorPeriod['ledger_closures'])===2&&finledger_current_close($priorPeriod)===null&&!finledger_build($actor,$financeRecord,$chart)['ready'],'Prior closure retained and later cumulative coverage blocked on reopen');
+  ph_check(ph_request($financePath.'&version='.$financeRecord['version'].'&ledger_snapshot='.finledger_snapshot($ledger).'&export=ledger')['status']===409,'Previously valid export fingerprint rejected after reopening');
+  $bp=ph_request($priorPath);$close=ph_form($bp['body'],'book-ledger-close')+['close_source'=>finplan_source_token($statementSource),'close_basis'=>'Synthetic renewed full period review','close_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($priorPath,$close)['status']===302&&finledger_build($actor,$financeRecord,$chart)['ready'],'Explicit renewed closure restores contiguous coverage');
+  ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Ledger close and opening in another period leave existing posted journals unchanged');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');

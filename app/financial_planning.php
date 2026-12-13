@@ -7,6 +7,7 @@ require_once __DIR__.'/financial_exports.php';
 require_once __DIR__.'/financial_overview.php';
 require_once __DIR__.'/financial_timing.php';
 require_once __DIR__.'/financial_bookkeeping.php';
+require_once __DIR__.'/financial_ledger.php';
 
 /** Private management planning and owner-reviewed cash observations. No
  * connection to bank accounts, statutory accounting, tax or payment writes. */
@@ -330,6 +331,10 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
    if($action==='timing-withdraw')return finplan_timing_withdraw($uid,$r,$in);
    if($action==='book-account')return finbook_add_account($uid,$r,$in);
    if($action==='book-account-review')return finbook_refresh_account($uid,$r,$in);
+   if(in_array($action,['book-draft','book-post','book-withdraw','book-reverse'],true))finledger_posting_guard($uid,$r);
+   if($action==='book-ledger-opening')return finledger_opening($uid,$r,$in);
+   if($action==='book-ledger-close')return finledger_close($uid,$r,$in);
+   if($action==='book-ledger-reopen')return finledger_reopen($uid,$r,$in);
    if($action==='book-draft')return finbook_draft($uid,$r,$in);
    if($action==='book-post')return finbook_post($uid,$r,$in);
    if($action==='book-withdraw')return finbook_withdraw($uid,$r,$in);
@@ -395,7 +400,7 @@ function finplan_dispatch(string $path):bool{
  if($path!=='/write/finance')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
- $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;$timing=null;$timingSources=null;$bookChart=null;$bookTrial=null;
+ $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;$timing=null;$timingSources=null;$bookChart=null;$bookTrial=null;$bookLedger=null;$bookLocked=false;
  if(array_key_exists('overview',$_GET)){
   journeys_method(['GET','HEAD']);
   try{
@@ -427,7 +432,7 @@ function finplan_dispatch(string $path):bool{
   $docs=array_values(array_filter(docbox_records($uid),static fn($d)=>$d['entity']===$r['entity']&&empty($d['archived'])&&$d['state']==='reviewed'&&trim($d['report'])!==''));
   foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
   if(isset($_GET['timing'])){$timing=finplan_timing_view($uid,$r);if($timing&&!$r['archived'])$timingSources=finplan_timing_sources($uid,$r);}
-  if(isset($_GET['bookkeeping'])){$bookChart=finbook_chart($uid,$r);$bookTrial=finbook_trial($uid,$r,$bookChart);}
+  if(isset($_GET['bookkeeping'])){$bookChart=finbook_chart($uid,$r);$bookTrial=finbook_trial($uid,$r,$bookChart);$bookLedger=finledger_build($uid,$r,$bookChart);try{finledger_posting_guard($uid,$r);}catch(InvalidArgumentException){$bookLocked=true;}}
  }}catch(Throwable){if($error==='')$error='Some financial or source records could not be read. Coverage is incomplete.';}
- render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources,'financeBookChart'=>$bookChart,'financeBookTrial'=>$bookTrial]);return true;
+ render_write('finance',['writeTitle'=>'Financial planning','financeRecord'=>$r,'financeRows'=>$rows,'financeDocuments'=>$docs,'financeStatuses'=>$statuses,'financeSummary'=>$summary,'financeError'=>$error,'financeTiming'=>$timing,'financeTimingSources'=>$timingSources,'financeBookChart'=>$bookChart,'financeBookTrial'=>$bookTrial,'financeBookLedger'=>$bookLedger,'financeBookLocked'=>$bookLocked]);return true;
 }
