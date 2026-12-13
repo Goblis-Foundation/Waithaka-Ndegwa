@@ -29,7 +29,7 @@ function finplan_export_source(array $source):array{
  return [$source['id']??null,isset($source['revision'])?(string)$source['revision']:null,$source['sha256']??null];
 }
 function finplan_export_data(int $uid,array $r,string $type):array{
- if(!in_array($type,['chart','ledger'],true)&&!isset(finplan_export_types()[$type]))throw new InvalidArgumentException('Choose a supported review extract.');
+ if(!in_array($type,['chart','ledger','open-items','open-allocations'],true)&&!isset(finplan_export_types()[$type]))throw new InvalidArgumentException('Choose a supported review extract.');
  $base=['wa-finance-review-v1',$r['entity'],$r['currency'],$r['month'],(string)$r['version'],$r['archived']?'archived':'active',gmdate('Y-m-d\TH:i:s\Z')];
  $headers=[];$rows=[];$statuses=[];
  foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
@@ -82,6 +82,14 @@ function finplan_export_data(int $uid,array $r,string $type):array{
   $headers=['journal_id','reference','date','kind','description','state','included_in_posted_movements','reversal_of','reversal_original_period','reversal_original_month','reversal_original_digest','reversal_original_close_digest','account_code','account_name','account_classification','debit','credit','source_id','source_revision','source_sha256','source_review_status_at_export','basis','posting_basis','account_review_revision_at_posting','account_review_source_id_at_posting','account_review_status_at_export'];
   $chart=finbook_chart($uid,$r);foreach($r['journals']??[]as$j){finbook_validate($chart,$j);$status=finplan_source_status($uid,$r,$j);foreach($j['lines']as$l){$review=$j['posted_account_reviews']['a:'.$l['code']]??null;$rows[]=array_merge([$j['id'],$j['reference'],$j['date'],$j['kind'],$j['description'],$j['state'],$j['state']==='posted'?'yes':'no',$j['reversal_of'],$j['reversal_source']['period']??null,$j['reversal_source']['month']??null,$j['reversal_source']['journal_digest']??null,$j['reversal_source']['close_digest']??null,$l['code'],$l['name'],$l['type'],$l['debit'],$l['credit']],finplan_export_source($j['source']),[$status,$j['basis'],$j['posting_basis']??null,$review?(string)$review['chart_revision']:null,$review['source']['id']??null,$review?finplan_source_status($uid,$r,$review):null]);}}
   break;
+ case 'open-items':
+  $headers=['as_of','kind','item_id','party_label','obligation_reference','original_date','due_date','account_code','original_amount','allocated_amount','outstanding_amount','age_bucket','review_warnings','journal_id','source_id','source_revision','source_sha256','coverage'];
+  $open=finar_report($uid,$r);foreach($open['items']as$i)$rows[]=array_merge([$open['asof'],$i['kind'],$i['id'],$i['party'],$i['reference'],$i['date'],$i['due'],$i['code'],$i['amount'],$i['allocated'],$i['outstanding'],$i['warnings']?'review':$i['bucket'],implode('; ',$i['warnings']),$i['journal']],finplan_export_source($i['source']),[$open['coverage']]);
+  break;
+ case 'open-allocations':
+  $headers=['as_of','item_id','obligation_reference','allocation_id','date','account_code','allocated_amount','settlement_journal_id','settlement_period_id','review_warnings','source_id','source_revision','source_sha256','coverage'];
+  $open=finar_report($uid,$r);foreach($open['items']as$i)foreach($i['allocations']as$a)$rows[]=array_merge([$open['asof'],$i['id'],$i['reference'],$a['id'],$a['date'],$a['code'],$a['amount'],$a['journal'],$a['period'],implode('; ',$a['warnings'])],finplan_export_source($a['source']),[$open['coverage']]);
+  break;
  case 'ledger':
   $headers=['opening_month','opening_digest','previous_close_digest','ledger_state','account_code','account_name','classification','initial_net_debit','prior_posted_net','opening_net_debit','period_debit','period_credit','closing_net_debit','source_warning_count','qualification'];
   $ledger=finledger_build($uid,$r,finbook_chart($uid,$r));
@@ -104,6 +112,7 @@ function finplan_export_response(int $uid,?array $r,array $query):void{
  if(!$r||!is_string($query['export']??null)||!is_string($query['version']??null)||$query['version']!==(string)$r['version'])throw new InvalidArgumentException('Reload the exact current reporting period.');
  if($query['export']==='chart'&&($query['chart_version']??null)!==(string)finbook_chart($uid,$r)['version'])throw new InvalidArgumentException('Reload the exact current chart.');
  if($query['export']==='ledger'){ $ledger=finledger_build($uid,$r,finbook_chart($uid,$r));if(!$ledger['ready']||!is_string($query['ledger_snapshot']??null)||!hash_equals(finledger_snapshot($ledger),$query['ledger_snapshot']))throw new InvalidArgumentException('Reload the exact current cumulative ledger.');}
+ if(in_array($query['export'],['open-items','open-allocations'],true)&&(!is_string($query['open_snapshot']??null)||!hash_equals(field_digest(finar_report($uid,$r)),$query['open_snapshot'])))throw new InvalidArgumentException('Reload the exact current open-item report.');
  $data=finplan_export_data($uid,$r,$query['export']);
  $body=finplan_export_csv($data['headers'],$data['rows']);
  // All components are canonical retained identifiers or allow-listed types.

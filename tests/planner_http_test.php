@@ -805,6 +805,47 @@ try{
   $cross=array_replace($cross,['version'=>(string)$financeRecord['version'],'reversal_reference'=>'FIXTURE-DUPLICATE-CROSS']);
   ph_check(ph_request($crossPath,$cross)['status']===200&&count(finplan_owned($actor,$financeId)['journals'])===3,'Duplicate cross-period reversal refused across scope');
   $export=ph_request($financePath.'&version='.$financeRecord['version'].'&export=journals');ph_check($export['status']===200&&str_contains($export['body'],'reversal_original_close_digest')&&str_contains($export['body'],$priorReceipt['digest']),'Cross-period original links included in journal extract');
+  // Synthetic AR/AP allocation tests: existing journal lines only.
+  $chartInput=array_replace($chartInput,['version'=>(string)$financeRecord['version'],'chart_version'=>(string)$chart['version'],'account_code'=>'1100','account_name'=>'Fixture receivable control','account_type'=>'asset','account_source'=>finplan_source_token($chartSource)]);
+  ph_check(ph_request($bookPath,$chartInput)['status']===302,'Retain reviewed receivable control account');
+  $chartInput=array_replace($chartInput,['chart_version'=>(string)($chart['version']+1),'account_code'=>'2100','account_name'=>'Fixture payable control','account_type'=>'liability']);
+  ph_check(ph_request($bookPath,$chartInput)['status']===302,'Retain reviewed payable control account');
+  $chart=finbook_chart($actor,$financeRecord);
+  $postFixture=static function(string $ref,array $lines)use($actor,$financeId,$bookPath,$draft,$chart):array{
+   $r=finplan_owned($actor,$financeId);$d=array_replace($draft,['version'=>(string)$r['version'],'chart_version'=>(string)$chart['version'],'journal_reference'=>$ref,'journal_lines'=>$lines]);
+   ph_check(ph_request($bookPath,$d)['status']===302,'Retain fixture open-item journal draft');
+   $page=ph_request($bookPath);$post=ph_form($page['body'],'book-post')+['posting_basis'=>'Fixture reviewed posted journal','journal_post_review'=>'1','confirm'=>'1'];
+   ph_check(ph_request($bookPath,$post)['status']===302,'Post fixture open-item journal');
+   $r=finplan_owned($actor,$financeId);return $r['journals'][finbook_id($r,$ref)];
+  };
+  $recognition=$postFixture('FIXTURE-AR-AP-ORIGINAL',[['code'=>'1100','debit'=>'100.00','credit'=>''],['code'=>'2100','debit'=>'','credit'=>'100.00']]);
+  $financeRecord=finplan_owned($actor,$financeId);$openPath=$bookPath.'&open_items=1';
+  $recognize=['action'=>'book-open-item','csrf'=>$draft['csrf'],'version'=>(string)$financeRecord['version'],'open_journal'=>$recognition['id'],'open_journal_digest'=>$recognition['digest'],'open_code'=>'1100','open_kind'=>'receivable','open_party'=>'Fixture customer','open_reference'=>'FIXTURE-AR-001','open_due'=>cj_today(),'open_source'=>finplan_source_token($statementSource),'open_basis'=>'Synthetic actual reviewed obligation and control account','open_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($openPath,array_replace($recognize,['open_review'=>'0']))['status']===200,'Explicit open-item review required');
+  ph_check(ph_request($openPath,array_replace($recognize,['open_kind'=>'payable']))['status']===200,'Wrong recognition account direction rejected');
+  ph_check(ph_request($openPath,$recognize)['status']===302,'Retain receivable against exact posted line');
+  $financeRecord=finplan_owned($actor,$financeId);
+  ph_check(ph_request($openPath,array_replace($recognize,['version'=>(string)$financeRecord['version'],'open_reference'=>'FIXTURE-DUPLICATE-AR']))['status']===200,'Already reserved recognition line cannot be reused');
+  $recognize=array_replace($recognize,['version'=>(string)$financeRecord['version'],'open_kind'=>'payable','open_code'=>'2100','open_party'=>'Fixture supplier','open_reference'=>'FIXTURE-AP-001']);
+  ph_check(ph_request($openPath,$recognize)['status']===302,'Retain payable against distinct exact posted line');
+  $settlement=$postFixture('FIXTURE-AR-AP-OFFSET',[['code'=>'1100','debit'=>'','credit'=>'40.25'],['code'=>'2100','debit'=>'40.25','credit'=>'']]);
+  $financeRecord=finplan_owned($actor,$financeId);$report=finar_report($actor,$financeRecord);$ar=null;$ap=null;
+  foreach($report['items']as$item){if($item['kind']==='receivable')$ar=$item;else $ap=$item;}
+  ph_check($report['totals']['receivable']['current']===10000&&$report['totals']['payable']['current']===10000&&finar_bucket('2026-01-01','2026-04-02')==='91+','As-of aging keeps receivables and payables separate');
+  $allocate=['action'=>'book-open-allocation','csrf'=>$draft['csrf'],'version'=>(string)$financeRecord['version'],'open_item'=>$ar['id'],'open_item_digest'=>$ar['digest'],'open_snapshot'=>field_digest($report),'open_journal'=>$settlement['id'],'open_journal_digest'=>$settlement['digest'],'open_code'=>'1100','open_source'=>finplan_source_token($statementSource),'open_basis'=>'Synthetic reviewed partial offset','open_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($openPath,array_replace($allocate,['open_snapshot'=>str_repeat('0',64)]))['status']===200,'Stale open-item report rejected');
+  ph_check(ph_request($openPath,$allocate)['status']===302,'Retain exact receivable partial settlement allocation');
+  $financeRecord=finplan_owned($actor,$financeId);$report=finar_report($actor,$financeRecord);
+  $allocate=array_replace($allocate,['version'=>(string)$financeRecord['version'],'open_item'=>$ap['id'],'open_item_digest'=>$ap['digest'],'open_snapshot'=>field_digest($report),'open_code'=>'2100']);
+  ph_check(ph_request($openPath,$allocate)['status']===302,'Retain exact payable partial offset');
+  $financeRecord=finplan_owned($actor,$financeId);$report=finar_report($actor,$financeRecord);
+  ph_check($report['items'][$ar['id']]['outstanding']===5975&&$report['items'][$ap['id']]['outstanding']===5975&&$financeRecord['journals'][$settlement['id']]===$settlement,'Allocations reduce outstanding without creating or changing a posted journal');
+  $allocate=array_replace($allocate,['version'=>(string)$financeRecord['version'],'open_snapshot'=>field_digest($report)]);
+  ph_check(ph_request($openPath,$allocate)['status']===200&&count(finplan_owned($actor,$financeId)['open_allocations'])===2,'Duplicate settlement line rejected');
+  $arCsv=ph_request($financePath.'&version='.$financeRecord['version'].'&open_snapshot='.field_digest($report).'&export=open-items');
+  ph_check($arCsv['status']===200&&str_contains($arCsv['body'],'FIXTURE-AR-001')&&str_contains($arCsv['body'],'59.75'),'Private open-item ageing CSV preserves exact amounts');
+  $openPage=ph_request($openPath);ph_check($openPage['status']===200&&str_contains($openPage['body'],'Accounts receivable and payable'),'Open-item review workspace renders');
+  ph_check(finplan_owned($actor,$financeId)===$financeRecord,'Open-item reporting is read-only');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');

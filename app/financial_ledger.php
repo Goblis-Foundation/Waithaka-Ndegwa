@@ -61,7 +61,10 @@ function finledger_opening_validate(array $chart,array $o,string $month):void{
 }
 function finledger_period_digest(array $p,?string $previous):string{
  $journals=$p['journals']??[];ksort($journals,SORT_STRING);
- return field_digest([$p['entity'],$p['currency'],$p['month'],$p['ledger_opening']['digest']??null,$previous,$journals]);
+ $fields=[$p['entity'],$p['currency'],$p['month'],$p['ledger_opening']['digest']??null,$previous,$journals];
+ // Preserve existing closure digests when no allocation layer exists.
+ if(!empty($p['open_items'])||!empty($p['open_allocations'])){$items=$p['open_items']??[];$alloc=$p['open_allocations']??[];ksort($items,SORT_STRING);ksort($alloc,SORT_STRING);$fields[]=['open_items'=>$items,'open_allocations'=>$alloc];}
+ return field_digest($fields);
 }
 /** Revalidate the immutable original, exact opposite lines and historical
  * receipt. A newer reclose is disclosed, not substituted into old evidence. */
@@ -132,6 +135,9 @@ function finledger_close(int $uid,array $r,array $in):array{
  $ledger=finledger_build($uid,$r,$chart);$trial=finbook_trial($uid,$r,$chart);
  if(!$ledger['ready']||$trial['drafts']!==0)throw new InvalidArgumentException('Require a contiguous ledger from reviewed opening and no unresolved journal drafts.');
  $warnings=$ledger['warnings'];$warningBasis='';
+ if(!empty($r['open_items'])||!empty($r['open_allocations'])){
+  $open=finar_report($uid,$r);foreach($open['items']as$item)if($item['warnings'])throw new InvalidArgumentException('Resolve flagged open-item evidence before closing a period containing new allocations.');
+ }
  if($warnings){
   if(($in['close_warning_review']??null)!=='1')throw new InvalidArgumentException('Independently review every historical source warning before closing.');
   $warningBasis=reader_text($in['close_warning_basis']??'','Independent resolution of historical source warnings',500,true);
