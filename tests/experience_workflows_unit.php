@@ -65,7 +65,7 @@ uxcheck(isset(ux_workspace_groups()['Review and manage']['/write/desk/reviews'])
 uxcheck(ux_journeys()[0]['links']['/enterprises']==='My Enterprise Journey profiles'&&!str_contains(json_encode(ux_journeys(),JSON_THROW_ON_ERROR),'progress toward 30'),'Public discovery keeps enterprise profiles without the withdrawn numerical commitment.');
 require_once dirname(__DIR__).'/app/goal_retirement.php';
 uxcheck(retired_goal_mentions('My enterprises &amp; progress toward 30')&&!retired_goal_mentions('An independent incubator invites 30 startups to apply.'),'Recognize the exact withdrawn navigation label without suppressing legitimate external opportunities.');
-foreach(ux_journeys()as$j)foreach($j['links']as$href=>$label)uxcheck(str_starts_with($href,'/')&&!str_starts_with($href,'//')&&!str_contains($href,'token='),'Journey destinations are ordinary local routes, not capabilities.');
+foreach(ux_journeys()as$j)foreach($j['links']as$href=>$label)uxcheck(str_starts_with($href,'/')&&!str_starts_with($href,'//')&&!str_contains($href,'token=')&&$href!=='/contribute','Journey destinations are ordinary local routes, not capabilities or contribution solicitations.');
 $locationValues=[];$locationPrefix='unit-profile';ob_start();include dirname(__DIR__).'/views/partials_location_fields.php';$html=ob_get_clean();
 uxcheck(str_contains($html,'value="Kenya" selected')&&str_contains($html,'value="+254"'),'Rendered profile defaults are correct.');
 foreach(['county','sub_county','city','region','district','phone']as$name)uxcheck(str_contains($html,'name="'.$name.'"'),'Shared profile control: '.$name);
