@@ -1,0 +1,83 @@
+<?php
+declare(strict_types=1);
+
+/** Owner-only, version-bound accounting review extracts, not journal postings.
+ * Integer amounts in the retained record are rendered as exact major-unit
+ * decimal numbers. All other cells are text, protected from CSV formula injection. */
+function finplan_export_types():array{
+ return ['summary'=>'Period summary','budget'=>'Budget and observed movements by category','cash'=>'Retained cash observations (including voided)','staged'=>'Staged statement lines (not additional cash)','statements'=>'Statement comparisons','payouts'=>'Provider payout evidence','receipts'=>'Commercial receipt evidence links','paypal'=>'PayPal transaction report snapshots'];
+}
+function finplan_export_cell(mixed $v):string{
+ if($v===null)return '';
+ if(is_int($v))return finplan_decimal($v);
+ if(!is_string($v))throw new RuntimeException('Unexpected export cell.');
+ // Keep typed amounts numeric. Untrusted descriptions/references stay text,
+ // including whitespace/control-prefixed and full-width formula initiators.
+ if(preg_match('/^(?:[\s\p{Z}\p{Cf}]*[=+\-@\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}]|[\t\r\n])/u',$v)!==0)return "'".$v;
+ return $v;
+}
+function finplan_export_csv(array $headers,array $rows):string{
+ $stream=fopen('php://temp/maxmemory:2097152','w+b');if($stream===false)throw new RuntimeException('Export unavailable.');
+ try{
+  if(fputcsv($stream,$headers,',','"','',"\r\n")===false)throw new RuntimeException('Export header failed.');
+  foreach($rows as$row){if(count($row)!==count($headers)||fputcsv($stream,array_map('finplan_export_cell',$row),',','"','',"\r\n")===false)throw new RuntimeException('Export row failed.');}
+  if(ftell($stream)>4194304||!rewind($stream))throw new RuntimeException('Export exceeds the private download limit.');
+  $body=stream_get_contents($stream);if(!is_string($body))throw new RuntimeException('Export unavailable.');return $body;
+ }finally{fclose($stream);}
+}
+function finplan_export_source(array $source):array{
+ return [$source['id']??null,isset($source['revision'])?(string)$source['revision']:null,$source['sha256']??null];
+}
+function finplan_export_data(int $uid,array $r,string $type):array{
+ if(!isset(finplan_export_types()[$type]))throw new InvalidArgumentException('Choose a supported review extract.');
+ $base=['wa-finance-review-v1',$r['entity'],$r['currency'],$r['month'],(string)$r['version'],$r['archived']?'archived':'active',gmdate('Y-m-d\TH:i:s\Z')];
+ $headers=[];$rows=[];$statuses=[];
+ foreach($r['entries']as$e)$statuses[$e['id']]=finplan_source_status($uid,$r,$e);
+ switch($type){
+ case 'summary':
+  $headers=['budget_reviewed','opening_reviewed_balance','planned_in','planned_out','planned_net','observed_in','observed_out','observed_net','planned_closing_scenario','opening_plus_observations','observations_active','observations_voided','coverage'];
+  $s=finplan_summary($r);$active=count(array_filter($r['entries'],static fn($e)=>$e['state']==='observed'));
+  $rows[]=[!empty($r['budget_reviewed'])?'yes':'no',$r['opening'],$r['budget_reviewed']?$s['planned_in']:null,$r['budget_reviewed']?$s['planned_out']:null,$r['budget_reviewed']?$s['planned_net']:null,$s['observed_in'],$s['observed_out'],$s['observed_net'],$s['planned_closing'],$s['recorded_balance'],(string)$active,(string)(count($r['entries'])-$active),'Partial owner-retained records; not bank-confirmed balances or statutory accounts'];
+  break;
+ case 'budget':
+  $headers=['category','budget_reviewed','planned_in','observed_in','planned_out','observed_out','outflow_variance'];
+  $s=finplan_summary($r);
+  foreach(finplan_categories()as$key=>$label)$rows[]=[$label,$r['budget_reviewed']?'yes':'no',$r['budget_reviewed']?$r['budget']['in'][$key]:null,$s['actual']['in'][$key],$r['budget_reviewed']?$r['budget']['out'][$key]:null,$s['actual']['out'][$key],$r['budget_reviewed']?$r['budget']['out'][$key]-$s['actual']['out'][$key]:null];
+  break;
+ case 'cash':
+  $headers=['observation_id','date','account_label','movement_reference','description','category','direction','amount','state','included_in_observed_totals','source_id','source_revision','source_sha256','source_review_status_at_export','correction_count'];
+  foreach($r['entries']as$e)$rows[]=array_merge([$e['id'],$e['date'],$e['account_alias'],$e['reference'],$e['description'],finplan_categories()[$e['category']]??$e['category'],$e['direction'],$e['amount'],$e['state'],$e['state']==='observed'?'yes':'no'],finplan_export_source($e['source']),[$statuses[$e['id']]??'source unavailable',(string)count($e['corrections'])]);
+  break;
+ case 'staged':
+  $headers=['import_id','line_id','source_line','account_label','date','reference','description','direction','amount','local_match_status','observation_id','source_id','source_revision','source_sha256','source_review_status_at_export','coverage'];
+  foreach($r['imports']??[]as$b){$sourceStatus=finplan_source_status($uid,$r,$b);foreach($b['rows']as$e){$m=finplan_import_match($r,$e);$rows[]=array_merge([$b['id'],$e['id'],(string)$e['line'],$b['account_alias'],$e['date'],$e['reference'],$e['description'],$e['direction'],$e['amount'],$m['state'],$m['entry']['id']??null],finplan_export_source($b['source']),[$sourceStatus,'Staged evidence; overlapping imports are not additive']);}}
+  break;
+ case 'statements':
+  $headers=['comparison_id','account_label','from','through','statement_opening','statement_in','statement_out','statement_closing','observed_in_at_review','observed_out_at_review','statement_arithmetic_difference','in_difference','out_difference','closing_difference','owner_line_review','status_at_export','source_id','source_revision','source_sha256','prior_review_count'];
+  foreach($r['statements']??[]as$s){$d=finplan_statement_differences($s);$rows[]=array_merge([$s['id'],$s['account_alias'],$s['from'],$s['through'],$s['opening'],$s['in'],$s['out'],$s['closing'],$s['observations']['in'],$s['observations']['out'],$d['statement_arithmetic'],$d['in'],$d['out'],$d['closing'],$s['lines_reviewed']?'yes':'no',finplan_statement_status($uid,$r,$s,$statuses)],finplan_export_source($s['source']),[(string)count($s['history'])]);}
+  break;
+ case 'payouts':
+  $headers=['payout_id','provider','merchant_label','payout_reference','gross','fees','refunds','adjustment','expected_net','bank_credit','difference','bank_account_label','bank_date','bank_reference','status_at_export','advice_source_id','advice_source_revision','advice_source_sha256','bank_source_id','bank_source_revision','bank_source_sha256','prior_review_count'];
+  foreach($r['payouts']??[]as$p)$rows[]=array_merge([$p['id'],$p['provider'],$p['merchant_alias'],$p['reference'],$p['gross'],$p['fees'],$p['refunds'],$p['adjustment'],$p['expected_net'],$p['bank_amount'],$p['difference'],$p['bank_alias'],$p['bank_date'],$p['bank_reference'],finplan_payout_status($uid,$r,$p)],finplan_export_source($p['source']),finplan_export_source($p['bank_source']),[(string)count($p['history'])]);
+  break;
+ case 'receipts':
+  $headers=['link_id','commercial_job_id','receipt_reference','import_id','line_id','movement_date','movement_reference','amount','status_at_export','source_id','source_revision','source_sha256','coverage'];
+  $jobs=cj_rows($uid,'job');foreach($r['receipt_links']??[]as$l){$row=$r['imports'][$l['import']]['rows'][$l['row']]??[];$rows[]=array_merge([$l['id'],$l['job'],$l['receipt'],$l['import'],$l['row'],$row['date']??null,$row['reference']??null,$row['amount']??null,finplan_receipt_status($uid,$r,$l,$jobs)],finplan_export_source($l['source']),['Evidence link only; no new receipt or settlement']);}
+  break;
+ case 'paypal':
+  $headers=['report_id','from','through','provider_refreshed_utc','retained_at_utc','connection_status_at_export','transaction_id','event_code','provider_status','initiated_utc','updated_utc','related_reference','related_reference_type','gross_signed','fee_signed','coverage'];
+  foreach($r['paypal_reports']??[]as$p){$connection=hash_equals($p['connection'],paypal_connection_fingerprint())?'same saved connection fingerprint':'historical connection';foreach($p['rows']as$e)$rows[]=[$p['id'],$p['from'],$p['through'],$p['refreshed'],gmdate('Y-m-d\TH:i:s\Z',$p['at']),$connection,$e['transaction'],$e['event'],$e['status'],$e['initiated'],$e['updated'],$e['reference'],$e['reference_type'],$e['gross'],$e['fee'],'Provider activity; overlapping snapshots are not additive and do not verify bank settlement'];}
+  break;
+ }
+ return ['headers'=>array_merge(['schema','entity','currency','period','period_revision','period_state','exported_at_utc'],$headers),'rows'=>array_map(static fn($row)=>array_merge($base,$row),$rows)];
+}
+function finplan_export_response(int $uid,?array $r,array $query):void{
+ if(!$r||!is_string($query['export']??null)||!is_string($query['version']??null)||$query['version']!==(string)$r['version'])throw new InvalidArgumentException('Reload the exact current reporting period.');
+ $data=finplan_export_data($uid,$r,$query['export']);
+ $body=finplan_export_csv($data['headers'],$data['rows']);
+ // All components are canonical retained identifiers or allow-listed types.
+ $filename='wa-finance-'.$r['entity'].'-'.$r['month'].'-'.$r['currency'].'-v'.$r['version'].'-'.$query['export'].'.csv';
+ if(!preg_match('/^[A-Za-z0-9_-]+\.csv$/D',$filename))throw new RuntimeException('Invalid export filename.');
+ header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="'.$filename.'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($body));
+ if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo $body;
+}
