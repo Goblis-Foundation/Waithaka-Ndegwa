@@ -152,6 +152,103 @@ function finplan_statement_save(int $uid,array $r,array $in):array{
  $rows[$id]=$fields+['id'=>$id,'digest'=>$digest,'history'=>$history,'reviewed_at'=>time()];
  $r['statements']=$rows;return finplan_store($uid,$r);
 }
+/** Normalized transaction CSVs are immutable reviewed originals, not
+ * provider-authenticated statements. Rows are staged, never posted on import.
+ * The fixed schema avoids guessing bank-specific columns, currency or signs. */
+function finplan_csv_rows(string $bytes,array $r,string $alias):array{
+ $text=docbox_text($bytes);if(str_starts_with($text,"\xef\xbb\xbf"))$text=substr($text,3);
+ $lines=explode("\n",rtrim($text,"\n"));
+ if(count($lines)<2||count($lines)>101||$lines[0]!=='date,currency,reference,direction,amount,description')throw new InvalidArgumentException('Use the exact CSV header and 1–100 transaction rows.');
+ $rows=[];$seen=[];
+ foreach(array_slice($lines,1)as$i=>$line){
+  if(strlen($line)>2400||!preg_match('/^(?:"(?:[^"]|"")*"|[^",]*)(?:,(?:"(?:[^"]|"")*"|[^",]*))*$/D',$line))throw new InvalidArgumentException('Invalid single-line CSV at row '.($i+2).'.');
+  $cells=str_getcsv($line,',','"','');if(count($cells)!==6)throw new InvalidArgumentException('Each CSV row must have six columns.');
+  [$date,$currency,$reference,$direction,$amount,$description]=$cells;
+  $date=comm_date($date);if(substr($date,0,7)!==$r['month']||$date>cj_today()||$currency!==$r['currency'])throw new InvalidArgumentException('Every row must match the exact reporting month, currency and actual date.');
+  $reference=reader_text($reference,'Statement movement reference',160,true);$description=reader_text($description,'Statement movement description',240,true);
+  if(preg_match('/[\r\n\t]/u',$reference))throw new InvalidArgumentException('Use a single-line movement reference.');
+  $dedupe=field_digest([$r['entity'],$r['currency'],finplan_ref($alias),finplan_ref($reference)]);
+  if(isset($seen[$dedupe]))throw new InvalidArgumentException('Repeated reference within the CSV. Review the original statement rather than dropping rows.');
+  $seen[$dedupe]=true;
+  $fields=['date'=>$date,'currency'=>$currency,'reference'=>$reference,'direction'=>field_choice($direction,['in'=>'Cash in','out'=>'Cash out'],'movement direction'),'amount'=>finplan_amount($amount,'statement movement amount',false,false),'description'=>$description,'dedupe'=>$dedupe,'line'=>$i+2];
+  $id=substr(hash('sha256','statement-line|'.$dedupe),0,32);$rows[$id]=$fields+['id'=>$id,'digest'=>field_digest($fields)];
+ }
+ return $rows;
+}
+function finplan_import_save(int $uid,array $r,array $in):array{
+ if(($in['import_review']??null)!=='1')throw new InvalidArgumentException('Confirm the original, exact account, dates, normalization and currency before staging.');
+ $alias=reader_text($in['import_account']??'','Non-sensitive account label',80,true);
+ if(preg_match('/[\r\n\t]/u',$alias))throw new InvalidArgumentException('Use a single-line account label.');
+ $source=finplan_source($uid,$r,$in['import_source']??null);$doc=docbox_owned($uid,$source['id']);
+ if($doc['format']!=='csv')throw new InvalidArgumentException('Select a reviewed CSV original in Document Inbox.');
+ $rows=finplan_csv_rows(docbox_bytes($doc),$r,$alias);
+ foreach(finplan_rows($uid)as$p)if($p['entity']===$r['entity'])foreach($p['imports']??[]as$existing)if($existing['source']['sha256']===$source['sha256']&&($p['id']!==$r['id']||finplan_ref($existing['account_alias'])!==finplan_ref($alias)))throw new InvalidArgumentException('This original CSV is already retained under another account or reporting period. Reconcile the original import.');
+ $id=substr(hash('sha256','statement-import|'.$r['id'].'|'.field_digest([$source,finplan_ref($alias)])),0,32);
+ $imports=$r['imports']??[];if(isset($imports[$id]))return $r;
+ if(count($imports)>=10)throw new RuntimeException('Statement import capacity reached; preserve the original records.');
+ $imports[$id]=['id'=>$id,'account_alias'=>$alias,'source'=>$source,'rows'=>$rows,'digest'=>field_digest([$source,finplan_ref($alias),$rows]),'created'=>time()];
+ $r['imports']=$imports;return finplan_store($uid,$r);
+}
+function finplan_import_row(array $r,array $in):array{
+ $batch=$r['imports'][field_nonce($in['import_id']??null)]??null;
+ if(!$batch||!is_string($in['import_digest']??null)||!hash_equals($batch['digest'],$in['import_digest']))throw new InvalidArgumentException('Review the exact staged import first.');
+ $row=$batch['rows'][field_nonce($in['import_row']??null)]??null;
+ if(!$row||!is_string($in['row_digest']??null)||!hash_equals($row['digest'],$in['row_digest']))throw new InvalidArgumentException('Review the exact statement row.');
+ return [$batch,$row];
+}
+function finplan_import_match(array $r,array $row):array{
+ foreach($r['entries']as$e)if(hash_equals($e['dedupe'],$row['dedupe'])){
+  if($e['state']!=='observed')return ['state'=>'Reference reserved by a voided observation','entry'=>null];
+  if($e['date']!==$row['date']||$e['direction']!==$row['direction']||$e['amount']!==$row['amount'])return ['state'=>'Reference exists with differing movement details','entry'=>null];
+  return ['state'=>'Exact local movement match','entry'=>$e];
+ }
+ return ['state'=>'Unmatched — review before adopting','entry'=>null];
+}
+function finplan_import_adopt(int $uid,array $r,array $in):array{
+ [$batch,$row]=finplan_import_row($r,$in);
+ if(($in['import_row_review']??null)!=='1')throw new InvalidArgumentException('Confirm the exact actual movement and account from the original statement.');
+ $source=$batch['source'];
+ $token=$source['id'].':'.$source['revision'].':'.$source['sha256'];
+ if(finplan_source($uid,$r,$token)!==$source)throw new InvalidArgumentException('Original statement review changed. Stage the newly reviewed original again.');
+ $match=finplan_import_match($r,$row);if($match['entry'])return $r;
+ foreach(finplan_rows($uid)as$p)if($p['entity']===$r['entity']&&$p['currency']===$r['currency'])foreach($p['entries']as$old)if(hash_equals($old['dedupe'],$row['dedupe']))throw new InvalidArgumentException('This movement reference is already reserved. Review the prior observation.');
+ if(count($r['entries'])>=100)throw new RuntimeException('Monthly observation capacity reached.');
+ $fields=finplan_entry_fields($uid,$r,['date'=>$row['date'],'direction'=>$row['direction'],'amount'=>finplan_decimal($row['amount']),'account_alias'=>$batch['account_alias'],'reference'=>$row['reference'],'description'=>$row['description'],'category'=>$in['category']??null,'source_token'=>$token,'basis'=>'Reviewed original CSV line '.$row['line'],'cash_review'=>'1']);
+ $id=substr(hash('sha256','financial-import-observation|'.$r['id'].'|'.$row['dedupe']),0,32);
+ $r['entries'][$id]=$fields+['id'=>$id,'digest'=>field_digest($fields),'state'=>'observed','created'=>time(),'corrections'=>[],'import_origin'=>['batch'=>$batch['id'],'row'=>$row['id'],'digest'=>$row['digest']]];
+ return finplan_store($uid,$r);
+}
+/** Evidence-only matching against an existing commercial receipt. This does
+ * not create a receipt, apply a payment, infer a merchant payout or update a job. */
+function finplan_receipt_matches(int $uid,array $r,array $row,?array $jobs=null):array{
+ if($row['direction']!=='in')return [];
+ $matches=[];foreach(($jobs??cj_rows($uid,'job'))as$j)if($j['entity']===$r['entity']&&$j['currency']===$r['currency'])foreach($j['payments']??[]as$p){
+  if(empty($p['void'])&&$p['date']===$row['date']&&$p['amount']===$row['amount']&&finplan_ref($p['reference'])===finplan_ref($row['reference'])&&is_string($p['bank_scope']??null)&&is_string($p['digest']??null))$matches[$j['id'].':'.$p['id']]=['job'=>$j['id'],'payment'=>$p['id'],'digest'=>$p['digest'],'bank_scope'=>$p['bank_scope'],'receipt'=>$p['receipt']];
+ }
+ return $matches;
+}
+function finplan_receipt_link(int $uid,array $r,array $in):array{
+ [$batch,$row]=finplan_import_row($r,$in);$source=$batch['source'];$token=$source['id'].':'.$source['revision'].':'.$source['sha256'];
+ if(finplan_source($uid,$r,$token)!==$source)throw new InvalidArgumentException('Statement review changed.');
+ if(($in['receipt_account_review']??null)!=='1')throw new InvalidArgumentException('Independently verify the actual receiving account and exact original commercial receipt.');
+ $matches=finplan_receipt_matches($uid,$r,$row);$key=$in['receipt_match']??null;
+ if(!is_string($key)||!isset($matches[$key])||count($matches)!==1)throw new InvalidArgumentException('A unique exact commercial receipt match is required. Resolve conflicting evidence separately.');
+ $match=$matches[$key];$id=substr(hash('sha256','financial-receipt-link|'.$r['id'].'|'.$row['dedupe']),0,32);$links=$r['receipt_links']??[];
+ $fields=$match+['import'=>$batch['id'],'row'=>$row['id'],'row_digest'=>$row['digest'],'dedupe'=>$row['dedupe'],'source'=>$source,'basis'=>reader_text($in['receipt_basis']??'','Independent account and receipt verification evidence',500,true)];
+ if(isset($links[$id])){if(hash_equals($links[$id]['link_digest'],field_digest($fields)))return $r;throw new InvalidArgumentException('A link already exists for this movement. Retain and reconcile its original evidence.');}
+ foreach(finplan_rows($uid)as$p)foreach($p['receipt_links']??[]as$l)if($l['job']===$match['job']&&$l['payment']===$match['payment'])throw new InvalidArgumentException('This commercial receipt already has retained statement evidence.');
+ if(count($links)>=100)throw new RuntimeException('Receipt evidence capacity reached.');
+ $links[$id]=$fields+['id'=>$id,'link_digest'=>field_digest($fields),'created'=>time()];$r['receipt_links']=$links;return finplan_store($uid,$r);
+}
+function finplan_receipt_status(int $uid,array $r,array $link,?array $jobs=null):string{
+ try{
+  $batch=$r['imports'][$link['import']]??null;$row=$batch['rows'][$link['row']]??null;
+  if(!$row||!hash_equals($row['digest'],$link['row_digest'])||finplan_source_status($uid,$r,$link)!=='review current')return 'Statement evidence changed or unavailable';
+  $matches=finplan_receipt_matches($uid,$r,$row,$jobs);$m=$matches[$link['job'].':'.$link['payment']]??null;
+  if(!$m||count($matches)!==1||!hash_equals($m['digest'],$link['digest'])||!hash_equals($m['bank_scope'],$link['bank_scope']))return 'Commercial receipt changed, voided or ambiguous';
+  return 'Owner-reviewed statement-to-receipt evidence match — no provider settlement verification';
+ }catch(Throwable){return 'Evidence unavailable';}
+}
 function finplan_change(int $uid,string $id,array $in,string $action):array{
  finplan_owner($uid);field_confirm($in);
  // Stable lock order matches the original document and agreement modules.
@@ -167,6 +264,9 @@ function finplan_change(int $uid,string $id,array $in,string $action):array{
     $r['history'][]=['prior'=>$prior,'at'=>time(),'reason'=>reader_text($in['reason']??'','Planning revision reason',500,true)];return finplan_store($uid,array_replace($r,$fields));
    }
    if($action==='statement')return finplan_statement_save($uid,$r,$in);
+   if($action==='statement-import')return finplan_import_save($uid,$r,$in);
+   if($action==='statement-adopt')return finplan_import_adopt($uid,$r,$in);
+   if($action==='statement-receipt')return finplan_receipt_link($uid,$r,$in);
    if($action==='observe'){
     $a=finplan_entry_fields($uid,$r,$in);$nonce=field_nonce($in['request_id']??null);$eid=substr(hash('sha256','financial-movement|'.$id.'|'.$nonce),0,32);
     if(isset($r['entries'][$eid])){if(!hash_equals($r['entries'][$eid]['digest'],field_digest($a)))throw new InvalidArgumentException('This form belongs to a different observation.');return $r;}
