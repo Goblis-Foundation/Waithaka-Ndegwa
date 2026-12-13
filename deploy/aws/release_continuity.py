@@ -40,10 +40,12 @@ def verdict(path: str, status: int, body: bytes) -> str | None:
     if len(html) < 1500 or "<main" not in html.lower() or "<h1" not in html.lower():
         return "page_empty_or_missing_landmarks"
     if path == "/start-here":
-        required = ("Welcome to the journey.", "Explore My Thoughts",
-                    "Explore Startup Journeys", "Choose a practical resource",
-                    "Read Founder Stories")
-        if any(marker not in html for marker in required):
+        # During a rolling release both the previous and current approved
+        # headings can be served. The substantive task markers remain required.
+        titles = ("Welcome to the journey.", "Start here: learn and take your next step")
+        required = ("Explore My Thoughts", "Explore Startup Journeys",
+                    "Choose a practical resource", "Read Founder Stories")
+        if not any(title in html for title in titles) or any(marker not in html for marker in required):
             return "start_here_missing_required_content"
     elif "My Thoughts" not in html:
         return "home_missing_content"
