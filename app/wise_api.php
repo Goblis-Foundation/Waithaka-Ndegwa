@@ -98,7 +98,7 @@ function wise_api_connect_notifications(array $cfg,?callable $send=null): array 
 /** Read-only, explicitly scoped personal balance statement retention.
  * The request plan exposes no token and does not permit arbitrary URLs. */
 function wise_statement_plan(int $uid,array $cfg,array $in,?string $today=null):array{
- if($uid<1||($cfg['user']??null)!==$uid||($cfg['environment']??null)!=='production'||($cfg['probe']['identity']??null)!=='verified'||($cfg['probe']['profile']??null)!==($cfg['profile']??null)||!preg_match('/^[1-9][0-9]{0,29}$/D',(string)($cfg['profile']??'')))throw new InvalidArgumentException('Verify the exact live personal receiving profile first.');
+ if($uid<1||($cfg['user']??null)!==$uid||($cfg['environment']??null)!=='production'||($cfg['probe']['identity']??null)!=='verified'||strtoupper((string)($cfg['probe']['type']??''))!=='PERSONAL'||($cfg['probe']['profile']??null)!==($cfg['profile']??null)||!preg_match('/^[1-9][0-9]{0,29}$/D',(string)($cfg['profile']??'')))throw new InvalidArgumentException('Verify the exact live personal receiving profile first.');
  if(($in['statement_read_confirm']??null)!=='1'||($in['statement_storage_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm the specific statement read and private retention separately.');
  $balance=null;foreach($cfg['probe']['balances']??[]as$b)if(($b['id']??null)===($in['balance']??null))$balance=$b;
  if(!$balance||!preg_match('/^[1-9][0-9]{0,29}$/D',(string)$balance['id'])||!in_array($balance['currency']??null,['EUR','USD','GBP'],true))throw new InvalidArgumentException('Choose a verified currency balance.');
@@ -114,7 +114,7 @@ function wise_statement_plan(int $uid,array $cfg,array $in,?string $today=null):
 }
 function wise_statement_transport(array $cfg,array $plan):array{
  $path=$plan['path']??null;
- if(($cfg['environment']??null)!=='production'||!is_string($path)||!preg_match('~^/profiles/[1-9][0-9]{0,29}/balance-statements/[1-9][0-9]{0,29}/statement\.csv\?currency=(EUR|USD|GBP)&intervalStart=[0-9TZ.%:-]+&intervalEnd=[0-9TZ.%:-]+&type=COMPACT&statementLocale=en$~D',$path)||($plan['profile']??null)!==($cfg['profile']??null))throw new InvalidArgumentException('Unsupported Wise statement route.');
+ if(($cfg['environment']??null)!=='production'||!is_string($path)||!preg_match('~^/profiles/[1-9][0-9]{0,29}/balance-statements/[1-9][0-9]{0,29}/statement\.csv\?currency=(EUR|USD|GBP)&intervalStart=[0-9TZ.%:-]+&intervalEnd=[0-9TZ.%:-]+&type=COMPACT&statementLocale=en$~D',$path)||($plan['profile']??null)!==($cfg['profile']??null)||!str_starts_with($path,'/profiles/'.$cfg['profile'].'/balance-statements/'.($plan['balance']??'').'/statement.csv?'))throw new InvalidArgumentException('Unsupported Wise statement route.');
  $token=$cfg['token']??null;if(!is_string($token)||$token===''||preg_match('/\s/',$token))throw new RuntimeException('Save the approved token securely.');
  $ch=curl_init('https://api.wise.com/2026Q4'.$path);if($ch===false)throw new RuntimeException('Statement transport unavailable.');
  $raw='';try{
@@ -128,7 +128,7 @@ function wise_statement_response(array $response):string{
  if(($response['status']??null)!==200||!is_string($response['type']??null)||!in_array(strtolower(trim(explode(';',$response['type'])[0])),['text/csv','application/csv','application/octet-stream'],true)||!is_string($response['bytes']??null))throw new RuntimeException('The response is not an accepted CSV statement.');
  $raw=$response['bytes'];$text=docbox_text($raw);if(str_starts_with($text,"\xef\xbb\xbf"))$text=substr($text,3);
  $first=explode("\n",$text,2)[0];$header=str_getcsv($first,',','"','');
- if(count($header)<2||count($header)>100||preg_match('/^[\s<{[]/',$first)||trim($first)==='')throw new RuntimeException('Unexpected CSV statement structure. No original retained.');
+ if(count($header)<2||count($header)>100||preg_match('/^[\s<{\[]/',$first)||trim($first)==='')throw new RuntimeException('Unexpected CSV statement structure. No original retained.');
  return $raw;
 }
 function wise_statement_retain(int $uid,array $cfg,array $in,?callable $send=null):array{
@@ -137,7 +137,7 @@ function wise_statement_retain(int $uid,array $cfg,array $in,?callable $send=nul
  $plan=wise_statement_plan($uid,$cfg,$in);
  // Re-read the selected identity and currency account via the existing
  // authenticated probe, then request only the exact reviewed CSV interval.
- if($send===null){$fresh=wise_api_probe($cfg);$verified=false;foreach($fresh['balances']as$b)if($b['id']===$plan['balance']&&$b['currency']===$plan['currency'])$verified=true;if(!$verified)throw new RuntimeException('The previously verified balance is no longer accessible.');$send='wise_statement_transport';}
+ if($send===null){$fresh=wise_api_probe($cfg);if(strtoupper($fresh['type']??'')!=='PERSONAL')throw new RuntimeException('The selected profile is not the verified personal profile.');$verified=false;foreach($fresh['balances']as$b)if($b['id']===$plan['balance']&&$b['currency']===$plan['currency'])$verified=true;if(!$verified)throw new RuntimeException('The previously verified balance is no longer accessible.');$send='wise_statement_transport';}
  $raw=wise_statement_response($send($cfg,$plan));
  $account=hash('sha256',json_encode(['wise-personal-balance-v1',$plan['profile'],$plan['balance'],$plan['currency']],JSON_THROW_ON_ERROR));
  $reference=hash('sha256',json_encode(['wise-balance-statement-v1',$account,$plan['from'],$plan['through'],hash('sha256',$raw)],JSON_THROW_ON_ERROR));
