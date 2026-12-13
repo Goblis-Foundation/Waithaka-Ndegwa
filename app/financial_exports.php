@@ -85,6 +85,7 @@ function finplan_export_data(int $uid,array $r,string $type):array{
  case 'trial':
   $headers=['account_code','account_name','classification','posted_debits','posted_credits','net_debit_minus_credit','posted_journal_count','source_warning_count','qualification'];
   $trial=finbook_trial($uid,$r,finbook_chart($uid,$r));foreach($trial['accounts']as$a)$rows[]=[$a['code'],$a['name'],$a['type'],$a['debit'],$a['credit'],$a['net'],(string)$trial['posted'],(string)count($trial['warnings']),'Posted period movements only; not accumulated balances or statutory accounts'];
+  $rows[]=['TOTAL','Total posted period movements','',$trial['debit'],$trial['credit'],$trial['debit']-$trial['credit'],(string)$trial['posted'],(string)count($trial['warnings']),'Grand total of posted period movements; not accumulated balances or statutory accounts'];
   break;
  case 'paypal':
   $headers=['report_id','from','through','provider_refreshed_utc','retained_at_utc','connection_status_at_export','transaction_id','event_code','provider_status','initiated_utc','updated_utc','related_reference','related_reference_type','gross_signed','fee_signed','coverage'];
