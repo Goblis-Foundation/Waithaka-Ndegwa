@@ -682,6 +682,26 @@ try{
   ph_check(finplan_summary($financeRecord)['observed_out']===0&&count($financeRecord['entries'])===2&&array_values($financeRecord['entries'])[0]['state']==='voided','Voided amount excluded; history retained');
   $cashReplay=array_replace($cash,['version'=>(string)$financeRecord['version'],'request_id'=>bin2hex(random_bytes(16)),'source_token'=>finplan_source_token($financeSource)]);
   ph_check(ph_request($financePath,$cashReplay)['status']===200&&count(finplan_owned($actor,$financeId)['entries'])===2,'Voided evidence reference remains reserved');
+  // Dated forecast uses reviewed evidence, not actual observation totals.
+  $financeRecord=finplan_owned($actor,$financeId);
+  $timingPath=$financePath.'&timing=1';$timingPage=ph_request($timingPath);
+  $anchor=ph_form($timingPage['body'],'timing-anchor')+['timing_start'=>cj_today(),'timing_opening'=>'100.00','timing_source'=>finplan_source_token($statementSource),'timing_basis'=>'Synthetic independently reviewed start-of-day scope','timing_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($timingPath,array_replace($anchor,['timing_review'=>'0']))['status']===200&&empty(finplan_owned($actor,$financeId)['timing']),'Dated forecast requires reviewed starting cash');
+  ph_check(ph_request($timingPath,$anchor)['status']===302,'Reviewed 13-week starting balance retained');
+  $financeRecord=finplan_owned($actor,$financeId);$p=$financeRecord['timing'];
+  $event=['action'=>'timing-item','csrf'=>$anchor['csrf'],'version'=>(string)$financeRecord['version'],'timing_digest'=>$p['digest'],'event_kind'=>'document','event_title'=>'Fixture expected obligation','event_reference'=>'FIXTURE-EXPECTED-001','event_direction'=>'out','event_date'=>cj_today(),'event_amount'=>'125.00','event_source'=>finplan_source_token($payoutSource),'event_basis'=>'Fixture expected obligation date and amount','event_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($timingPath,array_replace($event,['event_date'=>finplan_timing_end($p['end'])]))['status']===200&&empty(finplan_owned($actor,$financeId)['timing']['items']),'Date outside reviewed horizon refused');
+  ph_check(ph_request($timingPath,$event)['status']===302,'Retain expected outflow without posting cash');
+  $financeRecord=finplan_owned($actor,$financeId);$p=$financeRecord['timing'];$event=array_replace($event,['version'=>(string)$financeRecord['version'],'timing_digest'=>$p['digest'],'event_title'=>'Fixture expected receipt','event_reference'=>'FIXTURE-EXPECTED-002','event_direction'=>'in','event_amount'=>'50.00']);
+  ph_check(ph_request($timingPath,$event)['status']===302,'Retain separate same-day expected receipt');
+  $financeRecord=finplan_owned($actor,$financeId);$timed=finplan_timing_view($actor,$financeRecord);
+  ph_check($timed['result']['minimum']===-2500&&$timed['result']['closing']===2500&&$timed['result']['first_shortfall']===cj_today()&&finplan_summary($financeRecord)['observed_in']===1025,'Conservative same-day timing detects shortfall without changing actual cash');
+  $payoutSource=docbox_save_review($actor,$payoutSource['id'],['version'=>(string)$payoutSource['version'],'report'=>'Revised fixture timing source','approve'=>'1']);
+  $timed=finplan_timing_view($actor,$financeRecord);
+  ph_check($timed['result']['blocked']&&$timed['result']['closing']===null&&$timed['result']['stale']===2,'Changed source withholds all projected balances');
+  $anchor=array_replace($anchor,['version'=>(string)$financeRecord['version'],'timing_digest'=>$financeRecord['timing']['digest'],'timing_opening'=>'200.00','timing_reason'=>'Fixture renewed balance and remaining expectations','timing_replace'=>'1']);
+  ph_check(ph_request($timingPath,$anchor)['status']===302,'Explicit new anchor replaces scenario without carrying stale expectations');
+  $financeRecord=finplan_owned($actor,$financeId);ph_check(count($financeRecord['timing']['history'])===1&&count($financeRecord['timing']['history'][0]['prior']['items'])===2&&$financeRecord['timing']['items']===[],'Earlier complete scenario retained');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');
@@ -745,9 +765,16 @@ try{
   $jp=ph_request($jpath);$invoice=ph_form($jp['body'],'invoice')+['issue_date'=>$today,'due_date'=>$today,'source'=>'etims','external_reference'=>'SYNTH-ETIMS-001','evidence'=>'Synthetic official invoice matched to accepted total','official_confirm'=>'1','account_confirm'=>'1','confirm'=>'1'];
   ph_check(ph_request($jpath,array_replace($invoice,['source'=>'buyer_initiated']))['status']===200&&cj_owned($actor,'job',$jid)['invoice']===null,'Buyer-initiated source denied for VAT-registered supplier');
   ph_check(ph_request($jpath,$invoice)['status']===302,'Actual official invoice reference linked without tax submission');
+  $financeRecord=finplan_owned($actor,$financeId);$invoiceCandidate=finplan_timing_invoice($actor,$financeRecord,$jid);
+  $invoiceEvent=['action'=>'timing-item','csrf'=>$anchor['csrf'],'version'=>(string)$financeRecord['version'],'timing_digest'=>$financeRecord['timing']['digest'],'event_kind'=>'invoice','event_invoice'=>$jid,'event_invoice_version'=>(string)$invoiceCandidate['revision'],'event_date'=>$today,'event_amount'=>'100.00','event_basis'=>'Synthetic expected partial collection date','event_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($timingPath,array_replace($invoiceEvent,['event_amount'=>'999999.99']))['status']===200,'Expected receipt cannot exceed exact outstanding invoice balance');
+  ph_check(ph_request($timingPath,$invoiceEvent)['status']===302,'Reviewed expected receipt linked to exact invoice without mutating it');
+  $financeRecord=finplan_owned($actor,$financeId);$item=array_values($financeRecord['timing']['items'])[0];
+  ph_check(finplan_timing_event_status($actor,$financeRecord,$item)==='review current'&&cj_owned($actor,'job',$jid)['version']===$invoiceCandidate['revision'],'Invoice expectation is not an actual receipt');
   $jp=ph_request($jpath);$changeBank=array_replace($bank,ph_form($jp['body'],'profile'),['account'=>'000000000002','verification'=>'Synthetic revised independent bank evidence']);ph_check(ph_request($commercial,$changeBank)['status']===302,'Reviewed account change saved separately');
   $job=cj_owned($actor,'job',$jid);$invPath='/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'].'&type=invoice&format=txt';$held=ph_request($invPath);
   ph_check($held['status']===200&&str_contains($held['body'],'Payment instructions on hold')&&!str_contains($held['body'],'000000000001')&&!str_contains($held['body'],'000000000002'),'Changed bank account holds instructions without silently substituting account');
+  ph_check(finplan_timing_view($actor,$financeRecord)['result']['blocked'],'Changed original invoice receiving account blocks dated projection');
   $jp=ph_request($jpath);$replacement=ph_form($jp['body'],'bank-reissue')+['reason'=>'Synthetic withdrawal and independently reviewed correction','account_confirm'=>'1','client_notice_confirm'=>'1','confirm'=>'1'];
   ph_check(ph_request($jpath,$replacement)['status']===302,'Explicit replacement instructions preserve old receipt and official invoice');
   $job=cj_owned($actor,'job',$jid);ph_check($job['invoice']['bank']['account']==='000000000002'&&$job['invoice']['external_reference']==='SYNTH-ETIMS-001'&&count($job['invoice']['bank_history'])===1&&$job['payments'][$receipt['id']]['receipt']===$receiptRef,'Replacement keeps old bank history, official invoice and receipt identity');
