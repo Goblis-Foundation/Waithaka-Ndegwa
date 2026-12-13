@@ -33,7 +33,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   'opportunity-kenya':['/opportunities','/opportunities/countries'],
   'monthly-roundup':['/newsletter'],
   'newsletter':['/newsletter/preferences/request','/feed.xml','/privacy'],
-  'explore':['/founders/submit','/promote','/contribute'],
+  'explore':['/founders/submit','/promote','/about#goals-2030','/start-here','/resources'],
   'advertise':['/promote','/advertising-policy'],
   'advertising-policy':['/contact','/promote'],
   'promotion-intake':['/contact']
@@ -44,6 +44,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   ok(response&&response.status()===200,key+' rendered real PHP fixture (HTTP 200)');
   const urls=await page.locator('main#main a[href]').evaluateAll(els=>els.map(el=>new URL(el.href).pathname+new URL(el.href).hash));
   for(const path of requiredLinks[key]||[])ok(urls.includes(path),key+' links to '+path+' without a dead-end');
+  ok(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"],.public-explore-strip').count()===0,key+' uses the single public navigation without Support');
+  if(key==='explore')ok(!urls.includes('/contribute'),'All sections does not solicit support');
   const hasCatalogue=key==='my-thoughts'||key==='thought-topic'||key.startsWith('group-')||['opportunities','opportunities-filtered','opportunity-kenya'].includes(key);
   if(hasCatalogue){
    ok(await page.locator('.catalogue-layout > .catalogue-sidebar').count()===1,key+' has one shared category sidebar');
