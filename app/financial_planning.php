@@ -4,6 +4,7 @@ require_once __DIR__.'/custom_jobs.php';
 require_once __DIR__.'/document_inbox.php';
 require_once __DIR__.'/paypal_reporting.php';
 require_once __DIR__.'/financial_exports.php';
+require_once __DIR__.'/financial_overview.php';
 
 /** Private management planning and owner-reviewed cash observations. No
  * connection to bank accounts, statutory accounting, tax or payment writes. */
@@ -383,7 +384,18 @@ function finplan_dispatch(string $path):bool{
  if($path!=='/write/finance')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);return true;}
- $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;
+ $r=null;$rows=[];$docs=[];$statuses=[];$error='';$summary=null;$overview=null;
+ if(array_key_exists('overview',$_GET)){
+  journeys_method(['GET','HEAD']);
+  try{
+   $choice=finplan_overview_choice($_GET);$overview=finplan_overview_build(finplan_rows($uid),$choice);
+   if(array_key_exists('overview_export',$_GET)){finplan_overview_download($overview,$_GET['overview_export'],$_GET['snapshot']??null);return true;}
+  }catch(Throwable $e){
+   if(array_key_exists('overview_export',$_GET)){http_response_code(409);header('Content-Type: text/plain; charset=UTF-8');if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo 'Private overview unavailable or changed. Reload the current view.';return true;}
+   $error=$e instanceof InvalidArgumentException?$e->getMessage():'Some financial periods could not be read. Coverage is incomplete.';
+  }
+  render_write('finance_overview',['writeTitle'=>'Financial overview and forecast','financeOverview'=>$overview,'financeError'=>$error]);return true;
+ }
  try{if(isset($_GET['id']))$r=finplan_owned($uid,field_nonce($_GET['id']));}catch(Throwable){not_found();return true;}
  if(array_key_exists('export',$_GET)){
   journeys_method(['GET','HEAD']);
