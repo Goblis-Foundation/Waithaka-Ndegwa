@@ -3,7 +3,7 @@
 from html.parser import HTMLParser
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 from pathlib import Path
 import hashlib
 import xml.etree.ElementTree as ET
@@ -72,10 +72,66 @@ def verify_public_page(path,html,marker):
     if 'unified-experience.css' not in html or 'unified-experience.js' not in html:failures.append('shared experience assets missing')
     if failures:raise RuntimeError('Public page/SEO acceptance failed: '+path+': '+', '.join(failures))
 
+# Independently pin the approved public category contract, not the database.
+CATEGORY_LABELS=[
+    ('','All categories'),('scholarship','Scholarships'),('fellowship','Fellowships'),
+    ('research','Research opportunities'),('grant','Individual grants'),
+    ('training','Courses and training'),('competition','Competitions and awards'),
+    ('accelerator','Founder programmes'),('startup-capital','Founder funding'),
+    ('conference','Conferences and events'),('call','Other calls')]
+RESOURCE_LINKS=[('/opportunities/jobs',''),('/events',''),('/ubunifu',''),('/ubunifu','jikimu-access')]
+
+class CategoryNavigation(HTMLParser):
+    def __init__(self):
+        super().__init__();self.groups={};self.nav=None;self.link=None
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=='nav':
+            self.nav=a.get('aria-label')
+            if self.nav in ('Opportunity categories','Employment and institutional resources','Article topics'):
+                if self.nav in self.groups:raise RuntimeError('Duplicate category navigation')
+                self.groups[self.nav]=[]
+        if tag=='a' and self.nav in self.groups:
+            self.link=[a.get('href',''),a.get('aria-current',''),[]]
+    def handle_data(self,data):
+        if self.link is not None:self.link[2].append(data)
+    def handle_endtag(self,tag):
+        if tag=='a' and self.link is not None:
+            href,current,parts=self.link
+            self.groups[self.nav].append((href,current,' '.join(''.join(parts).split())))
+            self.link=None
+        if tag=='nav':self.nav=None
+
+def same_origin_link(href):
+    p=urlparse(href);base=urlparse(BASE)
+    if p.scheme or p.netloc:
+        if p.scheme!=base.scheme or p.netloc!=base.netloc:raise RuntimeError('External category destination')
+    if not p.path.startswith('/') or p.path.startswith('//'):raise RuntimeError('Invalid category destination')
+    return p
+
+def verify_category_navigation(html,path='/opportunities',selected=''):
+    p=CategoryNavigation();p.feed(html);p.close()
+    cats=p.groups.get('Opportunity categories',[]);resources=p.groups.get('Employment and institutional resources',[])
+    if len(cats)!=len(CATEGORY_LABELS):raise RuntimeError('Unexpected opportunity category count')
+    for (href,current,label),(key,expected) in zip(cats,CATEGORY_LABELS):
+        u=same_origin_link(href)
+        if label!=expected or u.path!=path or u.fragment or parse_qs(u.query)!=({'type':[key]} if key else {}):
+            raise RuntimeError('Opportunity category label or destination changed')
+        if (current=='page')!=(key==selected):raise RuntimeError('Incorrect selected opportunity category')
+    if len(resources)!=len(RESOURCE_LINKS):raise RuntimeError('Institutional resource count changed')
+    for (href,_,label),(expected_path,fragment) in zip(resources,RESOURCE_LINKS):
+        u=same_origin_link(href)
+        if not label or u.path!=expected_path or u.fragment!=fragment or u.query:
+            raise RuntimeError('Institutional resource destination changed')
+
 def verify():
     for path,marker in [('/explore','All sections'),('/advertise','Suitability comes before payment.'),('/advertising-policy','Advertising with care.')]:
         html,_=read(path)
         verify_public_page(path,html,marker)
+    for path,query,selected in [('/opportunities','',''),('/opportunities','?type=scholarship','scholarship'),('/opportunities/country/kenya','','')]:
+        html,_=read(path+query)
+        verify_category_navigation(html,path,selected)
+    print('PASS: live personal opportunity category labels, selected filters, country destinations and separate institutional resources.')
     html,headers=read('/promote');p=Page();p.feed(html)
     if not p.country or not p.phone or not {'county','sub_county','city','phone','advertising_category','suitability_ack'}<=p.fields or 'Town / Area' not in html:
         raise RuntimeError('Kenya-first intake or suitability controls missing')

@@ -51,17 +51,22 @@ function opportunity_ubunifu_category_review(array $r):?array {
 /** Owner review page inventory of saved public snapshots, including held ones.
  * Does not infer freshness, reopen, rewrite approval digests or publish. */
 function opportunity_category_audit(array $records):array {
-    $counts=array_fill_keys(array_keys(opportunity_public_categories()),0);$source=[];$unknown=0;$held=0;
+    $counts=array_fill_keys(array_keys(opportunity_public_categories()),0);$current=$counts;$upcoming=$counts;$source=[];$unknown=0;$held=0;$unknownRecords=[];
     foreach($records as$r){
         if(($r['kind']??null)!=='opportunity'||!is_array($r['public']['fields']??null)||!empty($r['public']['fields']['sponsored']))continue;
         $type=$r['public']['fields']['type']??null;
-        if(!is_string($type)||!array_key_exists($type,$counts))$unknown++;
-        elseif(!empty($r['public_visible'])&&($r['state']??'')!=='withdrawn'&&opportunity_person_visible_record($r))$counts[$type]++;
+        if(!is_string($type)||!array_key_exists($type,$counts)){
+            $unknown++;$unknownRecords[]=['id'=>(string)($r['id']??''),'title'=>(string)($r['public']['fields']['title']??$r['slug']??'Untitled'),'type'=>is_string($type)?$type:'Missing'];
+        }elseif(!empty($r['public_visible'])&&($r['state']??'')!=='withdrawn'&&opportunity_person_visible_record($r)){
+            $counts[$type]++;$public=ol_public_record($r);
+            if(ol_directory_match($public,''))$current[$type]++;
+            elseif(ol_directory_match($public,'upcoming'))$upcoming[$type]++;
+        }
         if(($check=opportunity_ubunifu_category_review($r))!==null){
             if($check['state']!=='matched')$held++;
             $source[]=$check+['title'=>(string)($r['public']['fields']['title']??$check['slug']),'id'=>(string)($r['id']??'')];
         }
     }
     usort($source,static fn($a,$b)=>[$a['state']==='matched',$a['slug']]<=>[$b['state']==='matched',$b['slug']]);
-    return ['counts'=>$counts,'unknown'=>$unknown,'ubunifu'=>$source,'ubunifu_review_required'=>$held];
+    return ['counts'=>$counts,'current'=>$current,'upcoming'=>$upcoming,'unknown'=>$unknown,'unknown_records'=>$unknownRecords,'ubunifu'=>$source,'ubunifu_review_required'=>$held];
 }

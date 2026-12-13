@@ -256,6 +256,35 @@ fail(){ echo "$*" >&2; exit 1; }
         self.assertIn('<h1>All sections</h1>', source)
         self.assertNotIn('What would you like to do?', source)
 
+    def test_category_navigation_acceptance_preserves_exact_destinations(self):
+        spec = importlib.util.spec_from_file_location(
+            "verify_experience_release", ROOT / "deploy/aws/verify_experience_release.py")
+        assert spec and spec.loader
+        audit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(audit)
+        def fixture(path, selected):
+            cats = ''.join('<a href="' + path + ('?type=' + key if key else '') + '"' +
+                           (' aria-current="page"' if key == selected else '') + '>' + label + '</a>'
+                           for key, label in audit.CATEGORY_LABELS)
+            resources = ''.join('<a href="' + path + ('#' + fragment if fragment else '') +
+                                '">Resource</a>' for path, fragment in audit.RESOURCE_LINKS)
+            return ('<nav aria-label="Opportunity categories">' + cats + '</nav>'
+                    '<nav aria-label="Employment and institutional resources">' + resources + '</nav>')
+        html = fixture('/opportunities', '')
+        audit.verify_category_navigation(html)
+        audit.verify_category_navigation(fixture('/opportunities','scholarship'),'/opportunities','scholarship')
+        audit.verify_category_navigation(fixture('/opportunities/country/kenya',''),'/opportunities/country/kenya')
+        for changed in (
+            html.replace('Research opportunities','Research'),
+            html.replace('?type=research','?type=grant'),
+            html.replace('aria-current="page"',''),
+            html.replace('href="/opportunities/jobs"','href="https://other.example/opportunities/jobs"'),
+            html.replace('href="/ubunifu#jikimu-access"','href="/ubunifu"'),
+            html.replace('</nav>','<a href="/events">Ubunifu</a></nav>',1),
+        ):
+            with self.assertRaises(RuntimeError):
+                audit.verify_category_navigation(changed)
+
     def test_start_here_is_a_real_website_page_not_a_placeholder(self):
         page_source = (ROOT / "views/editorial/start.php").read_text()
         for marker in ("Start here: learn and take your next step", "Explore My Thoughts",

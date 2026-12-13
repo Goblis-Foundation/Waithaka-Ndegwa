@@ -177,6 +177,9 @@ function opportunity_person_legacy_scope_holds(): array {
 }
 function opportunity_person_visible_record(array $record): bool {
     if(($record['kind']??'opportunity')!=='opportunity')return true;
+    $f=$record['public']['fields']??$record['fields']??[];
+    $type=$f['type']??null;
+    if(!is_string($type)||!array_key_exists($type,opportunity_public_categories()))return false;
     $sourceCategory=opportunity_ubunifu_category_review($record);
     if($sourceCategory!==null&&$sourceCategory['state']!=='matched')return false;
     // A documented entity-only round (or unresolved mixed route) cannot be exposed by
@@ -191,9 +194,6 @@ function opportunity_person_visible_record(array $record): bool {
     if(in_array($explicit,['verified','verified_individual'],true))return true;
     if(($record['intake']['applicant_scope']??'')==='individual'&&$explicit!=='editor_verification_required')return true;
 
-    $f=$record['public']['fields']??$record['fields']??[];
-    $type=strtolower(trim((string)($f['type']??'')));
-    if(!in_array($type,['scholarship','fellowship','training','competition','conference','accelerator','research','grant','startup-capital','call'],true))return false;
     $text=mb_strtolower(trim(implode(' ',array_filter([
         (string)($f['title']??''),(string)($f['summary']??''),(string)($f['description']??''),
         (string)($f['eligibility']??''),(string)($f['conditions']??''),(string)($f['benefits']??''),

@@ -53,6 +53,8 @@ $required['public']['person_eligibility_approval']=str_repeat('b',64);
 $ok(!opportunity_person_visible_record($required),'Mismatched proof cannot fall back to legacy heuristic.');
 $required['public']['person_eligibility_approval']=$required['public']['digest'];
 $ok(opportunity_person_visible_record($required),'Matching exact public proof permits personal discovery.');
+$invalidCategory=$required;$invalidCategory['public']['fields']['type']='unknown';
+$ok(!opportunity_person_visible_record($invalidCategory),'An invalid stored category cannot be exposed through a legacy or exact eligibility approval.');
 
 $tip=$personScholarship;$tip['intake']=['source'=>'public_submission','person_eligibility'=>'editor_verification_required'];$tip['person_eligibility_approval']=str_repeat('a',64);
 $ok(!opportunity_person_visible_record($tip),'Private approval cannot expose an unapproved public submission snapshot');
@@ -202,8 +204,13 @@ $unknownTransfer=$fixtureTransfers[0];$unknownTransfer['slug']='unreviewed-insti
 $ok(!opportunity_person_visible_record($unknownTransfer),'Unreviewed source transfer cannot appear as personal listing');
 $independent=$unknownTransfer;unset($independent['curated_release'],$independent['research_origin']);
 $ok(opportunity_ubunifu_category_review($independent)===null&&opportunity_person_visible_record($independent),'Independent reviewed records are not classified by name or source keywords');
-$categoryAudit=opportunity_category_audit(array_merge($fixtureTransfers,[$unknownTransfer]));
-$ok($categoryAudit['counts']['scholarship']===1&&$categoryAudit['counts']['grant']===5&&$categoryAudit['counts']['fellowship']===1&&$categoryAudit['counts']['training']===3&&$categoryAudit['ubunifu_review_required']===1,'Private audit uses the visible approved category and distinguishes holds');
+$invalidCategory['id']=str_repeat('b',32);$invalidCategory['public_visible']=true;$invalidCategory['public']['fields']['sponsored']=false;
+$futureTransfer=$fixtureTransfers[0];$futureTransfer['public']['fields']['opens_at']=time()+86400;
+$historicalTransfer=$fixtureTransfers[1];$historicalTransfer['state']='closed';
+$categoryAudit=opportunity_category_audit(array_merge($fixtureTransfers,[$unknownTransfer,$invalidCategory,$futureTransfer,$historicalTransfer]));
+$ok($categoryAudit['counts']['scholarship']===2&&$categoryAudit['counts']['grant']===6&&$categoryAudit['counts']['fellowship']===1&&$categoryAudit['counts']['training']===3&&$categoryAudit['ubunifu_review_required']===1,'Private audit uses the visible approved category and distinguishes holds');
+$ok($categoryAudit['current']['scholarship']===1&&$categoryAudit['upcoming']['scholarship']===1&&$categoryAudit['current']['grant']===5&&$categoryAudit['counts']['grant']===6,'Audit separates current, upcoming and historical snapshots');
+$ok($categoryAudit['unknown']===1&&$categoryAudit['unknown_records'][0]['id']===$invalidCategory['id'],'Unclassified snapshot remains available to authorised editorial review');
 $ok(array_keys(opportunity_public_categories())===['scholarship','fellowship','research','grant','training','competition','accelerator','startup-capital','conference','call'],'Stable person-focused category taxonomy');
 $nav=(string)file_get_contents(dirname(__DIR__).'/views/desk/index.php');
 $ok(str_contains($nav,'foreach(opportunity_public_categories()')&&str_contains($nav,'aria-label="Employment and institutional resources"')&&str_contains($nav,"opportunity_public_category_label"),'Directory uses common category labels and separates source resources');
