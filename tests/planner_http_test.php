@@ -14,6 +14,7 @@ require_once dirname(__DIR__).'/app/communication.php';
 require_once dirname(__DIR__).'/app/portfolio.php';
 require_once dirname(__DIR__).'/app/executive_projects.php';
 require_once dirname(__DIR__).'/app/executive_ai.php';
+require_once dirname(__DIR__).'/app/chatgpt_launchpad.php';
 require_once dirname(__DIR__).'/app/project_workspace.php';
 require_once dirname(__DIR__).'/app/article_studio.php';
 require_once dirname(__DIR__).'/app/field_operations.php';
