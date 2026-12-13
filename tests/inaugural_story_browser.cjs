@@ -28,6 +28,7 @@ const {findArticleInArchive}=require('./editorial_archive_navigation.cjs');
    assert.equal((await page.locator('main h1').textContent()).replace(/\s+/g,' ').trim(),'Impact-Driven Inspiration: My Journey, Purpose and an Invitation to Connect','Original title preserved');
    assert.equal(await page.locator('.story-chapter').count(),8,'All original chapters are present');
    assert.equal(await page.locator('[data-article-support]').count(),1,'Exactly one support invitation.');
+   assert.equal(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count(),0,'No global contribution navigation');
    assert.ok(await page.locator('[data-article-support] a[href$="/contribute"]').count(),'Existing support route remains.');
    assert.ok(await page.locator('.story-chapter').last().evaluate(el=>el.nextElementSibling?.matches('[data-article-support]')),'Support follows the last story chapter before end navigation.');
    assert.equal(await page.locator('[data-page-outline]').count(),1,'No duplicate page navigation is injected');

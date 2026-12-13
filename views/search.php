@@ -1,7 +1,7 @@
 <?php require_once __DIR__.'/../app/article_banner_policy.php'; ?>
-<section class="section page-intro"><div class="container search-intro-container"><span class="eyebrow">Search</span><h1>Find a thought, a lesson or a useful next step.</h1><p class="lead">Search published writing, Startup Journeys, founder stories, resources, videos and current individual opportunities.</p>
+<section class="section page-intro"><div class="container search-intro-container"><span class="eyebrow">Search</span><h1>Search the website</h1><p class="lead">Search published writing, Startup Journeys, founder stories, resources, videos and current individual opportunities.</p>
   <form class="search-page-form" method="get" action="<?=url('/search')?>" role="search" aria-label="Search public writing, resources and opportunities">
-    <div class="search-control search-control-query"><label for="public-search">Search words or topics</label><input id="public-search" type="search" name="q" value="<?=e($q)?>" placeholder="What would you like to explore?" maxlength="200" aria-describedby="search-form-help" required></div>
+    <div class="search-control search-control-query"><label for="public-search">Search words or topics</label><input id="public-search" type="search" name="q" value="<?=e($q)?>" placeholder="For example, innovation or scholarships" maxlength="200" aria-describedby="search-form-help" required></div>
     <div class="search-control search-control-type"><label for="search-type">Look in</label><select id="search-type" name="type"><?php foreach(discovery_types() as $key=>$label):?><option value="<?=e($key)?>" <?=$type===$key?'selected':''?>><?=e($label)?></option><?php endforeach;?></select></div>
     <button class="button button-primary search-submit" type="submit">Search</button>
   </form>

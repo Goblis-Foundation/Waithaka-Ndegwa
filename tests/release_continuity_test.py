@@ -25,10 +25,12 @@ def page(marker: str) -> bytes:
 
 class ContinuityTests(unittest.TestCase):
     def test_complete_start_here_and_home_accepted(self):
-        start = page('Welcome to the journey. Explore My Thoughts. '
-                     'Explore Startup Journeys. Choose a practical resource. '
-                     'Read Founder Stories')
-        self.assertIsNone(m.verdict("/start-here", 200, start))
+        for title in ("Welcome to the journey.", "Start here: learn and take your next step"):
+            start = page(title + ' Explore My Thoughts. Explore Startup Journeys. '
+                         'Choose a practical resource. Read Founder Stories')
+            self.assertIsNone(m.verdict("/start-here", 200, start))
+            self.assertEqual(m.verdict("/start-here", 200, page(title)),
+                             "start_here_missing_required_content")
         self.assertIsNone(m.verdict("/", 200, page("My Thoughts")))
         self.assertIsNone(m.verdict("/healthz", 200, b'{"ok":true}'))
 
@@ -197,9 +199,30 @@ fail(){ echo "$*" >&2; exit 1; }
             ["env Updating Green previous"] * 3 + ["env Ready Green expected"])
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_explore_requires_useful_destinations_but_rejects_global_support(self):
+        spec = importlib.util.spec_from_file_location(
+            "verify_sitewide_journeys", ROOT / "deploy/aws/verify_sitewide_journeys.py")
+        assert spec and spec.loader
+        audit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(audit)
+        source = ('<link rel="canonical" href="https://www.waithakandegwa.com/explore">'
+                  '<main><h1>All sections</h1>'
+                  '<a href="/opportunities">Opportunities</a>'
+                  '<a href="/founders/submit">Share a story</a>'
+                  '<a href="/promote">Promote</a>')
+        good = audit.Page()
+        good.feed(source + '</main>')
+        self.assertEqual(audit.verify("/explore", good, len(source)), [])
+        bad = audit.Page()
+        bad.feed(source + '<a href="/contribute">Support</a></main>')
+        self.assertIn("/explore: unexpected global Support link", audit.verify("/explore", bad, len(source)))
+        # The contextual contribution route remains in the read-only audit.
+        self.assertIn("/contribute", audit.PAGES)
+        self.assertIn("contribution_acknowledgement", audit.REQUIRED_FIELDS["/contribute"])
+
     def test_start_here_is_a_real_website_page_not_a_placeholder(self):
         page_source = (ROOT / "views/editorial/start.php").read_text()
-        for marker in ("Welcome to the journey.", "Explore My Thoughts",
+        for marker in ("Start here: learn and take your next step", "Explore My Thoughts",
                        "Explore Startup Journeys", "Choose a practical resource",
                        "Read Founder Stories"):
             self.assertIn(marker, page_source)
