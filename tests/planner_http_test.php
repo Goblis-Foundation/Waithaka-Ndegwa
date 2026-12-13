@@ -600,9 +600,23 @@ try{
   ph_check(ph_request($financePath,$statement)['status']===302,'Retain separate owner line-review declaration');
   $financeRecord=finplan_owned($actor,$financeId);$statementRecord=$financeRecord['statements'][$statementId];
   ph_check(count($statementRecord['history'])===1&&finplan_statement_status($actor,$financeRecord,$statementRecord,$status)==='Owner-reviewed lines and totals match — local evidence only','Statement review retained without external settlement claim');
+  $csvBytes="date,currency,reference,direction,amount,description\n".cj_today().",KES,FIXTURE-MOVE-001,out,25.05,Existing movement\n".cj_today().",KES,FIXTURE-CSV-002,in,10.25,\"New, reviewed movement\"\n";
+  $csvSource=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Synthetic bank CSV','storage_consent'=>'1'],$csvBytes,'fixture-bank.csv');
+  $csvSource=docbox_save_review($actor,$csvSource['id'],['version'=>(string)$csvSource['version'],'report'=>'Reviewed synthetic original CSV','approve'=>'1']);
+  $financePage=ph_request($financePath);$import=ph_form($financePage['body'],'statement-import')+['import_account'=>'Fixture account A','import_source'=>finplan_source_token($csvSource),'import_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($financePath,array_replace($import,['import_review'=>'0']))['status']===200&&empty(finplan_owned($actor,$financeId)['imports']),'CSV staging requires original account review');
+  ph_check(ph_request($financePath,$import)['status']===302,'Reviewed CSV lines staged');
+  $financeRecord=finplan_owned($actor,$financeId);$batch=array_values($financeRecord['imports'])[0];$csvRows=array_values($batch['rows']);
+  ph_check(count($csvRows)===2&&count($financeRecord['entries'])===1&&finplan_import_match($financeRecord,$csvRows[0])['entry']['id']===$cashEntry['id'],'Staging does not post and exact existing line matched');
+  $import['version']=(string)$financeRecord['version'];ph_check(ph_request($financePath,$import)['status']===302&&count(finplan_owned($actor,$financeId)['imports'])===1,'Replay of same CSV source does not duplicate staging');
+  $financePage=ph_request($financePath);$adopt=ph_form($financePage['body'],'statement-adopt')+['category'=>'commercial','import_row_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($financePath,array_replace($adopt,['row_digest'=>str_repeat('0',64)]))['status']===200,'Altered staged row digest rejected');
+  ph_check(ph_request($financePath,$adopt)['status']===302,'Exact reviewed statement row adopted once');
+  $financeRecord=finplan_owned($actor,$financeId);foreach($financeRecord['entries']as$importedEntry)if($importedEntry['reference']==='FIXTURE-CSV-002')$status[$importedEntry['id']]='review current';ph_check(count($financeRecord['entries'])===2&&finplan_summary($financeRecord)['observed_in']===1025,'Reviewed import affects cash observation totals only after adoption');
+  $adopt['version']=(string)$financeRecord['version'];ph_check(ph_request($financePath,$adopt)['status']===302&&count(finplan_owned($actor,$financeId)['entries'])===2,'Adoption replay does not duplicate movement');
   $cashReplay=array_replace($cash,['version'=>(string)$financeRecord['version']]);
-  ph_check(ph_request($financePath,$cashReplay)['status']===302&&count(finplan_owned($actor,$financeId)['entries'])===1,'Exact observation request reopens without duplicate');
-  ph_check(ph_request($financePath,array_replace($cashReplay,['request_id'=>bin2hex(random_bytes(16)),'reference'=>' fixture-move-001 ']))['status']===200&&count(finplan_owned($actor,$financeId)['entries'])===1,'Normalized cash movement reference prevents duplication');
+  ph_check(ph_request($financePath,$cashReplay)['status']===302&&count(finplan_owned($actor,$financeId)['entries'])===2,'Exact observation request reopens without duplicate');
+  ph_check(ph_request($financePath,array_replace($cashReplay,['request_id'=>bin2hex(random_bytes(16)),'reference'=>' fixture-move-001 ']))['status']===200&&count(finplan_owned($actor,$financeId)['entries'])===2,'Normalized cash movement reference prevents duplication');
   $usdPeriod=finplan_create($actor,array_replace($financeCreate,['currency'=>'USD']));
   ph_check($usdPeriod['id']!==$financeId&&finplan_summary($usdPeriod)['observed_out']===0,'Separate currency has independent records');
   $financePage=ph_request($financePath);$correct=ph_form($financePage['body'],'correct')+$cash;
@@ -621,9 +635,9 @@ try{
   $financePage=ph_request($financePath);$void=ph_form($financePage['body'],'void')+['reason'=>'Fixture void review','confirm'=>'1'];
   ph_check(ph_request($financePath,$void)['status']===302,'Void retains incorrect observation');
   $financeRecord=finplan_owned($actor,$financeId);
-  ph_check(finplan_summary($financeRecord)['observed_out']===0&&count($financeRecord['entries'])===1&&array_values($financeRecord['entries'])[0]['state']==='voided','Voided amount excluded; history retained');
+  ph_check(finplan_summary($financeRecord)['observed_out']===0&&count($financeRecord['entries'])===2&&array_values($financeRecord['entries'])[0]['state']==='voided','Voided amount excluded; history retained');
   $cashReplay=array_replace($cash,['version'=>(string)$financeRecord['version'],'request_id'=>bin2hex(random_bytes(16)),'source_token'=>finplan_source_token($financeSource)]);
-  ph_check(ph_request($financePath,$cashReplay)['status']===200&&count(finplan_owned($actor,$financeId)['entries'])===1,'Voided evidence reference remains reserved');
+  ph_check(ph_request($financePath,$cashReplay)['status']===200&&count(finplan_owned($actor,$financeId)['entries'])===2,'Voided evidence reference remains reserved');
   ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeFinanceMail,'Financial planning does not queue or send mail');
   // Synthetic custom-job journey: independent seller, exact accepted scope, local payment evidence and restricted identifiers.
   $commercial='/write/jobs';$today=cj_today();$jp=ph_request($commercial);ph_check($jp['status']===200&&str_contains($jp['body'],'Jobs, quotations')&&str_contains($jp['headers']['cache-control']??'','no-store'),'Private owner commercial centre renders');
