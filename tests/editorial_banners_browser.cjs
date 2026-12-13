@@ -69,7 +69,7 @@ const fs=require('node:fs');const path=require('node:path');const assert=require
    assert.equal(await page.locator('a[target],base[target]').count(),0,'Public links use the current tab');
    assert.equal(await page.locator('[data-opportunity-support]').count(),0,'Compact opportunities landing omits the contribution callout');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-   const fullDirectory=await page.goto(base+'/opportunities?browse=all',{waitUntil:'networkidle'});assert.equal(fullDirectory.status(),200);assert.equal(await page.locator('[data-opportunity-support]').count(),1,'Full opportunity directory retains voluntary support');
+   const fullDirectory=await page.goto(base+'/opportunities?browse=all',{waitUntil:'networkidle'});assert.equal(fullDirectory.status(),200);assert.equal(await page.locator('[data-opportunity-support]').count(),0,'Opportunity directory contains no support solicitation');
    if(width===390||width===1440)await page.screenshot({path:path.join(out,'directory-'+width+'.png'),fullPage:true});
   }
   for(const entry of added){
