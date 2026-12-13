@@ -175,7 +175,7 @@ function chatlaunch_dispatch(string $path):bool {
   $action=$_POST['action']??'';
   if($action==='import'){$r=chatlaunch_import($uid,$_POST);flash('success',$r['created'].' shortcut(s) saved; '.$r['duplicates'].' already retained. Original ChatGPT records are unchanged.');}
   elseif($action==='edit'){chatlaunch_edit($uid,$_POST);flash('success','Local shortcut updated. Original ChatGPT project or conversation is unchanged.');}
-  elseif($action==='project_link'){$l=chatlaunch_project_link($uid,$_POST);flash('success','Local project association saved. Native ChatGPT records are unchanged.');if(!empty($l['local_project']))redirect(url('/write/projects?id='.$l['local_project']));}
+  elseif($action==='project_link'){$l=chatlaunch_project_link($uid,$_POST);flash('success','Local project association saved. Native ChatGPT records are unchanged.');if(!empty($l['local_project']))redirect(url(($uid===(int)(comm_config()['owner']??0)?'/write/project-workspace':'/write/projects').'?id='.$l['local_project']));}
   elseif($action==='bridge'){chatlaunch_bridge_set($uid,$_POST);flash('success','Local read-only connection policy saved. This does not install or connect a ChatGPT plugin.');}
   elseif($action==='context'){
    if(($_POST['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm preparing the selected minimal context.');

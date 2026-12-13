@@ -84,9 +84,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('[data-writer-post]').count()===0,'Main dashboard contains no article feed');
  ok(await page.locator('.executive-deadlines li').count()===1,'Dashboard shows the retained urgent commitment');
  ok(await page.locator('.executive-metrics a').count()===4,'Executive overview exposes four work metrics');
- ok(await page.locator('#projects [aria-label="Native ChatGPT projects"] .project-list a').count()===1,'Home includes the saved native project');
- ok(await page.locator('#projects [aria-label="Native ChatGPT projects"] .project-list a').getAttribute('target')==='_blank','Native project opens in its original workspace');
- ok(await page.locator('#projects [aria-label="Local executive projects"] .project-list a').count()===1,'Local plan remains separately accessible');
+ const nativeList=page.locator('#projects [aria-label="Native ChatGPT projects"] .project-list');
+ const linked=nativeList.locator('li').first(),unlinked=nativeList.locator('li').nth(1);
+ ok(await nativeList.locator('li').count()===2,'Home retains both linked and unlinked original project records');
+ ok((await linked.locator(':scope > a').getAttribute('href')).includes('/write/project-workspace?id=')&&!(await linked.locator(':scope > a').getAttribute('target')),'Linked project opens inside Waithaka Ndegwa');
+ ok(await linked.locator('.project-list-secondary a[target="_blank"][rel="noopener noreferrer"][href^="https://chatgpt.com/"]').count()===1,'Original project is retained only as secondary recovery access');
+ ok((await unlinked.locator(':scope > a').getAttribute('href')).includes('/write/chatgpt#shortcut-')&&!(await unlinked.locator(':scope > a').getAttribute('target')),'Unlinked project opens local association setup without redirect');
+ const localProject=page.locator('#projects [aria-label="Local executive projects"] .project-list a');
+ ok(await localProject.count()===1&&(await localProject.getAttribute('href')).includes('/write/project-workspace?id='),'Local project opens internal AI workspace');
  await page.goto(host+'module-articles.html');
  ok(await page.locator('[data-writer-post]:visible').count()===6,'Dedicated library starts with six recent articles');
  await page.locator('[data-writer-more]').click();
@@ -112,6 +117,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok((await page.locator('#attention').textContent()).includes('Unknown'),'Unknown devices are not zero');
  await page.goto(host+'module-dashboard-collaborator.html');
  ok(await page.locator('#attention a[href$="/write/activation"]').count()===0,'Owner acceptance is not offered to collaborators');
+ ok(await page.locator('#projects a[href*="/write/project-workspace"]').count()===0,'Collaborators do not get owner-only AI project links');
  ok(await page.locator('#attention a[href*="tab=inbox"]').count()===0,'Owner correspondence summary is not shared with collaborators');
  await page.locator('.dashboard-journeys summary').click();
  ok(await page.locator('.dashboard-journeys article').count()===8&&await page.locator('.dashboard-journeys article a[href$="/write/desk/reviews"]').count()===0,'Collaborators retain the eight shared journeys without the owner-only opportunity management route');

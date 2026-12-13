@@ -14,6 +14,8 @@ require_once dirname(__DIR__).'/app/communication.php';
 require_once dirname(__DIR__).'/app/portfolio.php';
 require_once dirname(__DIR__).'/app/executive_projects.php';
 require_once dirname(__DIR__).'/app/executive_ai.php';
+require_once dirname(__DIR__).'/app/chatgpt_launchpad.php';
+require_once dirname(__DIR__).'/app/project_workspace.php';
 require_once dirname(__DIR__).'/app/article_studio.php';
 require_once dirname(__DIR__).'/app/field_operations.php';
 require_once dirname(__DIR__).'/app/speeches.php';
@@ -41,6 +43,7 @@ function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessio
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
+ ph_check(ph_request('/write/project-workspace')['status']===302,'Anonymous AI projects workspace is private');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
  $login=ph_request('/write/login');ph_check(ph_request('/write/login',ph_form($login['body'],'login')+['email'=>$email,'password'=>$password,'trust_device'=>'1'])['status']===302,'Remembered fixture sign-in');
@@ -1094,6 +1097,89 @@ try{
   }finally{db()->prepare('DELETE FROM posts WHERE id=?')->execute([$articleFixtureId]);}
   $aiProject=execproj_create($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic AI project preview','entity'=>'ubunifu-institute','objective'=>'Review retained project evidence','responsible'=>'PRIVATE-AI-RESPONSIBILITY-FIXTURE','timezone'=>'Africa/Nairobi','confirm'=>'1']);
   try{
+   $workPath='/write/project-workspace?id='.$aiProject['id'];$workPage=ph_request($workPath);
+   ph_check($workPage['status']===200&&str_contains($workPage['body'],'AI project workspace')&&str_contains($workPage['headers']['cache-control']??'','no-store'),'Internal owner project workspace renders privately');
+   $workForm=ph_form($workPage['body'],'thread-create')+['title'=>'Synthetic retained conversation','confirm'=>'1'];
+   ph_check(ph_request($workPath,array_replace($workForm,['csrf'=>'bad']))['status']===419,'Workspace changes require CSRF');
+   ph_check(ph_request($workPath,$workForm)['status']===302,'Internal conversation retained without inference');
+   $workspace=projectwork_get($actor,$aiProject);$thread=array_key_first($workspace['threads']);$threadPath=$workPath.'&thread='.$thread;
+   ph_check(ph_request($workPath,$workForm)['status']===200&&projectwork_get($actor,$aiProject)===$workspace,'Stale conversation creation cannot duplicate records');
+   $threadPage=ph_request($threadPath);$contextForm=ph_form($threadPage['body'],'save-context')+['instructions'=>'Synthetic project instruction','source_note'=>'Owner-selected synthetic original chat excerpt','source_label'=>'Reviewed original context','confirm'=>'1'];
+   ph_check(ph_request($threadPath,$contextForm)['status']===302,'Explicit local project instructions and selected original context saved');
+   $threadPage=ph_request($threadPath);$prepare=ph_form($threadPage['body'],'prepare')+['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic question','include_notes'=>'1'];
+   ph_check(ph_request($threadPath,$prepare)['status']===302,'Prepare retained exact provider preview without inference');
+   $threadPage=ph_request($threadPath);$workspace=projectwork_get($actor,$aiProject);
+   ph_check(str_contains($threadPage['body'],'Synthetic question')&&str_contains($threadPage['body'],'Owner-selected synthetic original chat excerpt')&&isset($workspace['threads'][$thread]['pending'])&&count($workspace['threads'][$thread]['turns'])===0,'Preview includes only explicitly selected project context');
+   $send=ph_form($threadPage['body'],'send');
+   ph_check(str_contains(ph_request($threadPath,$send)['body'],'Confirm sending this exact preview')&&projectwork_get($actor,$aiProject)===$workspace,'No provider request without exact preview consent');
+   ph_check(str_contains(ph_request($threadPath,array_replace($send,['consent'=>'1','preview_digest'=>str_repeat('0',64)]))['body'],'Preview changed')&&projectwork_get($actor,$aiProject)===$workspace,'Forged preview digest rejected before inference');
+   ph_check(str_contains(ph_request($threadPath,$send+['consent'=>'1'])['body'],'not enabled for executive requests')&&projectwork_get($actor,$aiProject)===$workspace,'Disabled provider cannot consume a pending preview');
+   ph_check(ph_request($threadPath,ph_form($threadPage['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard unsent preview locally');
+   ph_check(!isset(projectwork_get($actor,$aiProject)['threads'][$thread]['pending'])&&execproj_owned($actor,$aiProject['id'])===$aiProject,'Workspace does not mutate original project plan');
+   $threadPage=ph_request($threadPath);
+   $importForm=ph_form($threadPage['body'],'thread-import')+['title'=>'Fixture imported history','import_label'=>'Selected original conversation','transcript'=>json_encode([['role'=>'user','content'=>'IMPORTED-SELECTED-FIXTURE'],['role'=>'assistant','content'=>'IMPORTED-UNSELECTED-FIXTURE']]),'confirm'=>'1'];
+   ph_check(str_contains(ph_request($threadPath,$importForm)['body'],'Confirm authorization'),'Historical transcript requires explicit authorization');
+   $importForm['import_authorized']='1';
+   ph_check(str_contains(ph_request($threadPath,array_replace($importForm,['transcript'=>'[{"role":"system","content":"Invalid role"}]']))['body'],'only user or assistant'),'Reject imported system and tool messages');
+   ph_check(ph_request($threadPath,$importForm)['status']===302,'Selected historical transcript retained locally');
+   $importedWorkspace=projectwork_get($actor,$aiProject);$importedId=$importForm['request_id'];$importedThread=$importedWorkspace['threads'][$importedId];$importedPath=$workPath.'&thread='.$importedId;
+   ph_check(count($importedThread['imported']['messages'])===2&&$importedThread['turns']===[]&&str_contains(ph_request($importedPath)['body'],'Imported historical transcript'),'Imported history is separate from actual API attempt receipts');
+   $duplicate=ph_form(ph_request($importedPath)['body'],'thread-import')+array_diff_key($importForm,array_flip(['request_id','project_version','workspace_version','csrf','action']));
+   ph_check(str_contains(ph_request($importedPath,$duplicate)['body'],'already retained'),'Duplicate historical transcript cannot create another conversation');
+   $source=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'ubunifu-institute','title'=>'Fixture AI project evidence','storage_consent'=>'1'],'Original synthetic project document bytes','fixture-project-ai.txt');
+   $source=docbox_save_review($actor,$source['id'],['version'=>(string)$source['version'],'report'=>'SELECTED-REVIEW-EXCERPT and UNSELECTED-PRIVATE-REVIEW','approve'=>'1']);
+   $other=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'goblis-foundation','title'=>'OTHER-ENTITY-PRIVATE-TITLE','storage_consent'=>'1'],'Synthetic other organisation bytes','fixture-other-project-ai.txt');
+   $other=docbox_save_review($actor,$other['id'],['version'=>(string)$other['version'],'report'=>'Other organisation reviewed text','approve'=>'1']);
+   $importPage=ph_request($importedPath);ph_check(str_contains($importPage['body'],'Fixture AI project evidence')&&!str_contains($importPage['body'],'OTHER-ENTITY-PRIVATE-TITLE')&&!str_contains($importPage['body'],'UNSELECTED-PRIVATE-REVIEW'),'Document selector exposes only exact-context review metadata, never full report');
+   $prep=ph_form($importPage['body'],'prepare')+['mode'=>'lead','provider'=>'openai','prompt'=>'Continue from selected context','import_messages'=>['1'],'document_token'=>doclib_token($source),'document_excerpt'=>'SELECTED-REVIEW-EXCERPT'];
+   ph_check(str_contains(ph_request($importedPath,array_replace($prep,['document_token'=>doclib_token($other),'document_excerpt'=>'Other organisation reviewed text']))['body'],'exact project organisation'),'Cross-context excerpt rejected before preview');
+   ph_check(str_contains(ph_request($importedPath,array_replace($prep,['document_excerpt'=>'Invented quote']))['body'],'exact excerpt'),'Fabricated excerpt rejected');
+   ph_check(ph_request($importedPath,$prep)['status']===302,'Retain selected historical messages and exact document excerpt preview');
+   $pending=projectwork_get($actor,$aiProject)['threads'][$importedId]['pending'];$selected=json_decode($pending['source'],true,16,JSON_THROW_ON_ERROR);
+   ph_check(count($selected['selected_historical_transcript']['messages'])===1&&str_contains($pending['source'],'IMPORTED-SELECTED-FIXTURE')&&!str_contains($pending['source'],'IMPORTED-UNSELECTED-FIXTURE')&&str_contains($pending['source'],'SELECTED-REVIEW-EXCERPT')&&!str_contains($pending['source'],'UNSELECTED-PRIVATE-REVIEW'),'Exact provider preview includes only selected transcript message and document text');
+   $source=docbox_save_review($actor,$source['id'],['version'=>(string)$source['version'],'report'=>'Changed reviewed evidence','approve'=>'1']);
+   $staleSend=ph_form(ph_request($importedPath)['body'],'send')+['consent'=>'1'];
+   ph_check(str_contains(ph_request($importedPath,$staleSend)['body'],'document changed')&&projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']===$pending,'Changed original review blocks send before provider configuration');
+   ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard changed preview and retain imported history');
+   ph_check(execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No native, source, project plan or external AI mutation from selected import and evidence review');
+   // Synthetic completed local-turn receipts exercise the review handoff without invoking a provider.
+   $reviewKey=executive_ai_review_key($actor,$aiProject['id']);
+   $reviewPrepare=ph_form(ph_request($importedPath)['body'],'prepare')+['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic review handoff fixture'];
+   ph_check(ph_request($importedPath,$reviewPrepare)['status']===302,'Prepare exact lead handoff fixture');
+   $w=projectwork_get($actor,$aiProject);$d=$w['threads'][$importedId]['pending'];$leadId=$d['id'];$response='Synthetic completed lead response for review';
+   unset($w['threads'][$importedId]['pending']);$w['threads'][$importedId]['turns'][$leadId]=$d+['state'=>'completed suggestion','attempted'=>time(),'finished'=>time(),'response'=>$response,'response_digest'=>hash('sha256',$response)];$w['version']++;comm_put(projectwork_key($actor,$aiProject['id']),$w);
+   $saveReview=ph_form(ph_request($importedPath)['body'],'promote-review');
+   ph_check(str_contains(ph_request($importedPath,$saveReview)['body'],'Confirm')&&comm_get($reviewKey,[])===[],'No review retention without explicit confirmation');
+   ph_check(str_contains(ph_request($importedPath,array_replace($saveReview,['confirm'=>'1','response_digest'=>str_repeat('0',64)]))['body'],'Selected response changed')&&comm_get($reviewKey,[])===[],'Forged response digest rejected');
+   $saveReview['confirm']='1';ph_check(ph_request($importedPath,$saveReview)['status']===302,'Exact synthetic completed turn retained as existing project AI review');
+   $retained=comm_get($reviewKey,[]);ph_check(count($retained)===1&&$retained[$leadId]['workspace_thread']===$importedId&&$retained[$leadId]['response']===$response,'Review retains exact turn provenance and response');
+   ph_check(ph_request($importedPath,$saveReview)['status']===302&&comm_get($reviewKey,[])===$retained,'Repeated retention is idempotent');
+   $auditPrepare=ph_form(ph_request($importedPath)['body'],'prepare')+['mode'=>'audit','provider'=>'anthropic','prompt'=>'Synthetic independent audit fixture','audit_turn'=>$leadId];
+   ph_check(ph_request($importedPath,$auditPrepare)['status']===302,'Prepare audit against exact completed local OpenAI turn');
+   $w=projectwork_get($actor,$aiProject);$d=$w['threads'][$importedId]['pending'];$auditId=$d['id'];$auditText='Synthetic independent audit finding: verify the cited evidence.';
+   unset($w['threads'][$importedId]['pending']);$w['threads'][$importedId]['turns'][$auditId]=$d+['state'=>'completed suggestion','attempted'=>time(),'finished'=>time(),'response'=>$auditText,'response_digest'=>hash('sha256',$auditText)];$w['version']++;comm_put(projectwork_key($actor,$aiProject['id']),$w);
+   $auditSave=array_replace(ph_form(ph_request($importedPath)['body'],'promote-review'),['turn'=>$auditId,'response_digest'=>hash('sha256',$auditText),'confirm'=>'1']);
+   ph_check(ph_request($importedPath,$auditSave)['status']===302,'Retain completed audit linked to the retained lead response');
+   $retained=comm_get($reviewKey,[]);ph_check(count($retained)===2&&$retained[$auditId]['audit_of']===$leadId&&$retained[$auditId]['audit_digest']===$retained[$leadId]['digest'],'Independent review provenance preserved');
+   $remedy=executive_ai_remediation_source($actor,$aiProject,['audit_review'=>$auditId,'audit_digest'=>$retained[$auditId]['digest'],'audit_excerpt'=>'verify the cited evidence','audit_severity'=>'medium']);
+   ph_check($remedy['review']===$auditId&&execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Existing explicit remediation can use retained audit; no milestone or external action automatically created');
+   $beforeExport=projectwork_get($actor,$aiProject);
+   $exportForm=ph_form(ph_request($importedPath)['body'],'export-conversation')+['format'=>'json','export_history'=>['1'],'export_turns'=>[$leadId],'confirm'=>'1'];
+   ph_check(str_contains(ph_request($importedPath,$exportForm)['body'],'unencrypted local file'),'Private transcript download requires separate data consent');
+   $exportForm['private_download']='1';
+   ph_check(ph_request($importedPath,array_replace($exportForm,['csrf'=>'bad']))['status']===419,'Transcript download requires valid CSRF');
+   ph_check(str_contains(ph_request($importedPath,array_replace($exportForm,['workspace_version'=>'0']))['body'],'Project or conversation changed'),'Stale transcript selection cannot export');
+   ph_check(str_contains(ph_request($importedPath,array_replace($exportForm,['export_turns'=>[str_repeat('f',32)]]))['body'],'exact completed local AI response'),'Forged or missing completed turn cannot export');
+   ph_check(str_contains(ph_request($importedPath,$exportForm+['export_instructions'=>'1'])['body'],'JSON contains only'),'Portable JSON does not silently include private instructions');
+   $download=ph_request($importedPath,$exportForm);
+   $downloadRows=json_decode($download['body'],true,8,JSON_THROW_ON_ERROR);
+   ph_check($download['status']===200&&str_contains($download['headers']['content-type']??'','application/json')&&str_contains($download['headers']['content-disposition']??'','attachment;')&&str_contains($download['headers']['cache-control']??'','no-store')&&$downloadRows===[['role'=>'user','content'=>'IMPORTED-SELECTED-FIXTURE'],['role'=>'user','content'=>'Synthetic review handoff fixture'],['role'=>'assistant','content'=>$response]],'Private portable transcript contains exactly selected messages, in order, and no hidden context');
+   $roundtrip=projectwork_import_transcript(['import_authorized'=>'1','transcript'=>$download['body'],'import_label'=>'Synthetic round-trip']);
+   ph_check(count($roundtrip['messages'])===3&&$roundtrip['messages'][2]['content']===$response,'Portable transcript can be reimported as historical material without provider claims');
+   $textDownload=ph_request($importedPath,array_replace($exportForm,['format'=>'txt','export_instructions'=>'1']));
+   ph_check($textDownload['status']===200&&str_contains($textDownload['headers']['content-type']??'','text/plain')&&str_contains($textDownload['body'],'Synthetic project instruction')&&str_contains($textDownload['body'],'unverified suggestion')&&!str_contains($textDownload['body'],'IMPORTED-UNSELECTED-FIXTURE')&&!str_contains($textDownload['body'],$auditText)&&!str_contains($textDownload['body'],'Owner-selected synthetic original chat excerpt'),'Readable continuity text distinguishes provenance and exports only selected notes and turns');
+   ph_check(projectwork_get($actor,$aiProject)===$beforeExport&&comm_get($reviewKey,[])===$retained&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Conversation downloads do not alter workspace, saved reviews or provider receipts');
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$reviewKey]);
    $aiProjectPage=ph_request('/write/projects?id='.$aiProject['id']);ph_check($aiProjectPage['status']===200&&str_contains($aiProjectPage['body'],'/write/ai?project='.$aiProject['id']),'Owner project provides exact review route');
    $aiPreviewPage=ph_request('/write/ai?project='.$aiProject['id']);ph_check($aiPreviewPage['status']===200&&str_contains($aiPreviewPage['body'],'Review retained project evidence')&&!str_contains($aiPreviewPage['body'],'PRIVATE-AI-RESPONSIBILITY-FIXTURE')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Local preview has no provider attempt and excludes responsibility labels');
    $codingPage=ph_request('/write/ai?project='.$aiProject['id'].'&mode=coding');
@@ -1120,7 +1206,7 @@ try{
     $remReadback=ph_request($auditReviewPath);ph_check($remReadback['status']===200&&str_contains($remReadback['body'],'Accepted Claude audit finding')&&str_contains($remReadback['body'],'Verify deployment evidence')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Remediation retains evidence without an AI call');
    }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
 
-  }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
+  }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.projectwork_key($actor,$aiProject['id'])]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
   $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
   $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
   db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();
