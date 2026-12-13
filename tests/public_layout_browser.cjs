@@ -14,7 +14,7 @@ const fs=require('node:fs');
  const host='http://127.0.0.1:8125/';
  const sizes=[320,360,390,440,600,740,768,820,1024,1180,1181,1280,1440];
  // Delay enhancement until after first paint: the existing selector must not push either hero down.
- for(const [file,hero] of [['public-home.html','.home-hero'],['sitewide-start-here.html','.editorial-hero']]){
+ for(const [file,hero] of [['sitewide-start-here.html','.editorial-hero']]){
   await page.setViewportSize({width:390,height:844});
   const pattern='**/assets/js/unified-experience.js*';
   let enhancementUrl='';
@@ -46,8 +46,11 @@ const fs=require('node:fs');
   check(await page.locator('[data-page-outline]').count()===1&&await page.locator('[data-page-outline] option').count()>3,'Server selector is hydrated once with real section targets: '+file);
  }
  await page.goto(host+'public-home.html');
- check(await page.locator('.public-explore-links a').count()===4,'Four featured discovery destinations');
- check(await page.locator('.public-explore-all').count()===1,'Complete destination index remains linked');
+ check(await page.locator('.public-explore-strip').count()===0,'No duplicate public discovery navigation');
+ check(await page.locator('#main > nav.ux-page-outline').count()===0,'Homepage begins with content rather than another selector');
+ check(await page.locator('#site-main-nav a[href$="/explore"]').count()===1,'Complete destination index is in the single menu');
+ check(await page.locator('#site-main-nav a[href$="/resources"]').count()===1,'Resources has a direct primary destination');
+ check(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count()===0,'Contribution page is not promoted in the global menu or footer');
  check(await page.locator('#site-main-nav a[href*="#goals-2030"]').count()===0,'Goal 2030 is not a standalone primary menu destination');
  check(await page.locator('.site-footer a[href*="#goals-2030"]').count()===1,'Goal 2030 remains discoverable as a content section from footer');
  check((await page.locator('link[href*="layout-refinement.css"]').count())===1,'Shared refinement stylesheet loads once');
@@ -56,10 +59,9 @@ const fs=require('node:fs');
   await page.evaluate(()=>window.scrollTo(0,0));
   const info=await page.evaluate(()=>{
    const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-   const items=[...document.querySelectorAll('.public-explore-strip a')].map(rect);
+   const items=[...document.querySelectorAll('#site-main-nav a')].filter(a=>a.getClientRects().length>0).map(rect);
    const header=rect(document.querySelector('.site-header'));
    const headerContent=rect(document.querySelector('.site-header .container'));
-   const strip=rect(document.querySelector('.public-explore-strip'));
    const hero=rect(document.querySelector('.home-hero'));
    const heroContent=rect(document.querySelector('.home-hero > .container'));
    const linkOverlaps=[];
@@ -68,13 +70,13 @@ const fs=require('node:fs');
     const iy=Math.min(items[i].bottom,items[j].bottom)-Math.max(items[i].top,items[j].top);
     if(ix>1&&iy>1)linkOverlaps.push([i,j]);
    }
-   return {overflow:document.documentElement.scrollWidth-innerWidth,header,headerContent,strip,hero,heroContent,items,linkOverlaps};
+   return {overflow:document.documentElement.scrollWidth-innerWidth,header,headerContent,hero,heroContent,items,linkOverlaps};
   });
   if(info.overflow>2){const offenders=await page.evaluate(()=>[...document.body.querySelectorAll('*')].map(el=>({tag:el.tagName,cls:(el.className?.baseVal||el.className||'').toString().slice(0,90),rect:el.getBoundingClientRect().toJSON()})).filter(x=>x.rect.right>innerWidth+3||x.rect.left< -3).slice(0,18));console.log('OVERFLOW DIAGNOSTIC',width,JSON.stringify(offenders));}
   check(info.overflow<=2,'No horizontal document overflow at '+width+'px (overflow '+info.overflow+')');
-  check(info.linkOverlaps.length===0,'Secondary navigation links never collide at '+width+'px: '+JSON.stringify(info.linkOverlaps));
-  check(info.items.every(r=>r.width>=60&&r.height>=34&&r.left>=-1&&r.right<=width+1),'Discover links fit and remain clickable at '+width+'px');
-  check(info.header.bottom<=info.strip.top+2&&info.strip.bottom<=info.hero.top+2,'Header, tabs and hero remain in document order at '+width+'px');
+  check(info.linkOverlaps.length===0,'Primary navigation links never collide at '+width+'px: '+JSON.stringify(info.linkOverlaps));
+  check(info.items.every(r=>r.width>0&&r.height>=20&&r.left>=-1&&r.right<=width+1),'Visible primary links fit at '+width+'px');
+  check(info.header.bottom<=info.hero.top+2,'Single header precedes hero at '+width+'px');
   check(Math.abs(info.headerContent.left-info.heroContent.left)<=2&&Math.abs(info.headerContent.right-info.heroContent.right)<=2,'Public sections share horizontal edges at '+width+'px');
   const menu=page.locator('[data-menu]'),nav=page.locator('[data-main-nav]');
   if(width<=1180){
@@ -92,23 +94,20 @@ const fs=require('node:fs');
  await page.goto(host+'public-home-journey.html',{waitUntil:'load'});
  await page.waitForFunction(()=>document.fonts.status==='loaded');
  const homeCards=page.locator('.experience-explore .experience-grid > a.experience-card');
- const latest=page.locator('.home-latest-grid > .home-latest-card');
- check(await latest.count()===4,'Homepage renders four current public article summaries');
- check(await latest.first().locator('h3 a').getAttribute('href')===host+'my-thoughts/fixture-article-1','Latest article targets the canonical public article URL');
- check(await page.locator('main > section').evaluateAll(nodes=>nodes.findIndex(n=>n.classList.contains('home-latest'))<nodes.findIndex(n=>n.classList.contains('personal-home-story'))),'Recent editorial content precedes the long-form biography');
+ check(await page.locator('.home-latest-grid,.home-latest-card').count()===0,'No individual article summaries on the homepage; My Thoughts owns its archive');
+ check(await page.locator('.home-hero a[href$="/my-thoughts"]').count()===1,'Direct article destination remains in hero');
+ check(await page.locator('.home-hero a[href$="/opportunities"]').count()===1,'Direct individual-opportunity destination remains in hero');
+ check(await page.locator('main > section').evaluateAll(nodes=>nodes.findIndex(n=>n.classList.contains('experience-explore'))<nodes.findIndex(n=>n.classList.contains('personal-home-story'))),'Task choices precede biography');
  check(await page.locator('.personal-home-purpose h2').count()===1&&/A meaningful life,\s*shared with others\./.test(await page.locator('.personal-home-purpose h2').innerText()),'Previously approved personal purpose remains visible on the redesigned home');
  check(await page.locator('.personal-home-purpose a[href$="/about#personal-values"]').count()===1,'Personal purpose retains direct access to the detailed values');
- check(await page.locator('main > section').evaluateAll(nodes=>nodes.findIndex(n=>n.classList.contains('home-latest'))<nodes.findIndex(n=>n.classList.contains('personal-home-purpose'))),'Restored purpose does not displace current editorial discovery');
+ check(await page.locator('main > section').evaluateAll(nodes=>nodes.findIndex(n=>n.classList.contains('home-opportunities'))<nodes.findIndex(n=>n.classList.contains('personal-home-purpose'))),'Opportunity discovery precedes personal purpose');
  check(await page.locator('.site-footer a').filter({hasText:'Weekly updates'}).count()===0,'Obsolete weekly footer promise is removed');
  check(await homeCards.count()===6,'Six home journey cards; no incomplete desktop or tablet row');
  const targets=await homeCards.evaluateAll(nodes=>nodes.map(a=>{const u=new URL(a.href);return u.pathname+u.hash;}));
- check(JSON.stringify(targets)===JSON.stringify(['/my-thoughts','/opportunities','/startup-journeys','/start-here','/#goals-2030','/contact']),'All original and two new internal journey destinations retained in order');
+ check(JSON.stringify(targets)===JSON.stringify(['/my-thoughts','/opportunities','/startup-journeys','/resources','/#goals-2030','/contact']),'All original and two new internal journey destinations retained in order');
  check(await page.locator('#goals-2030').count()===1,'Goal 2030 card targets the existing home section');
  for(const width of sizes){
   await page.setViewportSize({width,height:900});
-  const articleRects=await latest.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
-  check(articleRects.every(r=>r.width>0&&r.left>=-1&&r.right<=width+1),'Latest article cards fit at '+width+'px');
-  check(width<=650?articleRects[1].top>=articleRects[0].bottom-1:Math.abs(articleRects[0].top-articleRects[1].top)<=2,'Latest articles use one mobile column or balanced desktop pairs at '+width+'px');
   const discovery=await homeCards.evaluateAll(nodes=>nodes.map(a=>{const r=a.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};}));
   const columns=width<=600?1:width<=1000?2:3;
   const rows=Array.from({length:6/columns},(_,i)=>discovery.slice(i*columns,(i+1)*columns));
@@ -126,7 +125,8 @@ const fs=require('node:fs');
    return {left:Math.abs(a.left-b.left),right:Math.abs(a.right-b.right),overflow:document.documentElement.scrollWidth-innerWidth};
   });
   check(widths.left<=2&&widths.right<=2&&widths.overflow<=2,'New public pages match site container gutters at '+width+'px');
-  check(await page.locator('.public-explore-all[aria-current="page"]').count()===1,'Current section is signalled in discovery navigation at '+width+'px');
+  check(await page.locator('#site-main-nav a[href$="/explore"][aria-current="page"]').count()===1,'Current section is signalled in primary navigation at '+width+'px');
+  check(await page.locator('.public-explore-strip,#main > nav.ux-page-outline').count()===0,'Ordinary public pages have no duplicate global rail or automatic outline at '+width+'px');
  }
  // Search is the public CONTENT area immediately after the menu, not a menu item.
  // The former 1100px search form cap left a visible 80px right-edge mismatch
