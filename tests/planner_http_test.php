@@ -620,7 +620,7 @@ try{
   $usdPeriod=finplan_create($actor,array_replace($financeCreate,['currency'=>'USD']));
   ph_check($usdPeriod['id']!==$financeId&&finplan_summary($usdPeriod)['observed_out']===0,'Separate currency has independent records');
   $financePage=ph_request($financePath);$correct=ph_form($financePage['body'],'correct')+$cash;
-  $correct=array_replace($correct,['action'=>'correct','version'=>(string)$financeRecord['version'],'amount'=>'30.10','reason'=>'Fixture correction reviewed']);
+  $correct=array_replace($correct,['action'=>'correct','version'=>(string)$financeRecord['version'],'entry'=>$cashEntry['id'],'entry_digest'=>$cashEntry['digest'],'amount'=>'30.10','reason'=>'Fixture correction reviewed']);
   ph_check(ph_request($financePath,$correct)['status']===302,'Reviewed correction to exact movement retained');
   $financeRecord=finplan_owned($actor,$financeId);$cashEntry=array_values($financeRecord['entries'])[0];
   ph_check(finplan_summary($financeRecord)['observed_out']===3010&&$cashEntry['corrections'][0]['prior']['amount']===2505,'Correction retains prior observation and uses revised amount');
@@ -632,7 +632,7 @@ try{
   $financeSource=docbox_save_review($actor,$financeSource['id'],['version'=>(string)$financeSource['version'],'report'=>'Updated synthetic cash review','approve'=>'1']);
   ph_check(finplan_source_status($actor,$financeRecord,$cashEntry)==='source review changed'&&finplan_summary($financeRecord)['observed_out']===3010,'Changed source flags historical observation, does not silently rewrite totals');
   ph_check(finplan_statement_status($actor,$financeRecord,$statementRecord,[$cashEntry['id']=>finplan_source_status($actor,$financeRecord,$cashEntry)])==='Observation source review changed or unavailable','Changed original cash source invalidates current comparison');
-  $financePage=ph_request($financePath);$void=ph_form($financePage['body'],'void')+['reason'=>'Fixture void review','confirm'=>'1'];
+  $financePage=ph_request($financePath);$void=array_replace(ph_form($financePage['body'],'void'),['entry'=>$cashEntry['id'],'entry_digest'=>$cashEntry['digest'],'reason'=>'Fixture void review','confirm'=>'1']);
   ph_check(ph_request($financePath,$void)['status']===302,'Void retains incorrect observation');
   $financeRecord=finplan_owned($actor,$financeId);
   ph_check(finplan_summary($financeRecord)['observed_out']===0&&count($financeRecord['entries'])===2&&array_values($financeRecord['entries'])[0]['state']==='voided','Voided amount excluded; history retained');
@@ -684,6 +684,15 @@ try{
   $job=cj_owned($actor,'job',$jid);$receipt=array_values($job['payments'])[0];$receiptRef=$receipt['receipt'];
   ph_check(cj_financials($job)['balance']===158800&&$receipt['balance_after']===158800&&$receipt['amount']===50000,'Receipt records actual partial payment and point-in-time balance');
   ph_check(ph_request($jpath,$payment)['status']===302&&count(cj_owned($actor,'job',$jid)['payments'])===1,'Exact payment replay does not duplicate receipt');
+  $receiptCsv=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','title'=>'Synthetic receipt statement','storage_consent'=>'1'],"date,currency,reference,direction,amount,description\n".$today.",KES,SYNTH-BANK-001,in,500.00,Fixture receipt credit\n",'fixture-receipt.csv');
+  $receiptCsv=docbox_save_review($actor,$receiptCsv['id'],['version'=>(string)$receiptCsv['version'],'report'=>'Reviewed synthetic receipt statement','approve'=>'1']);
+  $financePage=ph_request($financePath);$receiptImport=ph_form($financePage['body'],'statement-import')+['import_account'=>'Fixture receiving account','import_source'=>finplan_source_token($receiptCsv),'import_review'=>'1','confirm'=>'1'];
+  ph_check(ph_request($financePath,$receiptImport)['status']===302,'Retain statement containing existing commercial payment');
+  $financePage=ph_request($financePath);$receiptMatch=ph_form($financePage['body'],'statement-receipt')+['receipt_match'=>$jid.':'.$receipt['id'],'receipt_basis'=>'Synthetic independently checked receiving account','confirm'=>'1'];
+  ph_check(ph_request($financePath,$receiptMatch)['status']===200&&empty(finplan_owned($actor,$financeId)['receipt_links']),'Exact account review required even when payment reference matches');
+  $receiptMatch['receipt_account_review']='1';ph_check(ph_request($financePath,$receiptMatch)['status']===302,'Reviewed existing commercial receipt statement link retained');
+  $financeRecord=finplan_owned($actor,$financeId);$receiptLink=array_values($financeRecord['receipt_links'])[0];
+  ph_check(finplan_receipt_status($actor,$financeRecord,$receiptLink)==='Owner-reviewed statement-to-receipt evidence match — no provider settlement verification'&&cj_owned($actor,'job',$jid)===$job,'Statement receipt link leaves authoritative job unchanged');
   $receiptPath='/write/jobs/output?kind=job&id='.$jid.'&version='.$job['version'].'&type=receipt&transaction='.$receipt['id'].'&format=txt';
   $receiptDoc=ph_request($receiptPath);ph_check($receiptDoc['status']===200&&str_contains($receiptDoc['body'],$receiptRef)&&str_contains($receiptDoc['body'],'KES 500.00')&&str_contains($receiptDoc['body'],'KES 1,588.00')&&!str_contains($receiptDoc['body'],'TEST0000001')&&!str_contains($receiptDoc['body'],'000000000001'),'Branded partial payment receipt preserves amount and omits identity and account number');
   $jp=ph_request($jpath);$duplicate=array_replace($payment,ph_form($jp['body'],'payments'));ph_check(ph_request($jpath,$duplicate)['status']===200&&count(cj_owned($actor,'job',$jid)['payments'])===1,'Duplicate bank transaction reference held even with a fresh form');

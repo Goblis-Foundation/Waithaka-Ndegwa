@@ -220,9 +220,9 @@ function finplan_import_adopt(int $uid,array $r,array $in):array{
 }
 /** Evidence-only matching against an existing commercial receipt. This does
  * not create a receipt, apply a payment, infer a merchant payout or update a job. */
-function finplan_receipt_matches(int $uid,array $r,array $row):array{
+function finplan_receipt_matches(int $uid,array $r,array $row,?array $jobs=null):array{
  if($row['direction']!=='in')return [];
- $matches=[];foreach(cj_rows($uid,'job')as$j)if($j['entity']===$r['entity']&&$j['currency']===$r['currency'])foreach($j['payments']??[]as$p){
+ $matches=[];foreach(($jobs??cj_rows($uid,'job'))as$j)if($j['entity']===$r['entity']&&$j['currency']===$r['currency'])foreach($j['payments']??[]as$p){
   if(empty($p['void'])&&$p['date']===$row['date']&&$p['amount']===$row['amount']&&finplan_ref($p['reference'])===finplan_ref($row['reference'])&&is_string($p['bank_scope']??null)&&is_string($p['digest']??null))$matches[$j['id'].':'.$p['id']]=['job'=>$j['id'],'payment'=>$p['id'],'digest'=>$p['digest'],'bank_scope'=>$p['bank_scope'],'receipt'=>$p['receipt']];
  }
  return $matches;
@@ -240,11 +240,11 @@ function finplan_receipt_link(int $uid,array $r,array $in):array{
  if(count($links)>=100)throw new RuntimeException('Receipt evidence capacity reached.');
  $links[$id]=$fields+['id'=>$id,'link_digest'=>field_digest($fields),'created'=>time()];$r['receipt_links']=$links;return finplan_store($uid,$r);
 }
-function finplan_receipt_status(int $uid,array $r,array $link):string{
+function finplan_receipt_status(int $uid,array $r,array $link,?array $jobs=null):string{
  try{
   $batch=$r['imports'][$link['import']]??null;$row=$batch['rows'][$link['row']]??null;
   if(!$row||!hash_equals($row['digest'],$link['row_digest'])||finplan_source_status($uid,$r,$link)!=='review current')return 'Statement evidence changed or unavailable';
-  $matches=finplan_receipt_matches($uid,$r,$row);$m=$matches[$link['job'].':'.$link['payment']]??null;
+  $matches=finplan_receipt_matches($uid,$r,$row,$jobs);$m=$matches[$link['job'].':'.$link['payment']]??null;
   if(!$m||count($matches)!==1||!hash_equals($m['digest'],$link['digest'])||!hash_equals($m['bank_scope'],$link['bank_scope']))return 'Commercial receipt changed, voided or ambiguous';
   return 'Owner-reviewed statement-to-receipt evidence match — no provider settlement verification';
  }catch(Throwable){return 'Evidence unavailable';}
