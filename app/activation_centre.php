@@ -232,6 +232,7 @@ function activation_oauth_services(): array {
         'google_youtube_analytics'=>'YouTube Analytics',
         'google_drive'=>'Google Drive selected files',
         'google_meet'=>'Google Meet artifacts',
+        'google_meet_host'=>'Google Meet host policy',
         'google_tasks'=>'Google Tasks selected list',
         'google_gmail_read'=>'Gmail inbox read',
         'google_gmail_draft'=>'Gmail private drafts',
