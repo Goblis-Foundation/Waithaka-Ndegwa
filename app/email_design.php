@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/social_identity.php';
 /** Version the currently approved presentation independently of the durable outbox marker. */
-function email_design_brand_version():string {return '20261212';}
+function email_design_brand_version():string {return '20261214';}
 /** Recognize the verified retired generated wrapper, not editorial quotations
  * or ordinary body text. Existing encrypted payloads must remain immutable. */
 function email_design_retired_wrapper(string $html):bool {
@@ -12,7 +13,12 @@ function email_design_retired_wrapper(string $html):bool {
 function email_design(string $title,string $body,array $options=[]): string {
     $name=trim((string)($options['name']??''));$greeting=$name!==''?'Hello '.mb_substr($name,0,120).',':'Hello,';
     $site=(string)($options['site_url']??url('/'));$preheader=(string)($options['preheader']??$title);$logo=url('/assets/images/brand-lockup.png?v='.email_design_brand_version());
-    $links='';foreach(social_links()as$label=>$href)$links.='<a href="'.e($href).'" style="color:#073b6a;display:inline-block;margin:4px 6px;text-decoration:underline">'.e($label).'</a> ';
+    $links='';
+    foreach(social_links()as$label=>$href){
+        $iconPath=social_icon_path($label);
+        $icon=$iconPath===null?'':'<img src="'.e(url($iconPath)).'" width="20" height="20" alt="" role="presentation" style="display:inline-block;width:20px;height:20px;vertical-align:middle;border:0;margin-right:5px"> ';
+        $links.='<a href="'.e($href).'" style="color:#073b6a;display:inline-block;margin:5px 6px;text-decoration:none;white-space:nowrap;font-size:12px;line-height:24px">'.$icon.'<span style="text-decoration:underline">'.e($label).'</span></a> ';
+    }
     $unsubscribe=$options['unsubscribe']??null;$preferences=$options['preferences']??null;
     $footer=$options['footer']??'<p>This is a service email about your request. It does not subscribe you to newsletter editions.</p><p>For newsletter emails, <a href="'.e(url('/newsletter/preferences/request')).'">manage your subscription or unsubscribe</a>.</p>';
     if($unsubscribe!==null)$footer='<p>You receive these emails because you confirmed your subscription to My Thoughts.</p><p><a href="'.e($unsubscribe).'">Unsubscribe</a>'.($preferences?' · <a href="'.e($preferences).'">Email preferences</a>':'').'</p>';

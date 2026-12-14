@@ -4,7 +4,7 @@ if(PHP_SAPI!=='cli')exit(2);
 function url(string $p=''):string{return 'https://www.example.org/'.ltrim($p,'/');}
 function app_config(string $key,mixed $default=null):mixed{return $default;}
 function e(string $v):string{return htmlspecialchars($v,ENT_QUOTES,'UTF-8');}
-function social_links():array{return ['LinkedIn'=>'https://linkedin.com/in/iwaithakaw','Facebook'=>'https://facebook.com/iwaithakaw','X'=>'https://x.com/iwaithakaw','Instagram'=>'https://instagram.com/iwaithakaw','YouTube'=>'https://youtube.com/@waithakandegwa','TikTok'=>'https://tiktok.com/@waithakandegwa'];}
+function social_links():array{return ['LinkedIn'=>'https://linkedin.com/in/iwaithakaw','Facebook'=>'https://facebook.com/iwaithakaw','X'=>'https://x.com/iwaithakaw','Instagram'=>'https://instagram.com/iwaithakaw','Threads'=>'https://www.threads.com/@iwaithakaw','YouTube'=>'https://youtube.com/@waithakandegwa','TikTok'=>'https://tiktok.com/@waithakandegwa'];}
 require dirname(__DIR__).'/app/email_design.php';require dirname(__DIR__).'/app/location.php';require dirname(__DIR__).'/app/contact_experience.php';require dirname(__DIR__).'/app/client_contact.php';require dirname(__DIR__).'/app/reconciliation_register.php';
 $n=0;function rc(bool $ok,string $why):void{global $n;$n++;if(!$ok)throw new RuntimeException($why);}
 $html=email_design('Thank you for writing.','<p>Your message is recorded.</p>',['name'=>'Amina','reference'=>'WN-EXAMPLE']);
@@ -12,7 +12,7 @@ rc(str_contains($html,'brand-lockup.png?v='.email_design_brand_version())&&str_c
 rc(str_contains($html,'#073b6a')&&str_contains($html,'#2f6f3e')&&str_contains($html,'#ffffff'),'Blue, green and white email design.');
 rc(!str_contains($html,'People · Ideas · Impact')&&!str_contains($html,'MY THOUGHTS · IDEAS INTO IMPACT')&&!str_contains($html,'Practical ideas. Honest learning. Lasting value.'),'Retired slogans must not return in shared email branding.');
 rc(str_contains($html,'Hello Amina,')&&!str_contains(strip_tags($html),'@iwaithakaw'),'Personal salutation without a duplicate social handle.');
-foreach(social_links()as$name=>$link)rc(str_contains($html,$link),'Existing social destination retained.');
+foreach(social_links()as$name=>$link)rc(str_contains($html,$link)&&str_contains($html,social_icon_path($name)),'Social destination and locally hosted icon retained.');
 $text=email_design_text($html);rc(str_contains($text,'Waithaka Ndegwa')&&str_contains($text,'WN-EXAMPLE'),'Text alternative and reference remain useful without images.');
 rc(!isset(contact_guides()['speaking'])&&count(contact_guides())===6,'Retired speaking invitation is not offered.');
 rc(contact_draft_values(['enquiry_type'=>'speaking'])['enquiry_type']==='general','Old bookmarked purpose falls back safely.');

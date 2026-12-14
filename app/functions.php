@@ -600,6 +600,7 @@ function social_links(): array {
       'Facebook'=>'https://www.facebook.com/iwaithakaw',
       'X'=>'https://x.com/iwaithakaw',
       'Instagram'=>'https://www.instagram.com/iwaithakaw',
+      'Threads'=>'https://www.threads.com/@iwaithakaw',
       'YouTube'=>'https://www.youtube.com/@waithakandegwa',
       'TikTok'=>'https://www.tiktok.com/@waithakandegwa',
     ];

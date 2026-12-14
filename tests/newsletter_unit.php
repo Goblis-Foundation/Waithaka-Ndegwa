@@ -86,9 +86,15 @@ echo "PASS: {$checks} newsletter unit assertions\n";
 
 $designed=email_design('Thanks <reader>','<p>Safe body.</p>',['name'=>'Amina <script>','preheader'=>'A private preview']);
 nl_unit_check(str_contains($designed,'Hello Amina &lt;script&gt;,')&&!str_contains($designed,'<script>'),'Names are escaped in the shared salutation');
-foreach(social_links()as$network=>$link)nl_unit_check(str_contains($designed,e($link))&&str_contains($designed,$network),'The footer includes the public '.$network.' profile');
+nl_unit_check(array_keys(social_links())===['LinkedIn','Facebook','X','Instagram','Threads','YouTube','TikTok']&&social_links()['Threads']==='https://www.threads.com/@iwaithakaw','Owner-declared Threads and all six existing social channels are present.');
+foreach(social_links()as$network=>$link){
+    $icon=social_icon_path($network);$info=$icon?getimagesize(dirname(__DIR__).$icon):false;
+    nl_unit_check($info!==false&&$info[0]===48&&$info[1]===48&&$info['mime']==='image/png','Local email-compatible icon exists for '.$network);
+    nl_unit_check(substr_count($designed,'href="'.e($link).'"')===1&&str_contains($designed,'src="'.e(url($icon)).'"')&&str_contains($designed,'>'.e($network).'</span>'),'One linked icon and visible label for '.$network);
+    nl_unit_check(str_contains(email_design_text($designed),$network)&&str_contains(email_design_text($designed),$link),'Plain-text fallback retains '.$network.' and its destination');
+}
 nl_unit_check(str_contains($designed,'role="presentation"')&&str_contains($designed,'brand-lockup.png?v='.email_design_brand_version())&&str_contains($designed,'alt="Waithaka Ndegwa"'),'Branded emails use the approved logo with accessible alternative text');
-$withoutImages=preg_replace('~<img\b[^>]*>~i','',$designed);nl_unit_check(str_contains($withoutImages,'Waithaka Ndegwa')&&!str_contains($withoutImages,'People · Ideas · Impact')&&str_contains($withoutImages,'Safe body.'),'Live text branding and message remain readable when images are blocked');
+$withoutImages=preg_replace('~<img\b[^>]*>~i','',$designed);nl_unit_check(str_contains($withoutImages,'Waithaka Ndegwa')&&!str_contains($withoutImages,'People · Ideas · Impact')&&str_contains($withoutImages,'Safe body.')&&str_contains($withoutImages,'>Threads</span>'),'Live text branding, social labels and message remain readable when images are blocked');
 nl_unit_check(str_contains(email_design_text($designed),'https://www.linkedin.com/in/iwaithakaw/')&&!str_contains(email_design_text($designed),'A private preview'),'Plain text retains link destinations and omits the hidden preheader');
 nl_unit_check(!str_contains($designed,'Practical ideas. Honest learning. Lasting value.')&&!str_contains($designed,'MY THOUGHTS · IDEAS INTO IMPACT')&&!str_contains(email_design_text($designed),'People · Ideas · Impact')&&str_contains($designed,'data-email-design="waithaka-v1"'),'Retired branding is absent from new HTML and plain text; outbox identity is retained.');
 nl_unit_check(!email_design_retired_wrapper($designed)&&email_design_retired_wrapper(str_replace('data-brand-version="'.email_design_brand_version().'"','data-brand-version="20261102"',$designed))&&!email_design_retired_wrapper(email_design('Historical discussion','<p>People · Ideas · Impact</p>')),'Only the verified retired generated wrapper is held; historical quotations in current messages do not trigger the wrapper guard.');
