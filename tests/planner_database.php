@@ -1196,3 +1196,45 @@ try{
  comm_put('config',$webexRoomPrior);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.meeting.webex.room.'.$uid]);
 }
 echo "PASS: Webex guest owner binding, explicit consent, no token replay or concurrent issuance, and unresolved receipt recovery.\n";
+
+
+// Dedicated Teams external participant token: synthetic Azure transport only.
+$teamsRoomPrior=comm_config();$teamsRoomEnv=[];
+foreach(['WAITHAKA_TEAMS_ROOM_ENABLED','WAITHAKA_TEAMS_ROOM_ORIGIN','WAITHAKA_TEAMS_ROOM_OWNER_ID','WAITHAKA_TEAMS_ROOM_RESOURCE','WAITHAKA_TEAMS_ROOM_ACCESS_KEY','WAITHAKA_TEAMS_ROOM_IDENTITY','WAITHAKA_TEAMS_ROOM_MEETINGS','WAITHAKA_ZOOM_ROOM_ORIGIN','WAITHAKA_WEBEX_ROOM_ORIGIN']as$k)$teamsRoomEnv[$k]=getenv($k);
+try{
+ comm_put('config',array_replace($teamsRoomPrior,['owner'=>$uid]));
+ $dest='https://teams.microsoft.com/l/meetup-join/'.rawurlencode('19:meeting_fixture@thread.v2').'/0?context='.rawurlencode(json_encode(['Tid'=>'11111111-1111-1111-1111-111111111111','Oid'=>'22222222-2222-2222-2222-222222222222']));
+ $identity='8:acs:11111111-1111-1111-1111-111111111111_22222222-2222-2222-2222-222222222222';$resourceKey=base64_encode(str_repeat('x',32));$teamsToken='fixture.teams.token';
+ foreach(['WAITHAKA_TEAMS_ROOM_ENABLED'=>'1','WAITHAKA_TEAMS_ROOM_ORIGIN'=>'https://teams-room.example.net','WAITHAKA_ZOOM_ROOM_ORIGIN'=>'https://zoom-room.example.net','WAITHAKA_WEBEX_ROOM_ORIGIN'=>'https://webex-room.example.net','WAITHAKA_TEAMS_ROOM_OWNER_ID'=>(string)$uid,'WAITHAKA_TEAMS_ROOM_RESOURCE'=>'https://fixture.communication.azure.com','WAITHAKA_TEAMS_ROOM_ACCESS_KEY'=>$resourceKey,'WAITHAKA_TEAMS_ROOM_IDENTITY'=>$identity,'WAITHAKA_TEAMS_ROOM_MEETINGS'=>$dest]as$k=>$v)putenv($k.'='.$v);
+ $teamsCalls=0;$transport=static function($r)use(&$teamsCalls,$teamsToken,$identity,$resourceKey){
+  $teamsCalls++;
+  pd($r['url']==='https://fixture.communication.azure.com/identities/'.rawurlencode($identity).'/:issueAccessToken?api-version=2023-10-01'&&json_decode($r['body'],true)===['scopes'=>['voip.join'],'expiresInMinutes'=>60]&&!str_contains(json_encode($r),$resourceKey),'Only exact identity, signed request and one-hour join-only scope enter dedicated resource');
+  return ['token'=>$teamsToken,'expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',time()+3600)];
+ };
+ $req=['request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>$dest,'confirm'=>'1'];
+ px(fn()=>teams_room_issue($uid,array_replace($req,['confirm'=>'0']),time(),$transport));
+ px(fn()=>teams_room_issue($uid+1,$req,time(),$transport));
+ px(fn()=>teams_room_issue($uid,array_replace($req,['meeting_number'=>str_replace('meeting_fixture','meeting_unapproved',$dest)]),time(),$transport));
+ px(fn()=>teams_room_issue($uid,$req,time()));
+ putenv('WAITHAKA_TEAMS_ROOM_ORIGIN=https://webex-room.example.net');px(fn()=>teams_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_TEAMS_ROOM_ORIGIN=https://teams-room.example.net');
+ putenv('WAITHAKA_TEAMS_ROOM_OWNER_ID='.($uid+1));px(fn()=>teams_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_TEAMS_ROOM_OWNER_ID='.$uid);
+ pd($teamsCalls===0&&comm_get('meeting.teams.room.'.$uid,[])===[],'Owner, scope, destination, separate origin and test-runtime guard precede provider issuance');
+ $out=teams_room_issue($uid,$req,time(),$transport);$rows=comm_get('meeting.teams.room.'.$uid,[]);
+ pd($out['provider']==='teams'&&$out['guestToken']===$teamsToken&&$out['destination']===$dest&&$rows[$req['request_id']]['state']==='guest issued'&&$teamsCalls===1,'Return only exact Teams credential and metadata receipt');
+ pd(!str_contains(json_encode($rows),$teamsToken)&&!str_contains(json_encode($rows),$resourceKey)&&!str_contains(json_encode($rows),$dest)&&!str_contains(json_encode($rows),$identity),'Receipt contains no tokens, keys or raw identity and meeting destination');
+ $next=array_replace($req,['request_id'=>bin2hex(random_bytes(16))]);px(fn()=>teams_room_issue($uid,$req,time(),$transport));px(fn()=>teams_room_issue($uid,$next,time(),$transport));
+ pd($teamsCalls===1,'No replay or concurrent valid credential');
+ $rows[$req['request_id']]['expires']=time()-1;comm_put('meeting.teams.room.'.$uid,$rows);
+ px(fn()=>teams_room_issue($uid,$next,time(),static function(){throw new RuntimeException('Synthetic ACS interruption');}));
+ $rows=comm_get('meeting.teams.room.'.$uid,[]);pd($rows[$next['request_id']]['state']==='unconfirmed','Unconfirmed provider response blocks implicit retries');
+ px(fn()=>teams_room_issue($uid,array_replace($req,['request_id'=>bin2hex(random_bytes(16))]),time(),$transport));
+ $rows[$next['request_id']]['at']=time()-86401;comm_put('meeting.teams.room.'.$uid,$rows);
+ px(fn()=>meeting_room_bearer_reconcile('webex',$uid,['id'=>$next['request_id'],'confirm'=>'1','evidence'=>'Synthetic review'],time()));
+ px(fn()=>meeting_room_bearer_reconcile('teams',$uid,['id'=>$next['request_id'],'confirm'=>'0','evidence'=>'Synthetic review'],time()));
+ meeting_room_bearer_reconcile('teams',$uid,['id'=>$next['request_id'],'confirm'=>'1','evidence'=>'Synthetic original-resource verification'],time());
+ pd(comm_get('meeting.teams.room.'.$uid)[$next['request_id']]['state']==='owner reconciled'&&$teamsCalls===1,'Separate provider reconciliation retains evidence without issuing a token');
+}finally{
+ foreach($teamsRoomEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);
+ comm_put('config',$teamsRoomPrior);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.meeting.teams.room.'.$uid]);
+}
+echo "PASS: Teams external identity token, consent, provider isolation, no replay and private reconciliation.\n";
