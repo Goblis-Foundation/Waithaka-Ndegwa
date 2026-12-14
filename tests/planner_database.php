@@ -1486,3 +1486,87 @@ try{
 }
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Host policy fixtures create no correspondence');
 echo "PASS: separate Meet host grant, exact inactive space, restrictive patch, read-back, uncertain outcome and local-only cancellation.\n";
+
+
+// Microsoft Graph basic event notifications: isolated synthetic subscription and delegated read grant.
+$teamsEventPrior=comm_config();$teamsEventEnv=[];
+foreach(['SECRET','OWNER','SUBSCRIPTION','TENANT','ORGANIZER','MEETING','JOIN','EXPIRY','ENABLED','VALIDATE_UNTIL']as$k)$teamsEventEnv[$k]=getenv('WAITHAKA_TEAMS_EVENT_'.$k);
+try{
+ comm_put('config',array_replace($teamsEventPrior,['owner'=>$uid]));
+ $service='meetings_microsoft_transcripts';$eventClock=time();
+ $tenant='22222222-2222-2222-2222-222222222222';$organizer='33333333-3333-3333-3333-333333333333';$subscription='11111111-1111-1111-1111-111111111111';
+ $meeting='fixture-meeting-notice';$join='https://teams.microsoft.com/l/meetup-join/'.rawurlencode('19:meeting_fixture@thread.v2').'/0?context='.rawurlencode(json_encode(['Tid'=>$tenant,'Oid'=>$organizer]));
+ $secret=str_repeat('a',64);$expiry=gmdate('Y-m-d\TH:i:s\Z',$eventClock+3600);
+ foreach(['SECRET'=>$secret,'OWNER'=>(string)$uid,'SUBSCRIPTION'=>$subscription,'TENANT'=>$tenant,'ORGANIZER'=>$organizer,'MEETING'=>$meeting,'JOIN'=>$join,'EXPIRY'=>$expiry,'ENABLED'=>'1']as$k=>$v)putenv('WAITHAKA_TEAMS_EVENT_'.$k.'='.$v);
+ set_setting('publishing.'.$service.'.client_id','00000000-0000-4000-8000-000000000321');
+ set_setting('publishing.'.$service.'.client_secret','fixture-teams-event-app-secret',true);
+ publishing_save_observed_connection($service,['access_token'=>'fixture-teams-notice-read-token','expires_at'=>time()+3600],mart_services()[$service]['scopes'],['id'=>$organizer,'name'=>'Fixture organizer','resources'=>[['id'=>$organizer,'name'=>'Fixture','type'=>'personal_meeting_account']]],$uid);
+ publishing_confirm_connection($service,$organizer,$uid);
+ $cfg=teams_notice_config();$auth=['action'=>'teams-authorize','meeting'=>$meeting,'subscription'=>$subscription,'entity'=>'goblis-foundation','confirm'=>'1'];
+ px(fn()=>teams_notice_change($uid,array_replace($auth,['confirm'=>'0']),$eventClock));px(fn()=>teams_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$eventClock));px(fn()=>teams_notice_change($uid,array_replace($auth,['meeting'=>'other-meeting']),$eventClock));px(fn()=>teams_notice_change($uid+1,$auth,$eventClock));
+ putenv('WAITHAKA_TEAMS_EVENT_TENANT=44444444-4444-4444-4444-444444444444');try{px(fn()=>teams_notice_change($uid,$auth,$eventClock));}finally{putenv('WAITHAKA_TEAMS_EVENT_TENANT='.$tenant);}
+ $r=teams_notice_change($uid,$auth,$eventClock);
+ px(fn()=>teams_notice_change($uid,$auth,$eventClock));
+ $eventResource=teams_notice_resource($cfg,'fixture-transcript-notified');
+ $event=['subscriptionId'=>$subscription,'tenantId'=>$tenant,'clientState'=>$secret,'subscriptionExpirationDateTime'=>$expiry,'changeType'=>'created','resource'=>$eventResource,'resourceData'=>['id'=>'fixture-transcript-notified','@odata.type'=>'#Microsoft.Graph.callTranscript','@odata.id'=>$eventResource]];
+ $lifecycle=array_intersect_key($event,array_flip(['subscriptionId','tenantId','clientState','subscriptionExpirationDateTime']))+['lifecycleEvent'=>'reauthorizationRequired'];
+ $deliver=static fn(array $batch,int $at)=>teams_notice_receive(json_encode(['value'=>$batch],JSON_THROW_ON_ERROR),$at);
+ $watchesBefore=mart_watch_rows($uid);$retentionBefore=mart_retention_rows($uid);
+ foreach(['subscriptionId'=>'44444444-4444-4444-4444-444444444444','tenantId'=>'44444444-4444-4444-4444-444444444444','clientState'=>'wrong-secret','resource'=>'users/other','subscriptionExpirationDateTime'=>gmdate('c',$eventClock+3500)]as$k=>$v)$deliver([array_replace($event,[$k=>$v])],$eventClock);
+ set_setting('publishing.'.$service.'.client_secret','fixture-rotated-teams-app-secret',true);
+ try{$deliver([$event],$eventClock);}finally{set_setting('publishing.'.$service.'.client_secret','fixture-teams-event-app-secret',true);}
+ putenv('WAITHAKA_TEAMS_EVENT_SECRET='.str_repeat('b',64));
+ try{$deliver([array_replace($event,['clientState'=>str_repeat('b',64)])],$eventClock);}finally{putenv('WAITHAKA_TEAMS_EVENT_SECRET='.$secret);}
+ pd(teams_notice_rows($uid)[$r['id']]['state']==='authorized','Wrong subscription, tenant, secret, resource, expiry or changed grant retains nothing');
+ pd($deliver([$event,array_replace($event,['encryptedContent'=>[]])],$eventClock)===400&&teams_notice_rows($uid)[$r['id']]['receipt']===null,'Invalid rich batch cannot partially persist valid first item');
+ pd($deliver([$event],$eventClock+3600)===202&&teams_notice_rows($uid)[$r['id']]['receipt']===null,'Expired authorization receives nothing');
+ pd($deliver([$lifecycle],$eventClock)===202&&teams_notice_rows($uid)[$r['id']]['lifecycle']['reauthorizationRequired']===$eventClock,'Reauthorization warning retained without changing subscription');
+ pd($deliver([$event],$eventClock+1)===202,'Matching basic transcript notice accepted');
+ $receipt=teams_notice_rows($uid)[$r['id']];$deliver([$event,$lifecycle],$eventClock+2);
+ pd($receipt['state']==='received'&&$receipt['receipt']['transcript']==='fixture-transcript-notified'&&$receipt['entity']==='goblis-foundation'&&teams_notice_rows($uid)[$r['id']]===$receipt,'Duplicate delivery cannot alter receipt or lifecycle notice');
+ $saved=json_encode(teams_notice_rows($uid));
+ pd(!str_contains($saved,$secret)&&!str_contains($saved,$join)&&!str_contains($saved,'fixture-teams-notice-read-token')&&mart_watch_rows($uid)===$watchesBefore&&mart_retention_rows($uid)===$retentionBefore,'No secret, join link, provider token, watch change or retention authorization stored in receipt');
+ $review=['id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];$calls=0;$mode='ready';
+ $token=static fn($c)=>'fixture-teams-notice-read-token';
+ $read=static function($method,$url,$headers)use(&$calls,&$mode,$organizer,$join,$meeting,$eventClock){
+  $calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-teams-notice-read-token'],'Fresh metadata uses only original delegated grant');
+  if($url==='https://graph.microsoft.com/v1.0/me?$select=id')return ['data'=>['id'=>$organizer]];
+  if(str_starts_with($url,'https://graph.microsoft.com/v1.0/me/onlineMeetings?')){
+   parse_str(parse_url($url,PHP_URL_QUERY),$q);pd($q['$filter']==="JoinWebUrl eq '".$join."'",'Exact configured participant link is a filter, not a fetched URL');
+   return ['data'=>['value'=>[['id'=>$mode==='wrong-meeting'?'other-meeting':$meeting,'joinWebUrl'=>$join,'subject'=>'Synthetic Teams meeting']]]];
+  }
+  if($url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/'.$meeting.'/transcripts'||$url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/other-meeting/transcripts'){
+   $mid=$mode==='wrong-meeting'?'other-meeting':$meeting;
+   $rows=[['id'=>'unrelated-transcript','meetingId'=>$mid,'createdDateTime'=>gmdate('c',$eventClock)]];
+   if($mode!=='missing')$rows[]=['id'=>'fixture-transcript-notified','meetingId'=>$mid,'createdDateTime'=>gmdate('c',$mode==='old'?$eventClock-100:$eventClock),'transcriptContentUrl'=>'https://evil.invalid/never-follow'];
+   return ['data'=>['value'=>$rows]];
+  }
+  throw new LogicException('Unexpected Graph request.');
+ };
+ px(fn()=>teams_notice_review($uid,array_replace($review,['confirm'=>'0']),$read,$token));px(fn()=>teams_notice_review($uid,$review));px(fn()=>teams_notice_review($uid+1,$review,$read,$token));
+ pd($calls===0,'No provider contact without separate review');
+ $priorPreview=comm_get(mart_stage_key($service,$uid),[]);
+ foreach(['missing','wrong-meeting','old']as$failure){$mode=$failure;px(fn()=>teams_notice_review($uid,$review,$read,$token));pd(comm_get(mart_stage_key($service,$uid),[])===$priorPreview,'Missing, wrong meeting or old transcript cannot replace prior preview');}
+ $mode='ready';$result=teams_notice_review($uid,$review,$read,$token);
+ pd($result['meeting']===$meeting&&$result['watch_entity']==='goblis-foundation'&&count($result['rows'])===1&&reset($result['rows'])['id']==='fixture-transcript-notified'&&$calls===12&&comm_get(mart_stage_key($service,$uid))===$result,'Only exact current transcript within consent window staged; no content read');
+ // Local pause keeps original receipt reviewable but stops new lifecycle intake.
+ $paused=teams_notice_change($uid,['action'=>'teams-pause','id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'],$eventClock+3);
+ $deliver([array_replace($lifecycle,['lifecycleEvent'=>'missed'])],$eventClock+4);
+ pd($paused['state']==='paused'&&$paused['receipt']===$receipt['receipt']&&teams_notice_rows($uid)[$r['id']]===$paused,'Local pause preserves original receipt and stops further delivery');
+ // A new distinct subscription requires separate local authorization.
+ $newId='55555555-5555-5555-5555-555555555555';$newSecret=str_repeat('c',64);
+ putenv('WAITHAKA_TEAMS_EVENT_SUBSCRIPTION='.$newId);putenv('WAITHAKA_TEAMS_EVENT_SECRET='.$newSecret);
+ $new=teams_notice_change($uid,array_replace($auth,['subscription'=>$newId]),$eventClock+5);
+ $newLife=array_replace($lifecycle,['subscriptionId'=>$newId,'clientState'=>$newSecret,'lifecycleEvent'=>'subscriptionRemoved']);
+ $newEvent=array_replace($event,['subscriptionId'=>$newId,'clientState'=>$newSecret]);
+ $deliver([$newEvent,$newLife],$eventClock+6);$removed=teams_notice_rows($uid)[$new['id']];
+ pd(isset($removed['lifecycle']['subscriptionRemoved'])&&$removed['receipt']===null,'Removal in same batch stops new receipt');
+ $deliver([$newEvent],$eventClock+7);pd(teams_notice_rows($uid)[$new['id']]===$removed,'Removed subscription cannot resume automatically');
+}finally{
+ foreach($teamsEventEnv as$k=>$v)putenv($v===false?'WAITHAKA_TEAMS_EVENT_'.$k:'WAITHAKA_TEAMS_EVENT_'.$k.'='.$v);
+ comm_put('config',$teamsEventPrior);
+ foreach(['communication.'.teams_notice_key($uid),'communication.'.mart_stage_key('meetings_microsoft_transcripts',$uid),'publishing.meetings_microsoft_transcripts.client_id','publishing.meetings_microsoft_transcripts.client_secret']as$k)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$k]);
+ db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['meetings_microsoft_transcripts']);
+}
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Teams event fixtures create no correspondence');
+echo "PASS: finite Graph event consent, tenant and secret binding, lifecycle warnings, no replay, exact fresh metadata and manual recovery.\n";
