@@ -87,6 +87,18 @@ try{
  wc($visualSetup['tools']===[]&&!isset($visualSetup['sessionResumption']),'Camera mode adds no tools or persistent session resumption');
 }finally{foreach($camOld as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
 
+
+$visionJpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAgP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCAAUB//9k=';
+$visionBytes=live_vision_image($visionJpeg);wc(base64_encode($visionBytes)===$visionJpeg,'Exact bounded JPEG snapshot retained only in request');
+foreach(['https://example.invalid/photo.jpg','not base64',base64_encode('not an image'),str_repeat('A',46004),$visionJpeg."\n"]as$bad)wx(fn()=>live_vision_image($bad));
+$wideJpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAACAeEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAID/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AgAGiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH//Z';
+wx(fn()=>live_vision_image($wideJpeg));wx(fn()=>live_vision_question(str_repeat('a',801)));wx(fn()=>live_vision_question(''));
+$visionBody=live_vision_body('fixture-model','What is visible?',$visionBytes);
+wc($visionBody['store']===false&&$visionBody['input'][0]['content']===[['type'=>'input_text','text'=>'What is visible?'],['type'=>'input_image','image_url'=>'data:image/jpeg;base64,'.$visionJpeg,'detail'=>'high']]&&!isset($visionBody['tools']),'Vision request contains only exact question and selected image, without tools or history');
+wc(live_voice_payload($offer,true)['session']['client']['data_channel']['allowed_client_events']===['session.close','session.commentary.append']&&live_voice_payload($offer)['session']['client']['data_channel']['allowed_client_events']===['session.close'],'Only opted-in OpenAI visual sessions permit reviewed spoken commentary');
+wc(!live_vision_request('openai',[]),'Previous voice consent does not authorize visual assistance');
+wx(fn()=>live_vision_request('gemini',['vision_consent'=>'1']));wx(fn()=>live_vision_request('openai',['vision_consent'=>['1']]));
+
 $stale=false;try{voice_revision(['version'=>2],['version'=>1]);}catch(RuntimeException){$stale=true;}wc($stale,'Stale transcripts cannot overwrite newer edits');
 $html=workspace_rich_text("# Heading\n\n**Important** and *careful*\n\n- First\n- Second\n\n1. Next\n\n> Quoted\n<script>alert(1)</script>");
 wc(str_contains($html,'<h2>Heading</h2>')&&str_contains($html,'<strong>Important</strong>')&&str_contains($html,'<ul><li>First</li>')&&str_contains($html,'<ol><li>Next</li>'),'Notes formatting keeps semantic headings emphasis and lists');
