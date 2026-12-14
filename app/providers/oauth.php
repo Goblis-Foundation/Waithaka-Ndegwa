@@ -67,7 +67,8 @@ function publishing_credentials(array $connection): array {
 }
 
 function publishing_client(string $provider): array {
-    return ['client_id'=>trim((string)setting('publishing.'.$provider.'.client_id','')), 'client_secret'=>trim((string)setting('publishing.'.$provider.'.client_secret',''))];
+    // Worker processes must observe credential rotations within the same invocation.
+    return ['client_id'=>trim((string)setting('publishing.'.$provider.'.client_id','',true)), 'client_secret'=>trim((string)setting('publishing.'.$provider.'.client_secret','',true))];
 }
 
 /** Personal Login credentials must never fall back to a Business Login/Page app. */
