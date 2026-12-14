@@ -52,11 +52,11 @@ export async function joinTeams({token,destination,displayName,videos,onState}){
   timer=setInterval(sync,500);sync();
   return {snapshot,quiet,close,mute:()=>call.mute(),unmute:()=>call.unmute(),stopCamera,
    async grantConsent(){if(recording.isTeamsConsentRequired)await recording.grantTeamsConsent();else if(transcription.isTeamsConsentRequired)await transcription.grantTeamsConsent();sync();},
-   async startCamera(){
+   async startCamera(allow){
     if(closed||local)return;
     const dm=await client.getDeviceManager();await dm.askDevicePermission({audio:false,video:true});if(closed)return;
     const devices=await dm.getCameras();if(!devices.length||closed)throw new Error('Camera unavailable');
-    const current=snapshot();if(current.required!==false||current.state!=='Connected'||current.recording!==false||current.transcription!==false)throw new Error('Camera requires renewed media review');
+    const current=snapshot();if(typeof allow!=='function'||!allow(current))throw new Error('Camera requires renewed media review');
     const stream=new LocalVideoStream(devices[0]);local=stream;
     try{await call.startVideo(stream);}catch(e){local=null;throw e;}sync();
    }};
