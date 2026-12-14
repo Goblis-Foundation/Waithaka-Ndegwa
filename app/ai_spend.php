@@ -91,3 +91,35 @@ function ai_spend_change(int $uid,array $in,int $now):array {
   comm_put($key,$r);return $r;
  });
 }
+
+/** Private aggregate only: no account labels, evidence, amounts or combined
+ * currency totals. Historical incomplete periods remain reviewable. */
+function ai_spend_attention_summary(array $records,int $uid,int $now):array {
+ $current=gmdate('Y-m',$now);
+ $prior=(new DateTimeImmutable($current.'-01',new DateTimeZone('UTC')))->modify('-1 month');
+ $previous=$prior->format('Y-m');$previousEnd=$prior->modify('last day of this month')->format('Y-m-d');
+ $out=['current_month'=>$current,'previous_month'=>$previous,'current_budgets'=>0,'current_attention'=>0,'reached'=>0,'warning'=>0,'unknown'=>0,'stale'=>0,'previous_budgets'=>0,'previous_incomplete'=>0];
+ foreach($records as$r){
+  if(($r['owner']??null)!==$uid)continue;
+  $month=$r['month']??null;
+  if($month!==$current&&$month!==$previous)continue;
+  $status=ai_spend_status($r,$now);
+  if($month===$previous){
+   $out['previous_budgets']++;
+   if(($status['latest']['through']??null)!==$previousEnd)$out['previous_incomplete']++;
+   continue;
+  }
+  $out['current_budgets']++;
+  $state=$status['state'];
+  if($state==='budget reached')$out['reached']++;
+  elseif($state==='warning')$out['warning']++;
+  elseif($state==='unknown')$out['unknown']++;
+  if($status['stale'])$out['stale']++;
+  if($state!=='below warning'||$status['stale'])$out['current_attention']++;
+ }
+ return $out;
+}
+function ai_spend_attention(int $uid,int $now):array {
+ ai_spend_owner($uid);
+ return ai_spend_attention_summary(comm_records('ai.spend.'.$uid,300),$uid,$now);
+}
