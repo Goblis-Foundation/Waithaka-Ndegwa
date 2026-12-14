@@ -285,6 +285,15 @@ $oldSelection=array_key_first($agenda['rows']);comm_put('planner.calendar.'.$uid
 $manual=['kind'=>'manual','provider'=>'webex','entity'=>'labl-group','title'=>'User-supplied discussion','date'=>'2026-12-11','notes'=>'Discussed future activities.','request_id'=>bin2hex(random_bytes(16)),'confirm'=>'1'];
 $manualNote=meeting_bridge_note($uid,$manual);pd($manualNote['meeting_source']['kind']==='manual'&&$manualNote['meeting_source']['provider']==='webex'&&$manualNote['entity']==='labl-group','Manual provider material is clearly classified, not falsely labelled API transcript');
 px(fn()=>meeting_bridge_note($uid,array_replace($manual,['provider'=>'arbitrary'])));
+$addonInput=array_replace($manual,['kind'=>'meet_addon','provider'=>'google','entity'=>'goblis-foundation','title'=>'Synthetic Meet add-on handoff','notes'=>'Reviewed user-pasted agenda and notes.','request_id'=>bin2hex(random_bytes(16))]);
+px(fn()=>meeting_bridge_note($uid,array_replace($addonInput,['confirm'=>'0'])));
+px(fn()=>meeting_bridge_note($uid,array_replace($addonInput,['entity'=>'unassigned'])));
+px(fn()=>meeting_bridge_note($uid,array_replace($addonInput,['provider'=>'webex'])));
+$addonNote=meeting_bridge_note($uid,$addonInput);
+pd($addonNote['entity']==='goblis-foundation'&&$addonNote['meeting_source']['kind']==='manual'&&$addonNote['meeting_source']['provider']==='google'&&$addonNote['meeting_source']['origin']==='user-reported Meet add-on handoff'&&hash_equals($addonNote['meeting_source']['digest'],hash('sha256',$addonNote['notes'])),'Google Meet add-on handoff records exact local organisation and user-reported source, not provider-fetched evidence');
+pd(str_contains($addonNote['notes'],'not provider-fetched evidence')&&str_contains($addonNote['notes'],$addonInput['notes'])&&meeting_bridge_note($uid,$addonInput)['id']===$addonNote['id'],'Reviewed source retained without inferred attendance or duplicate note');
+px(fn()=>workspace_note_owned($uid+1,$addonNote['id']));
+
 $copyId=hash('sha256','bridge-transcript|'.$uid);$copy=['id'=>$copyId,'owner'=>$uid,'imported_at'=>$now,'artifact'=>['start'=>'2026-12-11T09:00:00Z'],'entries'=>[
  ['speaker'=>1,'start'=>'2026-12-11T09:00:00Z','text'=>'Speaker first statement.'],
  ['speaker'=>2,'start'=>'2026-12-11T09:00:01Z','text'=>'Second <literal> statement.'],
@@ -351,12 +360,350 @@ try{
  pd($d2['id']!==$d['id']&&$d2['provider_source']['provider']==='microsoft'&&docbox_bytes($d2)===$raw,'Identical bytes from different providers retain independent source provenance');
  $manual=docbox_store($uid,['storage_consent'=>'1','request_id'=>bin2hex(random_bytes(16)),'entity'=>'ubunifu-institute','title'=>'Fixture manual transcript'],$raw,'manual.txt');$artifactDocs[]=$manual;
  pd($manual['id']!==$d['id']&&$manual['id']!==$d2['id']&&!isset($manual['provider_source']),'Manual source never impersonates provider provenance');
+ $handoff=['version'=>$d['version'],'confirm'=>'1','meeting_date'=>'2026-12-11','first_line'=>'1','last_line'=>''];
+ px(fn()=>docbox_transcript_handoff($uid,$d['id'],array_replace($handoff,['confirm'=>'0'])));
+ px(fn()=>docbox_transcript_handoff($uid+1,$d['id'],$handoff));
+ px(fn()=>docbox_transcript_handoff($uid,$d['id'],array_replace($handoff,['version'=>0])));
+ px(fn()=>docbox_transcript_handoff($uid,$d['id'],array_replace($handoff,['last_line'=>'999999'])));
+ px(fn()=>docbox_transcript_handoff($uid,$manual['id'],array_replace($handoff,['version'=>$manual['version']])));
+ $before=$calls;$artifactNote=docbox_transcript_handoff($uid,$d['id'],$handoff);
+ $artifactSource=$artifactNote['meeting_source'];
+ pd($artifactSource['kind']==='provider_transcript'&&$artifactSource['document_id']===$d['id']&&$artifactSource['document_sha256']===$d['sha256']&&$artifactNote['entity']==='ubunifu-institute'&&str_contains($artifactNote['notes'],docbox_text($raw)),'Original Webex transcript lines become private source-linked meeting notes without an intermediate AI summary');
+ pd($artifactSource['excerpt_sha256']===hash('sha256',docbox_text($raw))&&$artifactNote['date']==='2026-12-11','Selected transcript digest and explicit meeting date retained');
+ pd(docbox_transcript_handoff($uid,$d['id'],$handoff)['id']===$artifactNote['id'],'Repeated original transcript range reopens same private note');
+ $teamsNote=docbox_transcript_handoff($uid,$d2['id'],array_replace($handoff,['version'=>$d2['version']]));
+ pd($teamsNote['id']!==$artifactNote['id']&&$teamsNote['meeting_source']['provider']==='microsoft'&&$calls===$before,'Teams and Webex notes retain distinct identity; no provider fetch during local handoff');
+ pd(docbox_bytes($d)===$raw&&docbox_owned($uid,$d['id'])['state']==='stored','Original bytes and interpretation state unchanged');
+
  px(fn()=>mart_import('meetings_webex_transcripts',$uid,array_replace($input,['revision'=>'changed']),$http,$tokenFn,$content));
  px(fn()=>mart_content_validate(['type'=>'text/html','bytes'=>$raw],'vtt'));
  px(fn()=>mart_content_validate(['type'=>'text/vtt','bytes'=>'not a transcript'],'vtt'));
  px(fn()=>mart_content_validate(['type'=>'text/vtt','bytes'=>str_repeat('a',200001)],'vtt'));
  pd(mart_content_validate(['type'=>'application/vnd.microsoft.graph.transcript+text','bytes'=>'00:00:01.000 Synthetic unattributed discussion'],'unattributed')==='00:00:01.000 Synthetic unattributed discussion','Explicit unattributed Teams format supported');
  $fresh=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));$fresh['expires']=time()-1;comm_put(mart_stage_key('meetings_webex_transcripts',$uid),$fresh);px(fn()=>mart_import('meetings_webex_transcripts',$uid,$input,$http,$tokenFn,$content));
+
+ // Owner-authorised, finite metadata-only watch; synthetic provider transport.
+ $watchOwner=comm_config();$watchFlag=getenv('WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED');$watchClock=time();
+ try{
+  comm_put('config',array_replace($watchOwner,['owner'=>$uid]));
+  $googleSubject='fixture-meet-watch';$googleScopes=['openid','profile','email','https://www.googleapis.com/auth/meetings.space.readonly'];
+  publishing_save_observed_connection('google_meet',['access_token'=>'fixture-artifact-token','expires_at'=>time()+3600],$googleScopes,['id'=>$googleSubject,'name'=>'Fixture Meet account','resources'=>[['id'=>$googleSubject,'name'=>'Fixture','type'=>'personal_meeting_account']]],$uid);
+  publishing_confirm_connection('google_meet',$googleSubject,$uid);
+  $watchTransport=static function($method,$url,$headers)use($http,&$calls,$googleSubject){
+   if($url==='https://openidconnect.googleapis.com/v1/userinfo'){$calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Google identity is an authenticated GET');return ['data'=>['sub'=>$googleSubject]];}
+   if(str_starts_with($url,'https://meet.googleapis.com/v2/')){
+    $calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Google watches only read bounded artifact metadata');
+    if($url==='https://meet.googleapis.com/v2/conferenceRecords/conf-watch/recordings?pageSize=30')return ['data'=>['recordings'=>[['name'=>'conferenceRecords/conf-watch/recordings/r-watch','state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z','driveDestination'=>['file'=>'fixture-private-file']]],'nextPageToken'=>'bounded']];
+    if($url==='https://meet.googleapis.com/v2/conferenceRecords/conf-watch/transcripts?pageSize=30')return ['data'=>['transcripts'=>[['name'=>'conferenceRecords/conf-watch/transcripts/t-watch','state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z','docsDestination'=>['document'=>'fixture-private-doc']]]]];
+    throw new LogicException('Watch must never retrieve transcript entries or media.');
+   }
+   return $http($method,$url,$headers);
+  };
+
+  // Google Meet Pub/Sub notices: local RSA fixture and bounded metadata review.
+  $meetEventEnv=[];foreach(['OWNER','EMAIL','SUBJECT','SUBSCRIPTION','SOURCE','SPACE','ENABLED']as$k)$meetEventEnv[$k]=getenv('WAITHAKA_MEET_EVENT_'.$k);
+  try{
+   foreach(['OWNER'=>(string)$uid,'EMAIL'=>'fixture-push@fixture-project.iam.gserviceaccount.com','SUBJECT'=>'111111111111111111111','SUBSCRIPTION'=>'projects/fixture-project/subscriptions/meet-push','SOURCE'=>'//workspaceevents.googleapis.com/subscriptions/fixture-meet','SPACE'=>'spaces/fixtureSpace','ENABLED'=>'1']as$k=>$v)putenv('WAITHAKA_MEET_EVENT_'.$k.'='.$v);
+   $cfg=meet_notice_config();$clock=time();$conf='conferenceRecords/conf-notice';$name=$conf.'/transcripts/t-notice';
+   $rsa=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);$public=openssl_pkey_get_details($rsa)['key'];
+   $p=['iss'=>'https://accounts.google.com','aud'=>$cfg['audience'],'email'=>$cfg['email'],'email_verified'=>true,'sub'=>$cfg['subject'],'iat'=>$clock-100,'exp'=>$clock+3500];
+   $encoded=meeting_room_b64(json_encode(['alg'=>'RS256','kid'=>'fixture-key'])).'.'.meeting_room_b64(json_encode($p));openssl_sign($encoded,$signature,$rsa,OPENSSL_ALGO_SHA256);$bearer='Bearer '.$encoded.'.'.meeting_room_b64($signature);
+   $cert=static fn($kid,$t)=>$kid==='fixture-key'?$public:null;
+   $auth=['action'=>'meet-authorize','conference'=>$conf,'entity'=>'ubunifu-institute','confirm'=>'1'];
+   $startCalls=$calls;$oldWatches=mart_watch_rows($uid);$oldRetention=mart_retention_rows($uid);
+   px(fn()=>meet_notice_change($uid,array_replace($auth,['confirm'=>'0']),$clock));px(fn()=>meet_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$clock));px(fn()=>meet_notice_change($uid+1,$auth,$clock));
+   $r=meet_notice_change($uid,$auth,$clock);px(fn()=>meet_notice_change($uid,$auth,$clock));
+   $event=['subscription'=>$cfg['subscription'],'message'=>['attributes'=>['ce-type'=>'google.workspace.meet.transcript.v2.fileGenerated','ce-source'=>$cfg['source'],'ce-subject'=>'//meet.googleapis.com/'.$cfg['space'],'ce-id'=>'fixture-event','ce-time'=>gmdate('Y-m-d\TH:i:s\Z',$clock),'ce-specversion'=>'1.0','ce-datacontenttype'=>'application/json'],'data'=>base64_encode(json_encode(['transcript'=>['name'=>$name]]))]];
+   $deliver=static fn($d,$t)=>meet_notice_receive(json_encode($d,JSON_THROW_ON_ERROR),$bearer,$t,$cert);
+   pd(meet_notice_receive(json_encode($event),'Bearer invalid',$clock,$cert)===401,'Unauthenticated push cannot create a receipt');
+   $other=$event;$other['message']['attributes']['ce-source']='//workspaceevents.googleapis.com/subscriptions/other';$deliver($other,$clock);
+   $other=$event;$other['message']['attributes']['ce-time']=gmdate('Y-m-d\TH:i:s\Z',$clock-1);$deliver($other,$clock);
+   putenv('WAITHAKA_MEET_EVENT_SPACE=spaces/otherSpace');
+   try{$other=$event;$other['message']['attributes']['ce-subject']='//meet.googleapis.com/spaces/otherSpace';$deliver($other,$clock);}finally{putenv('WAITHAKA_MEET_EVENT_SPACE=spaces/fixtureSpace');}
+   pd(meet_notice_rows($uid)[$r['id']]['state']==='authorized','Changed space, subscription or preconsent event cannot create receipt');
+   $paused=meet_notice_change($uid,array_replace($auth,['conference'=>'conferenceRecords/pausedNotice']),$clock);
+   meet_notice_change($uid,['action'=>'meet-pause','id'=>$paused['id'],'version'=>(string)$paused['version'],'confirm'=>'1'],$clock);
+   $other=$event;$other['message']['data']=base64_encode(json_encode(['transcript'=>['name'=>'conferenceRecords/pausedNotice/transcripts/t']]));$deliver($other,$clock);
+   pd(meet_notice_rows($uid)[$paused['id']]['receipt']===null,'Paused occurrence receives no notice');
+   $expired=meet_notice_change($uid,array_replace($auth,['conference'=>'conferenceRecords/expiredNotice']),$clock-7*86400);
+   $other=$event;$other['message']['data']=base64_encode(json_encode(['transcript'=>['name'=>'conferenceRecords/expiredNotice/transcripts/t']]));$deliver($other,$clock);
+   pd(meet_notice_rows($uid)[$expired['id']]['receipt']===null,'Expired occurrence receives no notice');
+   pd($deliver($event,$clock)===204,'Authenticated exact Google event accepted');
+   $receipt=meet_notice_rows($uid)[$r['id']];$deliver($event,$clock+1);
+   pd($receipt['state']==='received'&&$receipt['receipt']['transcript']===$name&&$receipt['entity']==='ubunifu-institute'&&meet_notice_rows($uid)[$r['id']]===$receipt,'Deduplicated exact receipt retains organisation and transcript name only');
+   pd(!str_contains(json_encode(meet_notice_rows($uid)),$bearer)&&$calls===$startCalls&&mart_watch_rows($uid)===$oldWatches&&mart_retention_rows($uid)===$oldRetention,'Notice intake neither retains credential nor changes provider reads, polling or content retention');
+   $wrongSpace=false;$read=static function($method,$url,$headers)use(&$calls,&$wrongSpace,$conf,$name,$watchTransport){
+    if($url==='https://meet.googleapis.com/v2/'.$conf){$calls++;pd($method==='GET','Conference metadata GET only');return ['data'=>['name'=>$conf,'space'=>$wrongSpace?'spaces/otherSpace':'spaces/fixtureSpace']];}
+    if($url==='https://meet.googleapis.com/v2/'.$name){$calls++;pd($method==='GET','Exact notified transcript metadata GET only');return ['data'=>['name'=>$name,'state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z']];}
+    return $watchTransport($method,$url,$headers);
+   };
+   $review=['id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];
+   px(fn()=>meet_notice_review($uid,array_replace($review,['confirm'=>'0']),$read,$tokenFn));px(fn()=>meet_notice_review($uid,$review));px(fn()=>meet_notice_review($uid+1,$review,$read,$tokenFn));
+   pd($calls===$startCalls,'No read without separate review consent');
+   $wrongSpace=true;px(fn()=>meet_notice_review($uid,$review,$read,$tokenFn));$wrongSpace=false;
+   $selected=meet_notice_review($uid,$review,$read,$tokenFn);
+   pd($selected['conference']===$conf&&$selected['event_entity']==='ubunifu-institute'&&count($selected['artifacts'])===1&&$selected['artifacts'][0]['name']===$name&&$calls===$startCalls+5,'Fresh review verifies identity, conference space and exact notified transcript, not entries');
+  }finally{
+   foreach($meetEventEnv as$k=>$v)putenv($v===false?'WAITHAKA_MEET_EVENT_'.$k:'WAITHAKA_MEET_EVENT_'.$k.'='.$v);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.meet_notice_key($uid)]);
+  }
+
+
+  // Webex exact-instance signed event: synthetic registration and scoped list only.
+  $webexEventEnv=[];foreach(['SECRET','OWNER','REGISTRATION','ORG','APP','CREATOR','INSTANCE','ENABLED','ALLOW_LEGACY']as$k)$webexEventEnv[$k]=getenv('WAITHAKA_WEBEX_EVENT_'.$k);
+  try{
+   $webexInstance=str_repeat('a',32).'_I_123456789';$eventSecret='synthetic-webex-event-signing-secret';$eventClock=time();
+   foreach(['SECRET'=>$eventSecret,'OWNER'=>(string)$uid,'REGISTRATION'=>'fixture-registration','ORG'=>'fixture-org','APP'=>'fixture-app','CREATOR'=>'artifact-fixture-webex','INSTANCE'=>$webexInstance,'ENABLED'=>'1','ALLOW_LEGACY'=>'0']as$k=>$v)putenv('WAITHAKA_WEBEX_EVENT_'.$k.'='.$v);
+   $auth=['action'=>'webex-authorize','instance'=>$webexInstance,'entity'=>'goblis-foundation','confirm'=>'1'];
+   $beforeCalls=$calls;$beforeRaw=$rawCalls;$beforeWatches=mart_watch_rows($uid);$beforeRetention=mart_retention_rows($uid);
+   px(fn()=>webex_notice_change($uid,array_replace($auth,['confirm'=>'0']),$eventClock));
+   px(fn()=>webex_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$eventClock));
+   px(fn()=>webex_notice_change($uid,array_replace($auth,['instance'=>str_repeat('b',32).'_I_123456789']),$eventClock));
+   px(fn()=>webex_notice_change($uid+1,$auth,$eventClock));
+   $r=webex_notice_change($uid,$auth,$eventClock);px(fn()=>webex_notice_change($uid,array_replace($auth,['entity'=>'personal']),$eventClock));
+   $event=['id'=>'fixture-registration','orgId'=>'fixture-org','appId'=>'fixture-app','createdBy'=>'artifact-fixture-webex','ownedBy'=>'creator','status'=>'active','targetUrl'=>'https://www.waithakandegwa.com/hooks/webex-meetings','resource'=>'meetingTranscripts','event'=>'created','data'=>['meetingId'=>$webexInstance,'id'=>'notified-transcript','hostUserId'=>'artifact-fixture-webex','hostEmail'=>'fixture@example.invalid','vttDownloadLink'=>'https://evil.invalid/never-follow','title'=>'private fixture title']];
+   $deliver=static function($data,$now,$secret) {
+    $raw=json_encode($data,JSON_THROW_ON_ERROR);
+    return webex_notice_receive($raw,'SHA-256='.hash_hmac('sha256',$raw,$secret).', SHA-512='.hash_hmac('sha512',$raw,$secret),null,$now);
+   };
+   pd($deliver($event,$eventClock,'invalid-secret')===401,'Wrong signature is denied');
+   foreach(['id'=>'other-registration','orgId'=>'other-org','appId'=>'other-app','createdBy'=>'other-creator','ownedBy'=>'org','resource'=>'recordings']as$k=>$v)$deliver(array_replace($event,[$k=>$v]),$eventClock,$eventSecret);
+   $other=$event;$other['data']['meetingId']=str_repeat('b',32).'_I_123456789';$deliver($other,$eventClock,$eventSecret);
+   $other=$event;$other['data']['hostUserId']='wrong-host';$deliver($other,$eventClock,$eventSecret);
+   set_setting('publishing.meetings_webex_transcripts.client_secret','rotated-webex-fixture-secret',true);
+   try{$deliver($event,$eventClock,$eventSecret);}finally{set_setting('publishing.meetings_webex_transcripts.client_secret','fixture-artifact-secret',true);}
+   putenv('WAITHAKA_WEBEX_EVENT_SECRET=rotated-webex-signing-secret-12345678');
+   try{$deliver($event,$eventClock,'rotated-webex-signing-secret-12345678');}finally{putenv('WAITHAKA_WEBEX_EVENT_SECRET='.$eventSecret);}
+   pd(webex_notice_rows($uid)[$r['id']]['state']==='authorized','Wrong identity, instance, grant or secret cannot create receipt');
+   // Separate registration configurations for paused and expired occurrences.
+   foreach(['paused','expired']as$state){
+    $instance=str_repeat($state==='paused'?'c':'d',32).'_I_123456789';
+    putenv('WAITHAKA_WEBEX_EVENT_INSTANCE='.$instance);putenv('WAITHAKA_WEBEX_EVENT_REGISTRATION=fixture-'.$state);
+    $otherRow=webex_notice_change($uid,array_replace($auth,['instance'=>$instance]),$state==='expired'?$eventClock-7*86400:$eventClock);
+    if($state==='paused')webex_notice_change($uid,['action'=>'webex-pause','id'=>$otherRow['id'],'version'=>(string)$otherRow['version'],'confirm'=>'1'],$eventClock);
+    $other=$event;$other['id']='fixture-'.$state;$other['data']['meetingId']=$instance;$deliver($other,$eventClock,$eventSecret);
+    pd(webex_notice_rows($uid)[$otherRow['id']]['receipt']===null,'Paused or expired occurrence cannot create receipt');
+   }
+   putenv('WAITHAKA_WEBEX_EVENT_INSTANCE='.$webexInstance);putenv('WAITHAKA_WEBEX_EVENT_REGISTRATION=fixture-registration');
+   pd($deliver($event,$eventClock,$eventSecret)===204,'Exact signed event acknowledged');
+   $receipt=webex_notice_rows($uid)[$r['id']];$deliver($event,$eventClock+1,$eventSecret);
+   pd($receipt['state']==='received'&&$receipt['receipt']['transcript']==='notified-transcript'&&$receipt['entity']==='goblis-foundation'&&webex_notice_rows($uid)[$r['id']]===$receipt,'Receipt is exact and duplicate-safe');
+   $saved=json_encode(webex_notice_rows($uid));
+   pd(!str_contains($saved,$eventSecret)&&!str_contains($saved,'fixture@example.invalid')&&!str_contains($saved,'evil.invalid')&&!str_contains($saved,'private fixture title'),'No raw webhook secrets, participant or download data retained');
+   pd($calls===$beforeCalls&&$rawCalls===$beforeRaw&&mart_watch_rows($uid)===$beforeWatches&&mart_retention_rows($uid)===$beforeRetention,'Intake does not modify artifact watches, content retention or provider resources');
+   $missing=false;$read=static function($method,$url,$headers)use($http,$webexInstance,&$calls,&$missing){
+    if(str_starts_with($url,'https://webexapis.com/v1/meetingTranscripts?')){
+     $calls++;parse_str(parse_url($url,PHP_URL_QUERY),$q);
+     pd($method==='GET'&&$q['meetingId']===$webexInstance&&$headers===['Authorization: Bearer fixture-artifact-token'],'Fresh exact occurrence metadata only');
+     $rows=[['id'=>'unrelated-transcript','meetingId'=>$webexInstance,'startTime'=>'2026-12-11T09:00:00Z']];
+     if(!$missing)$rows[]=['id'=>'notified-transcript','meetingId'=>$webexInstance,'startTime'=>'2026-12-11T09:01:00Z','vttDownloadLink'=>'https://evil.invalid/never-follow'];
+     return ['data'=>['items'=>$rows]];
+    }
+    return $http($method,$url,$headers);
+   };
+   $review=['id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];
+   px(fn()=>webex_notice_review($uid,array_replace($review,['confirm'=>'0']),$read,$tokenFn));px(fn()=>webex_notice_review($uid,$review));px(fn()=>webex_notice_review($uid+1,$review,$read,$tokenFn));
+   pd($calls===$beforeCalls,'No metadata read before separate owner consent');
+   $previousStage=comm_get(mart_stage_key('meetings_webex_transcripts',$uid),[]);
+   $missing=true;px(fn()=>webex_notice_review($uid,$review,$read,$tokenFn));$missing=false;
+   pd(comm_get(mart_stage_key('meetings_webex_transcripts',$uid),[])===$previousStage,'Missing notified transcript does not replace existing preview');
+   $result=webex_notice_review($uid,$review,$read,$tokenFn);
+   pd($result['meeting']===$webexInstance&&$result['watch_entity']==='goblis-foundation'&&count($result['rows'])===1&&reset($result['rows'])['id']==='notified-transcript'&&$calls===$beforeCalls+4&&$rawCalls===$beforeRaw,'Exact notified transcript and explicit organisation re-enter existing retention workflow; no content read');
+   pd(comm_get(mart_stage_key('meetings_webex_transcripts',$uid))===$result,'Only reviewed exact transcript staged');
+   comm_put(mart_stage_key('meetings_webex_transcripts',$uid),$previousStage);
+  }finally{
+   foreach($webexEventEnv as$k=>$v)putenv($v===false?'WAITHAKA_WEBEX_EVENT_'.$k:'WAITHAKA_WEBEX_EVENT_'.$k.'='.$v);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.webex_notice_key($uid)]);
+  }
+
+  $watchIds=[];$watchBase=['action'=>'watch-create','entity'=>'ubunifu-institute','label'=>'Synthetic artifact watch','confirm'=>'1'];
+  $webWatch=$watchBase+['watch_provider'=>'webex','target'=>'meeting_I_123'];
+  $before=$calls;$beforeRaw=$rawCalls;
+  px(fn()=>mart_watch_change($uid,array_replace($webWatch,['confirm'=>'0']),$watchClock));
+  px(fn()=>mart_watch_change($uid+1,$webWatch,$watchClock));
+  px(fn()=>mart_watch_change($uid,array_replace($webWatch,['target'=>'../unsafe']),$watchClock));
+  pd(mart_watch_rows($uid)===[]&&$calls===$before,'Watch authorization requires owner, exact safe target and confirmation');
+  foreach(['webex'=>'meeting_I_123','microsoft'=>$join,'zoom'=>'','google'=>'conferenceRecords/conf-watch']as$p=>$target){
+   $w=mart_watch_change($uid,$watchBase+['watch_provider'=>$p,'target'=>$target],$watchClock);$watchIds[$p]=$w['id'];
+   pd($w['expires']===$watchClock+7*86400&&$w['state']==='enabled'&&$w['last']===null,'Finite opt-in watch retains unknown availability');
+  }
+  px(fn()=>mart_watch_change($uid,$webWatch,$watchClock));
+  pd($calls===$before,'Local watch setup and duplicate rejection perform no external reads');
+  putenv('WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED');pd(mart_watch_work($uid,$watchClock,$watchTransport,$tokenFn)['enabled']===false&&$calls===$before,'Disabled runtime cannot poll even with an authorized watch');
+  putenv('WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED=1');
+  pd(mart_watch_work($uid,$watchClock)['enabled']===false&&$calls===$before,'Test worker without synthetic transport cannot call a provider');
+  $stageBefore=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));
+  pd(mart_watch_work($uid,$watchClock,$watchTransport,$tokenFn)['checked']===1,'One due watch per worker invocation');
+  pd(count(array_filter(mart_watch_rows($uid),static fn($w)=>$w['last']!==null))===1,'Only one watch observed by first invocation');
+  for($i=0;$i<3;$i++)pd(mart_watch_work($uid,$watchClock,$watchTransport,$tokenFn)['checked']===1,'Remaining due watches use existing provider readers');
+  $watches=mart_watch_rows($uid);pd(count($watches)===4&&count(array_filter($watches,static fn($w)=>$w['attempts']===1&&$w['last']!==null&&$w['next']===$watchClock+21600))===4,'All four exact watches retain metadata and schedule the next eligible six-hour read');
+  pd($watches[$watchIds['google']]['last']['limited']&&count($watches[$watchIds['google']]['last']['items'])===2&&$watches[$watchIds['zoom']]['last']['limited'],'Provider first-page limitations remain visible');
+  $watchJson=json_encode($watches);pd(!str_contains($watchJson,'fixture-private-file')&&!str_contains($watchJson,'fixture-private-doc')&&!str_contains($watchJson,'evil.invalid')&&!str_contains($watchJson,'fixture-artifact-token')&&!str_contains($watchJson,'Fixture discussion'),'No download links, tokens, recording or transcript contents retained');
+  pd(comm_get(mart_stage_key('meetings_webex_transcripts',$uid))===$stageBefore&&$rawCalls===$beforeRaw,'Automatic reads never replace a manual selection or download content');
+  $before=$calls;pd(mart_watch_work($uid,$watchClock+60,$watchTransport,$tokenFn)['checked']===0&&$calls===$before,'Cadence prevents premature duplicate polling');
+  foreach(['microsoft','zoom','google']as$p){
+   $w=$watches[$watchIds[$p]];
+   mart_watch_change($uid,['action'=>'watch-pause','id'=>$w['id'],'version'=>(string)$w['version'],'confirm'=>'1'],$watchClock);
+   px(fn()=>mart_watch_change($uid,['action'=>'watch-pause','id'=>$w['id'],'version'=>(string)$w['version'],'confirm'=>'1'],$watchClock));
+  }
+  $oldWeb=$watches[$watchIds['webex']];$wrongIdentity=true;
+  pd(mart_watch_work($uid,$watchClock+21600,$watchTransport,$tokenFn)['attention']===1,'Identity mismatch stops the authorized watch');$wrongIdentity=false;
+  $failedWeb=mart_watch_rows($uid)[$oldWeb['id']];pd($failedWeb['state']==='attention'&&$failedWeb['last']===$oldWeb['last']&&$failedWeb['next']===null,'Failed poll preserves last successful observation without automatic retry');
+  $before=$calls;pd(mart_watch_work($uid,$watchClock+43200,$watchTransport,$tokenFn)['checked']===0&&$calls===$before,'Paused and unsuccessful watches do not silently restart');
+  $renewed=mart_watch_change($uid,['action'=>'watch-renew','id'=>$oldWeb['id'],'version'=>(string)$failedWeb['version'],'confirm'=>'1'],$watchClock+43200);
+  pd($renewed['attempts']===0&&$renewed['last']===$oldWeb['last'],'Explicit renewal retains prior observation');
+  set_setting('publishing.meetings_webex_transcripts.client_secret','changed-fixture-secret',true);
+  try{$before=$calls;pd(mart_watch_work($uid,$watchClock+43200,$watchTransport,$tokenFn)['attention']===1&&$calls===$before,'Changed separate OAuth application blocks polling before provider contact');}
+  finally{set_setting('publishing.meetings_webex_transcripts.client_secret','fixture-artifact-secret',true);}
+  $changedWeb=mart_watch_rows($uid)[$oldWeb['id']];
+  $renewed=mart_watch_change($uid,['action'=>'watch-renew','id'=>$oldWeb['id'],'version'=>(string)$changedWeb['version'],'confirm'=>'1'],$watchClock+43200);
+  $before=$calls;mart_watch_work($uid,$renewed['expires'],$watchTransport,$tokenFn);
+  pd(mart_watch_rows($uid)[$oldWeb['id']]['state']==='expired'&&$calls===$before,'Expired consent cannot trigger a provider read');
+
+  // Deferred retention binds a single selected source, independent of later discovery.
+  $retentionFlag=getenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED');$now=time();$meetCopyId=null;
+  try{
+   $webPreview=mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'meeting_I_123'],$http,$tokenFn);
+   $webRetention=['action'=>'retention-queue','service'=>'meetings_webex_transcripts','selection'=>array_key_first($webPreview['rows']),'revision'=>$webPreview['revision'],'format'=>'vtt','entity'=>'personal','confirm'=>'1'];
+   $before=$calls;$beforeRaw=$rawCalls;
+   px(fn()=>mart_retention_change($uid,array_replace($webRetention,['confirm'=>'0']),$now));
+   px(fn()=>mart_retention_change($uid+1,$webRetention,$now));
+   px(fn()=>mart_retention_change($uid,array_replace($webRetention,['revision'=>'changed']),$now));
+   px(fn()=>mart_retention_change($uid,array_replace($webRetention,['service'=>'meetings_zoom_recordings']),$now));
+   pd(mart_retention_rows($uid)===[]&&$calls===$before&&$rawCalls===$beforeRaw,'No unauthorized source retention or provider read');
+   $webJob=mart_retention_change($uid,$webRetention,$now);
+   px(fn()=>mart_retention_change($uid,$webRetention,$now));
+   pd($webJob['state']==='pending'&&$webJob['expires']===$now+86400&&count($webJob['stage']['rows'])===1&&$calls===$before,'Exact selected row is independently authorized once, without a read');
+   $teamPreview=mart_discover('meetings_microsoft_transcripts',$uid,['join'=>$join],$http,$tokenFn);
+   $teamRetention=['action'=>'retention-queue','service'=>'meetings_microsoft_transcripts','selection'=>array_key_first($teamPreview['rows']),'revision'=>$teamPreview['revision'],'format'=>'vtt','entity'=>'personal','confirm'=>'1'];
+   $cancelJob=mart_retention_change($uid,$teamRetention,$now);
+   mart_retention_change($uid,['action'=>'retention-cancel','id'=>$cancelJob['id'],'version'=>(string)$cancelJob['version'],'confirm'=>'1'],$now);
+   px(fn()=>mart_retention_change($uid,['action'=>'retention-cancel','id'=>$cancelJob['id'],'version'=>(string)$cancelJob['version'],'confirm'=>'1'],$now));
+   $teamJob=mart_retention_change($uid,array_replace($teamRetention,['entity'=>'goblis-foundation']),$now);
+   $googleBinding=mart_watch_binding('google',$uid);
+   $googleJob=mart_retention_change($uid,['action'=>'retention-queue','service'=>'google_meet','transcript'=>'conferenceRecords/conf-retention/transcripts/t-retention','fingerprint'=>$googleBinding['fingerprint'],'entity'=>'goblis-foundation','confirm'=>'1'],$now);
+   $replacement=mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'meeting_I_123'],$http,$tokenFn);
+   $replacementStage=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));
+   pd($replacement['revision']!==$webPreview['revision'],'Manual discovery selection replaced independently');
+   $retentionHttp=static function($method,$url,$headers)use($watchTransport,&$calls){
+    $base='https://meet.googleapis.com/v2/conferenceRecords/conf-retention/transcripts/t-retention';
+    if($url===$base){$calls++;pd($method==='GET','Exact Google transcript read');return ['data'=>['name'=>'conferenceRecords/conf-retention/transcripts/t-retention','state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z']];}
+    if(str_starts_with($url,$base.'/entries?')){$calls++;pd($method==='GET','Exact Google transcript entries read');return ['data'=>['transcriptEntries'=>[['name'=>'conferenceRecords/conf-retention/transcripts/t-retention/entries/e1','participant'=>'conferenceRecords/conf-retention/participants/p1','text'=>'Synthetic retained Google discussion','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:00:01Z']]]];}
+    return $watchTransport($method,$url,$headers);
+   };
+   putenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED');$before=$calls;
+   pd(mart_retention_work($uid,$now,$retentionHttp,$tokenFn,$content)['enabled']===false&&$calls===$before,'Disabled deferred retention makes no external calls');
+   putenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED=1');
+   pd(mart_retention_work($uid,$now)['enabled']===false&&$calls===$before,'Test worker cannot run real provider retention');
+   for($i=0;$i<3;$i++)pd(mart_retention_work($uid,$now,$retentionHttp,$tokenFn,$content)['prepared']===1,'One authorized transcript retained per invocation');
+   $retained=mart_retention_rows($uid);
+   foreach([$webJob,$teamJob]as$j){$row=$retained[$j['id']];$source=docbox_owned($uid,$row['result']['id']);$artifactDocs[]=$source;pd($row['state']==='retained'&&$source['entity']===$j['entity']&&docbox_bytes($source)===$raw&&$source['state']==='stored','Selected original stored in its exact organisation without AI');}
+   $meetCopyId=$retained[$googleJob['id']]['result']['id'];$savedMeet=gmeet_owned($meetCopyId,$uid);
+   pd($savedMeet['entity']==='goblis-foundation'&&$savedMeet['entries'][0]['text']==='Synthetic retained Google discussion','Google copy retains exact selected transcript and organisation');
+   $wrongOrg=['kind'=>'google_transcript','copy'=>$meetCopyId,'title'=>'Synthetic retained meeting','first'=>1,'last'=>1,'entity'=>'personal','confirm'=>'1'];
+   px(fn()=>meeting_bridge_note($uid,$wrongOrg));
+   pd($retained[$cancelJob['id']]['state']==='cancelled'&&$rawCalls===$beforeRaw+2&&comm_get(mart_stage_key('meetings_webex_transcripts',$uid))===$replacementStage,'Cancelled request never runs and deferred retention does not replace a manual preview');
+   $before=$calls;pd(mart_retention_work($uid,$now,$retentionHttp,$tokenFn,$content)['checked']===0&&$calls===$before,'Completed and cancelled requests are never replayed');
+   pd(!str_contains(json_encode($retained),'Synthetic retained Google discussion')&&!str_contains(json_encode($retained),'Fixture discussion')&&!str_contains(json_encode($retained),'fixture-artifact-token'),'Queue receipts contain no transcript text or credentials');
+   $changedJob=mart_retention_change($uid,array_replace($webRetention,['revision'=>$replacement['revision'],'entity'=>'goblis-foundation']),time());
+   set_setting('publishing.meetings_webex_transcripts.client_secret','changed-retention-secret',true);
+   try{$before=$calls;pd(mart_retention_work($uid,time(),$retentionHttp,$tokenFn,$content)['attention']===1&&$calls===$before&&mart_retention_rows($uid)[$changedJob['id']]['state']==='unconfirmed','Changed grant blocks deferred retention and never retries');}
+   finally{set_setting('publishing.meetings_webex_transcripts.client_secret','fixture-artifact-secret',true);}
+  }finally{
+   putenv($retentionFlag===false?'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED':'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED='.$retentionFlag);
+   if($meetCopyId!==null)gmeet_remove($meetCopyId,$uid);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_retention_key($uid)]);
+  }
+
+ }finally{
+  $wrongIdentity=false;comm_put('config',$watchOwner);putenv($watchFlag===false?'WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED':'WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED='.$watchFlag);
+  db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_watch_key($uid)]);
+  db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['google_meet']);
+ }
+
+ // Separate Zoom transcript scope, exact hosted occurrence and fresh direct URL.
+ $zoomOwner=comm_config();$zoomRetFlag=getenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED');$zoomReadCount=0;$zoomDownloadCount=0;$zoomMode='ready';
+ try{
+  comm_put('config',array_replace($zoomOwner,['owner'=>$uid]));putenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED=1');
+  $uuid=base64_encode(str_repeat("\xff",16));$zoomUrl='https://us02web.zoom.us/rec/meeting/transcript/download/fixture-safe';
+  $zoomHttp=static function($method,$url,$headers)use($http,$uuid,$zoomUrl,&$zoomReadCount,&$zoomMode){
+   if($url===mart_zoom_transcript_endpoint($uuid)){
+    $zoomReadCount++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Exact hosted Zoom metadata read only');
+    return ['data'=>['meeting_id'=>$zoomMode==='wrong-instance'?base64_encode(str_repeat('a',16)):$uuid,'host_id'=>$zoomMode==='wrong-host'?'other-account':'artifact-fixture-zoom','meeting_topic'=>'Synthetic Zoom transcript','transcript_created_time'=>'2026-12-11T09:00:00Z','can_download'=>$zoomMode!=='not-ready','download_url'=>$zoomMode==='foreign-url'?'https://evil.invalid/rec/meeting/transcript/download/secret':$zoomUrl]];
+   }
+   return $http($method,$url,$headers);
+  };
+  $zoomContent=static function($service,$meeting,$id,$format,$headers,$url)use($uuid,$zoomUrl,$raw,&$zoomDownloadCount){
+   $zoomDownloadCount++;pd($service==='meetings_zoom_transcripts'&&$meeting===$uuid&&$id===$uuid&&$format==='vtt'&&$url===$zoomUrl&&$headers===['Authorization: Bearer fixture-artifact-token'],'Fresh exact Zoom direct download URL and separately scoped credential');
+   return ['type'=>'text/vtt','bytes'=>$raw];
+  };
+  $before=$calls;
+  px(fn()=>mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>'12345678901'],$zoomHttp,$tokenFn));pd($calls===$before&&$zoomReadCount===0,'Numeric recurring meeting number rejected before network');
+  foreach(['wrong-instance','wrong-host','not-ready','foreign-url']as$mode){$zoomMode=$mode;px(fn()=>mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>$uuid],$zoomHttp,$tokenFn));}
+  $zoomMode='ready';
+  $preview=mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>$uuid],$zoomHttp,$tokenFn);$previewKey=array_key_first($preview['rows']);
+  pd($preview['rows'][$previewKey]['id']===$uuid&&$zoomDownloadCount===0&&!str_contains(json_encode($preview),$zoomUrl),'Discovery retains exact source metadata, not a reusable download URL or content');
+  $in=['selection'=>$previewKey,'revision'=>$preview['revision'],'entity'=>'personal','format'=>'vtt','confirm'=>'1'];
+  px(fn()=>mart_import('meetings_zoom_transcripts',$uid,array_replace($in,['confirm'=>'0']),$zoomHttp,$tokenFn,$zoomContent));
+  $zoomMode='foreign-url';px(fn()=>mart_import('meetings_zoom_transcripts',$uid,$in,$zoomHttp,$tokenFn,$zoomContent));pd($zoomDownloadCount===0,'Recheck direct URL before forwarding token or retaining content');
+  $zoomMode='ready';$zoomDoc=mart_import('meetings_zoom_transcripts',$uid,$in,$zoomHttp,$tokenFn,$zoomContent);$artifactDocs[]=$zoomDoc;
+  pd($zoomDownloadCount===1&&$zoomDoc['entity']==='personal'&&docbox_bytes($zoomDoc)===$raw&&docbox_meeting_transcript($zoomDoc),'Retained original Zoom transcript enters same source-linked meeting workflow');
+  pd(mart_import('meetings_zoom_transcripts',$uid,$in,$zoomHttp,$tokenFn,$zoomContent)['id']===$zoomDoc['id']&&$zoomDownloadCount===1,'Repeated exact immediate retention reuses existing original');
+  $job=mart_retention_change($uid,array_replace($in,['action'=>'retention-queue','service'=>'meetings_zoom_transcripts','entity'=>'labl-group']),time());
+  pd(!str_contains(json_encode($job),$zoomUrl)&&$job['service']==='meetings_zoom_transcripts'&&$zoomDownloadCount===1,'Deferred retention keeps only the selected source and separate grant');
+  // Rotation of the unrelated inventory credential must not change transcript consent.
+  set_setting('publishing.meetings_zoom_recordings.client_secret','changed-inventory-secret',true);
+  try{pd(mart_retention_work($uid,time(),$zoomHttp,$tokenFn,$zoomContent)['prepared']===1,'Deferred Zoom transcript uses its own grant, not the recording inventory grant');}
+  finally{set_setting('publishing.meetings_zoom_recordings.client_secret','fixture-artifact-secret',true);}
+  $result=mart_retention_rows($uid)[$job['id']];$deferred=docbox_owned($uid,$result['result']['id']);$artifactDocs[]=$deferred;
+  pd($result['state']==='retained'&&$deferred['entity']==='labl-group'&&$zoomDownloadCount===2&&docbox_bytes($deferred)===$raw&&!str_contains(json_encode($result),$zoomUrl),'Deferred Zoom original stored once in authorized context without download address');
+  // Selected signed notification, kept separately from the artifact and retention records.
+  $noticeEnv=[];foreach(['WAITHAKA_ZOOM_EVENT_ENABLED','WAITHAKA_ZOOM_EVENT_SECRET','WAITHAKA_ZOOM_EVENT_ACCOUNT_ID','WAITHAKA_ZOOM_EVENT_OWNER_ID']as$k)$noticeEnv[$k]=getenv($k);
+  try{
+   $secret='synthetic-notice-signing-secret';$noticeTime=time();$account='fixture-zoom-account';
+   foreach(['WAITHAKA_ZOOM_EVENT_ENABLED'=>'1','WAITHAKA_ZOOM_EVENT_SECRET'=>$secret,'WAITHAKA_ZOOM_EVENT_ACCOUNT_ID'=>$account,'WAITHAKA_ZOOM_EVENT_OWNER_ID'=>(string)$uid]as$k=>$v)putenv($k.'='.$v);
+   $auth=['action'=>'authorize','uuid'=>$uuid,'entity'=>'goblis-foundation','confirm'=>'1'];
+   $callsBefore=$calls;$readsBefore=$zoomReadCount;$downloadsBefore=$zoomDownloadCount;$watchBefore=mart_watch_rows($uid);$retentionBefore=mart_retention_rows($uid);
+   px(fn()=>zoom_notice_change($uid,array_replace($auth,['confirm'=>'0']),$noticeTime));px(fn()=>zoom_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$noticeTime));px(fn()=>zoom_notice_change($uid,array_replace($auth,['uuid'=>'12345678901']),$noticeTime));px(fn()=>zoom_notice_change($uid+1,$auth,$noticeTime));
+   $r=zoom_notice_change($uid,$auth,$noticeTime);px(fn()=>zoom_notice_change($uid,array_replace($auth,['entity'=>'personal']),$noticeTime));
+   $event=['event'=>'recording.transcript_completed','event_ts'=>$noticeTime*1000,'download_token'=>'synthetic-notice-download-token','payload'=>['account_id'=>$account,'object'=>['uuid'=>$uuid,'host_id'=>'artifact-fixture-zoom','topic'=>'Sensitive meeting title','download_url'=>$zoomUrl,'participant_email'=>'fixture@example.invalid']]];
+   $deliver=static function(array $d,int $t,?string $signing=null)use($secret){$raw=json_encode($d,JSON_THROW_ON_ERROR);$stamp=(string)$t;return zoom_notice_receive($raw,$stamp,'v0='.hash_hmac('sha256','v0:'.$stamp.':'.$raw,$signing??$secret),$t);};
+   $challenge=$deliver(['event'=>'endpoint.url_validation','payload'=>['plainToken'=>'fixture-challenge']],$noticeTime);
+   pd($challenge===['status'=>200,'body'=>['plainToken'=>'fixture-challenge','encryptedToken'=>hash_hmac('sha256','fixture-challenge',$secret)]],'Signed endpoint validation does not create a notice');
+   pd($deliver($event,$noticeTime,'incorrect-signing-secret')['status']===401,'Incorrect signature rejected');
+   $other=$event;$other['payload']['account_id']='other-account';$deliver($other,$noticeTime);
+   $other=$event;$other['payload']['object']['host_id']='other-host';$deliver($other,$noticeTime);
+   $other=$event;$other['payload']['object']['uuid']=base64_encode(str_repeat('z',16));$deliver($other,$noticeTime);
+   $deliver(array_replace($event,['event'=>'recording.completed']),$noticeTime);$deliver(array_replace($event,['event_ts'=>($noticeTime-1)*1000]),$noticeTime);
+   set_setting('publishing.meetings_zoom_transcripts.client_secret','rotated-artifact-secret',true);
+   try{$deliver($event,$noticeTime);}finally{set_setting('publishing.meetings_zoom_transcripts.client_secret','fixture-artifact-secret',true);}
+   putenv('WAITHAKA_ZOOM_EVENT_SECRET=rotated-notice-signing-secret');
+   try{$deliver($event,$noticeTime,'rotated-notice-signing-secret');}finally{putenv('WAITHAKA_ZOOM_EVENT_SECRET='.$secret);}
+   pd(zoom_notice_rows($uid)[$r['id']]['state']==='authorized','Wrong account, host, occurrence, event kind, preconsent timestamp and changed grants/secrets retain nothing');
+   $paused=zoom_notice_change($uid,array_replace($auth,['uuid'=>base64_encode(str_repeat('b',16))]),$noticeTime);
+   zoom_notice_change($uid,['action'=>'pause','id'=>$paused['id'],'version'=>(string)$paused['version'],'confirm'=>'1'],$noticeTime);
+   $other=$event;$other['payload']['object']['uuid']=$paused['uuid'];$deliver($other,$noticeTime);pd(zoom_notice_rows($uid)[$paused['id']]['state']==='paused','Paused occurrence receives nothing');
+   $expired=zoom_notice_change($uid,array_replace($auth,['uuid'=>base64_encode(str_repeat('c',16))]),$noticeTime-7*86400);
+   $other=$event;$other['payload']['object']['uuid']=$expired['uuid'];$deliver($other,$noticeTime);pd(zoom_notice_rows($uid)[$expired['id']]['receipt']===null,'Expired local authorization receives nothing');
+   pd($deliver($event,$noticeTime)['status']===204,'Exact signed notification acknowledged');
+   $receipt=zoom_notice_rows($uid)[$r['id']];$deliver($event,$noticeTime+1);
+   pd($receipt['state']==='received'&&$receipt['entity']==='goblis-foundation'&&$receipt['receipt']['event_ts']===$noticeTime*1000&&zoom_notice_rows($uid)[$r['id']]===$receipt,'Duplicate delivery does not create or alter receipt');
+   pd(!str_contains(json_encode(zoom_notice_rows($uid)),'synthetic-notice-download-token')&&!str_contains(json_encode(zoom_notice_rows($uid)),$zoomUrl)&&!str_contains(json_encode(zoom_notice_rows($uid)),'Sensitive meeting title')&&!str_contains(json_encode(zoom_notice_rows($uid)),'fixture@example.invalid')&&!str_contains(json_encode(zoom_notice_rows($uid)),$secret),'No raw event contents, signing key, download address or participant details retained');
+   pd($calls===$callsBefore&&$zoomReadCount===$readsBefore&&$zoomDownloadCount===$downloadsBefore&&mart_watch_rows($uid)===$watchBefore&&mart_retention_rows($uid)===$retentionBefore,'Event intake never contacts providers, modifies polling or authorizes retention');
+   $review=['id'=>$receipt['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];
+   px(fn()=>zoom_notice_review($uid,array_replace($review,['confirm'=>'0']),$zoomHttp,$tokenFn));px(fn()=>zoom_notice_review($uid,$review));px(fn()=>zoom_notice_review($uid+1,$review,$zoomHttp,$tokenFn));
+   pd($zoomReadCount===$readsBefore,'No artifact read before separate review consent');
+   $report=zoom_notice_review($uid,$review,$zoomHttp,$tokenFn);
+   pd($report['meeting']===$uuid&&$report['watch_entity']==='goblis-foundation'&&$zoomReadCount===$readsBefore+1&&$zoomDownloadCount===$downloadsBefore,'Explicit review uses current exact metadata and existing organisation context; no content downloaded');
+  }finally{
+   foreach($noticeEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.zoom_notice_key($uid)]);
+  }
+
+ }finally{
+  comm_put('config',$zoomOwner);putenv($zoomRetFlag===false?'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED':'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED='.$zoomRetFlag);
+  db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_retention_key($uid)]);
+ }
  pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Artifact reads and retention do not create correspondence');
  echo "PASS: separated OAuth app setup, bounded Zoom inventory, exact Webex/Teams retrieval, source provenance and owner/consent/expiry boundaries.\n";
 }finally{foreach($artifactDocs as$d){$path=dirname(__DIR__).'/storage/'.docbox_storage_key($d);if(is_file($path))unlink($path);}}
@@ -887,3 +1234,339 @@ $q=db()->prepare('SELECT setting_value,is_secret FROM settings WHERE setting_key
 pd((int)$stored['is_secret']===1&&!str_contains($stored['setting_value'],$source),'Recovery evidence retained encrypted');
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Continuity workflows never enqueue correspondence');
 echo "PASS: independent offline exports, scoped deadline snapshots, encrypted recovery receipts, duplicate review, original source linking and no external replay.\n";
+
+
+// Dedicated live voice lifecycle, entirely synthetic transport (never a paid call).
+$livePriorConfig=comm_config();$liveFlag=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$liveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');$geminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$geminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');$cameraFlag=getenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');$visionEnv=[];foreach(['WAITHAKA_OPENAI_LIVE_VISION_ENABLED','WAITHAKA_OPENAI_LIVE_VISION_API_KEY','WAITHAKA_OPENAI_LIVE_VISION_MODEL']as$key)$visionEnv[$key]=getenv($key);
+try{
+ comm_put('config',array_replace($livePriorConfig,['owner'=>$uid]));putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture-live-key');
+ $liveSdp="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
+ putenv('WAITHAKA_OPENAI_LIVE_VISION_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_VISION_API_KEY=fixture-vision-key');putenv('WAITHAKA_OPENAI_LIVE_VISION_MODEL=fixture-vision-model');
+ $liveReq=['request_id'=>bin2hex(random_bytes(16)),'sdp'=>$liveSdp,'entity'=>'personal','consent'=>'1','vision_consent'=>'1'];
+ $liveCalls=0;$liveTransport=static function($key,$id,$payload)use(&$liveCalls,$liveSdp){
+  $liveCalls++;pd($key==='fixture-live-key','Dedicated credential remains server-side');
+  if($id===null){pd($payload['session']['model']==='gpt-live-1.1'&&$payload['session']['store']===false&&$payload['transport']['sdp']===$liveSdp,'Fixed model and exactly selected synthetic SDP');return ['status'=>201,'data'=>['session'=>['id'=>'live_fixture'],'transport'=>['type'=>'webrtc','sdp'=>$liveSdp]]];}
+  pd($id==='live_fixture'&&$payload===null,'Hangup targets exact retained provider session');return ['status'=>200,'data'=>[]];
+ };
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['consent'=>'0']),time(),$liveTransport));
+ px(fn()=>live_voice_start($uid+1,$liveReq,time(),$liveTransport));
+ pd($liveCalls===0,'Consent and owner checks precede provider transport');
+ $liveResponse=live_voice_start($uid,$liveReq,time(),$liveTransport);
+ $liveRecord=live_voice_current($uid)['current'];
+ pd($liveResponse['id']===$liveReq['request_id']&&$liveRecord['state']==='answer received'&&$liveCalls===1,'Store provider answer receipt without claiming active speech');
+ pd(!str_contains(json_encode($liveRecord),$liveSdp)&&!str_contains(json_encode($liveRecord),'fixture-live-key')&&!isset($liveRecord['sdp'],$liveRecord['audio'],$liveRecord['transcript']),'Ledger excludes media and raw credential');
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
+ px(fn()=>live_voice_close($uid,bin2hex(random_bytes(16)),false,$liveTransport));
+ px(fn()=>live_voice_close($uid+1,$liveReq['request_id'],false,$liveTransport));
+ pd($liveCalls===1,'A second session and forged closure targets never reach provider');
+
+ pd($liveResponse['vision_authorized']===true&&$liveRecord['vision_authorized']===true,'Explicit visual authorization bound to same OpenAI session');
+ $snapshot='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAgP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCAAUB//9k=';
+ $visionReq=['id'=>$liveReq['request_id'],'attempt'=>bin2hex(random_bytes(16)),'image'=>$snapshot,'question'=>'Synthetic visual question','confirm'=>'1'];
+ $visionCalls=0;$visionTransport=static function($body)use(&$visionCalls,$snapshot){
+  $visionCalls++;pd($body['model']==='fixture-vision-model'&&$body['store']===false&&!isset($body['tools'])&&$body['input'][0]['content'][0]['text']==='Synthetic visual question'&&$body['input'][0]['content'][1]['image_url']==='data:image/jpeg;base64,'.$snapshot,'Only approved image and question enter separate vision project');
+  return ['status'=>200,'data'=>['status'=>'completed','output_text'=>'Synthetic visual finding','usage'=>['input_tokens'=>50,'output_tokens'=>10,'total_tokens'=>60]]];
+ };
+ px(fn()=>live_vision_analyze($uid,array_replace($visionReq,['confirm'=>'0']),$visionTransport));
+ px(fn()=>live_vision_analyze($uid+1,$visionReq,$visionTransport));
+ px(fn()=>live_vision_analyze($uid,array_replace($visionReq,['id'=>bin2hex(random_bytes(16))]),$visionTransport));
+ putenv('WAITHAKA_OPENAI_LIVE_VISION_MODEL=changed-model');px(fn()=>live_vision_analyze($uid,$visionReq,$visionTransport));putenv('WAITHAKA_OPENAI_LIVE_VISION_MODEL=fixture-vision-model');
+ pd($visionCalls===0,'Consent, identity, exact session and configuration binding precede inference');
+ $finding=live_vision_analyze($uid,$visionReq,$visionTransport);
+ pd($finding['finding']==='Synthetic visual finding'&&$visionCalls===1,'Return completed analysis for review only');
+ px(fn()=>live_vision_analyze($uid,$visionReq,$visionTransport));pd($visionCalls===1,'Replay never repeats provider call');
+ $failedVision=array_replace($visionReq,['attempt'=>bin2hex(random_bytes(16))]);
+ px(fn()=>live_vision_analyze($uid,$failedVision,static fn()=>['status'=>429,'data'=>['error'=>['message'=>'private synthetic error']]]));
+ $lastVision=array_replace($visionReq,['attempt'=>bin2hex(random_bytes(16))]);live_vision_analyze($uid,$lastVision,$visionTransport);
+ px(fn()=>live_vision_analyze($uid,array_replace($visionReq,['attempt'=>bin2hex(random_bytes(16))]),$visionTransport));
+ $visionLedger=live_voice_current($uid);$visionRows=$visionLedger['current']['vision_attempts'];
+ pd(count($visionRows)===3&&$visionRows[$failedVision['attempt']]['state']==='unconfirmed'&&$visionCalls===2,'Three attempted requests include unconfirmed results; no automatic retry');
+ $visionJson=json_encode($visionLedger);
+ pd(!str_contains($visionJson,$snapshot)&&!str_contains($visionJson,'Synthetic visual question')&&!str_contains($visionJson,'Synthetic visual finding')&&!str_contains($visionJson,'fixture-vision-key')&&!str_contains($visionJson,'private synthetic error'),'Vision ledger retains no snapshot, question, finding, raw key or provider diagnostic');
+ $closedLive=live_voice_close($uid,$liveReq['request_id'],false,$liveTransport);
+ pd($closedLive['state']==='hangup accepted'&&$liveCalls===2,'Hangup response is retained, not final billing proof');
+ pd(live_voice_close($uid,$liveReq['request_id'],false,$liveTransport)===$closedLive&&$liveCalls===2,'Repeated confirmed hangup is local and idempotent');
+ px(fn()=>live_voice_start($uid,$liveReq,time(),$liveTransport));
+ $liveFailed=array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]);
+ px(fn()=>live_voice_start($uid,$liveFailed,time()-301,static function(){throw new RuntimeException('Synthetic interrupted provider response');}));
+ pd(live_voice_current($uid)['current']['state']==='unconfirmed','Interrupted start retains uncertainty, never automatically restarts');
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
+ px(fn()=>live_voice_reconcile($uid,['id'=>$liveFailed['request_id'],'confirm'=>'0','evidence'=>'Synthetic console verification']));
+ live_voice_reconcile($uid,['id'=>$liveFailed['request_id'],'confirm'=>'1','evidence'=>'Synthetic console verification']);
+ pd(live_voice_current($uid)['current']['state']==='owner reconciled'&&count(live_voice_current($uid)['history'])===1,'Explicit expired-session reconciliation retains earlier session history');
+
+ putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-gemini-live-key');
+ $gemReq=['provider'=>'gemini','request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','consent'=>'1','camera_consent'=>'1'];
+ putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');
+ $gemCalls=0;$gemToken='auth_tokens/'.str_repeat('f',32);
+ $gemTransport=static function($key,$payload)use(&$gemCalls,$gemToken){$gemCalls++;pd($key==='fixture-gemini-live-key'&&$payload['uses']===1&&$payload['bidiGenerateContentSetup']['model']==='models/gemini-4-live'&&!isset($payload['fieldMask']),'Dedicated Gemini key, single use and full locked setup');return ['status'=>200,'data'=>['name'=>$gemToken,'expireTime'=>$payload['expireTime'],'newSessionExpireTime'=>$payload['newSessionExpireTime']]];};
+ px(fn()=>live_voice_start($uid,array_replace($gemReq,['consent'=>'0']),time(),$gemTransport));
+ px(fn()=>live_voice_start($uid,array_replace($gemReq,['sdp'=>$liveSdp]),time(),$gemTransport));
+ pd($gemCalls===0,'Consent and transport validation precede Gemini token issuance');
+ px(fn()=>live_voice_start($uid,$gemReq,time(),$gemTransport));
+ pd($gemCalls===0,'Camera flag is required before token issuance');
+ putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED=1');
+ $gemResponse=live_voice_start($uid,$gemReq,time(),$gemTransport);$gemRecord=live_voice_current($uid)['current'];
+ pd($gemResponse['provider']==='gemini'&&$gemResponse['token']===$gemToken&&$gemRecord['provider']==='gemini'&&$gemRecord['state']==='token issued'&&$gemResponse['camera_authorized']===true&&$gemRecord['camera_authorized']===true&&$gemCalls===1,'Only the short-lived Gemini token is returned; no claim that audio has started');
+ pd(!str_contains(json_encode(live_voice_current($uid)),$gemToken)&&!str_contains(json_encode($gemRecord),'fixture-gemini-live-key')&&!isset($gemRecord['token'],$gemRecord['provider_id']),'Shared ledger never stores Gemini bearer credential');
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
+ px(fn()=>live_voice_start($uid,array_replace($gemReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$gemTransport));
+ $stopped=live_voice_close($uid,$gemReq['request_id'],false,static function(){throw new LogicException('Gemini browser stop must not request OpenAI hangup');});
+ pd($stopped['state']==='browser stop requested'&&$liveCalls===2&&$gemCalls===1,'Gemini local stop cannot claim verified closure or cross-provider hangup');
+ px(fn()=>live_voice_reconcile($uid,['id'=>$gemReq['request_id'],'confirm'=>'1','evidence'=>'Too early']));
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
+ $gemLedger=live_voice_current($uid);$gemLedger['current']['expires']=time()-1;comm_put(live_voice_record_key($uid),$gemLedger);
+ live_voice_reconcile($uid,['id'=>$gemReq['request_id'],'confirm'=>'1','evidence'=>'Synthetic expiry and account review']);
+ pd(live_voice_current($uid)['current']['state']==='owner reconciled'&&count(live_voice_current($uid)['history'])===2,'Gemini expiry reconciliation retains both previous OpenAI sessions');
+}finally{
+ foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$liveFlag,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$liveKey,'WAITHAKA_GEMINI_LIVE_ENABLED'=>$geminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$geminiKey,'WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED'=>$cameraFlag]as$key=>$value)putenv($value===false?$key:$key.'='.$value);
+ foreach($visionEnv as$key=>$value)putenv($value===false?$key:$key.'='.$value);
+ comm_put('config',$livePriorConfig);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.live_voice_record_key($uid)]);
+}
+echo "PASS: live voice consent, exact session ownership, safe synthetic handshake, single active session, hangup and manual recovery.\n";
+
+
+// Dedicated Webex embedded guest issuance: synthetic transport only.
+$webexRoomPrior=comm_config();$webexRoomEnv=[];foreach(['WAITHAKA_WEBEX_ROOM_ENABLED','WAITHAKA_WEBEX_ROOM_ORIGIN','WAITHAKA_WEBEX_ROOM_OWNER_ID','WAITHAKA_WEBEX_ROOM_SERVICE_TOKEN','WAITHAKA_WEBEX_ROOM_GUEST_SUBJECT','WAITHAKA_WEBEX_ROOM_GUEST_NAME','WAITHAKA_WEBEX_ROOM_MEETINGS','WAITHAKA_ZOOM_ROOM_ORIGIN']as$k)$webexRoomEnv[$k]=getenv($k);
+try{
+ comm_put('config',array_replace($webexRoomPrior,['owner'=>$uid]));
+ $dest='https://fixture.webex.com/meet/fixture-owner';$guestToken='fixture-dedicated-guest-token';
+ foreach(['WAITHAKA_WEBEX_ROOM_ENABLED'=>'1','WAITHAKA_WEBEX_ROOM_ORIGIN'=>'https://webex-room.example.net','WAITHAKA_ZOOM_ROOM_ORIGIN'=>'https://zoom-room.example.org','WAITHAKA_WEBEX_ROOM_OWNER_ID'=>(string)$uid,'WAITHAKA_WEBEX_ROOM_SERVICE_TOKEN'=>'fixture-service-token-secret','WAITHAKA_WEBEX_ROOM_GUEST_SUBJECT'=>'fixture-owner-guest','WAITHAKA_WEBEX_ROOM_GUEST_NAME'=>'Synthetic owner','WAITHAKA_WEBEX_ROOM_MEETINGS'=>$dest]as$k=>$v)putenv($k.'='.$v);
+ $webexCalls=0;$transport=static function($token,$payload)use(&$webexCalls,$guestToken){
+  $webexCalls++;pd($token==='fixture-service-token-secret'&&$payload===['subject'=>'fixture-owner-guest','displayName'=>'Synthetic owner'],'Only dedicated Service App and guest identity enter fixed provider call');
+  return ['subject'=>'fixture-owner-guest','displayName'=>'Synthetic owner','id'=>'fixture-provider-guest-id','accessToken'=>$guestToken,'expiresIn'=>64799];
+ };
+ $req=['request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>$dest,'confirm'=>'1'];
+ px(fn()=>webex_room_issue($uid,array_replace($req,['confirm'=>'0']),time(),$transport));
+ px(fn()=>webex_room_issue($uid+1,$req,time(),$transport));
+ px(fn()=>webex_room_issue($uid,array_replace($req,['meeting_number'=>'https://fixture.webex.com/meet/not-approved']),time(),$transport));
+ px(fn()=>webex_room_issue($uid,$req,time()));
+ putenv('WAITHAKA_WEBEX_ROOM_OWNER_ID='.($uid+1));px(fn()=>webex_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_WEBEX_ROOM_OWNER_ID='.$uid);
+ putenv('WAITHAKA_WEBEX_ROOM_ORIGIN=https://zoom-room.example.org');px(fn()=>webex_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_WEBEX_ROOM_ORIGIN=https://webex-room.example.net');
+ pd($webexCalls===0&&comm_get('meeting.webex.room.'.$uid,[])===[],'Consent, owner binding, destination, origin isolation and test-mode checks precede issuance');
+ $out=webex_room_issue($uid,$req,time(),$transport);$rows=comm_get('meeting.webex.room.'.$uid,[]);
+ pd($out['guestToken']===$guestToken&&$out['destination']===$dest&&$rows[$req['request_id']]['state']==='guest issued'&&$webexCalls===1,'Guest-only response and issuance receipt');
+ pd(!str_contains(json_encode($rows),$guestToken)&&!str_contains(json_encode($rows),'fixture-service-token-secret')&&!str_contains(json_encode($rows),$dest),'No credential or destination retained in guest receipt');
+ px(fn()=>webex_room_issue($uid,$req,time(),$transport));
+ $next=array_replace($req,['request_id'=>bin2hex(random_bytes(16))]);
+ px(fn()=>webex_room_issue($uid,$next,time(),$transport));pd($webexCalls===1,'Replay and still-valid guest token block another issuance');
+ $rows[$req['request_id']]['expires']=time()-1;comm_put('meeting.webex.room.'.$uid,$rows);
+ px(fn()=>webex_room_issue($uid,$next,time(),static function(){throw new RuntimeException('Synthetic provider timeout');}));
+ $rows=comm_get('meeting.webex.room.'.$uid,[]);
+ pd($rows[$next['request_id']]['state']==='unconfirmed','Uncertain issuance retains uncertainty');
+ px(fn()=>webex_room_issue($uid,array_replace($req,['request_id'=>bin2hex(random_bytes(16))]),time(),$transport));
+ px(fn()=>webex_room_reconcile($uid,['id'=>$next['request_id'],'evidence'=>'Synthetic review','confirm'=>'1'],time()));
+ $rows[$next['request_id']]['at']=time()-86401;comm_put('meeting.webex.room.'.$uid,$rows);
+ px(fn()=>webex_room_reconcile($uid,['id'=>$next['request_id'],'evidence'=>'Synthetic review','confirm'=>'0'],time()));
+ webex_room_reconcile($uid,['id'=>$next['request_id'],'evidence'=>'Synthetic provider verification','confirm'=>'1'],time());
+ pd(comm_get('meeting.webex.room.'.$uid)[$next['request_id']]['state']==='owner reconciled'&&$webexCalls===1,'Review preserves the receipt without issuing or refreshing a token');
+}finally{
+ foreach($webexRoomEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);
+ comm_put('config',$webexRoomPrior);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.meeting.webex.room.'.$uid]);
+}
+echo "PASS: Webex guest owner binding, explicit consent, no token replay or concurrent issuance, and unresolved receipt recovery.\n";
+
+
+// Dedicated Teams external participant token: synthetic Azure transport only.
+$teamsRoomPrior=comm_config();$teamsRoomEnv=[];
+foreach(['WAITHAKA_TEAMS_ROOM_ENABLED','WAITHAKA_TEAMS_ROOM_ORIGIN','WAITHAKA_TEAMS_ROOM_OWNER_ID','WAITHAKA_TEAMS_ROOM_RESOURCE','WAITHAKA_TEAMS_ROOM_ACCESS_KEY','WAITHAKA_TEAMS_ROOM_IDENTITY','WAITHAKA_TEAMS_ROOM_MEETINGS','WAITHAKA_ZOOM_ROOM_ORIGIN','WAITHAKA_WEBEX_ROOM_ORIGIN']as$k)$teamsRoomEnv[$k]=getenv($k);
+try{
+ comm_put('config',array_replace($teamsRoomPrior,['owner'=>$uid]));
+ $dest='https://teams.microsoft.com/l/meetup-join/'.rawurlencode('19:meeting_fixture@thread.v2').'/0?context='.rawurlencode(json_encode(['Tid'=>'11111111-1111-1111-1111-111111111111','Oid'=>'22222222-2222-2222-2222-222222222222']));
+ $identity='8:acs:11111111-1111-1111-1111-111111111111_22222222-2222-2222-2222-222222222222';$resourceKey=base64_encode(str_repeat('x',32));$teamsToken='fixture.teams.token';
+ foreach(['WAITHAKA_TEAMS_ROOM_ENABLED'=>'1','WAITHAKA_TEAMS_ROOM_ORIGIN'=>'https://teams-room.example.net','WAITHAKA_ZOOM_ROOM_ORIGIN'=>'https://zoom-room.example.net','WAITHAKA_WEBEX_ROOM_ORIGIN'=>'https://webex-room.example.net','WAITHAKA_TEAMS_ROOM_OWNER_ID'=>(string)$uid,'WAITHAKA_TEAMS_ROOM_RESOURCE'=>'https://fixture.communication.azure.com','WAITHAKA_TEAMS_ROOM_ACCESS_KEY'=>$resourceKey,'WAITHAKA_TEAMS_ROOM_IDENTITY'=>$identity,'WAITHAKA_TEAMS_ROOM_MEETINGS'=>$dest]as$k=>$v)putenv($k.'='.$v);
+ $teamsCalls=0;$transport=static function($r)use(&$teamsCalls,$teamsToken,$identity,$resourceKey){
+  $teamsCalls++;
+  pd($r['url']==='https://fixture.communication.azure.com/identities/'.rawurlencode($identity).'/:issueAccessToken?api-version=2023-10-01'&&json_decode($r['body'],true)===['scopes'=>['voip.join'],'expiresInMinutes'=>60]&&!str_contains(json_encode($r),$resourceKey),'Only exact identity, signed request and one-hour join-only scope enter dedicated resource');
+  return ['token'=>$teamsToken,'expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',time()+3600)];
+ };
+ $req=['request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>$dest,'confirm'=>'1'];
+ px(fn()=>teams_room_issue($uid,array_replace($req,['confirm'=>'0']),time(),$transport));
+ px(fn()=>teams_room_issue($uid+1,$req,time(),$transport));
+ px(fn()=>teams_room_issue($uid,array_replace($req,['meeting_number'=>str_replace('meeting_fixture','meeting_unapproved',$dest)]),time(),$transport));
+ px(fn()=>teams_room_issue($uid,$req,time()));
+ putenv('WAITHAKA_TEAMS_ROOM_ORIGIN=https://webex-room.example.net');px(fn()=>teams_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_TEAMS_ROOM_ORIGIN=https://teams-room.example.net');
+ putenv('WAITHAKA_TEAMS_ROOM_OWNER_ID='.($uid+1));px(fn()=>teams_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_TEAMS_ROOM_OWNER_ID='.$uid);
+ pd($teamsCalls===0&&comm_get('meeting.teams.room.'.$uid,[])===[],'Owner, scope, destination, separate origin and test-runtime guard precede provider issuance');
+ $out=teams_room_issue($uid,$req,time(),$transport);$rows=comm_get('meeting.teams.room.'.$uid,[]);
+ pd($out['provider']==='teams'&&$out['guestToken']===$teamsToken&&$out['destination']===$dest&&$rows[$req['request_id']]['state']==='guest issued'&&$teamsCalls===1,'Return only exact Teams credential and metadata receipt');
+ pd(!str_contains(json_encode($rows),$teamsToken)&&!str_contains(json_encode($rows),$resourceKey)&&!str_contains(json_encode($rows),$dest)&&!str_contains(json_encode($rows),$identity),'Receipt contains no tokens, keys or raw identity and meeting destination');
+ $next=array_replace($req,['request_id'=>bin2hex(random_bytes(16))]);px(fn()=>teams_room_issue($uid,$req,time(),$transport));px(fn()=>teams_room_issue($uid,$next,time(),$transport));
+ pd($teamsCalls===1,'No replay or concurrent valid credential');
+ $rows[$req['request_id']]['expires']=time()-1;comm_put('meeting.teams.room.'.$uid,$rows);
+ px(fn()=>teams_room_issue($uid,$next,time(),static function(){throw new RuntimeException('Synthetic ACS interruption');}));
+ $rows=comm_get('meeting.teams.room.'.$uid,[]);pd($rows[$next['request_id']]['state']==='unconfirmed','Unconfirmed provider response blocks implicit retries');
+ px(fn()=>teams_room_issue($uid,array_replace($req,['request_id'=>bin2hex(random_bytes(16))]),time(),$transport));
+ $rows[$next['request_id']]['at']=time()-86401;comm_put('meeting.teams.room.'.$uid,$rows);
+ px(fn()=>meeting_room_bearer_reconcile('webex',$uid,['id'=>$next['request_id'],'confirm'=>'1','evidence'=>'Synthetic review'],time()));
+ px(fn()=>meeting_room_bearer_reconcile('teams',$uid,['id'=>$next['request_id'],'confirm'=>'0','evidence'=>'Synthetic review'],time()));
+ meeting_room_bearer_reconcile('teams',$uid,['id'=>$next['request_id'],'confirm'=>'1','evidence'=>'Synthetic original-resource verification'],time());
+ pd(comm_get('meeting.teams.room.'.$uid)[$next['request_id']]['state']==='owner reconciled'&&$teamsCalls===1,'Separate provider reconciliation retains evidence without issuing a token');
+}finally{
+ foreach($teamsRoomEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);
+ comm_put('config',$teamsRoomPrior);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.meeting.teams.room.'.$uid]);
+}
+echo "PASS: Teams external identity token, consent, provider isolation, no replay and private reconciliation.\n";
+
+
+// Dedicated Google Meet pre-meeting host policy: synthetic identity, reads and patches only.
+$hostPrior=comm_config();$hostEnv=[];foreach(['WAITHAKA_MEET_HOST_ENABLED','WAITHAKA_MEET_HOST_SPACES']as$k)$hostEnv[$k]=getenv($k);
+try{
+ comm_put('config',array_replace($hostPrior,['owner'=>$uid]));
+ putenv('WAITHAKA_MEET_HOST_ENABLED=1');putenv('WAITHAKA_MEET_HOST_SPACES=spaces/fixtureHostRoom,spaces/anotherHostRoom');
+ set_setting('publishing.google_meet_host.client_id','fixture-host-app',true);set_setting('publishing.google_meet_host.client_secret','fixture-host-secret',true);
+ $hostSubject='fixture-host-subject';$hostScope=['openid','profile','email',meet_host_scope()];
+ pd(publishing_client_namespace('google_meet_host')==='google_meet_host'&&publishing_client_namespace('google_meet')==='google','Separate host app cannot reuse read-only artifact grant');
+ parse_str((string)parse_url(publishing_oauth_start('google_meet_host',$uid),PHP_URL_QUERY),$hostQuery);
+ pd($hostQuery['client_id']==='fixture-host-app'&&$hostQuery['scope']===implode(' ',$hostScope)&&str_ends_with($hostQuery['redirect_uri'],'/callback/google_meet_host'),'Dedicated host OAuth callback and exact requested settings scope');
+ px(fn()=>meet_host_scopes(['openid']));px(fn()=>meet_host_scopes([...$hostScope,'https://www.googleapis.com/auth/gmail.modify']));
+ publishing_save_observed_connection('google_meet_host',['access_token'=>'fixture-host-token','expires_at'=>time()+3600],$hostScope,['id'=>$hostSubject,'name'=>'Fixture host account','resources'=>[['id'=>$hostSubject,'name'=>'Fixture','type'=>'meet_account']]],$uid);
+ publishing_confirm_connection('google_meet_host',$hostSubject,$uid);
+ $space='spaces/fixtureHostRoom';$clock=time();$reads=0;$writes=0;$wrongSubject=false;$timeout=false;
+ $remote=['name'=>$space,'meetingUri'=>'https://meet.google.com/fixture-secret-link','config'=>['accessType'=>'OPEN','moderation'=>'ON','moderationRestrictions'=>['chatRestriction'=>'NO_RESTRICTION','reactionRestriction'=>'NO_RESTRICTION','presentRestriction'=>'NO_RESTRICTION'],'artifactConfig'=>['recordingConfig'=>['autoRecordingGeneration'=>'OFF']]]];
+ $hostToken=static function($c)use($hostSubject){pd($c['service']==='google_meet_host'&&$c['external_id']===$hostSubject,'Use only dedicated host grant');return 'fixture-host-token';};
+ $hostTransport=static function($method,$url,$headers,$body=null)use(&$remote,&$reads,&$writes,&$wrongSubject,&$timeout,$hostSubject,$space){
+  pd($headers===['Authorization: Bearer fixture-host-token'],'No unrelated grant or credentials enter host request');
+  if($method==='GET'){
+   $reads++;pd($body===null,'Read does not send a body');
+   if($url==='https://openidconnect.googleapis.com/v1/userinfo')return ['status'=>200,'data'=>['sub'=>$wrongSubject?'other-account':$hostSubject]];
+   pd($url==='https://meet.googleapis.com/v2/'.$space,'Only the exact approved space read');return ['status'=>200,'data'=>$remote];
+  }
+  $writes++;pd($method==='PATCH'&&($body['name']??null)===$space,'Exact space PATCH only');
+  if($url==='https://meet.googleapis.com/v2/'.$space.'?updateMask=config.accessType'){
+   pd($body===['name'=>$space,'config'=>['accessType'=>'RESTRICTED']],'Access update contains only the single approved field');$remote['config']['accessType']='RESTRICTED';
+  }elseif($url==='https://meet.googleapis.com/v2/'.$space.'?updateMask=config.moderationRestrictions.chatRestriction'){
+   pd($body===['name'=>$space,'config'=>['moderationRestrictions'=>['chatRestriction'=>'HOSTS_ONLY']]],'Chat restriction update leaves other settings untouched');$remote['config']['moderationRestrictions']['chatRestriction']='HOSTS_ONLY';
+  }else throw new LogicException('Unexpected policy write');
+  if($timeout)throw new RuntimeException('Synthetic response lost after PATCH');
+  return ['status'=>200,'data'=>$remote];
+ };
+ px(fn()=>meet_host_read($uid,'spaces/abc-defg-hij',$clock,$hostTransport,$hostToken));
+ px(fn()=>meet_host_read($uid,'spaces/unsafe',$clock,$hostTransport,$hostToken));
+ px(fn()=>meet_host_read($uid+1,$space,$clock,$hostTransport,$hostToken));
+ px(fn()=>meet_host_read($uid,$space,$clock));
+ putenv('WAITHAKA_MEET_HOST_ENABLED');px(fn()=>meet_host_read($uid,$space,$clock,$hostTransport,$hostToken));putenv('WAITHAKA_MEET_HOST_ENABLED=1');
+ pd($reads===0&&$writes===0,'Exact allowlist, owner and disabled runtime precede contact');
+ $wrongSubject=true;px(fn()=>meet_host_read($uid,$space,$clock,$hostTransport,$hostToken));$wrongSubject=false;pd($reads===1&&$writes===0,'Wrong Google subject prevents space retrieval');
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);
+ pd($o['snapshot']['values']['accessType']==='OPEN'&&!$o['snapshot']['active']&&!str_contains(json_encode($o),'fixture-secret-link'),'Read projects only supported fields, no join links');
+ $input=['field'=>'accessType','revision'=>$o['revision'],'entity'=>'goblis-foundation','confirm'=>'1'];
+ $before=$reads;px(fn()=>meet_host_prepare($uid,array_replace($input,['confirm'=>'0']),$clock));px(fn()=>meet_host_prepare($uid,array_replace($input,['entity'=>'unassigned']),$clock));px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>'stale']),$clock));px(fn()=>meet_host_prepare($uid,$input,$clock+301));
+ $r=meet_host_prepare($uid,$input,$clock);px(fn()=>meet_host_prepare($uid,$input,$clock));pd($reads===$before&&$writes===0&&$r['target']==='RESTRICTED','Exact proposal is local only; duplicate proposal and stale or unauthorized observation blocked');
+ $form=['action'=>'apply','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'];
+ px(fn()=>meet_host_change($uid,array_replace($form,['confirm'=>'0']),$clock,$hostTransport,$hostToken));px(fn()=>meet_host_change($uid,array_replace($form,['digest'=>str_repeat('0',64)]),$clock,$hostTransport,$hostToken));px(fn()=>meet_host_change($uid,$form,$clock+601,$hostTransport,$hostToken));
+ set_setting('publishing.google_meet_host.client_secret','rotated-fixture-secret',true);
+ try{px(fn()=>meet_host_change($uid,$form,$clock,$hostTransport,$hostToken));pd($reads===$before&&$writes===0,'Credential rotation invalidates prepared change before contact');}finally{set_setting('publishing.google_meet_host.client_secret','fixture-host-secret',true);}
+ $remote['activeConference']=['conferenceRecord'=>'conferenceRecords/fixture-active'];
+ $stale=meet_host_change($uid,$form,$clock,$hostTransport,$hostToken);pd($stale['state']==='source changed'&&$writes===0,'Active conference discovered during preflight blocks PATCH');
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision']]),$clock));
+ unset($remote['activeConference']);$o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);
+ $r=meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision']]),$clock);
+ $form=['action'=>'apply','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'];
+ $verified=meet_host_change($uid,$form,$clock,$hostTransport,$hostToken);
+ pd($verified['state']==='verified'&&$writes===1&&$remote['config']['accessType']==='RESTRICTED'&&$remote['config']['artifactConfig']['recordingConfig']['autoRecordingGeneration']==='OFF','Exact single field applied and independently read back; no recording or adjacent updates');
+ px(fn()=>meet_host_change($uid,$form,$clock,$hostTransport,$hostToken));pd($writes===1,'Verified request never replays');
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);
+ $r=meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'chatRestriction']),$clock);
+ $form=['action'=>'apply','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'];
+ $timeout=true;$uncertain=meet_host_change($uid,$form,$clock,$hostTransport,$hostToken);$timeout=false;
+ pd($uncertain['state']==='unconfirmed'&&$writes===2,'Lost PATCH response preserves uncertainty');px(fn()=>meet_host_change($uid,$form,$clock,$hostTransport,$hostToken));
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'presentRestriction']),$clock));
+ $reconciled=meet_host_change($uid,array_replace($form,['action'=>'reconcile','version'=>(string)$uncertain['version']]),$clock,$hostTransport,$hostToken);
+ pd($reconciled['state']==='observed desired'&&$writes===2,'Reconciliation is read-only and does not claim original request caused current state');
+ $r=meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'presentRestriction']),$clock);
+ $cancelled=meet_host_change($uid,['action'=>'cancel','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'],$clock);
+ pd($cancelled['state']==='cancelled'&&$writes===2,'Unused local proposal cancelled without provider write');
+ $remote['config']['moderation']='OFF';$o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'reactionRestriction']),$clock));
+ $saved=json_encode(meet_host_rows($uid));pd(!str_contains($saved,'fixture-host-token')&&!str_contains($saved,'fixture-host-secret')&&!str_contains($saved,'fixture-secret-link'),'Host receipts exclude credentials and raw meeting URL');
+}finally{
+ foreach($hostEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);comm_put('config',$hostPrior);
+ foreach(['communication.meeting.host.policy.'.$uid,'communication.meeting.host.observation.'.$uid,'publishing.google_meet_host.client_id','publishing.google_meet_host.client_secret']as$k)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$k]);
+ db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['google_meet_host']);
+}
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Host policy fixtures create no correspondence');
+echo "PASS: separate Meet host grant, exact inactive space, restrictive patch, read-back, uncertain outcome and local-only cancellation.\n";
+
+
+// Microsoft Graph basic event notifications: isolated synthetic subscription and delegated read grant.
+$teamsEventPrior=comm_config();$teamsEventEnv=[];
+foreach(['SECRET','OWNER','SUBSCRIPTION','TENANT','ORGANIZER','MEETING','JOIN','EXPIRY','ENABLED','VALIDATE_UNTIL']as$k)$teamsEventEnv[$k]=getenv('WAITHAKA_TEAMS_EVENT_'.$k);
+try{
+ comm_put('config',array_replace($teamsEventPrior,['owner'=>$uid]));
+ $service='meetings_microsoft_transcripts';$eventClock=time();
+ $tenant='22222222-2222-2222-2222-222222222222';$organizer='33333333-3333-3333-3333-333333333333';$subscription='11111111-1111-1111-1111-111111111111';
+ $meeting='fixture-meeting-notice';$join='https://teams.microsoft.com/l/meetup-join/'.rawurlencode('19:meeting_fixture@thread.v2').'/0?context='.rawurlencode(json_encode(['Tid'=>$tenant,'Oid'=>$organizer]));
+ $secret=str_repeat('a',64);$expiry=gmdate('Y-m-d\TH:i:s\Z',$eventClock+3600);
+ foreach(['SECRET'=>$secret,'OWNER'=>(string)$uid,'SUBSCRIPTION'=>$subscription,'TENANT'=>$tenant,'ORGANIZER'=>$organizer,'MEETING'=>$meeting,'JOIN'=>$join,'EXPIRY'=>$expiry,'ENABLED'=>'1']as$k=>$v)putenv('WAITHAKA_TEAMS_EVENT_'.$k.'='.$v);
+ set_setting('publishing.'.$service.'.client_id','00000000-0000-4000-8000-000000000321');
+ set_setting('publishing.'.$service.'.client_secret','fixture-teams-event-app-secret',true);
+ publishing_save_observed_connection($service,['access_token'=>'fixture-teams-notice-read-token','expires_at'=>time()+3600],mart_services()[$service]['scopes'],['id'=>$organizer,'name'=>'Fixture organizer','resources'=>[['id'=>$organizer,'name'=>'Fixture','type'=>'personal_meeting_account']]],$uid);
+ publishing_confirm_connection($service,$organizer,$uid);
+ $cfg=teams_notice_config();$auth=['action'=>'teams-authorize','meeting'=>$meeting,'subscription'=>$subscription,'entity'=>'goblis-foundation','confirm'=>'1'];
+ px(fn()=>teams_notice_change($uid,array_replace($auth,['confirm'=>'0']),$eventClock));px(fn()=>teams_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$eventClock));px(fn()=>teams_notice_change($uid,array_replace($auth,['meeting'=>'other-meeting']),$eventClock));px(fn()=>teams_notice_change($uid+1,$auth,$eventClock));
+ putenv('WAITHAKA_TEAMS_EVENT_TENANT=44444444-4444-4444-4444-444444444444');try{px(fn()=>teams_notice_change($uid,$auth,$eventClock));}finally{putenv('WAITHAKA_TEAMS_EVENT_TENANT='.$tenant);}
+ $r=teams_notice_change($uid,$auth,$eventClock);
+ px(fn()=>teams_notice_change($uid,$auth,$eventClock));
+ $eventResource=teams_notice_resource($cfg,'fixture-transcript-notified');
+ $event=['subscriptionId'=>$subscription,'tenantId'=>$tenant,'clientState'=>$secret,'subscriptionExpirationDateTime'=>$expiry,'changeType'=>'created','resource'=>$eventResource,'resourceData'=>['id'=>'fixture-transcript-notified','@odata.type'=>'#Microsoft.Graph.callTranscript','@odata.id'=>$eventResource]];
+ $lifecycle=array_intersect_key($event,array_flip(['subscriptionId','tenantId','clientState','subscriptionExpirationDateTime']))+['lifecycleEvent'=>'reauthorizationRequired'];
+ $deliver=static fn(array $batch,int $at)=>teams_notice_receive(json_encode(['value'=>$batch],JSON_THROW_ON_ERROR),$at);
+ $watchesBefore=mart_watch_rows($uid);$retentionBefore=mart_retention_rows($uid);
+ foreach(['subscriptionId'=>'44444444-4444-4444-4444-444444444444','tenantId'=>'44444444-4444-4444-4444-444444444444','clientState'=>'wrong-secret','resource'=>'users/other','subscriptionExpirationDateTime'=>gmdate('c',$eventClock+3500)]as$k=>$v)$deliver([array_replace($event,[$k=>$v])],$eventClock);
+ set_setting('publishing.'.$service.'.client_secret','fixture-rotated-teams-app-secret',true);
+ try{$deliver([$event],$eventClock);}finally{set_setting('publishing.'.$service.'.client_secret','fixture-teams-event-app-secret',true);}
+ putenv('WAITHAKA_TEAMS_EVENT_SECRET='.str_repeat('b',64));
+ try{$deliver([array_replace($event,['clientState'=>str_repeat('b',64)])],$eventClock);}finally{putenv('WAITHAKA_TEAMS_EVENT_SECRET='.$secret);}
+ pd(teams_notice_rows($uid)[$r['id']]['state']==='authorized','Wrong subscription, tenant, secret, resource, expiry or changed grant retains nothing');
+ pd($deliver([$event,array_replace($event,['encryptedContent'=>[]])],$eventClock)===400&&teams_notice_rows($uid)[$r['id']]['receipt']===null,'Invalid rich batch cannot partially persist valid first item');
+ pd($deliver([$event],$eventClock+3600)===202&&teams_notice_rows($uid)[$r['id']]['receipt']===null,'Expired authorization receives nothing');
+ pd($deliver([$lifecycle],$eventClock)===202&&teams_notice_rows($uid)[$r['id']]['lifecycle']['reauthorizationRequired']===$eventClock,'Reauthorization warning retained without changing subscription');
+ pd($deliver([$event],$eventClock+1)===202,'Matching basic transcript notice accepted');
+ $receipt=teams_notice_rows($uid)[$r['id']];$deliver([$event,$lifecycle],$eventClock+2);
+ pd($receipt['state']==='received'&&$receipt['receipt']['transcript']==='fixture-transcript-notified'&&$receipt['entity']==='goblis-foundation'&&teams_notice_rows($uid)[$r['id']]===$receipt,'Duplicate delivery cannot alter receipt or lifecycle notice');
+ $saved=json_encode(teams_notice_rows($uid));
+ pd(!str_contains($saved,$secret)&&!str_contains($saved,$join)&&!str_contains($saved,'fixture-teams-notice-read-token')&&mart_watch_rows($uid)===$watchesBefore&&mart_retention_rows($uid)===$retentionBefore,'No secret, join link, provider token, watch change or retention authorization stored in receipt');
+ $review=['id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];$calls=0;$mode='ready';
+ $token=static fn($c)=>'fixture-teams-notice-read-token';
+ $read=static function($method,$url,$headers)use(&$calls,&$mode,$organizer,$join,$meeting,$eventClock){
+  $calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-teams-notice-read-token'],'Fresh metadata uses only original delegated grant');
+  if($url==='https://graph.microsoft.com/v1.0/me?$select=id')return ['data'=>['id'=>$organizer]];
+  if(str_starts_with($url,'https://graph.microsoft.com/v1.0/me/onlineMeetings?')){
+   parse_str(parse_url($url,PHP_URL_QUERY),$q);pd($q['$filter']==="JoinWebUrl eq '".$join."'",'Exact configured participant link is a filter, not a fetched URL');
+   return ['data'=>['value'=>[['id'=>$mode==='wrong-meeting'?'other-meeting':$meeting,'joinWebUrl'=>$join,'subject'=>'Synthetic Teams meeting']]]];
+  }
+  if($url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/'.$meeting.'/transcripts'){
+   $mid=$mode==='wrong-meeting'?'other-meeting':$meeting;
+   $rows=[['id'=>'unrelated-transcript','meetingId'=>$mid,'createdDateTime'=>gmdate('c',$eventClock)]];
+   if($mode!=='missing')$rows[]=['id'=>'fixture-transcript-notified','meetingId'=>$mid,'createdDateTime'=>gmdate('c',$mode==='old'?$eventClock-100:$eventClock),'transcriptContentUrl'=>'https://evil.invalid/never-follow'];
+   return ['data'=>['value'=>$rows]];
+  }
+  throw new LogicException('Unexpected Graph request.');
+ };
+ px(fn()=>teams_notice_review($uid,array_replace($review,['confirm'=>'0']),$read,$token));px(fn()=>teams_notice_review($uid,$review));px(fn()=>teams_notice_review($uid+1,$review,$read,$token));
+ pd($calls===0,'No provider contact without separate review');
+ $priorPreview=comm_get(mart_stage_key($service,$uid),[]);
+ foreach(['missing','wrong-meeting','old']as$failure){$mode=$failure;px(fn()=>teams_notice_review($uid,$review,$read,$token));pd(comm_get(mart_stage_key($service,$uid),[])===$priorPreview,'Missing, wrong meeting or old transcript cannot replace prior preview');}
+ $mode='ready';$result=teams_notice_review($uid,$review,$read,$token);
+ pd($result['meeting']===$meeting&&$result['watch_entity']==='goblis-foundation'&&count($result['rows'])===1&&reset($result['rows'])['id']==='fixture-transcript-notified'&&$calls===11&&comm_get(mart_stage_key($service,$uid))===$result,'Only exact current transcript within consent window staged; no content read');
+ // Local pause keeps original receipt reviewable but stops new lifecycle intake.
+ $paused=teams_notice_change($uid,['action'=>'teams-pause','id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'],$eventClock+3);
+ $deliver([array_replace($lifecycle,['lifecycleEvent'=>'missed'])],$eventClock+4);
+ pd($paused['state']==='paused'&&$paused['receipt']===$receipt['receipt']&&teams_notice_rows($uid)[$r['id']]===$paused,'Local pause preserves original receipt and stops further delivery');
+ // A new distinct subscription requires separate local authorization.
+ $newId='55555555-5555-5555-5555-555555555555';$newSecret=str_repeat('c',64);
+ putenv('WAITHAKA_TEAMS_EVENT_SUBSCRIPTION='.$newId);putenv('WAITHAKA_TEAMS_EVENT_SECRET='.$newSecret);
+ $new=teams_notice_change($uid,array_replace($auth,['subscription'=>$newId]),$eventClock+5);
+ $newLife=array_replace($lifecycle,['subscriptionId'=>$newId,'clientState'=>$newSecret,'lifecycleEvent'=>'subscriptionRemoved']);
+ $newEvent=array_replace($event,['subscriptionId'=>$newId,'clientState'=>$newSecret]);
+ $deliver([$newEvent,$newLife],$eventClock+6);$removed=teams_notice_rows($uid)[$new['id']];
+ pd(isset($removed['lifecycle']['subscriptionRemoved'])&&$removed['receipt']===null,'Removal in same batch stops new receipt');
+ $deliver([$newEvent],$eventClock+7);pd(teams_notice_rows($uid)[$new['id']]===$removed,'Removed subscription cannot resume automatically');
+}finally{
+ foreach($teamsEventEnv as$k=>$v)putenv($v===false?'WAITHAKA_TEAMS_EVENT_'.$k:'WAITHAKA_TEAMS_EVENT_'.$k.'='.$v);
+ comm_put('config',$teamsEventPrior);
+ foreach(['communication.'.teams_notice_key($uid),'communication.'.mart_stage_key('meetings_microsoft_transcripts',$uid),'publishing.meetings_microsoft_transcripts.client_id','publishing.meetings_microsoft_transcripts.client_secret']as$k)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$k]);
+ db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['meetings_microsoft_transcripts']);
+}
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Teams event fixtures create no correspondence');
+echo "PASS: finite Graph event consent, tenant and secret binding, lifecycle warnings, no replay, exact fresh metadata and manual recovery.\n";

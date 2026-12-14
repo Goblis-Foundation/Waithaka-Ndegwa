@@ -1,0 +1,19 @@
+{
+  "name": "waithaka-isolated-teams-room",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "vite build --base=./"
+  },
+  "dependencies": {
+    "@azure/communication-calling": "1.46.1",
+    "@azure/communication-common": "2.5.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.1"
+  }
+}

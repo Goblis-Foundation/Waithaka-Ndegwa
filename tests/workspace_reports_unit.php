@@ -33,6 +33,72 @@ wc(voice_format('audio/mp4','clip.m4a')===['m4a','audio/m4a'],'Safari audio MIME
 wx(fn()=>voice_format('text/html','clip.mp3'));wx(fn()=>voice_format('audio/mpeg','clip.html'));
 $audio=voice_gemini_input('synthetic bytes','audio/webm');wc($audio[1]['type']==='audio'&&!isset($audio[1]['uri'])&&base64_decode($audio[1]['data'])==='synthetic bytes','Audio stays inline with no remote URL');
 wx(fn()=>voice_gemini_input(str_repeat('x',4*1024*1024+1),'audio/webm'));wx(fn()=>voice_id('../another-user'));
+wc(voice_transcription_provider([])==='gemini','Historical Gemini consent is not switched to OpenAI');wx(fn()=>voice_transcription_provider(['provider'=>'other']));wx(fn()=>voice_transcription_provider(['provider'=>['openai']]));
+$voiceFixture=['version'=>2,'text'=>'','audio'=>['ext'=>'m4a']];
+wx(fn()=>voice_transcription_request($voiceFixture,['version'=>2,'provider'=>'openai']));
+wc(voice_transcription_request($voiceFixture,['version'=>2,'provider'=>'openai','ai_consent'=>'1'])==='openai','Explicit OpenAI selection allowed');
+wx(fn()=>voice_transcription_request(array_replace($voiceFixture,['text'=>'existing']),['version'=>2,'provider'=>'openai','ai_consent'=>'1']));
+wc(voice_transcription_request(array_replace($voiceFixture,['text'=>'existing']),['version'=>2,'provider'=>'gemini','ai_consent'=>'1','replace_ack'=>'1'])==='gemini','Replacement requires separate consent');
+wx(fn()=>voice_transcription_request(array_replace($voiceFixture,['audio'=>['ext'=>'aac']]),['version'=>2,'provider'=>'openai','ai_consent'=>'1']));
+$audioCalls=0;$audioTransport=static function($fields,$bytes,$name,$mime)use(&$audioCalls){$audioCalls++;wc($fields===['model'=>'gpt-transcribe','response_format'=>'json']&&$bytes==='synthetic audio'&&$name==='recording.m4a'&&$mime==='audio/mp4','OpenAI current model, exact bounded audio, generic filename and correct MIME only');return ['status'=>200,'data'=>['text'=>'Reviewed later.']];};
+wc(voice_openai_transcribe('fixture-key','synthetic audio','m4a',$audioTransport)==='Reviewed later.'&&$audioCalls===1,'OpenAI transcript remains editable text');
+wx(fn()=>voice_openai_transcribe('fixture-key','synthetic audio','aac',$audioTransport));wx(fn()=>voice_openai_transcribe('fixture-key',str_repeat('x',4*1024*1024+1),'m4a',$audioTransport));wc($audioCalls===1,'Unsupported and oversized audio rejected before transport');
+$failed=false;try{voice_openai_transcribe('fixture-key','synthetic audio','m4a',static fn()=>['status'=>429,'data'=>['error'=>['type'=>'insufficient_quota','message'=>'private provider diagnostic']]]);}catch(OpenAiRequestException $e){$failed=$e->reason==='quota'&&!str_contains($e->getMessage(),'private provider diagnostic');}wc($failed,'Provider errors safely classified without diagnostic leakage or fallback');
+$failed=false;try{voice_openai_transcribe('fixture-key','synthetic audio','m4a',static fn()=>['status'=>200,'data'=>['text'=>'']]);}catch(OpenAiRequestException $e){$failed=$e->reason==='empty';}wc($failed,'Empty result does not replace existing text');
+
+
+$offer="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
+$live=live_voice_payload($offer);
+wc($live['session']['model']==='gpt-live-1.1'&&$live['session']['store']===false&&$live['transport']===['type'=>'webrtc','sdp'=>$offer],'Live voice uses only exact WebRTC audio offer and fixed model');
+wc($live['session']['delegation']===['type'=>'client']&&$live['session']['client']['data_channel']['allowed_client_events']===['session.close']&&!isset($live['session']['tools']),'Live voice never configures tools or delegated inference');
+foreach([$offer."m=video 9 UDP/TLS/RTP/SAVPF 96\r\n",$offer."m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n",$offer."m=Video 9 UDP/TLS/RTP/SAVPF 96\r\n","v=0\nm=audio 9 UDP/TLS/RTP/SAVPF 111\n",$offer.str_repeat('x',49152),"not SDP",$offer."\0"]as$bad)wx(fn()=>live_voice_sdp($bad));
+wx(fn()=>live_voice_id('../forged'));
+$priorEnabled=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$priorLiveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');
+try{putenv('WAITHAKA_OPENAI_LIVE_ENABLED');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture');wc(!live_voice_enabled(),'Dedicated credential does not enable live sessions by itself');putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY');wc(!live_voice_enabled(),'Explicit flag does not substitute for a credential');}
+finally{foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$priorEnabled,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$priorLiveKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
+
+
+wc(live_voice_provider([])==='openai'&&live_voice_provider(['provider'=>'gemini'])==='gemini','Historical consent remains OpenAI; Gemini requires explicit selection');
+foreach(['other',['gemini'],'',null]as$bad){if($bad!==null)wx(fn()=>live_voice_provider(['provider'=>$bad]));}
+$tokenAt=strtotime('2026-12-14T09:00:00Z');$tokenPayload=live_gemini_token_payload($tokenAt);$setup=$tokenPayload['bidiGenerateContentSetup'];
+wc($tokenPayload['uses']===1&&$tokenPayload['expireTime']==='2026-12-14T09:05:00Z'&&$tokenPayload['newSessionExpireTime']==='2026-12-14T09:01:00Z'&&!isset($tokenPayload['fieldMask']),'Single-use short token locks the entire initial setup');
+wc($setup['model']==='models/gemini-4-live'&&$setup['generationConfig']['responseModalities']===['AUDIO']&&$setup['generationConfig']['maxOutputTokens']===2048&&$setup['tools']===[]&&!isset($setup['sessionResumption'],$setup['historyConfig']),'No tools, session resumption or historical context supplied');
+wc(str_contains(json_encode($setup),'"inputAudioTranscription":{}')&&str_contains(json_encode($setup),'"outputAudioTranscription":{}'),'Wire JSON enables both audio transcriptions as objects');
+wc(live_gemini_token_value('auth_tokens/'.str_repeat('a',32))==='auth_tokens/'.str_repeat('a',32),'Accept only a restricted provider token shape');
+foreach(['ordinary-api-key','https://example.invalid','auth_tokens/../token','auth_tokens/'.str_repeat('x',2049)]as$bad){$rejected=false;try{live_gemini_token_value($bad);}catch(LiveVoiceException){$rejected=true;}wc($rejected,'Reject a malformed or unrestricted Gemini credential');}
+$priorGeminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$priorGeminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');
+try{putenv('WAITHAKA_GEMINI_LIVE_ENABLED');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-gemini');wc(!live_gemini_enabled(),'Gemini credential alone cannot enable Live');putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY');wc(!live_gemini_enabled(),'Gemini flag alone cannot enable Live');}
+finally{foreach(['WAITHAKA_GEMINI_LIVE_ENABLED'=>$priorGeminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$priorGeminiKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
+
+
+$camOld=[];foreach(['WAITHAKA_GEMINI_LIVE_ENABLED','WAITHAKA_GEMINI_LIVE_API_KEY','WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED']as$key)$camOld[$key]=getenv($key);
+try{
+ putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-camera');putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');
+ wc(!live_gemini_camera_enabled()&&live_voice_camera_request('gemini',[])===false,'Camera is off by default even with a configured Gemini Live connection');
+ wx(fn()=>live_voice_camera_request('gemini',['camera_consent'=>'1']));
+ putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED=1');
+ wc(live_gemini_camera_enabled()&&live_voice_camera_request('gemini',['camera_consent'=>'1']),'Explicitly enabled Gemini camera mode requires consent');
+ wx(fn()=>live_voice_camera_request('openai',['camera_consent'=>'1']));
+ wx(fn()=>live_voice_camera_request('gemini',['camera_consent'=>['1']]));
+ wc(!live_voice_camera_request('gemini',['camera_consent'=>'0']),'Audio-only selection stays audio-only');
+ $audioSetup=live_gemini_token_payload($tokenAt,false)['bidiGenerateContentSetup'];
+ $visualSetup=live_gemini_token_payload($tokenAt,true)['bidiGenerateContentSetup'];
+ wc(str_contains($audioSetup['systemInstruction']['parts'][0]['text'],'audio only')&&str_contains($visualSetup['systemInstruction']['parts'][0]['text'],'sampled camera views'),'Camera permission changes only the approved conversation context');
+ wc($visualSetup['tools']===[]&&!isset($visualSetup['sessionResumption']),'Camera mode adds no tools or persistent session resumption');
+}finally{foreach($camOld as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
+
+
+$visionJpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAgP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCAAUB//9k=';
+$visionBytes=live_vision_image($visionJpeg);wc(base64_encode($visionBytes)===$visionJpeg,'Exact bounded JPEG snapshot retained only in request');
+foreach(['https://example.invalid/photo.jpg','not base64',base64_encode('not an image'),str_repeat('A',46004),$visionJpeg."\n"]as$bad)wx(fn()=>live_vision_image($bad));
+$wideJpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAACAeEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAID/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AgAGiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH//Z';
+wx(fn()=>live_vision_image($wideJpeg));wx(fn()=>live_vision_question(str_repeat('a',801)));wx(fn()=>live_vision_question(''));
+$visionBody=live_vision_body('fixture-model','What is visible?',$visionBytes);
+wc($visionBody['store']===false&&$visionBody['input'][0]['content']===[['type'=>'input_text','text'=>'What is visible?'],['type'=>'input_image','image_url'=>'data:image/jpeg;base64,'.$visionJpeg,'detail'=>'high']]&&!isset($visionBody['tools']),'Vision request contains only exact question and selected image, without tools or history');
+wc(live_voice_payload($offer,true)['session']['client']['data_channel']['allowed_client_events']===['session.close','session.commentary.append']&&live_voice_payload($offer)['session']['client']['data_channel']['allowed_client_events']===['session.close'],'Only opted-in OpenAI visual sessions permit reviewed spoken commentary');
+wc(!live_vision_request('openai',[]),'Previous voice consent does not authorize visual assistance');
+wx(fn()=>live_vision_request('gemini',['vision_consent'=>'1']));wx(fn()=>live_vision_request('openai',['vision_consent'=>['1']]));
+
 $stale=false;try{voice_revision(['version'=>2],['version'=>1]);}catch(RuntimeException){$stale=true;}wc($stale,'Stale transcripts cannot overwrite newer edits');
 $html=workspace_rich_text("# Heading\n\n**Important** and *careful*\n\n- First\n- Second\n\n1. Next\n\n> Quoted\n<script>alert(1)</script>");
 wc(str_contains($html,'<h2>Heading</h2>')&&str_contains($html,'<strong>Important</strong>')&&str_contains($html,'<ul><li>First</li>')&&str_contains($html,'<ol><li>Next</li>'),'Notes formatting keeps semantic headings emphasis and lists');

@@ -40,13 +40,15 @@ function openai_completed_text(array $data): string {
  $out=trim($out);if($out==='')throw new OpenAiRequestException('empty');return $out;
 }
 /** One stateless call. Diagnostics never include prompts, provider messages or credentials. */
-function openai_generate(string $key,string $model,string $instructions,string $input,int $maxTokens,?callable $transport=null): string {
+function openai_generate(string $key,string $model,string $instructions,string $input,int $maxTokens,?callable $transport=null,?array &$reportedUsage=null): string {
+ $reportedUsage=null;
  if(trim($key)==='')throw new OpenAiRequestException('not_configured');if(!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/D',$model)||$maxTokens<1||$maxTokens>16000)throw new OpenAiRequestException('request');
- $body=['model'=>$model,'instructions'=>$instructions,'input'=>$input,'store'=>false,'max_output_tokens'=>$maxTokens];return openai_send($key,$body,$transport);
+ $body=['model'=>$model,'instructions'=>$instructions,'input'=>$input,'store'=>false,'max_output_tokens'=>$maxTokens];return openai_send($key,$body,$transport,$reportedUsage);
 }
-function openai_send(string $key,array $body,?callable $transport=null): string {
+function openai_send(string $key,array $body,?callable $transport=null,?array &$reportedUsage=null): string {
+ $reportedUsage=null;
  if($transport)$response=$transport($body);else{$raw='';$oversized=false;$ch=curl_init('https://api.openai.com/v1/responses');curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_WRITEFUNCTION=>static function($handle,string $chunk)use(&$raw,&$oversized):int{$n=response_append_bounded($raw,$chunk,4*1024*1024);if($n!==strlen($chunk))$oversized=true;return $n;},CURLOPT_POSTFIELDS=>json_encode($body,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key,'Content-Type: application/json','Accept: application/json'],CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>30,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$error=curl_errno($ch);curl_close($ch);if($oversized)throw new OpenAiRequestException('response_limit');$data=json_decode($raw,true);$response=['status'=>$status,'data'=>is_array($data)?$data:[],'curl_error'=>$error];}
- $status=(int)($response['status']??0);$data=is_array($response['data']??null)?$response['data']:[];$error=(int)($response['curl_error']??0);if($error||$status<200||$status>=300)throw openai_failure($status,$data,$error);return openai_completed_text($data);
+ $status=(int)($response['status']??0);$data=is_array($response['data']??null)?$response['data']:[];$error=(int)($response['curl_error']??0);if($error||$status<200||$status>=300)throw openai_failure($status,$data,$error);$reportedUsage=is_array($data['usage']??null)?$data['usage']:null;return openai_completed_text($data);
 }
 
 function openai_document_body(string $model,string $instructions,string $context,string $bytes,string $mime,int $maxTokens,?array $schema=null): array {

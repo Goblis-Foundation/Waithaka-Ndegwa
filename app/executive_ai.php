@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/response_limits.php';
+require_once __DIR__.'/ai_spend.php';
 
 /** Owner-only, explicitly selected, stateless text inference. No model can
  * request a provider, resource, tool, credential or external side effect. */
@@ -93,10 +94,68 @@ function executive_ai_http(string $url,array $headers,array $payload):array {
  if($oversized||$err||$status<200||$status>=300)throw new ExecutiveAiException('The selected provider did not complete the request. Check its model, permission and usage status; no automatic retry or fallback was made.');
  $data=json_decode($raw,true,32);if(!is_array($data))throw new ExecutiveAiException('The selected provider returned an unreadable response.');return $data;
 }
-function executive_ai_generate(string $provider,array $config,string $instructions,string $source,?callable $transport=null):string {
- if($provider==='openai')return executive_ai_bounded_text(openai_generate($config['key'],$config['model'],$instructions,$source,1800,$transport));
+/** Preserve only documented numeric usage counters; never provider bodies,
+ * IDs, prompts, outputs, or pricing assumptions. Missing is not zero. */
+function executive_ai_usage(string $provider,mixed $raw):?array{
+ if(!is_array($raw))return null;
+ $value=static fn($v)=>is_int($v)&&$v>=0&&$v<=1000000000?$v:null;
+ $mapped=match($provider){
+  'openai','foundry'=>['input'=>$raw['input_tokens']??null,'output'=>$raw['output_tokens']??null,'cached_read'=>$raw['input_tokens_details']['cached_tokens']??null,'cache_write'=>$raw['input_tokens_details']['cache_write_tokens']??null,'reasoning'=>$raw['output_tokens_details']['reasoning_tokens']??null,'total'=>$raw['total_tokens']??null],
+  'anthropic'=>['input'=>$raw['input_tokens']??null,'output'=>$raw['output_tokens']??null,'cached_read'=>$raw['cache_read_input_tokens']??null,'cache_write'=>$raw['cache_creation_input_tokens']??null],
+  'gemini'=>['input'=>$raw['total_input_tokens']??null,'output'=>$raw['total_output_tokens']??null,'cached_read'=>$raw['total_cached_tokens']??null,'reasoning'=>$raw['total_thought_tokens']??null,'tool'=>$raw['total_tool_use_tokens']??null,'total'=>$raw['total_tokens']??null],
+  'bedrock'=>['input'=>$raw['inputTokens']??null,'output'=>$raw['outputTokens']??null,'cached_read'=>$raw['cacheReadInputTokens']??null,'cache_write'=>$raw['cacheWriteInputTokens']??null,'total'=>$raw['totalTokens']??null],
+  default=>[]};
+ $out=[];foreach($mapped as$k=>$v)if(($n=$value($v))!==null)$out[$k]=$n;
+ return $out?:null;
+}
+/** Only the existing retained receipts and workspace turns, not native
+ * subscription traffic, other AI modules or complete provider billing. */
+function executive_ai_usage_empty():array {
+ $rows=[];foreach(executive_ai_catalog()as$p=>$def)$rows[$p]=['attempts'=>0,'completed'=>0,'unconfirmed'=>0,'reported'=>0,'metrics'=>[]];return $rows;
+}
+function executive_ai_usage_add(array &$rows,array $r,int $now):void{
+ $p=$r['provider']??null;$at=$r['at']??$r['attempted']??null;
+ if(!is_string($p)||!isset($rows[$p])||!is_int($at)||$at<$now-30*86400||$at>$now)return;
+ $row=&$rows[$p];$row['attempts']++;$row[($r['state']??'')==='completed suggestion'?'completed':'unconfirmed']++;
+ $u=$r['usage']??null;if(!is_array($u))return;
+ $seen=false;foreach(['input','output','cached_read','cache_write','reasoning','tool','total']as$k){
+  $v=$u[$k]??null;if(!is_int($v)||$v<0||$v>1000000000)continue;
+  if(!isset($row['metrics'][$k]))$row['metrics'][$k]=['tokens'=>0,'observations'=>0];
+  $row['metrics'][$k]['tokens']+=$v;$row['metrics'][$k]['observations']++;$seen=true;
+ }
+ if($seen)$row['reported']++;
+}
+/** Include only separately billed OpenAI snapshot attempts, not Live audio
+ * duration, browser events, token issuance, or inferred charges. */
+function executive_ai_usage_vision(array &$rows,array $ledger,int $uid,int $now):void{
+ $sessions=is_array($ledger['history']??null)?$ledger['history']:[];
+ if(is_array($ledger['current']??null)&&is_string($ledger['current']['id']??null))$sessions[$ledger['current']['id']]=$ledger['current'];
+ foreach($sessions as$r){
+  if(!is_array($r)||($r['owner']??null)!==$uid||($r['provider']??null)!=='openai'||empty($r['vision_authorized'])||!is_array($r['vision_attempts']??null))continue;
+  foreach($r['vision_attempts']as$a)if(is_array($a))executive_ai_usage_add($rows,array_replace($a,['provider'=>'openai']),$now);
+ }
+}
+function executive_ai_usage_overview(int $uid,int $now):array{
+ if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new ExecutiveAiException('Owner access required.');
+ $rows=executive_ai_usage_empty();$unavailable=0;
+ try{foreach(comm_get('executive.ai.receipts.'.$uid,[])as$r)if(is_array($r))executive_ai_usage_add($rows,$r,$now);}catch(Throwable){$unavailable++;}
+ try{$projects=execproj_rows($uid);}catch(Throwable){$projects=[];$unavailable++;}
+ foreach($projects as$p){
+  try{
+   if(portfolio_record_context($p)==='unassigned')continue;
+   $w=projectwork_get($uid,$p);
+   foreach($w['threads']as$t)foreach($t['turns']??[]as$r)if(is_array($r))executive_ai_usage_add($rows,$r,$now);
+  }catch(Throwable){$unavailable++;}
+ }
+ try{executive_ai_usage_vision($rows,comm_get('voice.live.session.'.$uid,[]),$uid,$now);}catch(Throwable){$unavailable++;}
+ return ['rows'=>$rows,'unavailable'=>$unavailable,'from'=>$now-30*86400,'to'=>$now];
+}
+function executive_ai_generate(string $provider,array $config,string $instructions,string $source,?callable $transport=null,?array &$usage=null):string {
+ $usage=null;
+ if($provider==='openai'){$raw=null;try{return executive_ai_bounded_text(openai_generate($config['key'],$config['model'],$instructions,$source,1800,$transport,$raw));}finally{$usage=executive_ai_usage($provider,$raw);}}
  if($provider==='gemini'){
   try{$response=publishing_http('POST','https://generativelanguage.googleapis.com/v1beta/interactions',['x-goog-api-key: '.$config['key']],google_gemini_interaction_body($config['model'],$instructions,$source,1800))['data'];}catch(Throwable){throw new ExecutiveAiException('Gemini did not return a completed interpretation.');}
+  $usage=executive_ai_usage($provider,$response['usage']??null);
   return executive_ai_bounded_text(google_gemini_interaction_text($response));
  }
  $payload=executive_ai_payload($provider,$config['model'],$instructions,$source);
@@ -109,6 +168,7 @@ function executive_ai_generate(string $provider,array $config,string $instructio
    $response=$client->converse($payload)->toArray();
   }catch(Throwable){throw new ExecutiveAiException('Bedrock inference did not complete. Review the instance role, model access, region and account limits. No automatic retry was made.');}
  }else throw new ExecutiveAiException('Choose a supported provider.');
+ $usage=executive_ai_usage($provider,$response['usage']??null);
  return executive_ai_response($provider,$response);
 }
 /** A local, explicit project preview. No linked record, person, history,
@@ -203,6 +263,7 @@ function executive_ai_dispatch(string $path):bool {
   $projectPreview=$candidate;
  }catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();$projectBlocked=true;}catch(Throwable){$error='The selected project could not be read.';$projectBlocked=true;}}
  if(is_post()){verify_csrf();try{
+  if(in_array($_POST['action']??null,['spend-create','spend-budget','spend-observe'],true)){$saved=ai_spend_change($uid,$_POST,time());redirect(url('/write/ai?usage=1&spend_month='.$saved['month'].'#ai-spending'));}
   if(($_POST['action']??'')==='save_review'){$saved=executive_ai_review_save($uid,$_POST);flash('success','AI suggestion retained privately. No project milestone or external record changed.');redirect(url('/write/projects?id='.$saved['project'].'#project-ai-reviews'));}
   $provider=is_string($_POST['provider']??null)?$_POST['provider']:'';
   $entity=portfolio_context($_POST['entity']??null);if($entity==='unassigned')throw new ExecutiveAiException('Choose one specific organisation or personal context.');
@@ -221,12 +282,14 @@ function executive_ai_dispatch(string $path):bool {
   if(!journeys_rate_limit('executive-ai-hour',(string)$uid,6,3600)||!journeys_rate_limit('executive-ai-day',(string)$uid,24,86400))throw new ExecutiveAiException('The executive inference request limit has been reached. Continue manually.');
   $request=$_POST['request_id']??'';if(!is_string($request)||!preg_match('/^[a-f0-9]{32}$/D',$request))throw new ExecutiveAiException('Reload the request form.');
   $key='executive.ai.receipts.'.$uid;
-  comm_lock($key,function()use($key,$request,$provider,$entity,$task,$projectPreview,$auditSource){$rows=comm_get($key,[]);if(isset($rows[$request]))throw new ExecutiveAiException('This request was already attempted. Review its retained outcome before making a new request.');$rows[$request]=['at'=>time(),'provider'=>$provider,'entity'=>$entity,'task'=>$task,'state'=>'attempting'];if($projectPreview!==null){$rows[$request]['project']=$projectPreview['id'];$rows[$request]['project_version']=$projectPreview['version'];}if($auditSource!==null){$rows[$request]['audit_of']=$auditSource['request_id'];$rows[$request]['audit_digest']=$auditSource['digest'];}comm_put($key,array_slice($rows,-100,null,true));});
-  try{$result=executive_ai_generate($provider,$config,$instructions,$source);$state='completed suggestion';}catch(Throwable){$state='unconfirmed';}
-  comm_lock($key,function()use($key,$request,$state,$result){$rows=comm_get($key,[]);if(!isset($rows[$request]))throw new ExecutiveAiException('The attempt receipt is unavailable.');$rows[$request]['state']=$state;if($state==='completed suggestion')$rows[$request]['output_digest']=hash('sha256',str_replace(["\r\n","\r"],"\n",$result));comm_put($key,$rows);});
+  comm_lock($key,function()use($key,$request,$provider,$entity,$task,$projectPreview,$auditSource,$config){$rows=comm_get($key,[]);if(isset($rows[$request]))throw new ExecutiveAiException('This request was already attempted. Review its retained outcome before making a new request.');$rows[$request]=['at'=>time(),'provider'=>$provider,'entity'=>$entity,'task'=>$task,'model'=>$config['model'],'state'=>'attempting'];if($projectPreview!==null){$rows[$request]['project']=$projectPreview['id'];$rows[$request]['project_version']=$projectPreview['version'];}if($auditSource!==null){$rows[$request]['audit_of']=$auditSource['request_id'];$rows[$request]['audit_digest']=$auditSource['digest'];}comm_put($key,array_slice($rows,-100,null,true));});
+  $usage=null;try{$result=executive_ai_generate($provider,$config,$instructions,$source,null,$usage);$state='completed suggestion';}catch(Throwable){$state='unconfirmed';}
+  comm_lock($key,function()use($key,$request,$state,$result,$usage){$rows=comm_get($key,[]);if(!isset($rows[$request]))throw new ExecutiveAiException('The attempt receipt is unavailable.');$rows[$request]['state']=$state;if($usage!==null)$rows[$request]['usage']=$usage;if($state==='completed suggestion')$rows[$request]['output_digest']=hash('sha256',str_replace(["\r\n","\r"],"\n",$result));comm_put($key,$rows);});
   if($state==='completed suggestion')$resultRequest=$request;
   if($state==='unconfirmed')throw new ExecutiveAiException('The selected provider did not return a verified complete suggestion. The attempt is retained; no automatic retry, fallback or action was performed.');
  }catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable){$error='The request could not be completed. No automated external action was performed.';}}
  $receipts=[];try{$receipts=array_slice(array_reverse(comm_get('executive.ai.receipts.'.$uid,[])),0,10);}catch(Throwable){}
- render_write('executive_ai',compact('providers','provider','entity','task','source','result','resultRequest','error','receipts','projectPreview','auditSource','projectBlocked','projectRequested')+['writeTitle'=>'AI Operations Centre']);return true;
+ $usageOverview=null;$usageRequested=($_GET['usage']??'')==='1';if($usageRequested)try{$usageOverview=executive_ai_usage_overview($uid,time());}catch(Throwable){}
+ $spendMonth=gmdate('Y-m');$spendRows=null;$spendError='';if($usageRequested){try{$spendMonth=ai_spend_month($_GET['spend_month']??$spendMonth);$spendRows=ai_spend_records($uid,$spendMonth);}catch(Throwable){$spendError='The selected local AI budget records could not be read. No spending total is asserted.';}}
+ render_write('executive_ai',compact('providers','provider','entity','task','source','result','resultRequest','error','receipts','projectPreview','auditSource','projectBlocked','projectRequested','usageRequested','usageOverview','spendMonth','spendRows','spendError')+['writeTitle'=>'AI Operations Centre']);return true;
 }

@@ -49,6 +49,15 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/experience-browser/node_modules"
           export EXPERIENCE_EVIDENCE_DIR="$RUNNER_TEMP/experience-evidence"
           node tests/experience_browser.cjs
+          node tests/experience_live_camera.cjs
+          node tests/experience_meeting_room.cjs
+          node tests/experience_webex_room.cjs
+          node tests/experience_teams_room.cjs
+          node tests/experience_meet_addon.cjs
+          node --check deploy/meet-addon/provision-addon.mjs
+          bash -n deploy/teams-room/provision-calling.sh
+          bash -n deploy/webex-room/provision-widget.sh
+          bash -n deploy/zoom-room/provision-sdk.sh
           node tests/experience_review_browser.cjs
           node tests/public_layout_browser.cjs
           node tests/sitewide_browser.cjs

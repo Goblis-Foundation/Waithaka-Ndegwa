@@ -27,10 +27,11 @@ require_once dirname(__DIR__).'/app/document_library.php';
 require_once dirname(__DIR__).'/app/action_inbox.php';
 require_once dirname(__DIR__).'/app/custom_jobs.php';
 require_once dirname(__DIR__).'/app/financial_planning.php';
+require_once dirname(__DIR__).'/app/workspace_reports.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
- global $base,$jar,$sessionIds;if(!preg_match('~^/write(?:/|\?|$)~',$path)||preg_match('/[\r\n]/',$path))throw new RuntimeException('Only loopback Writer routes allowed.');
+ global $base,$jar,$sessionIds;if((!preg_match('~^/write(?:/|\?|$)~',$path)&&!in_array($path,['/hooks/zoom-meetings','/hooks/google-meet-events','/hooks/webex-meetings','/hooks/teams-meetings'],true))||preg_match('/[\r\n]/',$path))throw new RuntimeException('Only loopback Writer routes allowed.');
  $headers=[];$ch=curl_init($base.$path);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',CURLOPT_PROTOCOLS=>CURLPROTO_HTTP,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>15,CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar,CURLOPT_HEADERFUNCTION=>static function($c,string $line)use(&$headers,&$sessionIds):int{$pair=explode(':',$line,2);if(count($pair)===2){$key=strtolower(trim($pair[0]));$headers[$key]=trim($pair[1]);if($key==='set-cookie'&&preg_match('/^PHPSESSID=([A-Za-z0-9,-]+)/',trim($pair[1]),$m))$sessionIds[$m[1]]=true;}return strlen($line);}]);
  if($fields!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($fields)]);
  $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);if($body===false)throw new RuntimeException('Loopback request failed.');return compact('body','status','headers');
@@ -43,6 +44,16 @@ function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessio
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
+ ph_check(ph_request('/write/voice/live')['status']===302&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===302,'Anonymous live voice page and handshake are private');
+ ph_check(ph_request('/write/meetings/room')['status']===302&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===302,'Anonymous embedded meeting room and signature are private');
+ ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===302,'Anonymous Webex guest issuance is private');
+ ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===302,'Anonymous Teams issuance is private');
+ ph_check(ph_request('/hooks/zoom-meetings')['status']===405&&ph_request('/hooks/zoom-meetings',['event'=>'endpoint.url_validation'])['status']===404,'Public signed webhook is POST-only and disabled in the test runtime');
+ ph_check(ph_request('/hooks/teams-meetings')['status']===405&&ph_request('/hooks/teams-meetings',['event'=>'synthetic'])['status']===404,'Teams Graph endpoint is POST-only and disabled in test runtime');
+ ph_check(ph_request('/hooks/webex-meetings')['status']===405&&ph_request('/hooks/webex-meetings',['event'=>'synthetic'])['status']===404,'Webex event ingress is POST-only and disabled in test runtime');
+ ph_check(ph_request('/hooks/google-meet-events')['status']===405&&ph_request('/hooks/google-meet-events',['event'=>'synthetic'])['status']===404,'Google Pub/Sub endpoint is POST-only and disabled in test runtime');
+ ph_check(ph_request('/write/meetings/events')['status']===302,'Private event notice register requires authentication');
+ ph_check(ph_request('/write/meetings/host-policy')['status']===302,'Anonymous host policy is private');
  ph_check(ph_request('/write/project-workspace')['status']===302,'Anonymous AI projects workspace is private');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
@@ -149,6 +160,17 @@ try{
  $notePath=parse_url($prepared['headers']['location'],PHP_URL_PATH).'?'.parse_url($prepared['headers']['location'],PHP_URL_QUERY);$notePage=ph_request($notePath);ph_check($notePage['status']===200&&str_contains($notePage['body'],'Meeting source: Zoom')&&str_contains($notePage['body'],'user-provided material'),'Provider and evidence classification remain visible');
  ph_check(ph_request('/write/meetings/workbench',$capture)['headers']['location']===$prepared['headers']['location'],'Repeated form opens same notes');
  ph_check(ph_request('/write/meetings/workbench?copy='.str_repeat('a',64))['status']===404,'Unavailable transcript copy cannot be read');
+ $addonPage=ph_request('/write/meetings/workbench?provider=google&capture=meet-addon');
+ ph_check($addonPage['status']===200&&str_contains($addonPage['body'],'Capture Google Meet add-on notes')&&str_contains($addonPage['headers']['cache-control']??'','no-store'),'Private reviewed Meet add-on handoff renders');
+ $addonForm=array_replace(ph_form($addonPage['body'],'capture-meet-addon'),['title'=>'Synthetic add-on notes','date'=>'2026-12-14','entity'=>'goblis-foundation','notes'=>'Synthetic reviewed personal scratchpad','confirm'=>'0']);
+ ph_check(ph_request('/write/meetings/workbench',$addonForm)['status']===200,'Add-on handoff needs explicit local retention confirmation');
+ $addonForm['confirm']='1';$deniedAddon=ph_request('/write/meetings/workbench',array_replace($addonForm,['entity'=>'unassigned']));ph_check($deniedAddon['status']===200&&str_contains($deniedAddon['body'],'explicit organisation'),'Add-on handoff requires exact organisation');
+ $savedAddon=ph_request('/write/meetings/workbench',$addonForm);ph_check($savedAddon['status']===302&&str_contains($savedAddon['headers']['location'],'/write/notes?id='),'Add-on handoff reuses existing private notes');
+ $addonPath=parse_url($savedAddon['headers']['location'],PHP_URL_PATH).'?'.parse_url($savedAddon['headers']['location'],PHP_URL_QUERY);$addonNote=ph_request($addonPath);
+ ph_check($addonNote['status']===200&&str_contains($addonNote['body'],'Meeting source: Google Meet')&&str_contains($addonNote['body'],'Synthetic reviewed personal scratchpad')&&str_contains($addonNote['body'],'not provider-fetched evidence'),'User-pasted source visible without verified transcript claim');
+ ph_check(ph_request('/write/meetings/workbench',$addonForm)['headers']['location']===$savedAddon['headers']['location'],'Repeated handoff reopens existing note');
+ parse_str((string)parse_url($addonPath,PHP_URL_QUERY),$addonQuery);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.notes.'.$actor.'.'.$addonQuery['id']]);
+
 
  // Commitment register is private and no automatic invitation or mail occurs.
  $follow=ph_request('/write/followups?entity=ubunifu-institute');ph_check($follow['status']===200&&str_contains($follow['body'],'Commitments &amp; deadlines')&&str_contains($follow['headers']['cache-control']??'','no-store'),'Private commitment register renders');
@@ -183,6 +205,13 @@ try{
  ph_check(ph_request('/write/article-studio?id=1')['status']===403&&ph_request('/write/article-photos?id=1')['status']===403,'Collaborator cannot access owner article production or photo placement');
  ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
  $coverageCollaborator=ph_request('/write/program');ph_check($coverageCollaborator['status']===200&&!str_contains($coverageCollaborator['body'],'aria-label="Selected calendar coverage"'),'Collaborator cannot inspect owner calendar coverage');
+ ph_check(ph_request('/write/voice/live')['status']===403&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===403,'Collaborator cannot open or start owner live voice');
+ ph_check(ph_request('/write/meetings/room')['status']===403&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===403,'Collaborator cannot access or authorize the owner meeting room');
+ ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===403,'Collaborator cannot issue an owner guest token');
+ ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===403,'Collaborator cannot issue an owner Teams token');
+ ph_check(ph_request('/write/meetings/events')['status']===403&&ph_request('/write/meetings/events',['action'=>'authorize'])['status']===403,'Collaborator cannot view or authorize private event notices');
+ ph_check(ph_request('/write/meetings/host-policy')['status']===403&&ph_request('/write/meetings/host-policy',['action'=>'apply'])['status']===403,'Collaborator cannot read or apply owner host policy');
+ ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create'])['status']===403,'Collaborator cannot authorize private artifact watches');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
   comm_put('config',array_replace($savedOwnerConfig,['owner'=>$actor]));
@@ -1142,6 +1171,25 @@ try{
    ph_check(str_contains(ph_request($importedPath,$staleSend)['body'],'document changed')&&projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']===$pending,'Changed original review blocks send before provider configuration');
    ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard changed preview and retain imported history');
    ph_check(execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No native, source, project plan or external AI mutation from selected import and evidence review');
+   // Use reviewed minutes from the existing meeting workbench, not raw transcripts.
+   $meetingFixtures=[];
+   try{
+    $meetingNote=workspace_note_save($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Fixture same-entity meeting','date'=>'2026-12-11','entity'=>'ubunifu-institute','notes'=>'ORIGINAL-PRIVATE-MEETING-NOTES','report'=>'']);$meetingFixtures[]=$meetingNote;
+    $meetingReview=meeting_store($actor,$meetingNote,[],array_replace(meeting_blank(),['summary'=>'MEETING-SELECTED-TEXT and MEETING-UNSELECTED-TEXT','decisions'=>'UNSELECTED-DECISION']),'reviewed','manual');
+    $otherMeeting=workspace_note_save($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'OTHER-MEETING-PRIVATE-TITLE','date'=>'2026-12-11','entity'=>'goblis-foundation','notes'=>'Other source','report'=>'']);$meetingFixtures[]=$otherMeeting;
+    $otherReview=meeting_store($actor,$otherMeeting,[],array_replace(meeting_blank(),['summary'=>'Other private meeting summary']),'reviewed','manual');
+    $meetingPage=ph_request($importedPath);ph_check(str_contains($meetingPage['body'],'Fixture same-entity meeting')&&!str_contains($meetingPage['body'],'OTHER-MEETING-PRIVATE-TITLE')&&!str_contains($meetingPage['body'],'MEETING-UNSELECTED-TEXT'),'Project meeting selector exposes only same-entity current review metadata');
+    $meetingPrep=array_replace(ph_form($meetingPage['body'],'prepare'),['mode'=>'lead','provider'=>'openai','prompt'=>'Review a selected meeting decision','meeting_token'=>projectwork_meeting_token($meetingNote,$meetingReview),'meeting_field'=>'summary','meeting_excerpt'=>'MEETING-SELECTED-TEXT']);
+    ph_check(str_contains(ph_request($importedPath,array_replace($meetingPrep,['meeting_token'=>projectwork_meeting_token($otherMeeting,$otherReview),'meeting_excerpt'=>'Other private meeting summary']))['body'],'exact project organisation'),'Cross-entity meeting review rejected');
+    ph_check(str_contains(ph_request($importedPath,array_replace($meetingPrep,['meeting_excerpt'=>'Invented meeting quote']))['body'],'exact excerpt'),'Fabricated meeting evidence rejected');
+    ph_check(ph_request($importedPath,$meetingPrep)['status']===302,'Select exact reviewed meeting excerpt for a local preview');
+    $meetingPending=projectwork_get($actor,$aiProject)['threads'][$importedId]['pending'];
+    ph_check(str_contains($meetingPending['source'],'MEETING-SELECTED-TEXT')&&!str_contains($meetingPending['source'],'MEETING-UNSELECTED-TEXT')&&!str_contains($meetingPending['source'],'ORIGINAL-PRIVATE-MEETING-NOTES')&&!str_contains($meetingPending['source'],'UNSELECTED-DECISION'),'Only exact selected meeting field excerpt enters provider preview');
+    meeting_store($actor,$meetingNote,$meetingReview,array_replace(meeting_blank(),['summary'=>'Changed reviewed summary']),'reviewed','manual');
+    $meetingSend=ph_form(ph_request($importedPath)['body'],'send')+['consent'=>'1'];
+    ph_check(str_contains(ph_request($importedPath,$meetingSend)['body'],'meeting review changed')&&projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']===$meetingPending,'Changed minutes block send before provider access');
+    ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard stale meeting preview without inference');
+   }finally{foreach($meetingFixtures as$fixtureNote){foreach(['notes.'.$actor.'.'.$fixtureNote['id'],meeting_key($actor,$fixtureNote['id'])]as$key)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$key]);}}
    // Synthetic completed local-turn receipts exercise the review handoff without invoking a provider.
    $reviewKey=executive_ai_review_key($actor,$aiProject['id']);
    $reviewPrepare=ph_form(ph_request($importedPath)['body'],'prepare')+['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic review handoff fixture'];
@@ -1207,6 +1255,102 @@ try{
    }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
 
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.projectwork_key($actor,$aiProject['id'])]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
+  $roomPage=ph_request('/write/meetings/room');ph_check($roomPage['status']===200&&str_contains($roomPage['body'],'Embedded meeting room')&&str_contains($roomPage['body'],'Embedded Zoom is disabled')&&!str_contains($roomPage['body'],'data-meeting-room')&&str_contains($roomPage['headers']['cache-control']??'','no-store'),'Owner sees the private room with test-runtime SDK issuance disabled');
+  ph_check(ph_request('/write/meetings/room/signature')['status']===405,'Meeting signature route accepts POST only');
+  ph_check(ph_request('/write/meetings/room/signature',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Meeting signature requires CSRF');
+  $beforeRoom=comm_get('meeting.room.'.$actor,[]);
+  $roomCsrf=ph_form(ph_request('/write/ai')['body'],'infer')['csrf'];
+  $roomReply=ph_request('/write/meetings/room/signature',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'12345678901']);
+  ph_check($roomReply['status']===409&&!str_contains($roomReply['body'],'"signature"')&&comm_get('meeting.room.'.$actor,[])===$beforeRoom,'Test runtime cannot mint or retain real meeting authorization');
+  $webexPage=ph_request('/write/meetings/room?provider=webex');
+  ph_check($webexPage['status']===200&&str_contains($webexPage['body'],'Embedded Webex is disabled')&&str_contains($webexPage['body'],'Guest issuance receipts')&&!str_contains($webexPage['body'],'data-meeting-room'),'Webex room remains disabled in test mode and shows only private receipt controls');
+  ph_check(ph_request('/write/meetings/room/webex-token')['status']===405&&ph_request('/write/meetings/room/webex-token',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Webex token issuance requires POST and CSRF');
+  $beforeWebex=comm_get('meeting.webex.room.'.$actor,[]);
+  $deniedWebex=ph_request('/write/meetings/room/webex-token',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'https://fixture.webex.com/meet/fixture']);
+  ph_check($deniedWebex['status']===409&&!str_contains($deniedWebex['body'],'guestToken')&&comm_get('meeting.webex.room.'.$actor,[])===$beforeWebex,'Test HTTP cannot issue a provider guest token or receipt');
+  ph_check(ph_request('/write/meetings/room/webex-reconcile',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Guest reconciliation requires CSRF');
+  $teamsPage=ph_request('/write/meetings/room?provider=teams');
+  ph_check($teamsPage['status']===200&&str_contains($teamsPage['body'],'Embedded Teams is disabled')&&str_contains($teamsPage['body'],'Guest issuance receipts')&&!str_contains($teamsPage['body'],'data-meeting-room'),'Teams client remains disabled in test mode with private receipts');
+  ph_check(ph_request('/write/meetings/room/teams-token')['status']===405&&ph_request('/write/meetings/room/teams-token',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Teams token requires POST and CSRF');
+  $beforeTeams=comm_get('meeting.teams.room.'.$actor,[]);
+  $deniedTeams=ph_request('/write/meetings/room/teams-token',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'synthetic']);
+  ph_check($deniedTeams['status']===409&&!str_contains($deniedTeams['body'],'guestToken')&&comm_get('meeting.teams.room.'.$actor,[])===$beforeTeams,'HTTP testing cannot request or retain a live ACS token');
+  ph_check(ph_request('/write/meetings/room/teams-reconcile',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Teams reconciliation requires CSRF');
+  $noticePage=ph_request('/write/meetings/events');
+  ph_check($noticePage['status']===200&&str_contains($noticePage['body'],'Meeting event notices')&&str_contains($noticePage['body'],'Zoom event intake is disabled')&&str_contains($noticePage['headers']['cache-control']??'','no-store'),'Owner sees private disabled event notification controls');
+  $noticeBefore=comm_get('meeting.zoom.events.'.$actor,[]);
+  ph_check(str_contains($noticePage['body'],'Google Meet event intake is disabled'),'Google Meet event delivery disabled by default');
+  $meetNoticeBefore=comm_get('meeting.google.events.'.$actor,[]);
+  ph_check(str_contains($noticePage['body'],'Webex event intake is disabled'),'Webex notification configuration disabled by default');
+  $webexNoticeBefore=comm_get('meeting.webex.events.'.$actor,[]);
+  ph_check(str_contains($noticePage['body'],'Teams event intake is disabled'),'Teams event intake remains disabled by default');
+  $teamsNoticeBefore=comm_get('meeting.teams.events.'.$actor,[]);
+  ph_check(ph_request('/write/meetings/events',['action'=>'teams-authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Teams event authorization requires CSRF');
+  ph_check(ph_request('/write/meetings/events',['action'=>'teams-authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','meeting'=>'fixture','subscription'=>'11111111-1111-1111-1111-111111111111'])['status']===200&&comm_get('meeting.teams.events.'.$actor,[])===$teamsNoticeBefore,'Test runtime cannot authorize external Teams event intake');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'teams-event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.teams.events.'.$actor,[])===$teamsNoticeBefore,'Test HTTP cannot invoke live Teams metadata review');
+
+  ph_check(ph_request('/write/meetings/events',['action'=>'webex-authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Webex event authorization requires CSRF');
+  ph_check(ph_request('/write/meetings/events',['action'=>'webex-authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','instance'=>str_repeat('a',32).'_I_123'])['status']===200&&comm_get('meeting.webex.events.'.$actor,[])===$webexNoticeBefore,'Test runtime cannot authorize external Webex event intake');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'webex-event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.webex.events.'.$actor,[])===$webexNoticeBefore,'Test runtime cannot invoke live Webex event artifact review');
+
+  ph_check(ph_request('/write/meetings/events',['action'=>'meet-authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Meet event authorization requires CSRF');
+  ph_check(ph_request('/write/meetings/events',['action'=>'meet-authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','conference'=>'conferenceRecords/fixture'])['status']===200&&comm_get('meeting.google.events.'.$actor,[])===$meetNoticeBefore,'Test runtime cannot authorize live Meet event intake');
+  ph_check(ph_request('/write/google/meet',['action'=>'event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.google.events.'.$actor,[])===$meetNoticeBefore,'Test runtime cannot invoke live event artifact review');
+
+  ph_check(ph_request('/write/meetings/events',['action'=>'authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Event authorization requires CSRF');
+  ph_check(ph_request('/write/meetings/events',['action'=>'authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','uuid'=>base64_encode(str_repeat('a',16))])['status']===200&&comm_get('meeting.zoom.events.'.$actor,[])===$noticeBefore,'Test runtime cannot create external event intake authorization');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.zoom.events.'.$actor,[])===$noticeBefore,'Test HTTP cannot use notice to initiate provider reads');
+  $hostPage=ph_request('/write/meetings/host-policy');
+  ph_check($hostPage['status']===200&&str_contains($hostPage['body'],'Google Meet host policy')&&str_contains($hostPage['body'],'Host policy is disabled')&&str_contains($hostPage['headers']['cache-control']??'','no-store'),'Host policy private and disabled in test runtime');
+  $beforeHost=comm_get('meeting.host.policy.'.$actor,[]);
+  ph_check(ph_request('/write/meetings/host-policy',['action'=>'apply','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Host policy changes require CSRF');
+  $hostDenied=ph_request('/write/meetings/host-policy',['action'=>'read','csrf'=>$roomCsrf,'confirm'=>'1','space'=>'spaces/fixtureHostRoom']);
+  ph_check($hostDenied['status']===200&&comm_get('meeting.host.policy.'.$actor,[])===$beforeHost,'Test HTTP cannot issue provider host reads or writes');
+  $artifactWatchPage=ph_request('/write/meetings/artifacts');
+  ph_check($artifactWatchPage['status']===200&&str_contains($artifactWatchPage['body'],'Automatic artifact availability checks')&&str_contains($artifactWatchPage['headers']['cache-control']??'','no-store'),'Owner-private artifact watch controls are available on existing artifact centre');
+  $watchBefore=comm_get('meeting.artifact.watch.'.$actor,[]);
+  $watchForm=array_replace(ph_form($artifactWatchPage['body'],'watch-create'),['watch_provider'=>'google','target'=>'conferenceRecords/fixture-http','label'=>'Synthetic watch','entity'=>'personal','confirm'=>'0']);
+  ph_check(ph_request('/write/meetings/artifacts',$watchForm)['status']===200&&comm_get('meeting.artifact.watch.'.$actor,[])===$watchBefore,'Watch without authorization is rejected before any provider read or local record');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create','csrf'=>'invalid'])['status']===419,'Watch mutation requires CSRF');
+  ph_check(str_contains($artifactWatchPage['body'],'Selected transcript retention queue'),'Private transcript retention queue is rendered in the existing centre');
+  $retentionBefore=comm_get('meeting.transcript.retention.'.$actor,[]);
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'retention-queue','csrf'=>'invalid'])['status']===419,'Deferred transcript authorization requires CSRF');
+  $retentionForm=array_replace($watchForm,['action'=>'retention-queue','service'=>'google_meet','transcript'=>'conferenceRecords/fixture/transcripts/fixture','confirm'=>'0']);
+  ph_check(ph_request('/write/meetings/artifacts',$retentionForm)['status']===200&&comm_get('meeting.transcript.retention.'.$actor,[])===$retentionBefore,'Unconfirmed retention cannot queue a transcript');
+
+  $livePage=ph_request('/write/voice/live');ph_check($livePage['status']===200&&str_contains($livePage['body'],'Live AI conversation')&&str_contains($livePage['headers']['cache-control']??'','no-store'),'Private owner live conversation page uses no-store');
+  ph_check(ph_request('/write/voice/live/session')['status']===405,'Session endpoint only permits POST');
+  ph_check(ph_request('/write/voice/live/session',['action'=>'start','csrf'=>'invalid'])['status']===419,'Handshake requires CSRF');
+  $liveCsrf=ph_form(ph_request('/write/ai')['body'],'infer')['csrf'];
+  $beforeLive=comm_get(live_voice_record_key($actor));
+  $deniedLive=ph_request('/write/voice/live/session',['action'=>'start','csrf'=>$liveCsrf,'consent'=>'1','entity'=>'personal','request_id'=>bin2hex(random_bytes(16)),'sdp'=>'synthetic']);
+  ph_check($deniedLive['status']===409&&str_contains($deniedLive['body'],'disabled in test mode')&&comm_get(live_voice_record_key($actor))===$beforeLive,'HTTP test cannot issue live provider handshake or retain synthetic receipt');
+  ph_check(str_contains($livePage['body'],'Google Gemini 4 Live')&&str_contains($livePage['body'],'OpenAI GPT-Live'),'One private voice workspace declares both providers separately');
+  $deniedGemini=ph_request('/write/voice/live/session',['action'=>'start','csrf'=>$liveCsrf,'provider'=>'gemini','consent'=>'1','entity'=>'personal','request_id'=>bin2hex(random_bytes(16))]);
+  ph_check($deniedGemini['status']===409&&str_contains($deniedGemini['body'],'disabled in test mode')&&comm_get(live_voice_record_key($actor))===$beforeLive,'HTTP test cannot mint a Gemini token or start a provider session');
+  $deniedVision=ph_request('/write/voice/live/session',['action'=>'vision','csrf'=>$liveCsrf,'confirm'=>'1','id'=>bin2hex(random_bytes(16)),'attempt'=>bin2hex(random_bytes(16)),'image'=>'synthetic','question'=>'Synthetic']);
+  ph_check($deniedVision['status']===409&&str_contains($deniedVision['body'],'disabled in test mode')&&comm_get(live_voice_record_key($actor))===$beforeLive,'HTTP test cannot issue an OpenAI snapshot analysis or retain a synthetic provider receipt');
+  // Local AI budget controls; all amounts are synthetic and no billing API is called.
+  $spendMonth=gmdate('Y-m');$spendPath='/write/ai?usage=1&spend_month='.$spendMonth;
+  $spendPage=ph_request($spendPath);ph_check($spendPage['status']===200&&str_contains($spendPage['body'],'AI budgets and spending alerts'),'Private AI budget register renders in existing owner centre');
+  $scope='Synthetic budget '.bin2hex(random_bytes(5));
+  $budgetCreate=array_replace(ph_form($spendPage['body'],'spend-create'),['month'=>$spendMonth,'spend_provider'=>'openai','entity'=>'personal','scope'=>$scope,'currency'=>'USD','budget'=>'100.00','threshold'=>'80']);
+  $spendId=substr(hash('sha256',json_encode(['openai','personal',$spendMonth,mb_strtolower($scope)],JSON_THROW_ON_ERROR)),0,32);
+  try{
+   ph_check(ph_request($spendPath,$budgetCreate)['status']===200&&!comm_get(ai_spend_key($actor,$spendId)),'Creating a local target requires explicit confirmation');
+   $budgetCreate['confirm']='1';
+   ph_check(ph_request($spendPath,$budgetCreate)['status']===302,'Create explicit local advisory target');
+   $storedBudget=comm_get(ai_spend_key($actor,$spendId));ph_check($storedBudget['budget']===10000&&$storedBudget['observations']===[],'New target has unknown consumption, not a synthetic zero');
+   ph_check(ph_request($spendPath,$budgetCreate)['status']===200&&comm_get(ai_spend_key($actor,$spendId))===$storedBudget,'Duplicate provider scope and month do not create another target');
+   $spendPage=ph_request($spendPath);$observe=array_replace(ph_form($spendPage['body'],'spend-observe'),['id'=>$spendId,'version'=>(string)$storedBudget['version'],'through'=>gmdate('Y-m-d'),'observed'=>'80.00','evidence'=>'Synthetic console observation','confirm'=>'1']);
+   ph_check(ph_request($spendPath,$observe)['status']===200&&comm_get(ai_spend_key($actor,$spendId))===$storedBudget,'Exact source scope confirmation is required');
+   $observe['source_confirm']='1';ph_check(ph_request($spendPath,$observe)['status']===302,'Retain selected cumulative reported charge');
+   $observedBudget=comm_get(ai_spend_key($actor,$spendId));ph_check($observedBudget['observations'][0]['amount']===8000&&ai_spend_status($observedBudget,time())['state']==='warning','Observation meets the warning threshold');
+   ph_check(ph_request($spendPath,$observe)['status']===200&&comm_get(ai_spend_key($actor,$spendId))===$observedBudget,'Replayed observation cannot duplicate evidence');
+   $revise=array_replace(ph_form(ph_request($spendPath)['body'],'spend-budget'),['id'=>$spendId,'version'=>(string)$observedBudget['version'],'budget'=>'75.00','threshold'=>'80','confirm'=>'1']);
+   ph_check(ph_request($spendPath,$revise)['status']===302,'Revise advisory target without external settings changes');
+   $revised=comm_get(ai_spend_key($actor,$spendId));ph_check($revised['budget_history'][0]['budget']===10000&&$revised['observations']===$observedBudget['observations']&&ai_spend_status($revised,time())['state']==='budget reached','Budget revision keeps original target and observations and recalculates local alert');
+  }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.ai_spend_key($actor,$spendId)]);}
   $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
   $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
   db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();

@@ -84,7 +84,7 @@ function meeting_bridge_note(int $uid,array $in):array {
   $request=substr(hash('sha256','meeting-schedule|'.$r['reference']),0,32);$source=['kind'=>'schedule','provider'=>$provider,'reference'=>$r['reference'],'observed'=>$r['observed'],'start'=>$r['start'],'end'=>$r['end'],'end_estimated'=>$r['estimated']];
  }elseif($kind==='google_transcript'){
   $id=$in['copy']??null;if(!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id))throw new InvalidArgumentException('Choose your saved Google Meet transcript.');
-  $copy=gmeet_owned($id,$uid);$entries=$copy['entries']??[];$first=filter_var($in['first']??null,FILTER_VALIDATE_INT);$last=filter_var($in['last']??null,FILTER_VALIDATE_INT);
+  $copy=gmeet_owned($id,$uid);if(isset($copy['entity'])&&$copy['entity']!==$entity)throw new InvalidArgumentException('Use the organisation retained with this transcript.');$entries=$copy['entries']??[];$first=filter_var($in['first']??null,FILTER_VALIDATE_INT);$last=filter_var($in['last']??null,FILTER_VALIDATE_INT);
   if($first===false||$last===false||$first<1||$last<$first||$last>count($entries))throw new InvalidArgumentException('Choose an exact range of saved transcript entries.');
   $provider='google';$title=reader_text($in['title']??'','Meeting title',240,true);
   $start=new DateTimeImmutable($copy['artifact']['start']);$date=$start->setTimezone($zone)->format('Y-m-d');
@@ -93,11 +93,17 @@ function meeting_bridge_note(int $uid,array $in):array {
   if(mb_strlen($text)>18000)throw new InvalidArgumentException('This selection exceeds the notes limit. Select a smaller range; the full saved transcript is unchanged.');
   $digest=hash('sha256',$text);$request=substr(hash('sha256','meeting-transcript|'.$id.'|'.$first.'|'.$last.'|'.$digest),0,32);
   $source=['kind'=>'google_transcript','provider'=>$provider,'reference'=>$id,'first'=>$first,'last'=>$last,'total'=>count($entries),'digest'=>$digest,'observed'=>(int)$copy['imported_at']];
- }elseif($kind==='manual'){
+ }elseif(in_array($kind,['manual','meet_addon'],true)){
+  if($kind==='meet_addon'&&($entity==='unassigned'||($in['provider']??null)!=='google'))throw new InvalidArgumentException('Choose an explicit organisation for the Google Meet add-on handoff.');
   $provider=meeting_bridge_provider($in['provider']??null);$title=reader_text($in['title']??'','Meeting title',240,true);$date=comm_date($in['date']??'');
   $request=reader_text($in['request_id']??'','Request',32,true);if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new InvalidArgumentException('Reload the meeting capture form.');
   $text="User-provided meeting notes or transcript (not fetched or independently verified by this workspace).\nPlatform: ".meeting_bridge_platforms()[$provider]."\n\n".reader_text($in['notes']??'','Meeting notes or transcript',17500,true);
   $source=['kind'=>'manual','provider'=>$provider,'reference'=>hash('sha256',$request),'observed'=>time()];
+  if($kind==='meet_addon'){
+   $text="User-pasted Google Meet add-on scratchpad or shared agenda. This is not provider-fetched evidence, verified attendance, or approved minutes.\n\n".$text;
+   $source['origin']='user-reported Meet add-on handoff';
+   $source['digest']=hash('sha256',$text);
+  }
  }else throw new InvalidArgumentException('Choose a meeting capture method.');
  return workspace_note_save($uid,['request_id'=>$request,'title'=>$title,'date'=>$date,'notes'=>$text,'report'=>'','entity'=>$entity],$source);
 }
@@ -110,7 +116,9 @@ function meeting_bridge_dispatch(string $path):bool {
   $note=meeting_bridge_note($uid,$_POST);flash('success','Private meeting notes opened. No provider meeting, invitation or AI request was created.');redirect(url('/write/notes?id='.$note['id']));
  }catch(InvalidArgumentException|RuntimeException $e){$error=$e->getMessage();}}
  try{$provider=meeting_bridge_provider($_GET['provider']??'google');}catch(InvalidArgumentException){$provider='google';}
+ $addonCapture=($_GET['capture']??null)==='meet-addon'||(is_post()&&($_POST['kind']??null)==='meet_addon');
+ if($addonCapture)$provider='google';
  $snapshot=meeting_bridge_snapshot($uid);
  $selection=is_string($_GET['selection']??null)?$_GET['selection']:'';$selected=$snapshot['rows'][$selection]??null;
- render_write('meeting_bridge',['writeTitle'=>'Meeting workbench connections','snapshot'=>$snapshot,'selected'=>$selected,'copy'=>$copy,'provider'=>$provider,'error'=>$error]);return true;
+ render_write('meeting_bridge',['writeTitle'=>'Meeting workbench connections','snapshot'=>$snapshot,'selected'=>$selected,'copy'=>$copy,'provider'=>$provider,'error'=>$error,'addonCapture'=>$addonCapture]);return true;
 }

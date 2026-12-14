@@ -31,6 +31,9 @@ if($APP_INSTALLED && app_config('app_env')==='production'){
     try { background_stage('communication',static fn()=>communication_work()); } catch(Throwable $e) { error_log('Communication worker needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
+    try { live_voice_worker(); } catch(Throwable $e) { error_log('Expired live voice session requires reconciliation.'); }
+}
+if($APP_INSTALLED && app_config('app_env')==='production'){
     try { background_stage('planner',static fn()=>planner_work()); } catch(Throwable $e) { error_log('Daily program worker needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
@@ -56,6 +59,12 @@ if($APP_INSTALLED && app_config('app_env')==='production'){
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
     try { background_stage('opportunity',static fn()=>opportunity_automation_work()); } catch(Throwable $e) { error_log('Opportunity automation needs review.'); }
+}
+if($APP_INSTALLED && app_config('app_env')==='production'){
+    try { preparation_stage('meeting_retention',static fn()=>mart_retention_worker()); } catch(Throwable) { error_log('Selected transcript retention needs review.'); }
+}
+if($APP_INSTALLED && app_config('app_env')==='production'){
+    try { preparation_stage('meeting_artifacts',static fn()=>mart_watch_worker()); } catch(Throwable) { error_log('Private meeting artifact availability checks need review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
     try { preparation_stage('calendars',static fn()=>calendar_refresh_work()); } catch(Throwable $e) { error_log('Private calendar refresh needs review.'); }

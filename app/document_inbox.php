@@ -154,6 +154,42 @@ function docbox_provider_label(array $ps):string{
  if(($ps['provider']??null)==='wise'&&($ps['kind']??null)==='balance-statement')return 'Wise balance statement';
  return meeting_bridge_platforms()[$ps['provider']??'']??'Meeting provider transcript';
 }
+/** Only server-retained meeting provider artifacts, never a manually uploaded
+ * file or financial statement. No provider calls are made here. */
+function docbox_meeting_transcript(array $r):bool {
+ $p=$r['provider_source']??[];
+ return ($r['format']??null)==='txt'&&empty($p['kind'])&&in_array($p['provider']??null,['webex','microsoft','zoom'],true)&&in_array($p['format']??null,['vtt','unattributed'],true)&&is_string($p['reference']??null)&&preg_match('/^[a-f0-9]{64}$/D',$p['reference'])===1;
+}
+function docbox_transcript_line(mixed $value,string $label):int {
+ if((!is_string($value)&&!is_int($value))||!preg_match('/^[1-9][0-9]{0,5}$/D',(string)$value))throw new InvalidArgumentException('Enter a valid '.$label.' physical line number.');
+ return (int)$value;
+}
+/** Copy only the selected physical lines of the verified original into a
+ * separate owned meeting note. Preserve exact source identity and range;
+ * the original bytes and earlier meeting drafts are never changed. */
+function docbox_transcript_handoff(int $uid,string $id,array $in):array {
+ if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm authorised retention of the selected transcript excerpt.');
+ return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
+  $r=docbox_owned($uid,$id);docbox_version($r,$in);
+  if(!docbox_meeting_transcript($r))throw new InvalidArgumentException('Choose a retained Teams, Webex or Zoom provider transcript.');
+  $entity=portfolio_record_context($r);
+  if($entity==='unassigned')throw new InvalidArgumentException('Use a transcript retained in an explicitly classified organisation.');
+  $date=comm_date($in['meeting_date']??'');$raw=docbox_text(docbox_bytes($r));$lines=explode("\n",$raw);
+  $first=docbox_transcript_line($in['first_line']??'','first');
+  $last=($in['last_line']??'')===''?count($lines):docbox_transcript_line($in['last_line'],'last');
+  if($first>$last||$last>count($lines))throw new InvalidArgumentException('Select an existing inclusive range of physical lines from the original.');
+  $excerpt=implode("\n",array_slice($lines,$first-1,$last-$first+1));
+  if(trim($excerpt)==='')throw new InvalidArgumentException('The selected transcript range has no readable text.');
+  $p=$r['provider_source'];$title=mb_substr($r['title'],0,240);
+  $text="Retained provider transcript excerpt. Transcription accuracy, attendance and decisions must be reviewed.\nPlatform: ".docbox_provider_label($p)."\nSelected original physical lines: ".$first."–".$last."\n\n--- Begin source excerpt ---\n".$excerpt."\n--- End source excerpt ---";
+  if(mb_strlen($text)>18000||strlen($text)>72000)throw new InvalidArgumentException('This range is too long for a meeting note. Choose a shorter range including the relevant timestamps and speaker lines. Nothing has been shortened.');
+  $source=['kind'=>'provider_transcript','provider'=>$p['provider'],'reference'=>$p['reference'],'observed'=>$p['observed']??$r['created'],'document_id'=>$id,'document_sha256'=>$r['sha256'],'excerpt_sha256'=>hash('sha256',$excerpt),'first_line'=>$first,'last_line'=>$last,'format'=>$p['format'],'entity'=>$entity];
+  $request=substr(hash('sha256','document-transcript-note|'.$id.'|'.$first.'|'.$last),0,32);
+  $note=workspace_note_save($uid,['request_id'=>$request,'title'=>$title,'date'=>$date,'notes'=>$text,'report'=>'','entity'=>$entity],$source);
+  if(($note['meeting_source']??null)!==$source||portfolio_record_context($note)!==$entity)throw new RuntimeException('The existing meeting note no longer matches this source organisation or provenance. Review the saved note; no duplicate was created.');
+  return $note;
+ });
+}
 function docbox_note_handoff(int $uid,string $id,array $in):array {
  return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
   $r=docbox_owned($uid,$id);docbox_version($r,$in);
@@ -244,6 +280,7 @@ function docbox_dispatch(string $path):bool {
    elseif($action==='save'){docbox_save_review($uid,$id,$_POST);flash('success','Document interpretation saved.');}
    elseif($action==='archive'){docbox_archive($uid,$id,$_POST);flash('success','Document visibility updated. Original retained.');}
    elseif($action==='note'){$n=docbox_note_handoff($uid,$id,$_POST);flash('success','Private source-linked notes opened. Existing notes are not overwritten.');redirect(url('/write/notes?id='.$n['id']));}
+   elseif($action==='meeting_transcript'){$n=docbox_transcript_handoff($uid,$id,$_POST);flash('success','Selected original transcript lines retained in the private meeting workbench. Existing notes are not overwritten; no AI call or meeting change was made.');redirect(url('/write/notes/meeting?id='.$n['id']));}
    elseif($action==='project'){$p=docbox_project_handoff($uid,$id,$_POST);flash('success','Source-linked private project opened. No existing project, source or external record was overwritten.');redirect(url('/write/projects?id='.$p['id']));}
    elseif($action==='program'){$stage=docbox_prepare_program($uid,$id,$_POST);redirect(url('/write/program?preview='.$stage.'#program-intake'));}
    else throw new InvalidArgumentException('Choose a document action.');
