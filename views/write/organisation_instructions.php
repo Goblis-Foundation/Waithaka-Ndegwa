@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?=asset('css/program.css')?>">
+<link rel="stylesheet" href="<?=asset('css/program.css')?>"><link rel="stylesheet" href="<?=asset('css/project-workspace.css')?>">
 <main class="write-main comm-main">
 <header class="program-head"><div><span class="writer-kicker">Private executive workspace</span><h1>Organisation instructions</h1><p>Set the standing guidance and working instructions for each organisation. Retain your voice, policies, editorial standards and preferences in one place, independently of any conversation.</p></div><div class="program-actions"><a class="wbtn" href="<?=url('/write/project-workspace')?>">AI Projects</a><a class="wbtn" href="<?=url('/write/articles')?>">Article library</a></div></header>
 <?php foreach(flashes()as$f):?><p class="notice" role="status"><?=e($f['message'])?></p><?php endforeach;?>
