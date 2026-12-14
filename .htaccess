@@ -3,6 +3,7 @@ DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteRule ^assets/images/journey/early-learning(?:-[0-9]+w)?\.webp$ - [G,L,NC]
 RewriteRule (^|/)\. - [F,L]
 RewriteRule ^(?:app|storage|bin|tests|deploy|docs|vendor|install)(?:/|$) - [F,L,NC]
 RewriteRule ^assets/uploads/.*\.(?:php|phtml|phar|cgi|pl|py|sh)$ - [F,L,NC]

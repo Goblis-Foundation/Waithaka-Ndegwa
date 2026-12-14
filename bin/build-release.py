@@ -20,6 +20,8 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 def runtime_file(path: str) -> bool:
+    if path.startswith('assets/images/journey/early-learning') and path.endswith('.webp'):
+        return False
     top = path.split("/", 1)[0]
     if top in {"app", "assets", "views", ".ebextensions", ".platform"}:
         return True

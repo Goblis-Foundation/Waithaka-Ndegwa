@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd /var/app/current
-# Publication occurs only after the existing article-group migration and
-# only when the original article is absent. Never overwrite Writer edits.
+# Replace the explicitly retired public introduction while preserving its canonical URL and publication state.
 php bin/publish-inaugural-article.php
