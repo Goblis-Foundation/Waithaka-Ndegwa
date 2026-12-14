@@ -31,6 +31,9 @@ if($APP_INSTALLED && app_config('app_env')==='production'){
     try { background_stage('communication',static fn()=>communication_work()); } catch(Throwable $e) { error_log('Communication worker needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
+    try { live_voice_worker(); } catch(Throwable $e) { error_log('Expired live voice session requires reconciliation.'); }
+}
+if($APP_INSTALLED && app_config('app_env')==='production'){
     try { background_stage('planner',static fn()=>planner_work()); } catch(Throwable $e) { error_log('Daily program worker needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
