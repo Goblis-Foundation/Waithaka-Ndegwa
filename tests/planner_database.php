@@ -285,6 +285,15 @@ $oldSelection=array_key_first($agenda['rows']);comm_put('planner.calendar.'.$uid
 $manual=['kind'=>'manual','provider'=>'webex','entity'=>'labl-group','title'=>'User-supplied discussion','date'=>'2026-12-11','notes'=>'Discussed future activities.','request_id'=>bin2hex(random_bytes(16)),'confirm'=>'1'];
 $manualNote=meeting_bridge_note($uid,$manual);pd($manualNote['meeting_source']['kind']==='manual'&&$manualNote['meeting_source']['provider']==='webex'&&$manualNote['entity']==='labl-group','Manual provider material is clearly classified, not falsely labelled API transcript');
 px(fn()=>meeting_bridge_note($uid,array_replace($manual,['provider'=>'arbitrary'])));
+$addonInput=array_replace($manual,['kind'=>'meet_addon','provider'=>'google','entity'=>'goblis-foundation','title'=>'Synthetic Meet add-on handoff','notes'=>'Reviewed user-pasted agenda and notes.','request_id'=>bin2hex(random_bytes(16))]);
+px(fn()=>meeting_bridge_note($uid,array_replace($addonInput,['confirm'=>'0'])));
+px(fn()=>meeting_bridge_note($uid,array_replace($addonInput,['entity'=>'unassigned'])));
+px(fn()=>meeting_bridge_note($uid,array_replace($addonInput,['provider'=>'webex'])));
+$addonNote=meeting_bridge_note($uid,$addonInput);
+pd($addonNote['entity']==='goblis-foundation'&&$addonNote['meeting_source']['kind']==='manual'&&$addonNote['meeting_source']['provider']==='google'&&$addonNote['meeting_source']['origin']==='user-reported Meet add-on handoff'&&hash_equals($addonNote['meeting_source']['digest'],hash('sha256',$addonNote['notes'])),'Google Meet add-on handoff records exact local organisation and user-reported source, not provider-fetched evidence');
+pd(str_contains($addonNote['notes'],'not provider-fetched evidence')&&str_contains($addonNote['notes'],$addonInput['notes'])&&meeting_bridge_note($uid,$addonInput)['id']===$addonNote['id'],'Reviewed source retained without inferred attendance or duplicate note');
+px(fn()=>workspace_note_owned($uid+1,$addonNote['id']));
+
 $copyId=hash('sha256','bridge-transcript|'.$uid);$copy=['id'=>$copyId,'owner'=>$uid,'imported_at'=>$now,'artifact'=>['start'=>'2026-12-11T09:00:00Z'],'entries'=>[
  ['speaker'=>1,'start'=>'2026-12-11T09:00:00Z','text'=>'Speaker first statement.'],
  ['speaker'=>2,'start'=>'2026-12-11T09:00:01Z','text'=>'Second <literal> statement.'],
