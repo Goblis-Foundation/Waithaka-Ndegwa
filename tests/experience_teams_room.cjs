@@ -1,0 +1,58 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{webcrypto}=require('node:crypto');
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function node(){
+ const events={};return {hidden:false,disabled:false,value:'',checked:false,dataset:{},style:{},textContent:'',attributes:{},addEventListener(n,fn){events[n]=fn;},emit(n,e={}){return events[n]?.(e);},setAttribute(k,v){this.attributes[k]=v;},reportValidity(){return true;},remove(){this.removed=true;}};
+}
+(async()=>{
+ const portal='https://www.waithakandegwa.com',origin='https://teams-room.example.net';
+ const dest='https://teams.microsoft.com/l/meetup-join/'+encodeURIComponent('19:meeting_fixture@thread.v2')+'/0?context='+encodeURIComponent(JSON.stringify({Tid:'11111111-1111-1111-1111-111111111111',Oid:'22222222-2222-2222-2222-222222222222'}));
+ const token='fixture.teams.token',frame=node(),root=node(),form=node(),open=node(),close=node(),status=node(),mount=node(),host=node(),messages=[],requests=[];
+ frame.contentWindow={postMessage(data,target){messages.push({data,target});}};mount.append=child=>assert.equal(child,frame);
+ root.dataset={roomProvider:'teams',roomOrigin:origin,signatureEndpoint:portal+'/portal/meetings/room/teams-token'};
+ form.elements={confirm:{checked:false},meeting_number:{value:dest},csrf:{value:'fixture-csrf'},request_id:{value:'a'.repeat(32)}};
+ root.querySelector=s=>({'[data-room-form]':form,'[data-room-open]':open,'[data-room-close]':close,'[data-room-status]':status,'[data-room-frame]':mount}[s]);
+ host.isSecureContext=true;
+ class Body{constructor(){this.fields={};}set(k,v){this.fields[k]=v;}}
+ vm.runInNewContext(fs.readFileSync('assets/js/meeting-room.js','utf8'),{document:{querySelector:()=>root,createElement:()=>frame},window:host,location:{href:portal+'/portal/meetings/room?provider=teams',origin:portal},URL,crypto:webcrypto,FormData:Body,Date,setTimeout:()=>1,clearTimeout:()=>{},fetch:async(endpoint,opts)=>{requests.push({endpoint:String(endpoint),opts});return {ok:true,json:async()=>({provider:'teams',destination:dest,guestToken:token,expires:Math.floor(Date.now()/1000)+3600,request_id:'a'.repeat(32)})};}});
+ open.emit('click');assert.equal(frame.src,undefined);form.elements.confirm.checked=true;open.emit('click');assert.equal(frame.src,origin+'/teams-room/');
+ frame.emit('load');const nonce=messages[0].data.nonce;
+ const ready={type:'wa-room-ready',nonce};
+ await host.emit('message',{origin:'https://evil.invalid',source:frame.contentWindow,data:ready});
+ await host.emit('message',{origin,source:{},data:ready});assert.equal(requests.length,0);
+ await host.emit('message',{origin,source:frame.contentWindow,data:ready});assert.equal(requests.length,1);assert.equal(requests[0].opts.body.fields.meeting_number,dest);
+ assert.equal(messages[1].target,origin);assert.equal(messages[1].data.provider,'teams');assert.equal(messages[1].data.guestToken,token);
+ await host.emit('message',{origin,source:frame.contentWindow,data:ready});assert.equal(requests.length,1);
+ const {createTeamsRoom,validTeamsDestination}=await import('../deploy/teams-room/room-controller.mjs');
+ assert.ok(validTeamsDestination(dest));
+ for(const bad of [dest.replace('teams.microsoft.com','teams.live.com'),dest+'&token=secret',dest+'#x',dest.replace('meeting_fixture','meeting_%252F'),dest.replace('meeting_fixture','channel_fixture')])assert.equal(validTeamsDestination(bad),false);
+ const runner=node(),els={},parentMessages=[];
+ for(const id of ['status','review','destination','display-name','join-consent','join','leave','controls','notices','recording-consent','grant','mic','camera','media-status','videos'])els[id]=node();
+ runner.parent={postMessage(data,target){parentMessages.push({data,target});}};
+ let loads=0,joins=0,grants=0,unmutes=0,starts=0,quiets=0,leaves=0,emitState=null;
+ let state={state:'Connected',recording:null,transcription:null,required:null,muted:true,camera:false};
+ const snapshot=()=>({...state}),emit=()=>emitState?.(snapshot());
+ const fake={snapshot,async close(){leaves++;},async quiet(){quiets++;state.muted=true;state.camera=false;emit();},async grantConsent(){grants++;state.required=false;emit();},async mute(){state.muted=true;emit();},async unmute(){unmutes++;state.muted=false;emit();},async startCamera(allowed){assert.ok(allowed(snapshot()));starts++;state.camera=true;emit();},async stopCamera(){state.camera=false;emit();}};
+ createTeamsRoom(runner,{getElementById:id=>els[id]},async()=>{loads++;return {async joinTeams(args){joins++;assert.equal(args.token,token);assert.equal(args.destination,dest);assert.equal(args.displayName,'Synthetic participant');emitState=args.onState;return fake;}};});
+ await runner.emit('message',{origin:'https://evil.invalid',source:runner.parent,data:messages[0].data});assert.equal(parentMessages.length,0);
+ await runner.emit('message',{origin:portal,source:runner.parent,data:messages[0].data});
+ await runner.emit('message',{origin:portal,source:runner.parent,data:{...messages[1].data,provider:'webex'}});assert.equal(els.destination.textContent,'');
+ await runner.emit('message',{origin:portal,source:runner.parent,data:messages[1].data});
+ els['display-name'].value='Synthetic participant';await els.join.emit('click');assert.equal(loads,0);
+ els['join-consent'].checked=true;await els.join.emit('click');await flush();
+ assert.equal(joins,1);assert.ok(els.mic.disabled&&els.camera.disabled);assert.ok(els.notices.textContent.includes('unknown'));
+ state={...state,recording:false,transcription:false,required:false};emit();assert.equal(els.mic.disabled,false);
+ els.mic.emit('click');await flush();assert.equal(unmutes,1);
+ state.recording=true;state.required=true;emit();await flush();
+ assert.ok(els.notices.textContent.includes('ACTIVE'));assert.equal(quiets,1);assert.ok(els.mic.disabled&&els.camera.disabled);
+ els.grant.emit('click');await flush();assert.equal(grants,0,'No consent from join acknowledgement');
+ els['recording-consent'].checked=true;state.transcription=true;emit();assert.equal(els['recording-consent'].checked,false,'Changed notice resets unsubmitted consent');
+ els.grant.emit('click');await flush();assert.equal(grants,0);
+ els['recording-consent'].checked=true;els.grant.emit('click');await flush();assert.equal(grants,1);assert.equal(els.mic.disabled,false);assert.equal(state.muted,true,'Consent alone never enables media');
+ els.camera.emit('click');await flush();assert.equal(starts,1);
+ state.recording=false;emit();await flush();assert.equal(quiets,2,'Changed active recording/transcription status stops outbound media until renewed consent');
+ assert.ok(els.camera.disabled);assert.ok(!JSON.stringify(parentMessages).includes(token));
+ els.leave.emit('click');await flush();assert.equal(leaves,1);assert.equal(parentMessages.at(-1).data.state,'closed');
+ close.emit('click');assert.equal(frame.removed,true);
+ console.log('PASS: isolated Teams destination, credential handoff, separate join and recording consent, changed-notice gating, media and local closure.');
+})().catch(error=>{console.error(error);process.exit(1);});
