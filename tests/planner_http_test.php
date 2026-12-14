@@ -1227,6 +1227,27 @@ try{
    }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
 
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.projectwork_key($actor,$aiProject['id'])]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
+  // Local AI budget controls; all amounts are synthetic and no billing API is called.
+  $spendMonth=gmdate('Y-m');$spendPath='/write/ai?usage=1&spend_month='.$spendMonth;
+  $spendPage=ph_request($spendPath);ph_check($spendPage['status']===200&&str_contains($spendPage['body'],'AI budgets and spending alerts'),'Private AI budget register renders in existing owner centre');
+  $scope='Synthetic budget '.bin2hex(random_bytes(5));
+  $budgetCreate=array_replace(ph_form($spendPage['body'],'spend-create'),['month'=>$spendMonth,'spend_provider'=>'openai','entity'=>'personal','scope'=>$scope,'currency'=>'USD','budget'=>'100.00','threshold'=>'80']);
+  $spendId=substr(hash('sha256',json_encode(['openai','personal',$spendMonth,mb_strtolower($scope)],JSON_THROW_ON_ERROR)),0,32);
+  try{
+   ph_check(ph_request($spendPath,$budgetCreate)['status']===200&&!comm_get(ai_spend_key($actor,$spendId)),'Creating a local target requires explicit confirmation');
+   $budgetCreate['confirm']='1';
+   ph_check(ph_request($spendPath,$budgetCreate)['status']===302,'Create explicit local advisory target');
+   $storedBudget=comm_get(ai_spend_key($actor,$spendId));ph_check($storedBudget['budget']===10000&&$storedBudget['observations']===[],'New target has unknown consumption, not a synthetic zero');
+   ph_check(ph_request($spendPath,$budgetCreate)['status']===200&&comm_get(ai_spend_key($actor,$spendId))===$storedBudget,'Duplicate provider scope and month do not create another target');
+   $spendPage=ph_request($spendPath);$observe=array_replace(ph_form($spendPage['body'],'spend-observe'),['id'=>$spendId,'version'=>(string)$storedBudget['version'],'through'=>gmdate('Y-m-d'),'observed'=>'80.00','evidence'=>'Synthetic console observation','confirm'=>'1']);
+   ph_check(ph_request($spendPath,$observe)['status']===200&&comm_get(ai_spend_key($actor,$spendId))===$storedBudget,'Exact source scope confirmation is required');
+   $observe['source_confirm']='1';ph_check(ph_request($spendPath,$observe)['status']===302,'Retain selected cumulative reported charge');
+   $observedBudget=comm_get(ai_spend_key($actor,$spendId));ph_check($observedBudget['observations'][0]['amount']===8000&&ai_spend_status($observedBudget,time())['state']==='warning','Observation meets the warning threshold');
+   ph_check(ph_request($spendPath,$observe)['status']===200&&comm_get(ai_spend_key($actor,$spendId))===$observedBudget,'Replayed observation cannot duplicate evidence');
+   $revise=array_replace(ph_form(ph_request($spendPath)['body'],'spend-budget'),['id'=>$spendId,'version'=>(string)$observedBudget['version'],'budget'=>'75.00','threshold'=>'80','confirm'=>'1']);
+   ph_check(ph_request($spendPath,$revise)['status']===302,'Revise advisory target without external settings changes');
+   $revised=comm_get(ai_spend_key($actor,$spendId));ph_check($revised['budget_history'][0]['budget']===10000&&$revised['observations']===$observedBudget['observations']&&ai_spend_status($revised,time())['state']==='budget reached','Budget revision keeps original target and observations and recalculates local alert');
+  }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.ai_spend_key($actor,$spendId)]);}
   $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
   $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
   db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();
