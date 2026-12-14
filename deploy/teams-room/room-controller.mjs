@@ -12,7 +12,7 @@ export function validTeamsDestination(value){
 export function createTeamsRoom(win,doc,loadSdk){
  const origin='https://www.waithakandegwa.com',el=id=>doc.getElementById(id);
  const status=el('status'),review=el('review'),destination=el('destination'),name=el('display-name'),joinConsent=el('join-consent'),join=el('join'),leave=el('leave'),controls=el('controls'),notices=el('notices'),recordConsent=el('recording-consent'),grant=el('grant'),mic=el('mic'),camera=el('camera'),media=el('media-status'),videos=el('videos');
- let nonce=null,credential=null,session=null,phase='waiting',expiryTimer=null,view=null,ack=null,busy=false;
+ let nonce=null,credential=null,session=null,phase='waiting',expiryTimer=null,view=null,ack=null,seenSignature=null,busy=false;
  const say=text=>{status.textContent=text;};
  const report=state=>{if(nonce)win.parent.postMessage({type:'wa-room-state',nonce,state},origin);};
  function release(){if(credential)credential.guestToken='';credential=null;name.value='';joinConsent.checked=false;}
@@ -23,11 +23,12 @@ export function createTeamsRoom(win,doc,loadSdk){
   say(message);report('closed');
  }
  function signature(v){return JSON.stringify([v.recording,v.transcription,v.required]);}
+ function permitted(v){return v.state==='Connected'&&typeof v.required==='boolean'&&!v.required&&typeof v.recording==='boolean'&&typeof v.transcription==='boolean'&&(!(v.recording||v.transcription)||ack===signature(v));}
  function sync(v){
   if(phase==='closed')return;
   view=v;const known=v.state==='Connected'&&typeof v.recording==='boolean'&&typeof v.transcription==='boolean'&&typeof v.required==='boolean';
   const sig=signature(v);
-  if(ack!==null&&ack!==sig){ack=null;recordConsent.checked=false;}
+  if(seenSignature!==sig){seenSignature=sig;if(ack!==sig)ack=null;recordConsent.checked=false;}
   notices.textContent=known?'Recording: '+(v.recording?'ACTIVE':'not reported active')+' · Transcription: '+(v.transcription?'ACTIVE':'not reported active')+(v.required?' · Teams requires explicit consent.':''):'Recording and transcription status unknown; outbound media disabled.';
   say('Teams: '+v.state);
   const needs=known&&(v.required||((v.recording||v.transcription)&&ack!==sig));
@@ -70,14 +71,14 @@ export function createTeamsRoom(win,doc,loadSdk){
   try{await fn();}catch(_){media.textContent='Provider action was not confirmed; review notices before another attempt.';}
   finally{busy=false;if(session&&phase!=='closed')sync(session.snapshot());}
  }
- grant.addEventListener('click',()=>{if(grant.disabled||!recordConsent.checked||!session)return;void act(async()=>{
-  const before=session.snapshot();if(before.state!=='Connected'||typeof before.required!=='boolean'||typeof before.recording!=='boolean'||typeof before.transcription!=='boolean')return;
+ grant.addEventListener('click',()=>{if(grant.disabled||!recordConsent.checked||!session)return;const expected=signature(view);void act(async()=>{
+  const before=session.snapshot();if(!recordConsent.checked||signature(before)!==expected||before.state!=='Connected'||typeof before.required!=='boolean'||typeof before.recording!=='boolean'||typeof before.transcription!=='boolean')return;
   if(before.required)await session.grantConsent();
   const after=session.snapshot();if(!after.required&&after.recording===before.recording&&after.transcription===before.transcription)ack=signature(after);
   recordConsent.checked=false;
  });});
- mic.addEventListener('click',()=>{if(mic.disabled||!session)return;void act(async()=>{const v=session.snapshot();if(v.muted===false)await session.mute();else if(v.state==='Connected'&&typeof v.required==='boolean'&&!v.required&&typeof v.recording==='boolean'&&typeof v.transcription==='boolean'&&(!(v.recording||v.transcription)||ack===signature(v)))await session.unmute();});});
- camera.addEventListener('click',()=>{if(camera.disabled||!session)return;void act(async()=>{const v=session.snapshot();if(v.camera)await session.stopCamera();else if(v.state==='Connected'&&typeof v.required==='boolean'&&!v.required&&typeof v.recording==='boolean'&&typeof v.transcription==='boolean'&&(!(v.recording||v.transcription)||ack===signature(v)))await session.startCamera();});});
+ mic.addEventListener('click',()=>{if(mic.disabled||!session)return;void act(async()=>{const v=session.snapshot();if(v.muted===false)await session.mute();else if(permitted(v))await session.unmute();});});
+ camera.addEventListener('click',()=>{if(camera.disabled||!session)return;void act(async()=>{const v=session.snapshot();if(v.camera)await session.stopCamera();else if(permitted(v))await session.startCamera(permitted);});});
  leave.addEventListener('click',()=>stop());win.addEventListener('pagehide',()=>stop());
  if(win.parent===win)say('Open this client through the authorized private Portal.');
 }
