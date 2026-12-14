@@ -399,6 +399,55 @@ try{
    }
    return $http($method,$url,$headers);
   };
+
+  // Google Meet Pub/Sub notices: local RSA fixture and bounded metadata review.
+  $meetEventEnv=[];foreach(['OWNER','EMAIL','SUBJECT','SUBSCRIPTION','SOURCE','SPACE','ENABLED']as$k)$meetEventEnv[$k]=getenv('WAITHAKA_MEET_EVENT_'.$k);
+  try{
+   foreach(['OWNER'=>(string)$uid,'EMAIL'=>'fixture-push@fixture-project.iam.gserviceaccount.com','SUBJECT'=>'111111111111111111111','SUBSCRIPTION'=>'projects/fixture-project/subscriptions/meet-push','SOURCE'=>'//workspaceevents.googleapis.com/subscriptions/fixture-meet','SPACE'=>'spaces/fixtureSpace','ENABLED'=>'1']as$k=>$v)putenv('WAITHAKA_MEET_EVENT_'.$k.'='.$v);
+   $cfg=meet_notice_config();$clock=time();$conf='conferenceRecords/conf-notice';$name=$conf.'/transcripts/t-notice';
+   $rsa=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);$public=openssl_pkey_get_details($rsa)['key'];
+   $p=['iss'=>'https://accounts.google.com','aud'=>$cfg['audience'],'email'=>$cfg['email'],'email_verified'=>true,'sub'=>$cfg['subject'],'iat'=>$clock-100,'exp'=>$clock+3500];
+   $encoded=meeting_room_b64(json_encode(['alg'=>'RS256','kid'=>'fixture-key'])).'.'.meeting_room_b64(json_encode($p));openssl_sign($encoded,$signature,$rsa,OPENSSL_ALGO_SHA256);$bearer='Bearer '.$encoded.'.'.meeting_room_b64($signature);
+   $cert=static fn($kid,$t)=>$kid==='fixture-key'?$public:null;
+   $auth=['action'=>'meet-authorize','conference'=>$conf,'entity'=>'ubunifu-institute','confirm'=>'1'];
+   $startCalls=$calls;$oldWatches=mart_watch_rows($uid);$oldRetention=mart_retention_rows($uid);
+   px(fn()=>meet_notice_change($uid,array_replace($auth,['confirm'=>'0']),$clock));px(fn()=>meet_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$clock));px(fn()=>meet_notice_change($uid+1,$auth,$clock));
+   $r=meet_notice_change($uid,$auth,$clock);px(fn()=>meet_notice_change($uid,$auth,$clock));
+   $event=['subscription'=>$cfg['subscription'],'message'=>['attributes'=>['ce-type'=>'google.workspace.meet.transcript.v2.fileGenerated','ce-source'=>$cfg['source'],'ce-subject'=>'//meet.googleapis.com/'.$cfg['space'],'ce-id'=>'fixture-event','ce-time'=>gmdate('Y-m-d\TH:i:s\Z',$clock),'ce-specversion'=>'1.0','ce-datacontenttype'=>'application/json'],'data'=>base64_encode(json_encode(['transcript'=>['name'=>$name]]))]];
+   $deliver=static fn($d,$t)=>meet_notice_receive(json_encode($d,JSON_THROW_ON_ERROR),$bearer,$t,$cert);
+   pd(meet_notice_receive(json_encode($event),'Bearer invalid',$clock,$cert)===401,'Unauthenticated push cannot create a receipt');
+   $other=$event;$other['message']['attributes']['ce-source']='//workspaceevents.googleapis.com/subscriptions/other';$deliver($other,$clock);
+   $other=$event;$other['message']['attributes']['ce-time']=gmdate('Y-m-d\TH:i:s\Z',$clock-1);$deliver($other,$clock);
+   putenv('WAITHAKA_MEET_EVENT_SPACE=spaces/otherSpace');
+   try{$other=$event;$other['message']['attributes']['ce-subject']='//meet.googleapis.com/spaces/otherSpace';$deliver($other,$clock);}finally{putenv('WAITHAKA_MEET_EVENT_SPACE=spaces/fixtureSpace');}
+   pd(meet_notice_rows($uid)[$r['id']]['state']==='authorized','Changed space, subscription or preconsent event cannot create receipt');
+   $paused=meet_notice_change($uid,array_replace($auth,['conference'=>'conferenceRecords/pausedNotice']),$clock);
+   meet_notice_change($uid,['action'=>'meet-pause','id'=>$paused['id'],'version'=>(string)$paused['version'],'confirm'=>'1'],$clock);
+   $other=$event;$other['message']['data']=base64_encode(json_encode(['transcript'=>['name'=>'conferenceRecords/pausedNotice/transcripts/t']]));$deliver($other,$clock);
+   pd(meet_notice_rows($uid)[$paused['id']]['receipt']===null,'Paused occurrence receives no notice');
+   $expired=meet_notice_change($uid,array_replace($auth,['conference'=>'conferenceRecords/expiredNotice']),$clock-7*86400);
+   $other=$event;$other['message']['data']=base64_encode(json_encode(['transcript'=>['name'=>'conferenceRecords/expiredNotice/transcripts/t']]));$deliver($other,$clock);
+   pd(meet_notice_rows($uid)[$expired['id']]['receipt']===null,'Expired occurrence receives no notice');
+   pd($deliver($event,$clock)===204,'Authenticated exact Google event accepted');
+   $receipt=meet_notice_rows($uid)[$r['id']];$deliver($event,$clock+1);
+   pd($receipt['state']==='received'&&$receipt['receipt']['transcript']===$name&&$receipt['entity']==='ubunifu-institute'&&meet_notice_rows($uid)[$r['id']]===$receipt,'Deduplicated exact receipt retains organisation and transcript name only');
+   pd(!str_contains(json_encode(meet_notice_rows($uid)),$bearer)&&$calls===$startCalls&&mart_watch_rows($uid)===$oldWatches&&mart_retention_rows($uid)===$oldRetention,'Notice intake neither retains credential nor changes provider reads, polling or content retention');
+   $wrongSpace=false;$read=static function($method,$url,$headers)use(&$calls,&$wrongSpace,$conf,$name,$watchTransport){
+    if($url==='https://meet.googleapis.com/v2/'.$conf){$calls++;pd($method==='GET','Conference metadata GET only');return ['data'=>['name'=>$conf,'space'=>$wrongSpace?'spaces/otherSpace':'spaces/fixtureSpace']];}
+    if($url==='https://meet.googleapis.com/v2/'.$name){$calls++;pd($method==='GET','Exact notified transcript metadata GET only');return ['data'=>['name'=>$name,'state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z']];}
+    return $watchTransport($method,$url,$headers);
+   };
+   $review=['id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];
+   px(fn()=>meet_notice_review($uid,array_replace($review,['confirm'=>'0']),$read,$tokenFn));px(fn()=>meet_notice_review($uid,$review));px(fn()=>meet_notice_review($uid+1,$review,$read,$tokenFn));
+   pd($calls===$startCalls,'No read without separate review consent');
+   $wrongSpace=true;px(fn()=>meet_notice_review($uid,$review,$read,$tokenFn));$wrongSpace=false;
+   $selected=meet_notice_review($uid,$review,$read,$tokenFn);
+   pd($selected['conference']===$conf&&$selected['event_entity']==='ubunifu-institute'&&count($selected['artifacts'])===1&&$selected['artifacts'][0]['name']===$name&&$calls===$startCalls+5,'Fresh review verifies identity, conference space and exact notified transcript, not entries');
+  }finally{
+   foreach($meetEventEnv as$k=>$v)putenv($v===false?'WAITHAKA_MEET_EVENT_'.$k:'WAITHAKA_MEET_EVENT_'.$k.'='.$v);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.meet_notice_key($uid)]);
+  }
+
   $watchIds=[];$watchBase=['action'=>'watch-create','entity'=>'ubunifu-institute','label'=>'Synthetic artifact watch','confirm'=>'1'];
   $webWatch=$watchBase+['watch_provider'=>'webex','target'=>'meeting_I_123'];
   $before=$calls;$beforeRaw=$rawCalls;
