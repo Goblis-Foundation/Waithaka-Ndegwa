@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/meeting_room_webex.php';
 
 /** Participant-only Zoom Meeting SDK authorization. The SDK runs on an
  * isolated, operator-approved origin with no Portal login cookies.
@@ -55,19 +56,20 @@ function meeting_room_issue(int $uid,array $in,int $now):array{
  });
 }
 function meeting_room_dispatch(string $path):bool{
- if(!in_array($path,['/write/meetings/room','/write/meetings/room/signature'],true))return false;
+ if(!in_array($path,['/write/meetings/room','/write/meetings/room/signature','/write/meetings/room/webex-token'],true))return false;
  header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
  require_auth();private_response_headers();journeys_method($path==='/write/meetings/room'?['GET','HEAD']:['POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'Owner access required.';return true;}
- if($path==='/write/meetings/room/signature'){
+ if($path!=='/write/meetings/room'){
   verify_csrf();header('Content-Type: application/json; charset=UTF-8');
-  try{$out=meeting_room_issue($uid,$_POST,time());echo json_encode($out,JSON_THROW_ON_ERROR);}
+  try{$out=$path==='/write/meetings/room/webex-token'?webex_room_issue($uid,$_POST,time()):meeting_room_issue($uid,$_POST,time());echo json_encode($out,JSON_THROW_ON_ERROR);}
   catch(Throwable $e){http_response_code(409);echo json_encode(['error'=>$e instanceof InvalidArgumentException?$e->getMessage():'Meeting SDK authorization is unavailable or unconfirmed.'],JSON_THROW_ON_ERROR);}
   return true;
  }
- $room=null;
+ $provider=($_GET['provider']??'zoom')==='webex'?'webex':'zoom';$room=null;
  if(app_config('app_env')==='production'&&base_url()==='https://www.waithakandegwa.com')try{
-  $cfg=meeting_room_config();$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['numbers']];
+  if($provider==='webex'){$cfg=webex_room_config();$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['destinations']];}
+  else{$cfg=meeting_room_config();$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['numbers']];}
  }catch(Throwable){}
  if($room!==null){
   $origin=$room['origin'];
@@ -75,5 +77,5 @@ function meeting_room_dispatch(string $path):bool{
   header("Content-Security-Policy: frame-src 'self' ".$origin."; frame-ancestors 'self'");
  }
  $requestId=bin2hex(random_bytes(16));
- render_write('meeting_room',compact('room','requestId')+['writeTitle'=>'Embedded meeting room']);return true;
+ render_write('meeting_room',compact('room','requestId','provider')+['writeTitle'=>'Embedded meeting room']);return true;
 }
