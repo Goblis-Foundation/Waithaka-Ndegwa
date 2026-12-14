@@ -448,6 +448,74 @@ try{
    db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.meet_notice_key($uid)]);
   }
 
+
+  // Webex exact-instance signed event: synthetic registration and scoped list only.
+  $webexEventEnv=[];foreach(['SECRET','OWNER','REGISTRATION','ORG','APP','CREATOR','INSTANCE','ENABLED','ALLOW_LEGACY']as$k)$webexEventEnv[$k]=getenv('WAITHAKA_WEBEX_EVENT_'.$k);
+  try{
+   $webexInstance=str_repeat('a',32).'_I_123456789';$eventSecret='synthetic-webex-event-signing-secret';$eventClock=time();
+   foreach(['SECRET'=>$eventSecret,'OWNER'=>(string)$uid,'REGISTRATION'=>'fixture-registration','ORG'=>'fixture-org','APP'=>'fixture-app','CREATOR'=>'artifact-fixture-webex','INSTANCE'=>$webexInstance,'ENABLED'=>'1','ALLOW_LEGACY'=>'0']as$k=>$v)putenv('WAITHAKA_WEBEX_EVENT_'.$k.'='.$v);
+   $auth=['action'=>'webex-authorize','instance'=>$webexInstance,'entity'=>'goblis-foundation','confirm'=>'1'];
+   $beforeCalls=$calls;$beforeRaw=$rawCalls;$beforeWatches=mart_watch_rows($uid);$beforeRetention=mart_retention_rows($uid);
+   px(fn()=>webex_notice_change($uid,array_replace($auth,['confirm'=>'0']),$eventClock));
+   px(fn()=>webex_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$eventClock));
+   px(fn()=>webex_notice_change($uid,array_replace($auth,['instance'=>str_repeat('b',32).'_I_123456789']),$eventClock));
+   px(fn()=>webex_notice_change($uid+1,$auth,$eventClock));
+   $r=webex_notice_change($uid,$auth,$eventClock);px(fn()=>webex_notice_change($uid,array_replace($auth,['entity'=>'personal']),$eventClock));
+   $event=['id'=>'fixture-registration','orgId'=>'fixture-org','appId'=>'fixture-app','createdBy'=>'artifact-fixture-webex','ownedBy'=>'creator','status'=>'active','targetUrl'=>'https://www.waithakandegwa.com/hooks/webex-meetings','resource'=>'meetingTranscripts','event'=>'created','data'=>['meetingId'=>$webexInstance,'id'=>'notified-transcript','hostUserId'=>'artifact-fixture-webex','hostEmail'=>'fixture@example.invalid','vttDownloadLink'=>'https://evil.invalid/never-follow','title'=>'private fixture title']];
+   $deliver=static function($data,$now,$secret) {
+    $raw=json_encode($data,JSON_THROW_ON_ERROR);
+    return webex_notice_receive($raw,'SHA-256='.hash_hmac('sha256',$raw,$secret).', SHA-512='.hash_hmac('sha512',$raw,$secret),null,$now);
+   };
+   pd($deliver($event,$eventClock,'invalid-secret')===401,'Wrong signature is denied');
+   foreach(['id'=>'other-registration','orgId'=>'other-org','appId'=>'other-app','createdBy'=>'other-creator','ownedBy'=>'org','resource'=>'recordings']as$k=>$v)$deliver(array_replace($event,[$k=>$v]),$eventClock,$eventSecret);
+   $other=$event;$other['data']['meetingId']=str_repeat('b',32).'_I_123456789';$deliver($other,$eventClock,$eventSecret);
+   $other=$event;$other['data']['hostUserId']='wrong-host';$deliver($other,$eventClock,$eventSecret);
+   set_setting('publishing.meetings_webex_transcripts.client_secret','rotated-webex-fixture-secret',true);
+   try{$deliver($event,$eventClock,$eventSecret);}finally{set_setting('publishing.meetings_webex_transcripts.client_secret','fixture-artifact-secret',true);}
+   putenv('WAITHAKA_WEBEX_EVENT_SECRET=rotated-webex-signing-secret-12345678');
+   try{$deliver($event,$eventClock,'rotated-webex-signing-secret-12345678');}finally{putenv('WAITHAKA_WEBEX_EVENT_SECRET='.$eventSecret);}
+   pd(webex_notice_rows($uid)[$r['id']]['state']==='authorized','Wrong identity, instance, grant or secret cannot create receipt');
+   // Separate registration configurations for paused and expired occurrences.
+   foreach(['paused','expired']as$state){
+    $instance=str_repeat($state==='paused'?'c':'d',32).'_I_123456789';
+    putenv('WAITHAKA_WEBEX_EVENT_INSTANCE='.$instance);putenv('WAITHAKA_WEBEX_EVENT_REGISTRATION=fixture-'.$state);
+    $otherRow=webex_notice_change($uid,array_replace($auth,['instance'=>$instance]),$state==='expired'?$eventClock-7*86400:$eventClock);
+    if($state==='paused')webex_notice_change($uid,['action'=>'webex-pause','id'=>$otherRow['id'],'version'=>(string)$otherRow['version'],'confirm'=>'1'],$eventClock);
+    $other=$event;$other['id']='fixture-'.$state;$other['data']['meetingId']=$instance;$deliver($other,$eventClock,$eventSecret);
+    pd(webex_notice_rows($uid)[$otherRow['id']]['receipt']===null,'Paused or expired occurrence cannot create receipt');
+   }
+   putenv('WAITHAKA_WEBEX_EVENT_INSTANCE='.$webexInstance);putenv('WAITHAKA_WEBEX_EVENT_REGISTRATION=fixture-registration');
+   pd($deliver($event,$eventClock,$eventSecret)===204,'Exact signed event acknowledged');
+   $receipt=webex_notice_rows($uid)[$r['id']];$deliver($event,$eventClock+1,$eventSecret);
+   pd($receipt['state']==='received'&&$receipt['receipt']['transcript']==='notified-transcript'&&$receipt['entity']==='goblis-foundation'&&webex_notice_rows($uid)[$r['id']]===$receipt,'Receipt is exact and duplicate-safe');
+   $saved=json_encode(webex_notice_rows($uid));
+   pd(!str_contains($saved,$eventSecret)&&!str_contains($saved,'fixture@example.invalid')&&!str_contains($saved,'evil.invalid')&&!str_contains($saved,'private fixture title'),'No raw webhook secrets, participant or download data retained');
+   pd($calls===$beforeCalls&&$rawCalls===$beforeRaw&&mart_watch_rows($uid)===$beforeWatches&&mart_retention_rows($uid)===$beforeRetention,'Intake does not modify artifact watches, content retention or provider resources');
+   $missing=false;$read=static function($method,$url,$headers)use($http,$webexInstance,&$calls,&$missing){
+    if(str_starts_with($url,'https://webexapis.com/v1/meetingTranscripts?')){
+     $calls++;parse_str(parse_url($url,PHP_URL_QUERY),$q);
+     pd($method==='GET'&&$q['meetingId']===$webexInstance&&$headers===['Authorization: Bearer fixture-artifact-token'],'Fresh exact occurrence metadata only');
+     $rows=[['id'=>'unrelated-transcript','meetingId'=>$webexInstance,'startTime'=>'2026-12-11T09:00:00Z']];
+     if(!$missing)$rows[]=['id'=>'notified-transcript','meetingId'=>$webexInstance,'startTime'=>'2026-12-11T09:01:00Z','vttDownloadLink'=>'https://evil.invalid/never-follow'];
+     return ['data'=>['items'=>$rows]];
+    }
+    return $http($method,$url,$headers);
+   };
+   $review=['id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];
+   px(fn()=>webex_notice_review($uid,array_replace($review,['confirm'=>'0']),$read,$tokenFn));px(fn()=>webex_notice_review($uid,$review));px(fn()=>webex_notice_review($uid+1,$review,$read,$tokenFn));
+   pd($calls===$beforeCalls,'No metadata read before separate owner consent');
+   $previousStage=comm_get(mart_stage_key('meetings_webex_transcripts',$uid),[]);
+   $missing=true;px(fn()=>webex_notice_review($uid,$review,$read,$tokenFn));$missing=false;
+   pd(comm_get(mart_stage_key('meetings_webex_transcripts',$uid),[])===$previousStage,'Missing notified transcript does not replace existing preview');
+   $result=webex_notice_review($uid,$review,$read,$tokenFn);
+   pd($result['meeting']===$webexInstance&&$result['watch_entity']==='goblis-foundation'&&count($result['rows'])===1&&reset($result['rows'])['id']==='notified-transcript'&&$calls===$beforeCalls+4&&$rawCalls===$beforeRaw,'Exact notified transcript and explicit organisation re-enter existing retention workflow; no content read');
+   pd(comm_get(mart_stage_key('meetings_webex_transcripts',$uid))===$result,'Only reviewed exact transcript staged');
+   comm_put(mart_stage_key('meetings_webex_transcripts',$uid),$previousStage);
+  }finally{
+   foreach($webexEventEnv as$k=>$v)putenv($v===false?'WAITHAKA_WEBEX_EVENT_'.$k:'WAITHAKA_WEBEX_EVENT_'.$k.'='.$v);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.webex_notice_key($uid)]);
+  }
+
   $watchIds=[];$watchBase=['action'=>'watch-create','entity'=>'ubunifu-institute','label'=>'Synthetic artifact watch','confirm'=>'1'];
   $webWatch=$watchBase+['watch_provider'=>'webex','target'=>'meeting_I_123'];
   $before=$calls;$beforeRaw=$rawCalls;
