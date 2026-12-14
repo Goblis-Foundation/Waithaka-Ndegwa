@@ -7,6 +7,7 @@ require_once __DIR__.'/meeting_host_policy.php';
 require_once __DIR__.'/meeting_zoom_events.php';
 require_once __DIR__.'/meeting_google_events.php';
 require_once __DIR__.'/meeting_webex_events.php';
+require_once __DIR__.'/meeting_teams_events.php';
 
 /** User-delegated meeting access only. No organization-wide grants or meeting mutations. */
 function meetings_providers(): array {
