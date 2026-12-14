@@ -1233,6 +1233,29 @@ try{
    }finally{comm_put(projectwork_key($actor,$aiProject['id']),$historyPending);}
    $historyDiscard=ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'];
    ph_check(ph_request($importedPath,$historyDiscard)['status']===302&&!isset(projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']),'Discard selective preview without altering completed turns');
+
+   // Interrupted attempt annotations remain local and do not alter outcomes.
+   $attemptBase=projectwork_get($actor,$aiProject);
+   $attemptRequest=array_diff_key($attemptBase['threads'][$importedId]['turns'][$leadId],array_flip(['digest','state','attempted','finished','response','response_digest','usage']));
+   $attemptId=bin2hex(random_bytes(16));$attemptRequest['id']=$attemptId;$attemptRequest['digest']=execproj_digest($attemptRequest);
+   $attemptFixture=$attemptBase;$attemptFixture['threads'][$importedId]['turns'][$attemptId]=$attemptRequest+['state'=>'attempting','attempted'=>time()-901];$attemptFixture['version']++;
+   comm_put(projectwork_key($actor,$aiProject['id']),$attemptFixture);
+   try{
+    $attemptPage=ph_request($importedPath);ph_check(str_contains($attemptPage['body'],'Review unresolved AI attempt'),'Interrupted attempt offers a separate local review');
+    $attemptForm=array_replace(ph_form($attemptPage['body'],'review-attempt'),['review_note'=>'Synthetic owner checked provider console; outcome remains unknown','review_reference'=>'Synthetic evidence reference']);
+    ph_check(str_contains(ph_request($importedPath,$attemptForm)['body'],'Confirm')&&projectwork_get($actor,$aiProject)===$attemptFixture,'Attempt review needs explicit confirmation');
+    $attemptForm['confirm']='1';
+    ph_check(str_contains(ph_request($importedPath,array_replace($attemptForm,['attempt_digest'=>str_repeat('0',64)]))['body'],'Attempt outcome changed')&&projectwork_get($actor,$aiProject)===$attemptFixture,'Forged attempt basis cannot be reviewed');
+    ph_check(ph_request($importedPath,$attemptForm)['status']===302,'Retain local unresolved attempt annotation');
+    $attemptReviewed=projectwork_get($actor,$aiProject);$attemptThread=$attemptReviewed['threads'][$importedId];
+    ph_check($attemptThread['turns'][$attemptId]===$attemptFixture['threads'][$importedId]['turns'][$attemptId]&&count($attemptThread['attempt_reviews'][$attemptId])===1&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Review does not mutate attempt, retry inference or claim completion');
+    $duplicateReview=array_replace($attemptForm,['workspace_version'=>(string)$attemptReviewed['version']]);
+    ph_check(str_contains(ph_request($importedPath,$duplicateReview)['body'],'already retained')&&projectwork_get($actor,$aiProject)===$attemptReviewed,'Repeated annotation rejected even with current workspace revision');
+    $lateResult=$attemptReviewed;$lateTurn=&$lateResult['threads'][$importedId]['turns'][$attemptId];$lateTurn['state']='completed suggestion';$lateTurn['finished']=time();$lateTurn['response']='Synthetic late result';$lateTurn['response_digest']=hash('sha256',$lateTurn['response']);unset($lateTurn);
+    $lateResult['version']++;comm_put(projectwork_key($actor,$aiProject['id']),$lateResult);
+    ph_check(projectwork_review_turn($aiProject,$lateResult['threads'][$importedId],$attemptId)['response']==='Synthetic late result'&&str_contains(ph_request($importedPath)['body'],'Retained attempt review history'),'Late completed result remains eligible and preserves the historical annotation');
+    ph_check(str_contains(ph_request($importedPath,array_replace($attemptForm,['workspace_version'=>(string)$lateResult['version']]))['body'],'Choose an unresolved local AI attempt')&&projectwork_get($actor,$aiProject)===$lateResult,'Completed outcome rejects stale review forms');
+   }finally{comm_put(projectwork_key($actor,$aiProject['id']),$attemptBase);}
    $beforeExport=projectwork_get($actor,$aiProject);
    $exportForm=ph_form(ph_request($importedPath)['body'],'export-conversation')+['format'=>'json','export_history'=>['1'],'export_turns'=>[$leadId],'confirm'=>'1'];
    ph_check(str_contains(ph_request($importedPath,$exportForm)['body'],'unencrypted local file'),'Private transcript download requires separate data consent');
