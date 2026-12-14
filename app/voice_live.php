@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/response_limits.php';
+final class LiveVoiceException extends RuntimeException {}
 
 /** Conversation-only, owner-private GPT-Live WebRTC. No delegation handler,
  * tools, saved project context, SIP, public sessions or browser API keys. */
@@ -9,7 +10,7 @@ function live_voice_owner(int $uid):void{
 }
 function live_voice_key():string{
  $key=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');
- if(!is_string($key)||$key===''||strlen($key)>4096||preg_match('/[\x00-\x20\x7f]/',$key))throw new RuntimeException('The dedicated GPT-Live credential is not configured.');
+ if(!is_string($key)||$key===''||strlen($key)>4096||preg_match('/[\x00-\x20\x7f]/',$key))throw new LiveVoiceException('The dedicated GPT-Live credential is not configured.');
  return $key;
 }
 function live_voice_enabled():bool{
@@ -21,12 +22,12 @@ function live_voice_id(mixed $id):string{
  return $id;
 }
 function live_voice_provider_id(mixed $id):string{
- if(!is_string($id)||!preg_match('/^[A-Za-z0-9_-]{1,160}$/D',$id))throw new RuntimeException('Provider session identity could not be verified.');
+ if(!is_string($id)||!preg_match('/^[A-Za-z0-9_-]{1,160}$/D',$id))throw new LiveVoiceException('Provider session identity could not be verified.');
  return $id;
 }
 function live_voice_sdp(mixed $sdp):string{
- if(!is_string($sdp)||strlen($sdp)>49152||!str_starts_with($sdp,'v=0')||preg_match('/[^\x09\x0a\x0d\x20-\x7e]/',$sdp))throw new InvalidArgumentException('Use one bounded WebRTC audio offer or answer.');
- preg_match_all('/^m=([a-z]+) /m',$sdp,$m);$media=$m[1];sort($media);
+ if(!is_string($sdp)||strlen($sdp)>49152||!preg_match('/^v=0\r?\n/',$sdp)||preg_match('/[^\x09\x0a\x0d\x20-\x7e]/',$sdp))throw new InvalidArgumentException('Use one bounded WebRTC audio offer or answer.');
+ preg_match_all('/^m=([^\r\n]*)/m',$sdp,$m);$media=[];foreach($m[1]as$line){if(!preg_match('/^(audio|application) [0-9]+ [A-Za-z0-9\/]+ .+$/D',$line,$part))throw new InvalidArgumentException('Unsupported media in WebRTC description.');$media[]=$part[1];}sort($media);
  if($media!==['application','audio'])throw new InvalidArgumentException('Only one audio track and one event channel are supported. No camera, screen or additional media.');
  return $sdp;
 }
@@ -39,51 +40,53 @@ function live_voice_http(string $key,?string $id,?array $payload):array{
  $raw='';$oversized=false;$ch=curl_init($url);
  curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$payload!==null?json_encode($payload,JSON_THROW_ON_ERROR):'',CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key,'Content-Type: application/json','Accept: application/json'],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($h,string $chunk)use(&$raw,&$oversized):int{$n=response_append_bounded($raw,$chunk,256*1024);if($n!==strlen($chunk))$oversized=true;return $n;}]);
  curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);$err=curl_errno($ch);curl_close($ch);
- if($err||$oversized||$status<200||$status>=300)throw new RuntimeException('The provider operation was not confirmed. Review the retained session before another attempt.');
+ if($err||$oversized||$status<200||$status>=300)throw new LiveVoiceException('The provider operation was not confirmed. Review the retained session before another attempt.');
  return ['status'=>$status,'data'=>json_decode($raw,true,32)??[]];
 }
 function live_voice_record_key(int $uid):string{return 'voice.live.session.'.$uid;}
 function live_voice_current(int $uid):array{live_voice_owner($uid);return comm_get(live_voice_record_key($uid),[]);}
-function live_voice_start(int $uid,array $in,int $now):array{
+function live_voice_start(int $uid,array $in,int $now,?callable $transport=null):array{
  live_voice_owner($uid);
+ if(app_config('app_env')==='testing'&&$transport===null)throw new InvalidArgumentException('Live provider calls are disabled in test mode.');
  if(!live_voice_enabled())throw new InvalidArgumentException('Live voice is not enabled for this runtime.');
  if(($in['consent']??'')!=='1')throw new InvalidArgumentException('Confirm authorised live microphone sharing with OpenAI.');
  $id=live_voice_id($in['request_id']??null);$payload=live_voice_payload($in['sdp']??'');
  $key=live_voice_key();$entity=portfolio_context($in['entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Select the organisation context for this local session receipt.');
- return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$key,$entity,$payload,$now){
+ return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$key,$entity,$payload,$now,$transport){
   $rk=live_voice_record_key($uid);$ledger=comm_get($rk,['current'=>null,'history'=>[]]);$prior=$ledger['current'];
   if($prior&&!in_array($prior['state'],['hangup accepted','owner reconciled'],true))throw new InvalidArgumentException('A previous live session needs closure or reconciliation. Do not start another.');
   if(isset($ledger['history'][$id])||($prior['id']??null)===$id)throw new InvalidArgumentException('This live session request was already attempted.');
-  if(count($ledger['history'])>=100)throw new RuntimeException('Live session receipt capacity reached. Retain previous evidence.');
+  if(count($ledger['history'])>=100)throw new LiveVoiceException('Live session receipt capacity reached. Retain previous evidence.');
   if(!journeys_rate_limit('voice-live-hour',(string)$uid,3,3600)||!journeys_rate_limit('voice-live-day',(string)$uid,6,86400))throw new InvalidArgumentException('Live voice session start limit reached.');
   if($prior)$ledger['history'][$prior['id']]=$prior;
   $row=['id'=>$id,'owner'=>$uid,'entity'=>$entity,'model'=>'gpt-live-1.1','state'=>'attempting','at'=>$now,'expires'=>$now+300,'credential_digest'=>hash_hmac('sha256',$key,(string)app_config('app_key'))];$ledger['current']=$row;comm_put($rk,$ledger);
   try{
-   $r=live_voice_http($key,null,$payload);$data=$r['data'];
+   $r=($transport??'live_voice_http')($key,null,$payload);$data=$r['data'];
    $row['provider_id']=live_voice_provider_id($data['session']['id']??null);$row['state']='unconfirmed';$ledger['current']=$row;comm_put($rk,$ledger);
-   if(($data['transport']['type']??null)!=='webrtc')throw new RuntimeException('Provider did not return a WebRTC answer.');
+   if(($data['transport']['type']??null)!=='webrtc')throw new LiveVoiceException('Provider did not return a WebRTC answer.');
    $answer=live_voice_sdp($data['transport']['sdp']??null);
    $row['state']='answer received';$ledger['current']=$row;comm_put($rk,$ledger);
    return ['id'=>$id,'sdp'=>$answer,'expires'=>$row['expires'],'seconds'=>max(0,$row['expires']-time())];
   }catch(Throwable){
    $row['state']='unconfirmed';$ledger['current']=$row;comm_put($rk,$ledger);
-   throw new RuntimeException('Live session startup is unconfirmed. Review and close the retained session; no automatic restart was made.');
+   throw new LiveVoiceException('Live session startup is unconfirmed. Review and close the retained session; no automatic restart was made.');
   }
  });
 }
-function live_voice_close(int $uid,string $id,bool $worker=false):array{
+function live_voice_close(int $uid,string $id,bool $worker=false,?callable $transport=null):array{
  live_voice_owner($uid);live_voice_id($id);
- return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$worker){
+ if(app_config('app_env')==='testing'&&$transport===null)throw new InvalidArgumentException('Live provider calls are disabled in test mode.');
+ return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$worker,$transport){
   $rk=live_voice_record_key($uid);$ledger=comm_get($rk,[]);$r=$ledger['current']??null;
   if(!$r||$r['id']!==$id)throw new InvalidArgumentException('The retained live session changed.');
   if(in_array($r['state'],['hangup accepted','owner reconciled'],true))return $r;
   if($worker&&(!empty($r['expiry_attempt'])||($r['expires']??0)>time()))return $r;
   $key=live_voice_key();
-  if(!hash_equals($r['credential_digest'],hash_hmac('sha256',$key,(string)app_config('app_key'))))throw new RuntimeException('The dedicated live credential changed. Verify session closure in the original provider account.');
-  if(empty($r['provider_id']))throw new RuntimeException('No confirmed provider session ID. Reconcile in the provider console before starting again.');
+  if(!hash_equals($r['credential_digest'],hash_hmac('sha256',$key,(string)app_config('app_key'))))throw new LiveVoiceException('The dedicated live credential changed. Verify session closure in the original provider account.');
+  if(empty($r['provider_id']))throw new LiveVoiceException('No confirmed provider session ID. Reconcile in the provider console before starting again.');
   if($worker)$r['expiry_attempt']=time();
   $r['state']='hangup attempting';$r['close_attempted']=time();$ledger['current']=$r;comm_put($rk,$ledger);
-  try{live_voice_http($key,$r['provider_id'],null);$r['state']='hangup accepted';}catch(Throwable){$r['state']='unconfirmed';}
+  try{($transport??'live_voice_http')($key,$r['provider_id'],null);$r['state']='hangup accepted';}catch(Throwable){$r['state']='unconfirmed';}
   $ledger['current']=$r;comm_put($rk,$ledger);return $r;
  });
 }
@@ -115,7 +118,7 @@ function live_voice_dispatch(string $path):bool{
    elseif($action==='stop'){$r=live_voice_close($uid,live_voice_id($_POST['id']??null));$out=['state'=>$r['state']];}
    else throw new InvalidArgumentException('Choose a live voice session action.');
    echo json_encode($out,JSON_THROW_ON_ERROR);
-  }catch(Throwable $e){http_response_code(409);echo json_encode(['error'=>$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Live voice operation could not be confirmed.'],JSON_THROW_ON_ERROR);}
+  }catch(Throwable $e){http_response_code(409);echo json_encode(['error'=>$e instanceof InvalidArgumentException||$e instanceof LiveVoiceException?$e->getMessage():'Live voice operation could not be confirmed.'],JSON_THROW_ON_ERROR);}
   return true;
  }
  $error='';if(is_post()){verify_csrf();try{live_voice_reconcile($uid,$_POST);redirect(url('/write/voice/live'));}catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'The session reconciliation could not be confirmed.';}}
