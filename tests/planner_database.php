@@ -540,6 +540,49 @@ try{
   finally{set_setting('publishing.meetings_zoom_recordings.client_secret','fixture-artifact-secret',true);}
   $result=mart_retention_rows($uid)[$job['id']];$deferred=docbox_owned($uid,$result['result']['id']);$artifactDocs[]=$deferred;
   pd($result['state']==='retained'&&$deferred['entity']==='labl-group'&&$zoomDownloadCount===2&&docbox_bytes($deferred)===$raw&&!str_contains(json_encode($result),$zoomUrl),'Deferred Zoom original stored once in authorized context without download address');
+  // Selected signed notification, kept separately from the artifact and retention records.
+  $noticeEnv=[];foreach(['WAITHAKA_ZOOM_EVENT_ENABLED','WAITHAKA_ZOOM_EVENT_SECRET','WAITHAKA_ZOOM_EVENT_ACCOUNT_ID','WAITHAKA_ZOOM_EVENT_OWNER_ID']as$k)$noticeEnv[$k]=getenv($k);
+  try{
+   $secret='synthetic-notice-signing-secret';$noticeTime=time();$account='fixture-zoom-account';
+   foreach(['WAITHAKA_ZOOM_EVENT_ENABLED'=>'1','WAITHAKA_ZOOM_EVENT_SECRET'=>$secret,'WAITHAKA_ZOOM_EVENT_ACCOUNT_ID'=>$account,'WAITHAKA_ZOOM_EVENT_OWNER_ID'=>(string)$uid]as$k=>$v)putenv($k.'='.$v);
+   $auth=['action'=>'authorize','uuid'=>$uuid,'entity'=>'goblis-foundation','confirm'=>'1'];
+   $callsBefore=$calls;$readsBefore=$zoomReadCount;$downloadsBefore=$zoomDownloadCount;$watchBefore=mart_watch_rows($uid);$retentionBefore=mart_retention_rows($uid);
+   px(fn()=>zoom_notice_change($uid,array_replace($auth,['confirm'=>'0']),$noticeTime));px(fn()=>zoom_notice_change($uid,array_replace($auth,['entity'=>'unassigned']),$noticeTime));px(fn()=>zoom_notice_change($uid,array_replace($auth,['uuid'=>'12345678901']),$noticeTime));px(fn()=>zoom_notice_change($uid+1,$auth,$noticeTime));
+   $r=zoom_notice_change($uid,$auth,$noticeTime);px(fn()=>zoom_notice_change($uid,array_replace($auth,['entity'=>'personal']),$noticeTime));
+   $event=['event'=>'recording.transcript_completed','event_ts'=>$noticeTime*1000,'download_token'=>'synthetic-notice-download-token','payload'=>['account_id'=>$account,'object'=>['uuid'=>$uuid,'host_id'=>'artifact-fixture-zoom','topic'=>'Sensitive meeting title','download_url'=>$zoomUrl,'participant_email'=>'fixture@example.invalid']]];
+   $deliver=static function(array $d,int $t,?string $signing=null)use($secret){$raw=json_encode($d,JSON_THROW_ON_ERROR);$stamp=(string)$t;return zoom_notice_receive($raw,$stamp,'v0='.hash_hmac('sha256','v0:'.$stamp.':'.$raw,$signing??$secret),$t);};
+   $challenge=$deliver(['event'=>'endpoint.url_validation','payload'=>['plainToken'=>'fixture-challenge']],$noticeTime);
+   pd($challenge===['status'=>200,'body'=>['plainToken'=>'fixture-challenge','encryptedToken'=>hash_hmac('sha256','fixture-challenge',$secret)]],'Signed endpoint validation does not create a notice');
+   pd($deliver($event,$noticeTime,'incorrect-signing-secret')['status']===401,'Incorrect signature rejected');
+   $other=$event;$other['payload']['account_id']='other-account';$deliver($other,$noticeTime);
+   $other=$event;$other['payload']['object']['host_id']='other-host';$deliver($other,$noticeTime);
+   $other=$event;$other['payload']['object']['uuid']=base64_encode(str_repeat('z',16));$deliver($other,$noticeTime);
+   $deliver(array_replace($event,['event'=>'recording.completed']),$noticeTime);$deliver(array_replace($event,['event_ts'=>($noticeTime-1)*1000]),$noticeTime);
+   set_setting('publishing.meetings_zoom_transcripts.client_secret','rotated-artifact-secret',true);
+   try{$deliver($event,$noticeTime);}finally{set_setting('publishing.meetings_zoom_transcripts.client_secret','fixture-artifact-secret',true);}
+   putenv('WAITHAKA_ZOOM_EVENT_SECRET=rotated-notice-signing-secret');
+   try{$deliver($event,$noticeTime,'rotated-notice-signing-secret');}finally{putenv('WAITHAKA_ZOOM_EVENT_SECRET='.$secret);}
+   pd(zoom_notice_rows($uid)[$r['id']]['state']==='authorized','Wrong account, host, occurrence, event kind, preconsent timestamp and changed grants/secrets retain nothing');
+   $paused=zoom_notice_change($uid,array_replace($auth,['uuid'=>base64_encode(str_repeat('b',16))]),$noticeTime);
+   zoom_notice_change($uid,['action'=>'pause','id'=>$paused['id'],'version'=>(string)$paused['version'],'confirm'=>'1'],$noticeTime);
+   $other=$event;$other['payload']['object']['uuid']=$paused['uuid'];$deliver($other,$noticeTime);pd(zoom_notice_rows($uid)[$paused['id']]['state']==='paused','Paused occurrence receives nothing');
+   $expired=zoom_notice_change($uid,array_replace($auth,['uuid'=>base64_encode(str_repeat('c',16))]),$noticeTime-7*86400);
+   $other=$event;$other['payload']['object']['uuid']=$expired['uuid'];$deliver($other,$noticeTime);pd(zoom_notice_rows($uid)[$expired['id']]['receipt']===null,'Expired local authorization receives nothing');
+   pd($deliver($event,$noticeTime)['status']===204,'Exact signed notification acknowledged');
+   $receipt=zoom_notice_rows($uid)[$r['id']];$deliver($event,$noticeTime+1);
+   pd($receipt['state']==='received'&&$receipt['entity']==='goblis-foundation'&&$receipt['receipt']['event_ts']===$noticeTime*1000&&zoom_notice_rows($uid)[$r['id']]===$receipt,'Duplicate delivery does not create or alter receipt');
+   pd(!str_contains(json_encode(zoom_notice_rows($uid)),'synthetic-notice-download-token')&&!str_contains(json_encode(zoom_notice_rows($uid)),$zoomUrl)&&!str_contains(json_encode(zoom_notice_rows($uid)),'Sensitive meeting title')&&!str_contains(json_encode(zoom_notice_rows($uid)),'fixture@example.invalid')&&!str_contains(json_encode(zoom_notice_rows($uid)),$secret),'No raw event contents, signing key, download address or participant details retained');
+   pd($calls===$callsBefore&&$zoomReadCount===$readsBefore&&$zoomDownloadCount===$downloadsBefore&&mart_watch_rows($uid)===$watchBefore&&mart_retention_rows($uid)===$retentionBefore,'Event intake never contacts providers, modifies polling or authorizes retention');
+   $review=['id'=>$receipt['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'];
+   px(fn()=>zoom_notice_review($uid,array_replace($review,['confirm'=>'0']),$zoomHttp,$tokenFn));px(fn()=>zoom_notice_review($uid,$review));px(fn()=>zoom_notice_review($uid+1,$review,$zoomHttp,$tokenFn));
+   pd($zoomReadCount===$readsBefore,'No artifact read before separate review consent');
+   $report=zoom_notice_review($uid,$review,$zoomHttp,$tokenFn);
+   pd($report['meeting']===$uuid&&$report['watch_entity']==='goblis-foundation'&&$zoomReadCount===$readsBefore+1&&$zoomDownloadCount===$downloadsBefore,'Explicit review uses current exact metadata and existing organisation context; no content downloaded');
+  }finally{
+   foreach($noticeEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.zoom_notice_key($uid)]);
+  }
+
  }finally{
   comm_put('config',$zoomOwner);putenv($zoomRetFlag===false?'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED':'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED='.$zoomRetFlag);
   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_retention_key($uid)]);
