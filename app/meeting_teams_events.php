@@ -147,7 +147,7 @@ function teams_notice_review(int $uid,array $in,?callable $http=null,?callable $
  $cfg=teams_notice_config();$b=teams_notice_binding($uid,$cfg);
  if(!hash_equals($r['binding'],$b['binding']))throw new RuntimeException('The subscription or original grant changed. Use manual discovery.');
  $service='meetings_microsoft_transcripts';
- $report=mart_discover($service,$uid,['join'=>$cfg['join']],$http,$token,false,$b['fingerprint']);
+ $report=mart_discover($service,$uid,['join'=>$cfg['join']],$http,$token,false,$b['fingerprint'],$r['meeting']);
  if($report['meeting']!==$r['meeting'])throw new RuntimeException('The original join URL resolved to a different meeting.');
  $rows=array_filter($report['rows'],static function($row)use($r){
   if($row['id']!==$r['receipt']['transcript']||!is_string($row['created'])||$row['created']==='')return false;
