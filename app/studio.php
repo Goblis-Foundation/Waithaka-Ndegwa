@@ -55,7 +55,7 @@ function studio_dispatch(string $path): bool {
     }
     if($path==='/professional-information'){
         journeys_method(['GET','HEAD']);
-        render('media_centre',['page'=>'about','seo'=>['title'=>'Professional information · Waithaka Ndegwa','description'=>'Biography, interview topics and speaking enquiries for Waithaka Ndegwa.','canonical'=>url('/professional-information')]]);return true;
+        render('media_centre',['page'=>'about','seo'=>['title'=>'Professional information · Waithaka Ndegwa','description'=>'Professional profile, areas of focus and speaking enquiries for Waithaka Ndegwa.','canonical'=>url('/professional-information')]]);return true;
     }
     if($path==='/media-centre'){
         journeys_method(['GET','HEAD']);

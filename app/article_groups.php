@@ -5,10 +5,10 @@ require_once __DIR__.'/editorial_visibility.php';
 /** Reading groups are independent of topics. Public routes never read working copies. */
 function article_groups(): array {
     return [
-        'personal-experiences'=>['label'=>'Personal Experiences','description'=>'My life, work, travels, successes, failures and the lessons I carry forward.','path'=>'/my-thoughts/group/personal-experiences'],
+        'personal-experiences'=>['label'=>'Personal Experiences','description'=>'Work, travel, practical experiences and lessons from enterprise and collaboration.','path'=>'/my-thoughts/group/personal-experiences'],
         'my-enterprise-journey'=>['label'=>'My Enterprise Journey','description'=>'Follow the ventures I help build, their milestones, challenges and lessons.','path'=>'/my-thoughts/group/my-enterprise-journey'],
         'founder-stories'=>['label'=>'Founder Stories','description'=>'Learn from other founders through accounts reviewed and published with their permission.','path'=>'/founders'],
-        'ideas-perspectives'=>['label'=>'Ideas & Perspectives','description'=>'Explore ideas on enterprise, innovation, infrastructure, agribusiness, culture and the wider world.','path'=>'/my-thoughts/group/ideas-perspectives'],
+        'ideas-perspectives'=>['label'=>'Ideas & Perspectives','description'=>'Explore ideas on enterprise, technology, infrastructure, agribusiness, sustainability, travel and culture.','path'=>'/my-thoughts/group/ideas-perspectives'],
     ];
 }
 function article_editable_groups(): array { return array_diff_key(article_groups(),['founder-stories'=>true]); }

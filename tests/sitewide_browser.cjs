@@ -154,7 +154,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
       const a=last.getBoundingClientRect(),b=support.getBoundingClientRect(),st=getComputedStyle(last);
       return {supportCount:el.querySelectorAll('[data-article-support]').length,adjacent:prose.nextElementSibling===support,gap:b.top-a.bottom,link:support.querySelector('a').getAttribute('href'),paragraphs:[...prose.querySelectorAll(':scope > p')].map(x=>x.textContent.trim()),lineRatio:parseFloat(st.lineHeight)/parseFloat(st.fontSize),aligned:st.textAlign==='left'||st.textAlign==='start',fit:b.left>=0&&b.right<=innerWidth+1};
     });
-    ok(reading.supportCount===1&&reading.adjacent&&reading.gap>=0&&reading.gap<=64,key+' places a single support invitation directly after prose at '+width+'px (gap '+reading.gap+')');
+    ok(reading.supportCount===1&&reading.adjacent&&reading.gap>=0&&reading.gap<=36,key+' places a single support invitation directly after prose at '+width+'px (gap '+reading.gap+')');
     ok(reading.link.endsWith('/contribute')&&reading.fit,key+' support link and width are retained');
     ok(reading.paragraphs.length===5&&reading.paragraphs.every(Boolean)&&reading.lineRatio>=1.65&&reading.aligned,key+' has structured, readable paragraphs');
    }

@@ -31,6 +31,8 @@ const {findArticleInArchive}=require('./editorial_archive_navigation.cjs');
    assert.equal(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count(),0,'No global contribution navigation');
    assert.ok(await page.locator('[data-article-support] a[href$="/contribute"]').count(),'Existing support route remains.');
    assert.ok(await page.locator('.story-chapter').last().evaluate(el=>el.nextElementSibling?.matches('[data-article-support]')),'Support follows the last story chapter before end navigation.');
+   const finalGap=await page.locator('.story-chapter').last().evaluate(el=>{const last=el.querySelector('.story-chapter-copy').lastElementChild,support=el.nextElementSibling;return support.getBoundingClientRect().top-last.getBoundingClientRect().bottom;});
+   assert.ok(finalGap>=0&&finalGap<=36,'The conclusion flows immediately into support at '+width+'px (gap '+finalGap+')');
    assert.equal(await page.locator('[data-page-outline]').count(),1,'No duplicate page navigation is injected');
    assert.equal(await page.locator('.story-photo img').count(),4,'Four selected work and travel photographs');
    const imageData=[];
