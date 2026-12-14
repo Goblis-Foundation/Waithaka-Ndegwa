@@ -153,15 +153,6 @@ jobs:
       - name: Read scoped contact relay diagnostics
         run: python3 -B deploy/aws/migration_log_diagnostics.py
 
-      - name: Retain public outage evidence, including failed releases
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: waithaka-release-public-continuity
-          path: ${{ runner.temp }}/live-continuity/
-          if-no-files-found: ignore
-          retention-days: 14
-
       - name: Deployment diagnostics on failure
         if: failure()
         run: |
@@ -181,13 +172,6 @@ jobs:
 
       - name: Reconcile only stale approved brand image cache entries
         run: python3 -B deploy/aws/reconcile_brand_cache.py --bundle ../deployment/application.zip --expected-revision "$GITHUB_SHA" --report "$RUNNER_TEMP/brand-cache/reconciliation.json"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: approved-brand-cache-reconciliation
-          path: ${{ runner.temp }}/brand-cache
-          if-no-files-found: ignore
-          retention-days: 14
 
       - name: Production smoke test
         run: |
@@ -230,6 +214,51 @@ jobs:
       - name: Verify website and Writer favicon/PWA identity
         run: python3 -B deploy/aws/verify_brand_pwa.py
 
+      # Evidence transport is independent of runtime acceptance. Always retain
+      # evidence, even after a failed guard; a second upload failure still fails
+      # the job, but never prevents the live checks above from running.
+      - name: Retain public outage evidence, including failed releases
+        id: continuity_evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: waithaka-release-public-continuity-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/live-continuity/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Retry Retain public outage evidence, including failed releases
+        id: continuity_evidence_retry
+        if: always() && steps.continuity_evidence.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: waithaka-release-public-continuity-attempt-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/live-continuity/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Retain approved brand cache reconciliation
+        id: brand_evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-brand-cache-reconciliation-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brand-cache
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Retry Retain approved brand cache reconciliation
+        id: brand_evidence_retry
+        if: always() && steps.brand_evidence.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-brand-cache-reconciliation-attempt-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/brand-cache
+          if-no-files-found: ignore
+          retention-days: 14
+
   live-outline-acceptance:
     name: Verify centered public section selectors on the live website
     needs: deploy
@@ -258,10 +287,23 @@ jobs:
         run: node tests/outline_navigation_browser.cjs
       - name: Confirm the same immutable revision after browser acceptance
         run: python3 -B deploy/aws/verify_release_identity.py --expected "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
+      - name: Retain live browser acceptance evidence
+        id: outline_evidence
         if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
         with:
-          name: centered-live-page-sections
+          name: centered-live-page-sections-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/outline-evidence
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Retry Retain live browser acceptance evidence
+        id: outline_evidence_retry
+        if: always() && steps.outline_evidence.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: centered-live-page-sections-attempt-${{ github.run_attempt }}-retry
           path: ${{ runner.temp }}/outline-evidence
           if-no-files-found: ignore
           retention-days: 3
