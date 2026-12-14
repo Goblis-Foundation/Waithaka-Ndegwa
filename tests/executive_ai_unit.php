@@ -60,4 +60,26 @@ executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now-31*86400,'state'=>
 executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now+1,'state'=>'completed suggestion','usage'=>['input'=>999]],$now);
 ai_check($rows['openai']['attempts']===3&&$rows['openai']['completed']===1&&$rows['openai']['unconfirmed']===2&&$rows['openai']['reported']===2&&$rows['openai']['metrics']['input']===['tokens'=>85,'observations'=>2]&&$rows['openai']['metrics']['output']===['tokens'=>20,'observations'=>1],'Rolling window distinguishes unknown, partial and actual observations');
 ai_check($rows['gemini']['attempts']===0&&$rows['gemini']['metrics']===[],'No receipts is not reported zero usage');
+
+function ai_spend_denied(callable $f):void{try{$f();}catch(InvalidArgumentException){return;}throw new RuntimeException('Expected local budget validation rejection.');}
+ai_check(ai_spend_minor('100.01')===10001&&ai_spend_minor('0',true)===0&&ai_spend_decimal(10001)==='100.01','Exact fixed-point budget amounts');
+foreach(['0','-1','1.001','1,000','1e3','10000000',100]as$bad)ai_spend_denied(fn()=>ai_spend_minor($bad));
+foreach(['0','101','1.5',80]as$bad)ai_spend_denied(fn()=>ai_spend_threshold($bad));
+ai_spend_denied(fn()=>ai_spend_month('2026-13'));
+$spendTime=strtotime('2026-12-14T12:00:00Z');
+$budgetFixture=['month'=>'2026-12','budget'=>10000,'threshold'=>80,'observations'=>[]];
+ai_check(ai_spend_status($budgetFixture,$spendTime)['state']==='unknown'&&ai_spend_status($budgetFixture,$spendTime)['percent']===null,'Missing charge observation is never zero spending');
+$spendIn=['through'=>'2026-12-14','observed'=>'80.00','evidence'=>'Synthetic provider console reference','source_confirm'=>'1'];
+ai_spend_denied(fn()=>ai_spend_observation($budgetFixture,array_replace($spendIn,['source_confirm'=>'0']),$spendTime));
+ai_spend_denied(fn()=>ai_spend_observation($budgetFixture,array_replace($spendIn,['through'=>'2026-12-15']),$spendTime));
+ai_spend_denied(fn()=>ai_spend_observation($budgetFixture,array_replace($spendIn,['through'=>'2026-11-30']),$spendTime));
+$budgetFixture['observations'][]=ai_spend_observation($budgetFixture,$spendIn,$spendTime);
+ai_check(ai_spend_status($budgetFixture,$spendTime)['state']==='warning'&&ai_spend_status($budgetFixture,$spendTime)['percent']===80,'Exact threshold raises advisory warning');
+ai_spend_denied(fn()=>ai_spend_observation($budgetFixture,array_replace($spendIn,['observed'=>'79.00']),$spendTime));
+$budgetFixture['observations'][]=ai_spend_observation($budgetFixture,array_replace($spendIn,['observed'=>'100.01','correction'=>'Provider corrected same-date usage']),$spendTime);
+ai_check(ai_spend_status($budgetFixture,$spendTime)['state']==='budget reached'&&count($budgetFixture['observations'])===2,'Same-date correction retains preceding evidence and detects budget reached');
+$staleFixture=['month'=>'2026-12','budget'=>10000,'threshold'=>80,'observations'=>[['through'=>'2026-12-01','amount'=>0]]];
+ai_check(ai_spend_status($staleFixture,$spendTime)['state']==='outdated observation'&&ai_spend_status($staleFixture,$spendTime)['stale'],'Stale observed zero is not assurance of low spending');
+$completeFixture=['month'=>'2026-11','budget'=>10000,'threshold'=>80,'observations'=>[['through'=>'2026-11-30','amount'=>7500]]];
+ai_check(!ai_spend_status($completeFixture,$spendTime)['stale']&&ai_spend_status($completeFixture,$spendTime)['state']==='below warning','Completed calendar-month observation remains historical evidence, not live balance');
 echo "PASS: explicit AI provider allowlist, safe endpoint and credential boundaries, selected-source payloads, bounded completed output, no tool access and no fallback.\n";
