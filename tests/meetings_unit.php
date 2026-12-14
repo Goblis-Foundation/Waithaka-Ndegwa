@@ -155,3 +155,21 @@ foreach(['ce-source'=>'//workspaceevents.googleapis.com/subscriptions/other','ce
 mt_check(meet_notice_project(json_encode(array_replace($msg,['subscription'=>'projects/fixture-project/subscriptions/other'])),$meetCfg,$meetClock)===null,'Wrong Pub/Sub subscription ignored');
 foreach([['transcript'=>['name'=>$name,'text'=>'private']],['transcript'=>['name'=>'conferenceRecords/fixture/recordings/other']],['recording'=>['name'=>$name]]]as$payload){$bad=$msg;$bad['message']['data']=base64_encode(json_encode($payload));$denied=false;try{meet_notice_project(json_encode($bad),$meetCfg,$meetClock);}catch(InvalidArgumentException|GoogleMeetException){$denied=true;}mt_check($denied,'Only exact name-only transcript resources accepted');}
 echo "PASS: Meet authenticated push RSA signature, dedicated service identity and exact name-only CloudEvent projection.\n";
+
+
+$webexNoticeCfg=['secret'=>'synthetic-webex-signing-secret-123456789','owner'=>7,'registration'=>'fixture-registration','org'=>'fixture-org','app'=>'fixture-app','creator'=>'fixture-creator','instance'=>str_repeat('a',32).'_I_123456789','legacy'=>false];
+$webexNoticeBody=['id'=>$webexNoticeCfg['registration'],'orgId'=>$webexNoticeCfg['org'],'appId'=>$webexNoticeCfg['app'],'createdBy'=>$webexNoticeCfg['creator'],'ownedBy'=>'creator','status'=>'active','targetUrl'=>'https://www.waithakandegwa.com/hooks/webex-meetings','resource'=>'meetingTranscripts','event'=>'created','data'=>['meetingId'=>$webexNoticeCfg['instance'],'id'=>'fixture-transcript','hostUserId'=>$webexNoticeCfg['creator'],'vttDownloadLink'=>'https://evil.invalid/never-follow','hostEmail'=>'fixture@example.invalid']];
+$webexRaw=json_encode($webexNoticeBody,JSON_THROW_ON_ERROR);
+$webex256='SHA-256='.hash_hmac('sha256',$webexRaw,$webexNoticeCfg['secret']);
+$webex512='SHA-512='.hash_hmac('sha512',$webexRaw,$webexNoticeCfg['secret']);
+$webexLegacy=hash_hmac('sha1',$webexRaw,$webexNoticeCfg['secret']);
+mt_check(webex_notice_signature($webexRaw,$webex256.', '.$webex512,null,$webexNoticeCfg)&&webex_notice_signature($webexRaw,$webex512,null,$webexNoticeCfg),'Webex modern raw-body HMAC verified');
+mt_check(!webex_notice_signature($webexRaw,null,$webexLegacy,$webexNoticeCfg)&&webex_notice_signature($webexRaw,null,$webexLegacy,array_replace($webexNoticeCfg,['legacy'=>true])),'Legacy only by explicit compatibility configuration');
+foreach(['',$webex256.','.$webex256,$webex256.', SHA-512='.str_repeat('0',128),'SHA-1='.$webexLegacy,'SHA-256='.str_repeat('0',64)]as$bad)mt_check(!webex_notice_signature($webexRaw,$bad,$webexLegacy,array_replace($webexNoticeCfg,['legacy'=>true])),'Malformed or invalid modern header cannot downgrade to legacy');
+mt_check(!webex_notice_signature($webexRaw.' ',$webex256,null,$webexNoticeCfg)&&!webex_notice_signature(str_repeat('a',131073),$webex256,null,$webexNoticeCfg),'Tampered and oversized event rejected');
+mt_check(webex_notice_project($webexRaw,$webexNoticeCfg)===['instance'=>$webexNoticeCfg['instance'],'transcript'=>'fixture-transcript'],'Only occurrence and transcript ID projected');
+foreach(['id'=>'other-registration','orgId'=>'other-org','createdBy'=>'other-user','appId'=>'other-app','ownedBy'=>'org','status'=>'inactive','targetUrl'=>'https://example.invalid','resource'=>'recordings','event'=>'updated']as$k=>$v)mt_check(webex_notice_project(json_encode(array_replace($webexNoticeBody,[$k=>$v])),$webexNoticeCfg)===null,'Unrelated signed registration or event ignored');
+$other=$webexNoticeBody;$other['data']['meetingId']=str_repeat('b',32).'_I_123456789';mt_check(webex_notice_project(json_encode($other),$webexNoticeCfg)===null,'Wrong exact occurrence ignored');
+$other=$webexNoticeBody;$other['data']['hostUserId']='other-host';mt_check(webex_notice_project(json_encode($other),$webexNoticeCfg)===null,'Different supplied host ignored');
+foreach([str_repeat('a',32),str_repeat('a',32).'_S_123','12345678901','https://fixture.webex.com/meet/fixture']as$bad){$denied=false;try{webex_notice_instance($bad);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Do not accept scheduled/series/numeric/URL identifiers as exact Webex instance');}
+echo "PASS: Webex modern signature, strict no-downgrade policy, exact registration/creator and instance-only event projection.\n";
