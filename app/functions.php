@@ -57,9 +57,10 @@ function path_only(): string { $p = parse_url($_SERVER['REQUEST_URI'] ?? '/', PH
 function is_post(): bool { return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'; }
 function redirect(string $to, int $code = 302): never { header('Location: ' . wn_portal_preferred_href($to), true, $code); exit; }
 
-function setting(string $key, mixed $default = null): mixed {
+function setting(string $key, mixed $default = null, bool $fresh = false): mixed {
     static $cache = [];
-    if (array_key_exists($key, $cache)) return $cache[$key];
+    if (!$fresh && array_key_exists($key, $cache)) return $cache[$key];
+    if ($fresh) unset($cache[$key]);
     try {
         $st = db()->prepare('SELECT setting_value, is_secret FROM settings WHERE setting_key=? LIMIT 1');
         $st->execute([$key]);
