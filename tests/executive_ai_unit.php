@@ -86,4 +86,28 @@ $staleFixture=['month'=>'2026-12','budget'=>10000,'threshold'=>80,'observations'
 ai_check(ai_spend_status($staleFixture,$spendTime)['state']==='outdated observation'&&ai_spend_status($staleFixture,$spendTime)['stale'],'Stale observed zero is not assurance of low spending');
 $completeFixture=['month'=>'2026-11','budget'=>10000,'threshold'=>80,'observations'=>[['through'=>'2026-11-30','amount'=>7500]]];
 ai_check(!ai_spend_status($completeFixture,$spendTime)['stale']&&ai_spend_status($completeFixture,$spendTime)['state']==='below warning','Completed calendar-month observation remains historical evidence, not live balance');
+
+$reviewTime=strtotime('2026-12-14T12:00:00Z');
+$reviewRow=static fn(int $owner,string $month,array $observations):array=>['owner'=>$owner,'month'=>$month,'budget'=>10000,'threshold'=>80,'observations'=>$observations,'scope'=>'private billing label','currency'=>'USD'];
+$reviewObservation=static fn(string $day,int $amount):array=>['through'=>$day,'amount'=>$amount,'evidence'=>'private billing evidence'];
+$reviewRows=[
+ $reviewRow(7,'2026-12',[$reviewObservation('2026-12-14',10000)]),
+ $reviewRow(7,'2026-12',[$reviewObservation('2026-12-01',8000)]),
+ $reviewRow(7,'2026-12',[]),
+ $reviewRow(7,'2026-12',[$reviewObservation('2026-12-14',0)]),
+ $reviewRow(7,'2026-12',[$reviewObservation('2026-12-01',0)]),
+ $reviewRow(7,'2026-11',[$reviewObservation('2026-11-30',10000)]),
+ $reviewRow(7,'2026-11',[$reviewObservation('2026-11-28',5000)]),
+ $reviewRow(7,'2026-11',[]),
+ $reviewRow(8,'2026-12',[$reviewObservation('2026-12-14',99999)]),
+ $reviewRow(7,'2026-10',[]),$reviewRow(7,'2027-01',[])
+];
+$review=ai_spend_attention_summary($reviewRows,7,$reviewTime);
+ai_check($review===['current_month'=>'2026-12','previous_month'=>'2026-11','current_budgets'=>5,'current_attention'=>4,'reached'=>1,'warning'=>1,'unknown'=>1,'stale'=>2,'previous_budgets'=>3,'previous_incomplete'=>2],'Dashboard counts unique affected budgets, overlapping stale warnings and incomplete previous periods; excludes foreign and other-month budgets.');
+ai_check(!str_contains(json_encode($review),'private billing'),'Aggregate omits scope labels and evidence.');
+$yearTurn=ai_spend_attention_summary([],7,strtotime('2027-01-01T00:00:00Z'));
+ai_check($yearTurn['current_month']==='2027-01'&&$yearTurn['previous_month']==='2026-12'&&$yearTurn['current_budgets']===0&&$yearTurn['current_attention']===0,'UTC year rollover and empty register are distinct from observed low spend.');
+$leapReview=ai_spend_attention_summary([$reviewRow(7,'2028-02',[$reviewObservation('2028-02-29',0)]),$reviewRow(7,'2028-02',[$reviewObservation('2028-02-28',0)])],7,strtotime('2028-03-01T00:00:00Z'));
+ai_check($leapReview['previous_budgets']===2&&$leapReview['previous_incomplete']===1,'Leap-year final date recognized.');
+
 echo "PASS: explicit AI provider allowlist, safe endpoint and credential boundaries, selected-source payloads, bounded completed output, no tool access and no fallback.\n";
