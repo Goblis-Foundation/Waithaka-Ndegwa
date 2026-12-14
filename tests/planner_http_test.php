@@ -186,6 +186,7 @@ try{
  ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
  $coverageCollaborator=ph_request('/write/program');ph_check($coverageCollaborator['status']===200&&!str_contains($coverageCollaborator['body'],'aria-label="Selected calendar coverage"'),'Collaborator cannot inspect owner calendar coverage');
  ph_check(ph_request('/write/voice/live')['status']===403&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===403,'Collaborator cannot open or start owner live voice');
+ ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create'])['status']===403,'Collaborator cannot authorize private artifact watches');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
   comm_put('config',array_replace($savedOwnerConfig,['owner'=>$actor]));
@@ -1229,6 +1230,12 @@ try{
    }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
 
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.projectwork_key($actor,$aiProject['id'])]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
+  $artifactWatchPage=ph_request('/write/meetings/artifacts');
+  ph_check($artifactWatchPage['status']===200&&str_contains($artifactWatchPage['body'],'Automatic artifact availability checks')&&str_contains($artifactWatchPage['headers']['cache-control']??'','no-store'),'Owner-private artifact watch controls are available on existing artifact centre');
+  $watchBefore=comm_get('meeting.artifact.watch.'.$actor,[]);
+  $watchForm=array_replace(ph_form($artifactWatchPage['body'],'watch-create'),['watch_provider'=>'google','target'=>'conferenceRecords/fixture-http','label'=>'Synthetic watch','entity'=>'personal','confirm'=>'0']);
+  ph_check(ph_request('/write/meetings/artifacts',$watchForm)['status']===200&&comm_get('meeting.artifact.watch.'.$actor,[])===$watchBefore,'Watch without authorization is rejected before any provider read or local record');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create','csrf'=>'invalid'])['status']===419,'Watch mutation requires CSRF');
   $livePage=ph_request('/write/voice/live');ph_check($livePage['status']===200&&str_contains($livePage['body'],'Live AI conversation')&&str_contains($livePage['headers']['cache-control']??'','no-store'),'Private owner live conversation page uses no-store');
   ph_check(ph_request('/write/voice/live/session')['status']===405,'Session endpoint only permits POST');
   ph_check(ph_request('/write/voice/live/session',['action'=>'start','csrf'=>'invalid'])['status']===419,'Handshake requires CSRF');
