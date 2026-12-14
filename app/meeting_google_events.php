@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/response_limits.php';
+require_once __DIR__.'/google_meet.php';
 
 /** Authenticated Google Pub/Sub push for one operator-provisioned Workspace
  * subscription, one meeting space, and individually approved conferences. */
