@@ -7,11 +7,12 @@ function discovery_dispatch(string $path): bool {
         try{$query=discovery_query($_GET['q']??'');}catch(DiscoveryValidationException){journeys_not_found();}
         $page=archive_page_number($_GET['page']??null);$type=$_GET['type']??'all';
         if($page===null || !is_string($type))journeys_not_found();
+        if($type==='resource')$type='all'; // Old search facet no longer returns learning resources.
         $search=discovery_search($query,$page,$type);if($search===null)journeys_not_found();
         header('X-Robots-Tag: noindex, follow');
         if(strtoupper($_SERVER['REQUEST_METHOD']??'GET')==='HEAD')return true;
         render('search',$search+['page'=>'search','categories'=>categories(),'suppressAnalytics'=>true,
-            'seo'=>['title'=>($query!==''?'Search: '.$query:'Search').' · Waithaka Ndegwa','description'=>'Search published writing, Startup Journeys, founder stories, resources, videos and current individual opportunities.',
+            'seo'=>['title'=>($query!==''?'Search: '.$query:'Search').' · Waithaka Ndegwa','description'=>'Search published writing, Startup Journeys, founder stories, videos and current individual opportunities.',
                 'canonical'=>url($search['pagination']['path']),'robots'=>'noindex,follow']]);return true;
     }
     if(preg_match('~\A/([a-zA-Z0-9-]{8,128})\.txt\z~',$path,$match)) {

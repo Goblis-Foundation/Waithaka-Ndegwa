@@ -12,20 +12,22 @@ function editorial_render(string $view,array $data,string $title,string $descrip
 function editorial_missing(): never {not_found();exit;}
 function editorial_dispatch(string $path): bool {
     if($path==='/start-here'){
-        journeys_method(['GET','HEAD']);editorial_render('editorial/start',['seasons'=>journeys_public_seasons(3,true)],'Start Here','Choose a way into the writing: follow a startup from its starting point, test an idea, or learn from founder stories.','/start-here');
+        journeys_method(['GET','HEAD']);editorial_render('editorial/start',['seasons'=>journeys_public_seasons(3,true)],'Start Here','Explore my work, personal perspectives, startup journeys, founder stories and opportunities for individuals.','/start-here');
     }
-    if($path==='/resources'||$path==='/watch'){
-        journeys_method(['GET','HEAD']);$type=$path==='/resources'?'resource':'watch';$all=editorial_public_items($type,0);if($type==='resource')$all=array_merge(array_values(editorial_templates()),$all);
+    // Learning resources belong with Ubunifu. Retain the original records
+    // privately; do not redirect old individual worksheets to unrelated pages.
+    if($path==='/resources'||str_starts_with($path,'/resources/')){
+        journeys_method(['GET','HEAD']);http_response_code(410);header('X-Robots-Tag: noindex, follow');
+        render('editorial/retired_resources',['page'=>'editorial','suppressAnalytics'=>true,'seo'=>['title'=>'Learning resources · Waithaka Ndegwa','description'=>'Learning and enterprise development belong with Ubunifu Institute.','canonical'=>url('/about'),'robots'=>'noindex,follow']]);exit;
+    }
+    if($path==='/watch'){
+        journeys_method(['GET','HEAD']);$type='watch';$all=editorial_public_items($type,0);
         $pagination=archive_pagination(archive_page_number($_GET['page']??null),count($all),24,$path);if($pagination===null)editorial_missing();
-        editorial_render('editorial/collection',['items'=>array_slice($all,$pagination['offset'],$pagination['per_page']),'type'=>$type,'pagination'=>$pagination],($type==='resource'?'Resources':'Watch').($pagination['page']>1?' · Page '.$pagination['page']:''),$type==='resource'?'Practical worksheets, checklists and guides for examining a problem, testing an idea and recording what you learn.':'Videos with transcripts, context and clear publication details.',$pagination['path']);
+        editorial_render('editorial/collection',['items'=>array_slice($all,$pagination['offset'],$pagination['per_page']),'type'=>$type,'pagination'=>$pagination],'Watch'.($pagination['page']>1?' · Page '.$pagination['page']:''),'Videos with transcripts, context and clear publication details.',$pagination['path']);
     }
-    if(preg_match('~^/resources/([a-z0-9]+(?:-[a-z0-9]+)*)/download$~D',$path,$m)){
-        journeys_method(['GET','HEAD']);$item=editorial_public_item('resource',$m[1]);if(!$item)editorial_missing();$text=editorial_download_text($item);
-        header('Content-Type: text/plain; charset=utf-8');header('X-Content-Type-Options: nosniff');header('X-Robots-Tag: noindex');header('Content-Disposition: attachment; filename="'.$item['slug'].'.txt"');header('Content-Length: '.strlen($text));if(($_SERVER['REQUEST_METHOD']??'GET')!=='HEAD')echo $text;exit;
-    }
-    if(preg_match('~^/(resources|watch)/([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$m)){
-        journeys_method(['GET','HEAD']);$type=$m[1]==='resources'?'resource':'watch';$item=editorial_public_item($type,$m[2]);if(!$item)editorial_missing();$schema=$type==='watch'?editorial_watch_schema($item):[];
-        editorial_render('editorial/'.$type,['item'=>$item],$item['title'],$item['summary'],'/'.$m[1].'/'.$item['slug'],$schema?[$schema]:[]);
+    if(preg_match('~^/watch/([a-z0-9]+(?:-[a-z0-9]+)*)$~D',$path,$m)){
+        journeys_method(['GET','HEAD']);$item=editorial_public_item('watch',$m[1]);if(!$item)editorial_missing();$schema=editorial_watch_schema($item);
+        editorial_render('editorial/watch',['item'=>$item],$item['title'],$item['summary'],'/watch/'.$item['slug'],$schema?[$schema]:[]);
     }
     if($path==='/write/editorial'){
         journeys_method(['GET','HEAD']);journeys_private_headers();require_auth();
@@ -33,7 +35,7 @@ function editorial_dispatch(string $path): bool {
         render_write('editorial',['writeTitle'=>'Learning & editorial','items'=>$items]);exit;
     }
     if($path==='/write/editorial/items/new'){
-        journeys_method(['GET','POST']);journeys_private_headers();require_auth();$raw=is_post()?($_POST['type']??''):($_GET['type']??'resource');$type=is_string($raw)?$raw:'';if(!isset(editorial_types()[$type]))editorial_missing();
+        journeys_method(['GET','POST']);journeys_private_headers();require_auth();$raw=is_post()?($_POST['type']??''):($_GET['type']??'watch');$type=is_string($raw)?$raw:'';if(!isset(editorial_types()[$type]))editorial_missing();
         $values=editorial_default_item($type);$error=null;$row=null;
         if(is_post()){journeys_verify_csrf();$values=$_POST;try{$id=editorial_save_item($type,$_POST,null,(int)current_user()['id'],editorial_text($_POST['action']??'draft','Action',20));flash('success','Editorial item saved. Publication requires its own explicit confirmation.');redirect(url('/write/editorial/items/'.$id));}catch(Throwable $e){$error=editorial_route_error($e);}}
         elseif($type==='resource'&&is_string($_GET['template']??null)&&isset(editorial_templates()[$_GET['template']])){$template=editorial_templates()[$_GET['template']];$values=array_merge($values,array_intersect_key($template,array_flip(['title','summary','content_html','format'])));$values['slug']='my-'.$template['slug'];}

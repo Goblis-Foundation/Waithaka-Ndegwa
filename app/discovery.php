@@ -6,7 +6,7 @@ require_once __DIR__.'/editorial_visibility.php';
 final class DiscoveryValidationException extends RuntimeException {}
 
 function discovery_types(): array {
-    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','resource'=>'Resources','video'=>'Watch','opportunity'=>'Opportunities'];
+    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','video'=>'Watch','opportunity'=>'Opportunities'];
 }
 
 function discovery_query(mixed $value): string {
@@ -55,7 +55,7 @@ function discovery_public_documents(): Generator {
     }
     if(function_exists('editorial_search_documents')) {
         foreach(editorial_search_documents() as $row) {
-            if(!is_array($row) || !in_array($row['type']??'', ['resource','video'],true))continue;
+            if(!is_array($row) || ($row['type']??'')!=='video')continue;
             $canonical=discovery_canonical_url((string)($row['url']??''));
             // The editorial hook is responsible for frozen-public projection. Recheck time and URL boundary here.
             $published=(string)($row['published_at']??'');
@@ -198,7 +198,7 @@ function discovery_sync_public_urls_locked(): array {
             if($document['type']==='founder')$collectionHashes['/founders'][$canonical]=$hash;
         }
         $collections=['/','/about','/my-thoughts','/startup-journeys','/founders'];
-        if(function_exists('editorial_search_documents'))$collections=array_merge($collections,['/start-here','/resources','/watch']);
+        if(function_exists('editorial_search_documents'))$collections=array_merge($collections,['/start-here','/watch']);
         foreach($collections as $path) {
             $hashes=$collectionHashes[$path]??[];ksort($hashes,SORT_STRING);
             $files=match($path){'/'=>['home.php'],'/about'=>['about.php'],'/my-thoughts'=>['writing.php'],'/founders'=>['founders/index.php'],'/startup-journeys'=>['journeys/index.php'],'/start-here'=>['editorial/start.php'],'/resources','/watch'=>['editorial/collection.php'],default=>[]};

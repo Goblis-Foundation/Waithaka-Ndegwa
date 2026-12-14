@@ -25,13 +25,13 @@ function roundup_policy_hash(): string {return hash('sha256',roundup_policy_text
 function roundup_public_path(string $key): string {return '/monthly-roundup/'.roundup_key($key);}
 function roundup_title(array $window): string {return 'Welcome to '.$window['welcome_month'].' — '.$window['month'].' in review';}
 function roundup_item(array $input,array $window,string $origin): ?array {
-    $type=$input['type']??'';$types=['article','opportunity','employment','resource','experiment','video','founder','impact','partner'];
+    $type=$input['type']??'';$types=['article','opportunity','employment','experiment','video','founder','impact','partner'];
     if(!in_array($type,$types,true)||empty($input['public'])||!is_int($input['published']??null)||$input['published']<$window['start']||$input['published']>=$window['end'])return null;
     if(!empty($input['sponsored'])&&empty($input['newsletter_permission']))return null;
     $url=$input['url']??'';$p=is_string($url)?parse_url($url):false;$base=parse_url($origin);
     if(!$p||!$base||($p['scheme']??'')!==($base['scheme']??'')||($p['host']??'')!==($base['host']??'')||($p['port']??null)!==($base['port']??null)||isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment']))return null;
     $path=$p['path']??'';
-    if(!preg_match('~^/(?:my-thoughts|opportunities|partner-stories|resources|experiments|watch|founders|startup-journeys)/[a-z0-9][a-z0-9/-]*$~D',$path)&&$path!=='/about')return null;
+    if(!preg_match('~^/(?:my-thoughts|opportunities|partner-stories|experiments|watch|founders|startup-journeys)/[a-z0-9][a-z0-9/-]*$~D',$path)&&$path!=='/about')return null;
     if(preg_match('~/(?:submit|review|evidence|follow-up|story-review|preview)(?:/|$)~i',$path))return null;
     $title=$input['title']??'';$excerpt=$input['excerpt']??'';
     if(!is_string($title)||!is_string($excerpt)||!mb_check_encoding($title.$excerpt,'UTF-8')||trim(strip_tags($title))==='')return null;
@@ -43,7 +43,7 @@ function roundup_select(array $candidates,array $window,string $origin): array {
     $items=[];foreach($candidates as$candidate){$item=roundup_item($candidate,$window,$origin);if($item)$items[$item['url']]=$item;}
     uasort($items,static fn($a,$b)=>[$a['published'],$a['url']]<=>[$b['published'],$b['url']]);return array_values($items);
 }
-function roundup_sections(): array {return ['article'=>'Writing and ideas','opportunity'=>'Opportunities shared','employment'=>'Enterprise opportunities','resource'=>'Practical resources','experiment'=>'Learning and experiments','video'=>'Watch and learn','founder'=>'Founder stories','impact'=>'Approved public progress','partner'=>'Sponsored partner stories'];}
+function roundup_sections(): array {return ['article'=>'Writing and ideas','opportunity'=>'Opportunities shared','employment'=>'Enterprise opportunities','experiment'=>'Learning and experiments','video'=>'Watch and learn','founder'=>'Founder stories','impact'=>'Approved public progress','partner'=>'Sponsored partner stories'];}
 function roundup_escape(string $s): string {return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function roundup_body(array $window,array $items,bool $email=false,string $archive=''): string {
     $esc='roundup_escape';$title='Welcome to '.$window['welcome_month'].' '.$window['welcome_year'].'.';
