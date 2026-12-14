@@ -1155,3 +1155,44 @@ try{
  comm_put('config',$livePriorConfig);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.live_voice_record_key($uid)]);
 }
 echo "PASS: live voice consent, exact session ownership, safe synthetic handshake, single active session, hangup and manual recovery.\n";
+
+
+// Dedicated Webex embedded guest issuance: synthetic transport only.
+$webexRoomPrior=comm_config();$webexRoomEnv=[];foreach(['WAITHAKA_WEBEX_ROOM_ENABLED','WAITHAKA_WEBEX_ROOM_ORIGIN','WAITHAKA_WEBEX_ROOM_OWNER_ID','WAITHAKA_WEBEX_ROOM_SERVICE_TOKEN','WAITHAKA_WEBEX_ROOM_GUEST_SUBJECT','WAITHAKA_WEBEX_ROOM_GUEST_NAME','WAITHAKA_WEBEX_ROOM_MEETINGS','WAITHAKA_ZOOM_ROOM_ORIGIN']as$k)$webexRoomEnv[$k]=getenv($k);
+try{
+ comm_put('config',array_replace($webexRoomPrior,['owner'=>$uid]));
+ $dest='https://fixture.webex.com/meet/fixture-owner';$guestToken='fixture-dedicated-guest-token';
+ foreach(['WAITHAKA_WEBEX_ROOM_ENABLED'=>'1','WAITHAKA_WEBEX_ROOM_ORIGIN'=>'https://webex-room.example.net','WAITHAKA_ZOOM_ROOM_ORIGIN'=>'https://zoom-room.example.org','WAITHAKA_WEBEX_ROOM_OWNER_ID'=>(string)$uid,'WAITHAKA_WEBEX_ROOM_SERVICE_TOKEN'=>'fixture-service-token-secret','WAITHAKA_WEBEX_ROOM_GUEST_SUBJECT'=>'fixture-owner-guest','WAITHAKA_WEBEX_ROOM_GUEST_NAME'=>'Synthetic owner','WAITHAKA_WEBEX_ROOM_MEETINGS'=>$dest]as$k=>$v)putenv($k.'='.$v);
+ $webexCalls=0;$transport=static function($token,$payload)use(&$webexCalls,$guestToken){
+  $webexCalls++;pd($token==='fixture-service-token-secret'&&$payload===['subject'=>'fixture-owner-guest','displayName'=>'Synthetic owner'],'Only dedicated Service App and guest identity enter fixed provider call');
+  return ['subject'=>'fixture-owner-guest','displayName'=>'Synthetic owner','id'=>'fixture-provider-guest-id','accessToken'=>$guestToken,'expiresIn'=>64799];
+ };
+ $req=['request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>$dest,'confirm'=>'1'];
+ px(fn()=>webex_room_issue($uid,array_replace($req,['confirm'=>'0']),time(),$transport));
+ px(fn()=>webex_room_issue($uid+1,$req,time(),$transport));
+ px(fn()=>webex_room_issue($uid,array_replace($req,['meeting_number'=>'https://fixture.webex.com/meet/not-approved']),time(),$transport));
+ px(fn()=>webex_room_issue($uid,$req,time()));
+ putenv('WAITHAKA_WEBEX_ROOM_OWNER_ID='.($uid+1));px(fn()=>webex_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_WEBEX_ROOM_OWNER_ID='.$uid);
+ putenv('WAITHAKA_WEBEX_ROOM_ORIGIN=https://zoom-room.example.org');px(fn()=>webex_room_issue($uid,$req,time(),$transport));putenv('WAITHAKA_WEBEX_ROOM_ORIGIN=https://webex-room.example.net');
+ pd($webexCalls===0&&comm_get('meeting.webex.room.'.$uid,[])===[],'Consent, owner binding, destination, origin isolation and test-mode checks precede issuance');
+ $out=webex_room_issue($uid,$req,time(),$transport);$rows=comm_get('meeting.webex.room.'.$uid,[]);
+ pd($out['guestToken']===$guestToken&&$out['destination']===$dest&&$rows[$req['request_id']]['state']==='guest issued'&&$webexCalls===1,'Guest-only response and issuance receipt');
+ pd(!str_contains(json_encode($rows),$guestToken)&&!str_contains(json_encode($rows),'fixture-service-token-secret')&&!str_contains(json_encode($rows),$dest),'No credential or destination retained in guest receipt');
+ px(fn()=>webex_room_issue($uid,$req,time(),$transport));
+ $next=array_replace($req,['request_id'=>bin2hex(random_bytes(16))]);
+ px(fn()=>webex_room_issue($uid,$next,time(),$transport));pd($webexCalls===1,'Replay and still-valid guest token block another issuance');
+ $rows[$req['request_id']]['expires']=time()-1;comm_put('meeting.webex.room.'.$uid,$rows);
+ px(fn()=>webex_room_issue($uid,$next,time(),static function(){throw new RuntimeException('Synthetic provider timeout');}));
+ $rows=comm_get('meeting.webex.room.'.$uid,[]);
+ pd($rows[$next['request_id']]['state']==='unconfirmed','Uncertain issuance retains uncertainty');
+ px(fn()=>webex_room_issue($uid,array_replace($req,['request_id'=>bin2hex(random_bytes(16))]),time(),$transport));
+ px(fn()=>webex_room_reconcile($uid,['id'=>$next['request_id'],'evidence'=>'Synthetic review','confirm'=>'1'],time()));
+ $rows[$next['request_id']]['at']=time()-86401;comm_put('meeting.webex.room.'.$uid,$rows);
+ px(fn()=>webex_room_reconcile($uid,['id'=>$next['request_id'],'evidence'=>'Synthetic review','confirm'=>'0'],time()));
+ webex_room_reconcile($uid,['id'=>$next['request_id'],'evidence'=>'Synthetic provider verification','confirm'=>'1'],time());
+ pd(comm_get('meeting.webex.room.'.$uid)[$next['request_id']]['state']==='owner reconciled'&&$webexCalls===1,'Review preserves the receipt without issuing or refreshing a token');
+}finally{
+ foreach($webexRoomEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);
+ comm_put('config',$webexRoomPrior);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.meeting.webex.room.'.$uid]);
+}
+echo "PASS: Webex guest owner binding, explicit consent, no token replay or concurrent issuance, and unresolved receipt recovery.\n";
