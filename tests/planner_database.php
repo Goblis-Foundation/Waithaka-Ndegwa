@@ -905,7 +905,7 @@ echo "PASS: independent offline exports, scoped deadline snapshots, encrypted re
 
 
 // Dedicated live voice lifecycle, entirely synthetic transport (never a paid call).
-$livePriorConfig=comm_config();$liveFlag=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$liveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');$geminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$geminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');
+$livePriorConfig=comm_config();$liveFlag=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$liveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');$geminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$geminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');$cameraFlag=getenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');
 try{
  comm_put('config',array_replace($livePriorConfig,['owner'=>$uid]));putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture-live-key');
  $liveSdp="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
@@ -939,14 +939,18 @@ try{
  pd(live_voice_current($uid)['current']['state']==='owner reconciled'&&count(live_voice_current($uid)['history'])===1,'Explicit expired-session reconciliation retains earlier session history');
 
  putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-gemini-live-key');
- $gemReq=['provider'=>'gemini','request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','consent'=>'1'];
+ $gemReq=['provider'=>'gemini','request_id'=>bin2hex(random_bytes(16)),'entity'=>'personal','consent'=>'1','camera_consent'=>'1'];
+ putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');
  $gemCalls=0;$gemToken='auth_tokens/'.str_repeat('f',32);
  $gemTransport=static function($key,$payload)use(&$gemCalls,$gemToken){$gemCalls++;pd($key==='fixture-gemini-live-key'&&$payload['uses']===1&&$payload['bidiGenerateContentSetup']['model']==='models/gemini-4-live'&&!isset($payload['fieldMask']),'Dedicated Gemini key, single use and full locked setup');return ['status'=>200,'data'=>['name'=>$gemToken,'expireTime'=>$payload['expireTime'],'newSessionExpireTime'=>$payload['newSessionExpireTime']]];};
  px(fn()=>live_voice_start($uid,array_replace($gemReq,['consent'=>'0']),time(),$gemTransport));
  px(fn()=>live_voice_start($uid,array_replace($gemReq,['sdp'=>$liveSdp]),time(),$gemTransport));
  pd($gemCalls===0,'Consent and transport validation precede Gemini token issuance');
+ px(fn()=>live_voice_start($uid,$gemReq,time(),$gemTransport));
+ pd($gemCalls===0,'Camera flag is required before token issuance');
+ putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED=1');
  $gemResponse=live_voice_start($uid,$gemReq,time(),$gemTransport);$gemRecord=live_voice_current($uid)['current'];
- pd($gemResponse['provider']==='gemini'&&$gemResponse['token']===$gemToken&&$gemRecord['provider']==='gemini'&&$gemRecord['state']==='token issued'&&$gemCalls===1,'Only the short-lived Gemini token is returned; no claim that audio has started');
+ pd($gemResponse['provider']==='gemini'&&$gemResponse['token']===$gemToken&&$gemRecord['provider']==='gemini'&&$gemRecord['state']==='token issued'&&$gemResponse['camera_authorized']===true&&$gemRecord['camera_authorized']===true&&$gemCalls===1,'Only the short-lived Gemini token is returned; no claim that audio has started');
  pd(!str_contains(json_encode(live_voice_current($uid)),$gemToken)&&!str_contains(json_encode($gemRecord),'fixture-gemini-live-key')&&!isset($gemRecord['token'],$gemRecord['provider_id']),'Shared ledger never stores Gemini bearer credential');
  px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
  px(fn()=>live_voice_start($uid,array_replace($gemReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$gemTransport));
@@ -958,7 +962,7 @@ try{
  live_voice_reconcile($uid,['id'=>$gemReq['request_id'],'confirm'=>'1','evidence'=>'Synthetic expiry and account review']);
  pd(live_voice_current($uid)['current']['state']==='owner reconciled'&&count(live_voice_current($uid)['history'])===2,'Gemini expiry reconciliation retains both previous OpenAI sessions');
 }finally{
- foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$liveFlag,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$liveKey,'WAITHAKA_GEMINI_LIVE_ENABLED'=>$geminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$geminiKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);
+ foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$liveFlag,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$liveKey,'WAITHAKA_GEMINI_LIVE_ENABLED'=>$geminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$geminiKey,'WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED'=>$cameraFlag]as$key=>$value)putenv($value===false?$key:$key.'='.$value);
  comm_put('config',$livePriorConfig);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.live_voice_record_key($uid)]);
 }
 echo "PASS: live voice consent, exact session ownership, safe synthetic handshake, single active session, hangup and manual recovery.\n";
