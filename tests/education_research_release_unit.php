@@ -39,6 +39,8 @@ $ok(!str_contains($view,'opportunity-path-grid')&&str_contains($view,'For Kenyan
 $ok(str_contains($view,'/opportunities?browse=all')&&str_contains($routes,'ol_directory_page_size($kind,$landing)')&&ol_directory_page_size('opportunity',true)===12&&ol_directory_page_size('opportunity')===36,'Double landing and full catalogue limits without losing browse-all route');
 $ok(str_contains($view,'rel="next"')&&str_contains($view,'rel="prev"')&&str_contains($view,'archive_page_path(')&&!str_contains($view,'View the full opportunity directory')&&!str_contains($view,'opportunity-directory-more'),'Next/Previous preserves the actual directory pagination without switching catalogue modes');
 $ok(str_contains($view,'opportunity-compact-card')&&str_contains($view,'Opening date')&&str_contains($view,'Closing date'),'Compact opportunity cards expose both date labels');
-$ok(str_contains($view,"'research'=>'Research'")&&str_contains($view,"'scholarship'=>'Scholarships'"),'Category navigation includes research and scholarships');
+require_once dirname(__DIR__).'/app/opportunity_categories.php';
+$labels=opportunity_public_categories();
+$ok(str_contains($view,'foreach(opportunity_public_categories()')&&($labels['research']??null)==='Research opportunities'&&($labels['scholarship']??null)==='Scholarships','Category navigation uses the canonical research and scholarship taxonomy');
 foreach($expectedTypes as$type=>$count)$ok($seen[$type]===$count,'Expected '.$count.' '.$type.' entries');
 if($fail){fwrite(STDERR,"FAIL: ".implode('; ',$fail)."\n");exit(1);}echo "PASS: education, scholarship and research opportunities are source-bounded, substantive and deadline-aware.\n";
