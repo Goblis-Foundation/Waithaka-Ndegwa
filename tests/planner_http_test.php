@@ -31,7 +31,7 @@ require_once dirname(__DIR__).'/app/workspace_reports.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
- global $base,$jar,$sessionIds;if(!preg_match('~^/write(?:/|\?|$)~',$path)||preg_match('/[\r\n]/',$path))throw new RuntimeException('Only loopback Writer routes allowed.');
+ global $base,$jar,$sessionIds;if((!preg_match('~^/write(?:/|\?|$)~',$path)&&$path!=='/hooks/zoom-meetings')||preg_match('/[\r\n]/',$path))throw new RuntimeException('Only loopback Writer routes allowed.');
  $headers=[];$ch=curl_init($base.$path);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',CURLOPT_PROTOCOLS=>CURLPROTO_HTTP,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>15,CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar,CURLOPT_HEADERFUNCTION=>static function($c,string $line)use(&$headers,&$sessionIds):int{$pair=explode(':',$line,2);if(count($pair)===2){$key=strtolower(trim($pair[0]));$headers[$key]=trim($pair[1]);if($key==='set-cookie'&&preg_match('/^PHPSESSID=([A-Za-z0-9,-]+)/',trim($pair[1]),$m))$sessionIds[$m[1]]=true;}return strlen($line);}]);
  if($fields!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($fields)]);
  $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);if($body===false)throw new RuntimeException('Loopback request failed.');return compact('body','status','headers');
@@ -48,6 +48,8 @@ try{
  ph_check(ph_request('/write/meetings/room')['status']===302&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===302,'Anonymous embedded meeting room and signature are private');
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===302,'Anonymous Webex guest issuance is private');
  ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===302,'Anonymous Teams issuance is private');
+ ph_check(ph_request('/hooks/zoom-meetings')['status']===405&&ph_request('/hooks/zoom-meetings',['event'=>'endpoint.url_validation'])['status']===404,'Public signed webhook is POST-only and disabled in the test runtime');
+ ph_check(ph_request('/write/meetings/events')['status']===302,'Private event notice register requires authentication');
  ph_check(ph_request('/write/meetings/host-policy')['status']===302,'Anonymous host policy is private');
  ph_check(ph_request('/write/project-workspace')['status']===302,'Anonymous AI projects workspace is private');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
@@ -204,6 +206,7 @@ try{
  ph_check(ph_request('/write/meetings/room')['status']===403&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===403,'Collaborator cannot access or authorize the owner meeting room');
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===403,'Collaborator cannot issue an owner guest token');
  ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===403,'Collaborator cannot issue an owner Teams token');
+ ph_check(ph_request('/write/meetings/events')['status']===403&&ph_request('/write/meetings/events',['action'=>'authorize'])['status']===403,'Collaborator cannot view or authorize private event notices');
  ph_check(ph_request('/write/meetings/host-policy')['status']===403&&ph_request('/write/meetings/host-policy',['action'=>'apply'])['status']===403,'Collaborator cannot read or apply owner host policy');
  ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create'])['status']===403,'Collaborator cannot authorize private artifact watches');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
@@ -1270,6 +1273,12 @@ try{
   $deniedTeams=ph_request('/write/meetings/room/teams-token',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'synthetic']);
   ph_check($deniedTeams['status']===409&&!str_contains($deniedTeams['body'],'guestToken')&&comm_get('meeting.teams.room.'.$actor,[])===$beforeTeams,'HTTP testing cannot request or retain a live ACS token');
   ph_check(ph_request('/write/meetings/room/teams-reconcile',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Teams reconciliation requires CSRF');
+  $noticePage=ph_request('/write/meetings/events');
+  ph_check($noticePage['status']===200&&str_contains($noticePage['body'],'Meeting event notices')&&str_contains($noticePage['body'],'Zoom event intake is disabled')&&str_contains($noticePage['headers']['cache-control']??'','no-store'),'Owner sees private disabled event notification controls');
+  $noticeBefore=comm_get('meeting.zoom.events.'.$actor,[]);
+  ph_check(ph_request('/write/meetings/events',['action'=>'authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Event authorization requires CSRF');
+  ph_check(ph_request('/write/meetings/events',['action'=>'authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','uuid'=>base64_encode(str_repeat('a',16))])['status']===200&&comm_get('meeting.zoom.events.'.$actor,[])===$noticeBefore,'Test runtime cannot create external event intake authorization');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.zoom.events.'.$actor,[])===$noticeBefore,'Test HTTP cannot use notice to initiate provider reads');
   $hostPage=ph_request('/write/meetings/host-policy');
   ph_check($hostPage['status']===200&&str_contains($hostPage['body'],'Google Meet host policy')&&str_contains($hostPage['body'],'Host policy is disabled')&&str_contains($hostPage['headers']['cache-control']??'','no-store'),'Host policy private and disabled in test runtime');
   $beforeHost=comm_get('meeting.host.policy.'.$actor,[]);
