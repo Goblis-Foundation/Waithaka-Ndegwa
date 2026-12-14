@@ -69,3 +69,22 @@ foreach(['https://evil.invalid/rec/meeting/transcript/download/fixture','https:/
 mt_check(mart_content_request('meetings_zoom_transcripts',$uuid2,$uuid2,'vtt')['url']===mart_zoom_transcript_endpoint($uuid2),'Zoom transcript import re-reads exact metadata, not a retained download address');
 $rejected=false;try{mart_content_request('meetings_zoom_transcripts',$uuid2,$uuid,'vtt');}catch(InvalidArgumentException){$rejected=true;}mt_check($rejected,'Different Zoom occurrence cannot be substituted');
 echo "PASS: Zoom exact occurrence and safe direct download boundaries.\n";
+
+$roomCfg=['key'=>'fixture-sdk-id','secret'=>'fixture-sdk-secret','numbers'=>['12345678901']];
+$roomNow=1800000000;$roomSigned=meeting_room_signature($roomCfg,'12345678901',$roomNow);
+[$header,$payload,$signature]=explode('.',$roomSigned['signature']);
+$decoded=json_decode(base64_decode(strtr($payload,'-_','+/')),true,16,JSON_THROW_ON_ERROR);
+mt_check($decoded===['appKey'=>'fixture-sdk-id','mn'=>'12345678901','role'=>0,'iat'=>$roomNow-30,'exp'=>$roomNow+1800,'tokenExp'=>$roomNow+1800]&&$roomSigned['expires']===$roomNow+1800,'Exact participant-only, short-lived SDK claims');
+mt_check(hash_equals(meeting_room_b64(hash_hmac('sha256',$header.'.'.$payload,'fixture-sdk-secret',true)),$signature)&&!str_contains(json_encode($roomSigned),'fixture-sdk-secret'),'SDK credential signs locally and never returns the secret');
+foreach(['12345678','0123456789','123456789012','https://zoom.us/j/12345678901',12345678901,['12345678901']]as$bad){$denied=false;try{meeting_room_number($bad);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Reject noncanonical meeting numbers');}
+$denied=false;try{meeting_room_signature($roomCfg,'22345678901',$roomNow);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Reject meetings outside explicit internal allowlist');
+mt_check(meeting_room_origin('https://meeting-client.example.net')==='https://meeting-client.example.net','Exact isolated HTTPS origin');
+foreach(['https://www.waithakandegwa.com','https://room.waithakandegwa.com','https://waithakandegwa.com','https://127.0.0.1','https://foo.localhost','https://room.example.net/','http://room.example.net','https://room.example.net:443','https://room.example.net?x=y','https://user@room.example.net','https://room..example.net']as$bad){$denied=false;try{meeting_room_origin($bad);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Do not trust same-site, non-HTTPS or ambiguous origins');}
+$roomEnv=[];foreach(['WAITHAKA_ZOOM_ROOM_ENABLED','WAITHAKA_ZOOM_ROOM_ORIGIN','WAITHAKA_ZOOM_ROOM_CLIENT_ID','WAITHAKA_ZOOM_ROOM_CLIENT_SECRET','WAITHAKA_ZOOM_ROOM_INTERNAL_MEETINGS']as$k)$roomEnv[$k]=getenv($k);
+try{
+ putenv('WAITHAKA_ZOOM_ROOM_ENABLED');$denied=false;try{meeting_room_config();}catch(RuntimeException){$denied=true;}mt_check($denied,'Disabled by default');
+ putenv('WAITHAKA_ZOOM_ROOM_ENABLED=1');putenv('WAITHAKA_ZOOM_ROOM_ORIGIN=https://meeting-client.example.net');putenv('WAITHAKA_ZOOM_ROOM_CLIENT_ID=fixture-sdk-id');putenv('WAITHAKA_ZOOM_ROOM_CLIENT_SECRET=fixture-sdk-secret');putenv('WAITHAKA_ZOOM_ROOM_INTERNAL_MEETINGS=12345678901,22345678901');
+ mt_check(meeting_room_config()['numbers']===['12345678901','22345678901'],'Dedicated runtime configuration and exact internal meeting list');
+ putenv('WAITHAKA_ZOOM_ROOM_INTERNAL_MEETINGS=12345678901,12345678901');$denied=false;try{meeting_room_config();}catch(RuntimeException){$denied=true;}mt_check($denied,'Duplicate internal allowlist rejected');
+}finally{foreach($roomEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);}
+echo "PASS: isolated Zoom room origin validation and exact participant-only SDK signature.\n";
