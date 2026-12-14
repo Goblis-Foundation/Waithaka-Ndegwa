@@ -13,9 +13,12 @@ function webex_room_destination(mixed $url):string{
     ($path==='/j.php'&&preg_match('/^MTID=m[a-fA-F0-9]{32}$/D',$query)))return $url;
  throw new InvalidArgumentException('Use a supported participant meeting link without passwords or host credentials.');
 }
-function webex_room_config():array{
+function webex_room_config(?int $uid=null):array{
  if(getenv('WAITHAKA_WEBEX_ROOM_ENABLED')!=='1')throw new RuntimeException('The embedded Webex pilot is not enabled.');
  $origin=meeting_room_origin(getenv('WAITHAKA_WEBEX_ROOM_ORIGIN'));
+ if($origin===getenv('WAITHAKA_ZOOM_ROOM_ORIGIN'))throw new RuntimeException('Use different isolated origins for Webex and Zoom.');
+ $owner=getenv('WAITHAKA_WEBEX_ROOM_OWNER_ID');
+ if(!is_string($owner)||!preg_match('/^[1-9][0-9]{0,9}$/D',$owner)||($uid!==null&&(string)$uid!==$owner))throw new RuntimeException('Bind the dedicated guest to its approved local owner.');
  $token=getenv('WAITHAKA_WEBEX_ROOM_SERVICE_TOKEN');
  $subject=getenv('WAITHAKA_WEBEX_ROOM_GUEST_SUBJECT');
  $name=getenv('WAITHAKA_WEBEX_ROOM_GUEST_NAME');
@@ -50,9 +53,9 @@ function webex_room_issue(int $uid,array $in,int $now,?callable $transport=null)
  if(($in['confirm']??null)!=='1')throw new InvalidArgumentException('Confirm the selected Webex destination and guest identity issuance.');
  if($transport===null&&(app_config('app_env')!=='production'||base_url()!=='https://www.waithakandegwa.com'))throw new RuntimeException('Webex guest authorization requires the canonical production Portal.');
  $id=$in['request_id']??null;if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new InvalidArgumentException('Reload the meeting room before authorizing.');
- $destination=webex_room_destination($in['meeting_number']??null);$cfg=webex_room_config();
+ $destination=webex_room_destination($in['meeting_number']??null);$cfg=webex_room_config($uid);
  if(!in_array($destination,$cfg['destinations'],true))throw new InvalidArgumentException('The exact Webex destination is not approved.');
- return comm_lock('meeting.webex.room.'.$uid,function()use($uid,$in,$id,$destination,$cfg,$now,$transport){
+ return comm_lock('meeting.webex.room.'.$uid,function()use($uid,$id,$destination,$cfg,$now,$transport){
   $key='meeting.webex.room.'.$uid;$rows=comm_get($key,[]);
   if(!is_array($rows)||count($rows)>=100)throw new RuntimeException('Review retained guest issuance receipts before another request.');
   if(isset($rows[$id]))throw new InvalidArgumentException('This request was already attempted. No automatic replay.');
@@ -68,5 +71,16 @@ function webex_room_issue(int $uid,array $in,int $now,?callable $transport=null)
    $row['state']='unconfirmed';$rows[$id]=$row;comm_put($key,$rows);
    throw new RuntimeException('Guest issuance was not confirmed. No automatic retry was made; use native Webex and review the retained receipt.');
   }
+ });
+}
+
+function webex_room_reconcile(int $uid,array $in,int $now):void{
+ if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new InvalidArgumentException('Owner access required.');
+ $id=$in['id']??null;$reference=$in['evidence']??null;
+ if(($in['confirm']??null)!=='1'||!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id)||!is_string($reference)||!mb_check_encoding($reference,'UTF-8')||mb_strlen(trim($reference))<5||mb_strlen($reference)>160||preg_match('/[\x00-\x1f\x7f]/',$reference))throw new InvalidArgumentException('Confirm the exact unresolved receipt and a non-sensitive provider verification reference.');
+ comm_lock('meeting.webex.room.'.$uid,function()use($uid,$id,$reference,$now){
+  $key='meeting.webex.room.'.$uid;$rows=comm_get($key,[]);$r=$rows[$id]??null;
+  if(!$r||!in_array($r['state'],['attempting','unconfirmed'],true)||($r['at']??PHP_INT_MAX)>$now-86400)throw new InvalidArgumentException('Review an unresolved request at least 24 hours old; elapsed time alone does not establish expiry.');
+  $r['state']='owner reconciled';$r['reconciled']=$now;$r['evidence']=trim($reference);$rows[$id]=$r;comm_put($key,$rows);
  });
 }
