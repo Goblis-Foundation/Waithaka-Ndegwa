@@ -167,6 +167,30 @@ function projectwork_preview(int $uid,array $p,array $r,array $t,array $in):arra
  if($allHistory||$history['ids'])$d['history_selection']=['ids'=>$history['ids'],'all'=>$allHistory,'digest'=>execproj_digest($history['rows'])];
  return $d+['digest'=>execproj_digest($d)];
 }
+/** A review is a local evidence annotation, never a provider outcome or
+ * a retry. Keep it outside the original attempt so a late result can finish. */
+function projectwork_attempt_review_basis(array $p,array $t,mixed $id,int $now):array{
+ $id=execproj_id($id);$d=$t['turns'][$id]??null;
+ if(!is_array($d)||($d['id']??null)!==$id||!in_array($d['state']??null,['attempting','unconfirmed'],true)||!is_int($d['attempted']??null)||$d['attempted']<1||$d['attempted']>$now||!is_int($d['project_version']??null)||$d['project_version']<1||$d['project_version']>(int)$p['version']||!is_string($d['digest']??null)||isset($d['response'])||isset($d['response_digest']))throw new InvalidArgumentException('Choose an unresolved local AI attempt.');
+ $preview=array_diff_key($d,array_flip(['digest','state','attempted','finished','usage']));
+ if(!hash_equals($d['digest'],execproj_digest($preview)))throw new InvalidArgumentException('Retained AI request integrity needs review.');
+ projectwork_provider(['mode'=>$d['mode'],'provider'=>$d['provider']]);
+ if($d['state']==='attempting'&&$now-$d['attempted']<900)throw new InvalidArgumentException('Allow the active attempt to finish; review an interrupted attempt after 15 minutes.');
+ return ['turn'=>$id,'request_digest'=>$d['digest'],'state'=>$d['state'],'attempted'=>$d['attempted'],'finished'=>$d['finished']??null];
+}
+function projectwork_attempt_review_record(array $p,array $t,array $in,int $now):array{
+ execproj_confirm($in);
+ $basis=projectwork_attempt_review_basis($p,$t,$in['turn']??null,$now);$digest=execproj_digest($basis);
+ if(!is_string($in['attempt_digest']??null)||!hash_equals($digest,$in['attempt_digest']))throw new InvalidArgumentException('Attempt outcome changed. Reload before recording a review.');
+ $note=projectwork_import_text($in['review_note']??null,1000);
+ $ref=projectwork_text($in['review_reference']??'','Non-sensitive evidence reference',160);
+ $history=$t['attempt_reviews'][$basis['turn']]??[];
+ if(count($history)>=8)throw new InvalidArgumentException('Attempt review history is full; retain the previous evidence.');
+ $last=$history?end($history):null;
+ if($last&&$last['basis']===$basis&&$last['note']===$note&&$last['reference']===$ref)throw new InvalidArgumentException('This exact attempt review is already retained.');
+ return ['basis'=>$basis,'note'=>$note,'reference'=>$ref,'reviewed_at'=>$now];
+}
+
 function projectwork_change(int $uid,string $pid,array $in,string $action):array{
  return comm_lock(projectwork_key($uid,$pid),static function()use($uid,$pid,$in,$action){
   $p=execproj_owned($uid,$pid);$r=projectwork_get($uid,$p);projectwork_exact($p,$r,$in);execproj_open($p);
@@ -183,7 +207,9 @@ function projectwork_change(int $uid,string $pid,array $in,string $action):array
    $r['threads'][$id]=$t;return projectwork_store($uid,$r);
   }
   $t=projectwork_thread($r,$in['thread']??null);$id=$t['id'];
-  if($action==='archive'){execproj_confirm($in);if(isset($t['pending']))throw new InvalidArgumentException('Discard the unsent preview before archiving.');$t['archived']=($in['archive']??'')==='1';}
+  if($action==='review-attempt'){
+   $review=projectwork_attempt_review_record($p,$t,$in,time());$t['attempt_reviews'][$review['basis']['turn']][]=$review;
+  }elseif($action==='archive'){execproj_confirm($in);if(isset($t['pending']))throw new InvalidArgumentException('Discard the unsent preview before archiving.');$t['archived']=($in['archive']??'')==='1';}
   elseif($action==='discard'){execproj_confirm($in);if(!isset($t['pending'])||($in['preview_digest']??null)!==$t['pending']['digest'])throw new InvalidArgumentException('Preview changed. Reload.');unset($t['pending']);}
   elseif($action==='prepare'){
    if($t['archived']||isset($t['pending'])||count($t['turns'])>=40)throw new InvalidArgumentException('Restore the conversation, review or discard its pending preview, or start a new conversation.');
