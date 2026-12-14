@@ -21,7 +21,7 @@ function mart_retention_plan(int $uid,array $in,int $now):array{
   if(!is_string($in['fingerprint']??null)||!hash_equals($b['fingerprint'],$in['fingerprint']))throw new InvalidArgumentException('The Google Meet account changed. Read the artifact again.');
   return ['service'=>$service,'provider'=>'google','entity'=>$entity,'title'=>'Google Meet transcript','binding'=>$b['binding'],'fingerprint'=>$b['fingerprint'],'transcript'=>$name,'format'=>'entries','identity'=>hash('sha256',publishing_json([$service,$b['binding'],$name]))];
  }
- if(!in_array($service,['meetings_microsoft_transcripts','meetings_webex_transcripts'],true))throw new InvalidArgumentException('Choose a selected Google Meet, Teams or Webex transcript. Zoom retention remains manual.');
+ if(!in_array($service,['meetings_microsoft_transcripts','meetings_webex_transcripts','meetings_zoom_transcripts'],true))throw new InvalidArgumentException('Choose a selected Google Meet, Teams, Webex or Zoom transcript.');
  $key=$in['selection']??null;$rev=$in['revision']??null;$format=$in['format']??null;
  if(!is_string($key)||!preg_match('/^[a-f0-9]{64}$/D',$key)||!is_string($rev)||!is_string($format))throw new InvalidArgumentException('Review the current transcript selection.');
  $stage=comm_get(mart_stage_key($service,$uid));if(($stage['owner']??null)!==$uid||($stage['service']??null)!==$service||($stage['revision']??null)!==$rev||($stage['expires']??0)<=$now||!isset($stage['rows'][$key]))throw new InvalidArgumentException('The selected artifact changed or expired. Read its current list again.');
@@ -50,8 +50,8 @@ function mart_retention_change(int $uid,array $in,int $now):array{
 function mart_retention_guard(array $r,int $uid):void{
  $current=mart_retention_rows($uid)[$r['id']]??null;
  if(!mart_retention_enabled()||!$current||$current['state']!=='running'||$current['version']!==$r['version']||$current['run']!==$r['run']||$r['expires']<=time())throw new RuntimeException('The exact retention authorization is no longer active.');
- $b=mart_watch_binding($r['provider'],$uid);
- if(!hash_equals($r['binding'],$b['binding']))throw new RuntimeException('The original artifact grant changed.');
+ if($r['provider']==='google'){$b=mart_watch_binding('google',$uid);if(!hash_equals($r['binding'],$b['binding']))throw new RuntimeException('The original artifact grant changed.');}
+ else mart_bound($r['service'],$uid,$r['binding']);
 }
 function mart_retention_work(int $uid,int $now,?callable $http=null,?callable $token=null,?callable $textHttp=null):array{
  mart_watch_owner($uid);
