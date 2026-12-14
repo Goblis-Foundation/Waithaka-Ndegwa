@@ -81,12 +81,15 @@ function gmeet_owned(string $id,int $uid): array {
     if($uid<1||!preg_match('/^[a-f0-9]{64}$/D',$id))throw new GoogleMeetException('Choose a saved private transcript.');
     $r=comm_get('meet.copy.'.$id);if(($r['owner']??0)!==$uid)throw new GoogleMeetException('This private transcript is unavailable.');return $r;
 }
-function gmeet_import(string $name,int $uid,string $fingerprint,?callable $http=null,?callable $tokenProvider=null): string {
+function gmeet_import(string $name,int $uid,string $fingerprint,?callable $http=null,?callable $tokenProvider=null,?string $entity=null,?callable $guard=null): string {
+    if($guard)$guard();
+    if($entity!==null&&portfolio_context($entity)==='unassigned')throw new GoogleMeetException('Choose an explicit transcript organisation.');
     $name=gmeet_name($name,'transcript');$c=gmeet_bound($uid,$fingerprint);$id=hash('sha256',$uid.'|'.$c['external_id'].'|'.$name);
-    if(comm_get('meet.copy.'.$id)){gmeet_owned($id,$uid);return $id;}
+    if(comm_get('meet.copy.'.$id)){ $saved=gmeet_owned($id,$uid);if($entity!==null&&($saved['entity']??null)!==$entity)throw new GoogleMeetException('This saved copy has a different or unassigned organisation. Review it manually.');return $id;}
     $headers=gmeet_headers($c,$tokenProvider);$send=$http??'publishing_http';$conference=explode('/transcripts/',$name)[0];
     $artifact=gmeet_artifact(gmeet_get($name,$headers,$send),'transcript',$conference);
     if($artifact['name']!==$name||$artifact['state']!=='FILE_GENERATED'||$artifact['end']==='')throw new GoogleMeetException('The selected transcript is not ready. Read its status again after Google finishes it.');
+    if($guard)$guard();
     $rows=gmeet_list($name.'/entries','transcriptEntries',$headers,$send);$entries=[];$seen=[];$bytes=0;$speakers=[];
     foreach($rows as$r){
         $entry=$r['name']??'';$text=$r['text']??null;$participant=$r['participant']??'';
@@ -98,11 +101,12 @@ function gmeet_import(string $name,int $uid,string $fingerprint,?callable $http=
         $entries[]=['speaker'=>$speakers[$participant],'text'=>$text,'start'=>gmeet_timestamp($r['startTime']??''),'end'=>gmeet_timestamp($r['endTime']??'')];
     }
     if(!$entries)throw new GoogleMeetException('No transcript entries were returned. They may be unavailable or outside Google’s retention period. Nothing was imported.');
-    return comm_lock('meet-owner-'.$uid,static function()use($uid,$fingerprint,$id,$c,$artifact,$entries){
-        gmeet_bound($uid,$fingerprint);$index=comm_get('meet.index.'.$uid,['ids'=>[]]);
-        if(comm_get('meet.copy.'.$id)){gmeet_owned($id,$uid);return $id;}
+    return comm_lock('meet-owner-'.$uid,static function()use($uid,$fingerprint,$id,$c,$artifact,$entries,$entity,$guard){
+        if($guard)$guard();gmeet_bound($uid,$fingerprint);$index=comm_get('meet.index.'.$uid,['ids'=>[]]);
+        if(comm_get('meet.copy.'.$id)){ $saved=gmeet_owned($id,$uid);if($entity!==null&&($saved['entity']??null)!==$entity)throw new GoogleMeetException('This saved copy has a different or unassigned organisation. Review it manually.');return $id;}
         if(count($index['ids'])>=100)throw new GoogleMeetException('Remove an older local copy before importing more than 100 transcripts.');
         $record=['id'=>$id,'owner'=>$uid,'account'=>$c['display_name'],'imported_at'=>time(),'artifact'=>$artifact,'entries'=>$entries];
+        if($entity!==null)$record['entity']=$entity;
         // Index first: a failed copy write leaves only an invisible index entry, never orphaned content.
         $index['ids']=array_values(array_unique([...$index['ids'],$id]));comm_put('meet.index.'.$uid,$index);comm_put('meet.copy.'.$id,$record);return $id;
     });
