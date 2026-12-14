@@ -70,8 +70,8 @@ function mart_timestamp(mixed $v):string {
 function mart_stage_key(string $service,int $uid):string {
  if(!isset(mart_services()[$service])||$uid<1)throw new InvalidArgumentException('Choose an artifact provider.');return 'meeting.artifacts.preview.'.$uid.'.'.$service;
 }
-function mart_discover(string $service,int $uid,array $in,?callable $http=null,?callable $token=null):array {
- $http??='publishing_http';$c=mart_ready($service,$uid);$fingerprint=mart_fingerprint($c);$p=$c['provider'];$meeting='';$title='';$rows=[];$limited=false;
+function mart_discover(string $service,int $uid,array $in,?callable $http=null,?callable $token=null,bool $retainPreview=true,?string $expectedFingerprint=null):array {
+ $http??='publishing_http';$c=mart_ready($service,$uid);$fingerprint=mart_fingerprint($c);if($expectedFingerprint!==null&&!hash_equals($fingerprint,$expectedFingerprint))throw new RuntimeException('The artifact account or grant changed. Review the connection again.');$p=$c['provider'];$meeting='';$title='';$rows=[];$limited=false;
  // Validate user selection before any network operation. Never fetch a pasted URL.
  if($p==='webex')$meeting=mart_id($in['meeting']??null);
  if($p==='microsoft'){
@@ -108,7 +108,7 @@ function mart_discover(string $service,int $uid,array $in,?callable $http=null,?
   $rows[$key]=['id'=>$id,'title'=>$title,'created'=>$created];
  }
  $preview=['owner'=>$uid,'service'=>$service,'provider'=>$p,'account'=>$c['display_name'],'fingerprint'=>$fingerprint,'meeting'=>$meeting,'rows'=>$rows,'limited'=>$limited,'observed'=>time(),'expires'=>time()+600,'revision'=>bin2hex(random_bytes(16))];
- mart_bound($service,$uid,$fingerprint);comm_lock('meeting.artifacts.'.$uid.'.'.$service,function()use($service,$uid,$preview){mart_bound($service,$uid,$preview['fingerprint']);comm_put(mart_stage_key($service,$uid),$preview);});
+ mart_bound($service,$uid,$fingerprint);if($retainPreview)comm_lock('meeting.artifacts.'.$uid.'.'.$service,function()use($service,$uid,$preview){mart_bound($service,$uid,$preview['fingerprint']);comm_put(mart_stage_key($service,$uid),$preview);});
  return $preview;
 }
 function mart_content_request(string $service,string $meeting,string $id,string $format):array {
