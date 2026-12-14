@@ -23,6 +23,8 @@ function activation_definitions(): array {
         340=>['title'=>'Jikimu & Waithaka institutional course access','path'=>'/write/foundation-access','action'=>'Review Foundation Course access','next'=>'Verify uncapped source-owned Jikimu access and Waithaka private innovation review, sponsored or direct-waiver referral, no Waithaka invoice, free learner access, one-account handoff and actual course activation. Other integrated organisations retain their reviewed places and deposit arrangements. Separate source deployment, public status, approved sponsorship/waiver, Jikimu credit, private learner evidence and verified financial settlement.'],
         353=>['title'=>'Personal applications and outcomes','path'=>'/write/applications','action'=>'Review personal submission evidence','next'=>'Record only actual individual applications with source and submission evidence. Keep institutional proposals and opportunity research separate. Confirm genuine outcomes and actual receipts independently.'],
         393=>['title'=>'Executive AI and project operations','path'=>'/write/ai','action'=>'Review executive AI workspace','next'=>'Complete the original document-to-action, meeting, calendar and booking requirements; preserve native ChatGPT projects and independently activate the private MCP connection. OpenAI leads implementation and coding, Claude audits and checks, Gemini, Microsoft and AWS assist. Verify provider credentials, exact revision, spending controls, approved source scope and separate Codex/Claude Code runtime acceptance. Retain every unresolved task and release gate.'],
+        438=>['title'=>'KRA eTIMS fiscal integration','path'=>'/write/jobs#kra-services','action'=>'Review fiscal readiness','next'=>'Confirm exact taxpayer and branch enrollment, sandbox device/classification/rounding and issuance reconciliation, certification and separate production approval. Local fiscal preparation and receipts do not establish statutory issuance.'],
+        446=>['title'=>'Whole-system capability and acceptance','path'=>'/write/reconciliation','action'=>'Review full implementation register','next'=>'Work through every original P0/P1 checklist group, including shared records, document lifecycle, reviewed workflows, finance, mobility, travel, public journeys, SEO, portfolio and AI governance. Verify independently with security, device and provider evidence; retain the original issue until its criteria are met.'],
 
     ];
 }
@@ -92,6 +94,7 @@ function activation_release_receipts():array {
   287=>[
    ['pr'=>416,'run'=>48940516514,'state'=>'Failed precondition','label'=>'Earlier Ready/Green guard stopped deployment'],
    ['pr'=>420,'run'=>48944955924,'state'=>'Production passed','label'=>'Stable exact-version health checks'],
+   ['pr'=>479,'run'=>49218388289,'state'=>'Production passed after retry','label'=>'Article autosave release; initial artifact-service failure retained','date'=>'14 December 2026'],
   ],
   288=>[
    ['pr'=>422,'run'=>48947008067,'state'=>'Production passed','label'=>'International SEO and canonical discovery'],
@@ -101,6 +104,13 @@ function activation_release_receipts():array {
   393=>[
    ['pr'=>421,'run'=>48945484348,'state'=>'Production passed','label'=>'Scoped project and milestone bridge'],
    ['pr'=>425,'run'=>48951280493,'state'=>'Production passed','label'=>'AI article production and photography'],
+   ['pr'=>504,'run'=>49333307003,'state'=>'Production passed','label'=>'Integrated AI, four-platform meetings and budget oversight','date'=>'14 December 2026'],
+  ],
+  438=>[
+   ['pr'=>444,'run'=>48983022023,'state'=>'Production passed','label'=>'Sandbox reference and device foundation; no fiscal issuance','date'=>'12 December 2026'],
+  ],
+  446=>[
+   ['pr'=>504,'run'=>49333307003,'state'=>'Production passed','label'=>'Integrated release only; umbrella acceptance remains open','date'=>'14 December 2026'],
   ],
  ];
 }
@@ -160,7 +170,9 @@ function activation_assess(array $facts): array {
         288=>'Additional requested capabilities remain subject to implementation and entitlement review. SEO releases #422–424 passed production; actual indexing, search metrics and provider grants remain independently unverified. This local read does not infer provider support.',
         340=>$jikimuText,
         353=>'Private application records require owner-entered submission and outcome evidence. This local acceptance overview does not inspect or infer personal mailbox, portal, award or settlement activity.',
-        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; successor 48940904739 and cumulative 48942015095 subsequently passed application, AWS and live public acceptance. Production #421 and #425 subsequently passed. Private authenticated runtime acceptance remains required. This local read does not verify live inference, native project inventory, plugin connection or coding-agent execution.'
+        393=>'Executive AI and project software is retained. Production #415 succeeded; #416 failed the Ready/Green deployment precondition without faulty public-route samples; successor 48940904739 and cumulative 48942015095 subsequently passed application, AWS and live public acceptance. Production #421 and #425 subsequently passed. Integrated release #504 passed production run 49333307003 on 14 December 2026. Private authenticated runtime acceptance remains required. This local read does not verify live inference, meeting provider activation, native project inventory, plugin connection or coding-agent execution.',
+        438=>'Sandbox foundation #444 passed production run 48983022023. Local preparation, reference-data and device utilities do not establish an actual KRA sandbox call, signed fiscal receipt, certification or statutory invoice.',
+        446=>'The original whole-system audit remains open. Integrated release #504 passed production run 49333307003; this is evidence for that software release only, not verification of every original checklist group, security requirement or external entitlement.'
     ];
     $rows=[];$releaseReceipts=activation_release_receipts();
     foreach(activation_definitions()as $number=>$definition) {
