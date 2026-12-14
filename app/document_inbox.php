@@ -158,7 +158,7 @@ function docbox_provider_label(array $ps):string{
  * file or financial statement. No provider calls are made here. */
 function docbox_meeting_transcript(array $r):bool {
  $p=$r['provider_source']??[];
- return ($r['format']??null)==='txt'&&empty($p['kind'])&&in_array($p['provider']??null,['webex','microsoft'],true)&&in_array($p['format']??null,['vtt','unattributed'],true)&&is_string($p['reference']??null)&&preg_match('/^[a-f0-9]{64}$/D',$p['reference'])===1;
+ return ($r['format']??null)==='txt'&&empty($p['kind'])&&in_array($p['provider']??null,['webex','microsoft','zoom'],true)&&in_array($p['format']??null,['vtt','unattributed'],true)&&is_string($p['reference']??null)&&preg_match('/^[a-f0-9]{64}$/D',$p['reference'])===1;
 }
 function docbox_transcript_line(mixed $value,string $label):int {
  if((!is_string($value)&&!is_int($value))||!preg_match('/^[1-9][0-9]{0,5}$/D',(string)$value))throw new InvalidArgumentException('Enter a valid '.$label.' physical line number.');
@@ -171,7 +171,7 @@ function docbox_transcript_handoff(int $uid,string $id,array $in):array {
  if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm authorised retention of the selected transcript excerpt.');
  return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in){
   $r=docbox_owned($uid,$id);docbox_version($r,$in);
-  if(!docbox_meeting_transcript($r))throw new InvalidArgumentException('Choose a retained Teams or Webex provider transcript.');
+  if(!docbox_meeting_transcript($r))throw new InvalidArgumentException('Choose a retained Teams, Webex or Zoom provider transcript.');
   $entity=portfolio_record_context($r);
   if($entity==='unassigned')throw new InvalidArgumentException('Use a transcript retained in an explicitly classified organisation.');
   $date=comm_date($in['meeting_date']??'');$raw=docbox_text(docbox_bytes($r));$lines=explode("\n",$raw);
