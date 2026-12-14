@@ -33,6 +33,7 @@ function publishing_services(): array {
         'google_gmail_draft'=>['name'=>'Gmail private drafts','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/gmail.compose']),'description'=>'Create branded drafts in the confirmed mailbox for your review. Google grants compose and sending rights; this website only creates drafts and has no Gmail send endpoint.'],
         'google_booking'=>['name'=>'Website booking calendar','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/calendar.calendarlist.readonly','https://www.googleapis.com/auth/calendar.freebusy','https://www.googleapis.com/auth/calendar.events.owned']),'description'=>'Create, reschedule and cancel website appointments in one owned calendar you confirm. Sends invitations to booking attendees and creates Google Meet links. Google grants event access to calendars you own; this website restricts writes to the one confirmed destination. Separate from existing read-only connections.'],
         'google_drive' => ['name'=>'Google Drive selected files','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/drive.file']),'description'=>'Use Google Picker to select a Google Doc and import its plain text as a private draft. Import selected documents or explicitly review creation of new private Docs and Sheets in My Drive. Existing documents are not overwritten.'],
+        'google_meet_host' => ['name'=>'Google Meet host policy','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/meetings.space.settings']),'description'=>'Separate settings grant for selected, allowlisted inactive meeting spaces. Review and explicitly apply one restriction at a time. No recording, invitations, participant removal, meeting termination or mail actions.'],
         'google_meet' => ['name'=>'Google Meet artifacts','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/meetings.space.readonly']),'description'=>'Read existing meeting artifacts for your confirmed account. Explicitly select a transcript to retain privately. No recording activation, meeting changes, broad Drive access or automatic publication.'],
         'google_tasks' => ['name'=>'Google Tasks selected list','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/tasks']),'description'=>'Separate Tasks permission. Google grants management of your tasks; this website creates only individually reviewed tasks in the single list you confirm. No automatic two-way sync or deletion.'],
         'google_postmaster' => ['name'=>'Google Postmaster Tools','provider'=>'google','scopes'=>array_merge($identity,['https://www.googleapis.com/auth/postmaster.readonly']),'description'=>'Read mail reputation and delivery statistics for a verified sender domain. Low-volume domains may have no report.'],
@@ -75,7 +76,7 @@ function publishing_client(string $provider): array {
 function publishing_client_namespace(string $service): string {
     $definition = publishing_services()[$service] ?? null;
     if (!$definition) throw new RuntimeException('Unknown connection service.');
-    return $service === 'facebook_profile'||isset(mart_services()[$service]) ? $service : $definition['provider'];
+    return in_array($service,['facebook_profile','google_meet_host'],true)||isset(mart_services()[$service]) ? $service : $definition['provider'];
 }
 function publishing_service_client(string $service): array {
     return publishing_client(publishing_client_namespace($service));
@@ -225,6 +226,7 @@ function publishing_oauth_complete(string $service, string $code, array $state, 
     // We still verify account/resource access by calling its provider below.
     $required = array_values(array_filter($definition['scopes'],static fn($s)=>!in_array($s,['openid','profile','email','offline.access'],true)));
     foreach ($required as $scope) if (!in_array($scope,$scopes,true)) throw new RuntimeException('A required permission was declined. Start the connection again when you want to enable this feature.');
+    if($service==='google_meet_host')meet_host_scopes($scopes);
     $observed = publishing_provider_identity($service,$token);
     publishing_save_observed_connection($service,$token,$scopes,$observed,$userId);
 }
@@ -256,7 +258,7 @@ function publishing_provider_identity(string $service, array &$token): array {
                 foreach ($response['accountSummaries'] ?? [] as $account) foreach ($account['propertySummaries'] ?? [] as $property) $resources[] = ['id'=>$property['property'],'name'=>$property['displayName'] ?? $property['property'],'type'=>'ga4_property'];
                 $page = (string)($response['nextPageToken'] ?? ''); if ($page === '') break;
             }
-        } elseif (in_array($service,['google_calendar','google_booking','google_gmail_read','google_gmail_draft','google_drive','google_meet','google_tasks','google_postmaster'],true)) {
+        } elseif (in_array($service,['google_calendar','google_booking','google_gmail_read','google_gmail_draft','google_drive','google_meet','google_meet_host','google_tasks','google_postmaster'],true)) {
             $resources = google_workspace_identity($service,$who,$access);
             if($service==='google_booking')$resources=array_values(array_filter($resources,static fn($r)=>($r['access']??'')==='owner'));
         } else {
@@ -420,7 +422,7 @@ function publishing_access_token(array $connection): string {
     $expires = $credentials['expires_at'] ?? null;
     if ($expires && (int)$expires <= time()+120) {
         $provider = $connection['provider'];
-        $client = publishing_client($provider);
+        $client = ($connection['service']??null)==='google_meet_host'?publishing_service_client('google_meet_host'):publishing_client($provider);
         $refresh = (string)($credentials['refresh_token'] ?? '');
         if ($refresh === '' || !in_array($provider,['google','x'],true)) throw new PublishingRemoteException('This access token has expired. Reconnect this account.',401);
         $body = $client + ['grant_type'=>'refresh_token','refresh_token'=>$refresh];
@@ -433,6 +435,10 @@ function publishing_access_token(array $connection): string {
             throw $e;
         }
         if (empty($updated['access_token'])) throw new PublishingRemoteException('The provider did not refresh access. Reconnect this account.',401);
+        if(($connection['service']??null)==='google_meet_host'&&isset($updated['scope'])){
+            if(!is_string($updated['scope']))throw new RuntimeException('Invalid Meet host refresh scope.');
+            meet_host_scopes(preg_split('/[ ,]+/',trim($updated['scope'])));
+        }
         $credentials = array_merge($credentials,$updated);
         $credentials['expires_at'] = time() + (int)($updated['expires_in'] ?? 3600);
         db()->prepare('UPDATE publishing_connections SET credentials_encrypted=? WHERE id=? AND external_id=?')->execute([encrypt_secret(publishing_json($credentials)),$connection['id'],$connection['external_id']]);
