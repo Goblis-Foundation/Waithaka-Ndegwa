@@ -44,6 +44,7 @@ function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessio
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
+ ph_check(ph_request('/write/voice/live')['status']===302&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===302,'Anonymous live voice page and handshake are private');
  ph_check(ph_request('/write/project-workspace')['status']===302,'Anonymous AI projects workspace is private');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
@@ -184,6 +185,7 @@ try{
  ph_check(ph_request('/write/article-studio?id=1')['status']===403&&ph_request('/write/article-photos?id=1')['status']===403,'Collaborator cannot access owner article production or photo placement');
  ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
  $coverageCollaborator=ph_request('/write/program');ph_check($coverageCollaborator['status']===200&&!str_contains($coverageCollaborator['body'],'aria-label="Selected calendar coverage"'),'Collaborator cannot inspect owner calendar coverage');
+ ph_check(ph_request('/write/voice/live')['status']===403&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===403,'Collaborator cannot open or start owner live voice');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
   comm_put('config',array_replace($savedOwnerConfig,['owner'=>$actor]));
@@ -1227,6 +1229,13 @@ try{
    }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
 
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.projectwork_key($actor,$aiProject['id'])]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
+  $livePage=ph_request('/write/voice/live');ph_check($livePage['status']===200&&str_contains($livePage['body'],'Live AI conversation')&&str_contains($livePage['headers']['cache-control']??'','no-store'),'Private owner live conversation page uses no-store');
+  ph_check(ph_request('/write/voice/live/session')['status']===405,'Session endpoint only permits POST');
+  ph_check(ph_request('/write/voice/live/session',['action'=>'start','csrf'=>'invalid'])['status']===419,'Handshake requires CSRF');
+  $liveCsrf=ph_form(ph_request('/write/ai')['body'],'infer')['csrf'];
+  $beforeLive=comm_get(live_voice_record_key($actor));
+  $deniedLive=ph_request('/write/voice/live/session',['action'=>'start','csrf'=>$liveCsrf,'consent'=>'1','entity'=>'personal','request_id'=>bin2hex(random_bytes(16)),'sdp'=>'synthetic']);
+  ph_check($deniedLive['status']===409&&str_contains($deniedLive['body'],'disabled in test mode')&&comm_get(live_voice_record_key($actor))===$beforeLive,'HTTP test cannot issue live provider handshake or retain synthetic receipt');
   // Local AI budget controls; all amounts are synthetic and no billing API is called.
   $spendMonth=gmdate('Y-m');$spendPath='/write/ai?usage=1&spend_month='.$spendMonth;
   $spendPage=ph_request($spendPath);ph_check($spendPage['status']===200&&str_contains($spendPage['body'],'AI budgets and spending alerts'),'Private AI budget register renders in existing owner centre');
