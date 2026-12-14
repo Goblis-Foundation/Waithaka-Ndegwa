@@ -34,11 +34,11 @@ function not_found(): never {
 function person_schema(): array {
     return [
         '@context'=>'https://schema.org','@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about'),
-        'image'=>asset('images/journey/conversation.webp'),'birthPlace'=>['@type'=>'Place','name'=>'Nyeri Town, Kenya'],'alumniOf'=>[['@type'=>'CollegeOrUniversity','name'=>'The Riara University']],
-        'description'=>'On the frontlines of social change in Africa, building practical solutions to some of the world’s most pressing social, economic, and environmental challenges.',
+        'image'=>asset('images/journey/conversation.webp'),
+        'description'=>professional_profile_summary(),
         'jobTitle'=>['Social entrepreneur','Innovation strategist','Ecosystem builder'],
         'sameAs'=>array_values(social_links()),
-        'knowsAbout'=>['Social entrepreneurship','Agribusiness','National infrastructure','Innovation','Travel','Renewable energy','Regenerative agriculture','Circular economy','Impact investment','Education','Inclusive economic growth'],
+        'knowsAbout'=>array_column(professional_focus_areas(),'label'),
     ];
 }
 
@@ -49,7 +49,7 @@ if ($path === '/') {
         'publisher'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')],
         'potentialAction'=>['@type'=>'SearchAction','target'=>url('/search?q={search_term_string}'),'query-input'=>'required name=search_term_string'],
         'inLanguage'=>'en',
-        'audience'=>['@type'=>'Audience','audienceType'=>'Readers worldwide interested in African development, social entrepreneurship, agribusiness, infrastructure, innovation and travel']
+        'audience'=>['@type'=>'Audience','audienceType'=>'Readers worldwide interested in entrepreneurship, agribusiness, infrastructure, technology, sustainability, travel and culture']
     ]];
     $homeOpportunities=array_values(array_filter(desk_public_list('opportunity'),static fn($r)=>opportunity_person_visible_record($r)&&ol_directory_match(ol_public_record($r),'') ));
     opportunity_sort_deadline($homeOpportunities);$homeOpportunities=array_slice($homeOpportunities,0,4);
@@ -111,7 +111,7 @@ if (preg_match('~^/my-thoughts/([a-z0-9-]+)$~',$path,$m)) {
 
 if ($path === '/about') {
     $profile=['@context'=>'https://schema.org','@type'=>'ProfilePage','mainEntity'=>person_schema(),'url'=>url('/about'),'name'=>'About Waithaka Ndegwa'];
-    render('about',['page'=>'about','schema'=>[$profile],'seo'=>['title'=>'About Waithaka Ndegwa · My Story & Goal 2030','description'=>'From Nyeri and Endarasha to Bosco Boys Nairobi, business lessons and a lean-startup journey towards Goal 2030. Read Waithaka Ndegwa’s personal story.','canonical'=>url('/about')]]);
+    render('about',['page'=>'about','schema'=>[$profile],'seo'=>['title'=>'About Waithaka Ndegwa · Work, Passions & Purpose','description'=>professional_profile_summary(),'canonical'=>url('/about')]]);
     exit;
 }
 

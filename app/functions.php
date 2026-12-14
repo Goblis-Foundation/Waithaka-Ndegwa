@@ -6,6 +6,7 @@ require_once __DIR__.'/article_groups.php';
 require_once __DIR__.'/editorial_visibility.php';
 require_once __DIR__.'/location.php';
 require_once __DIR__.'/email_design.php';
+require_once __DIR__.'/professional_profile.php';
 
 function app_config(?string $key = null, mixed $default = null): mixed {
     global $CONFIG;
@@ -456,6 +457,7 @@ function writer_save_post(array $input, int $userId, bool $publish, ?string $ima
         $base['status'] = $existing['status'];
         if (writer_is_public($existing)) $base['published_at'] = $existing['published_at'];
         $fields = writer_post_fields($input, $base, $image);
+        if ($publish && ($existing['slug']??'')==='impact-driven-inspiration' && professional_retired_story_material($fields)) throw new InvalidArgumentException('Remove the superseded personal profile material before publishing this article.');
         if ($publish && !$fields['category_id']) throw new InvalidArgumentException('Choose a topic before publishing.');
         if ($publish && plain_text($fields['content_html']) === '' && !str_contains($fields['content_html'], '<img')) throw new InvalidArgumentException('Add the article before publishing.');
         if (!$id) {
@@ -585,7 +587,7 @@ function wn_social_default_url(): string {
 function seo_defaults(): array {
     return [
         'title'=>'Waithaka Ndegwa',
-        'description'=>'Waithaka Ndegwa shares personal experience and views from Africa on social entrepreneurship, agribusiness, infrastructure, innovation and travel, connecting East African realities with global ideas.',
+        'description'=>'Waithaka Ndegwa shares perspectives on social entrepreneurship, agribusiness, infrastructure, innovation, energy, environmental sustainability, travel and culture.',
         'canonical'=>url('/'),
         'image'=>wn_social_default_url(),
         'type'=>'website',
