@@ -137,10 +137,16 @@ def verify():
         raise RuntimeError('Kenya-first intake or suitability controls missing')
     if 'no-store' not in headers.get('Cache-Control','') or 'noindex' not in p.robots:raise RuntimeError('Private intake boundary changed')
     home,_=read('/');about,_=read('/about');verify_shared_asset(home)
-    for marker in ['A meaningful life,','shared with others.']:
-        if marker not in home or marker not in about:raise RuntimeError('Personal-purpose enrichment missing')
-    for marker in ['My faith in God','People and nature in harmony','full high school education','The Riara University','Goal 2030','Why I write']:
-        if marker not in about:raise RuntimeError('Required personal story/purpose marker missing')
+    for marker in ['Building with purpose.','Areas of focus','Energy &amp; Environmental Sustainability','Innovation &amp; Technology']:
+        if marker not in home or marker not in about:raise RuntimeError('Professional focus missing: '+marker)
+    for marker in ['Integrity and accountability','People and nature in harmony','Goal 2030','Why I write']:
+        if marker not in about:raise RuntimeError('Required professional purpose marker missing')
+    media,_=read('/professional-information');story,_=read('/my-thoughts/impact-driven-inspiration')
+    for path,html in [('/',home),('/about',about),('/professional-information',media),('/my-thoughts/impact-driven-inspiration',story)]:
+        lowered=html.lower()
+        for retired in ['bosco boys','salesians of don bosco','riara university','gakanga primary school','morrisson primary school','muhuri muchiri high school','mjengo university','early-learning','"alumniof"','full high school education','my educational journey']:
+            if retired in lowered:raise RuntimeError('Superseded personal material on '+path)
+    if 'My Work, Passions and Purpose' not in story:raise RuntimeError('Professional introduction was not refreshed')
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
     if not {BASE+'/explore',BASE+'/advertise',BASE+'/advertising-policy',BASE+'/monthly-roundup'}<=set(urls):raise RuntimeError('Public discovery routes absent from sitemap')
     if any(urlparse(u).path.startswith(('/promote','/client','/write','/portal')) or '?' in u for u in urls):raise RuntimeError('Private or parameterised URL in public sitemap')

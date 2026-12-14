@@ -98,7 +98,7 @@ const fs=require('node:fs');
  check(await page.locator('.home-hero a[href$="/my-thoughts"]').count()===1,'Direct article destination remains in hero');
  check(await page.locator('.home-hero a[href$="/opportunities"]').count()===1,'Direct individual-opportunity destination remains in hero');
  check(await page.locator('main > section').evaluateAll(nodes=>nodes.findIndex(n=>n.classList.contains('experience-explore'))<nodes.findIndex(n=>n.classList.contains('personal-home-story'))),'Task choices precede biography');
- check(await page.locator('.personal-home-purpose h2').count()===1&&/A meaningful life,\s*shared with others\./.test(await page.locator('.personal-home-purpose h2').innerText()),'Previously approved personal purpose remains visible on the redesigned home');
+ check(await page.locator('.personal-home-purpose h2').count()===1&&/Building with purpose\./.test(await page.locator('.personal-home-purpose h2').innerText()),'Previously approved personal purpose remains visible on the redesigned home');
  check(await page.locator('.personal-home-purpose a[href$="/about#personal-values"]').count()===1,'Personal purpose retains direct access to the detailed values');
  check(await page.locator('main > section').evaluateAll(nodes=>nodes.findIndex(n=>n.classList.contains('home-opportunities'))<nodes.findIndex(n=>n.classList.contains('personal-home-purpose'))),'Opportunity discovery precedes personal purpose');
  check(await page.locator('.site-footer a').filter({hasText:'Weekly updates'}).count()===0,'Obsolete weekly footer promise is removed');

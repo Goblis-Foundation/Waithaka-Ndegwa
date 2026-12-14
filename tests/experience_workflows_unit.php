@@ -70,9 +70,14 @@ $locationValues=[];$locationPrefix='unit-profile';ob_start();include dirname(__D
 uxcheck(str_contains($html,'value="Kenya" selected')&&str_contains($html,'value="+254"'),'Rendered profile defaults are correct.');
 foreach(['county','sub_county','city','region','district','phone']as$name)uxcheck(str_contains($html,'name="'.$name.'"'),'Shared profile control: '.$name);
 uxcheck(str_contains($html,'Town / Area'),'Consistent owner-requested Town / Area label.');
-$purpose=file_get_contents(dirname(__DIR__).'/views/personal_purpose.php');uxcheck(str_contains($purpose,'My faith in God')&&str_contains($purpose,'People and nature in harmony')&&str_contains($purpose,'Salesians of Don Bosco'),'User-supplied personal convictions and gratitude are included.');
+$purpose=file_get_contents(dirname(__DIR__).'/views/personal_purpose.php');uxcheck(str_contains($purpose,'Building with purpose.')&&str_contains($purpose,'People and nature in harmony')&&str_contains($purpose,'Integrity and accountability'),'Professional values are included.');
 uxcheck(!str_contains($purpose,'affordable rates')&&!str_contains($purpose,'Joel Osteen')&&!str_contains($purpose,'guarantee your success'),'No unsupported fees, borrowed quotation or guarantee is added.');
-$about=file_get_contents(dirname(__DIR__).'/views/about.php');uxcheck(str_contains($about,'Nyeri Town')&&str_contains($about,'The Riara University')&&str_contains($about,'“Mjengo University”')&&str_contains($about,'full high school education'),'Previously corrected biography remains.');
+$about=file_get_contents(dirname(__DIR__).'/views/about.php');require_once dirname(__DIR__).'/app/professional_profile.php';
+uxcheck(str_contains($about,'partials_professional_focus.php')&&str_contains($about,'My work')&&!str_contains($about,'id="education"'),'About is focused on professional work.');
+uxcheck(count(professional_focus_areas())===6&&isset(professional_focus_areas()['sustainability'],professional_focus_areas()['innovation']),'Six connected focus areas include sustainability and technology.');
+foreach(['about.php','home.php','personal_purpose.php','profile_statement.php','media_centre.php']as$file)uxcheck(!professional_retired_story_material(file_get_contents(dirname(__DIR__).'/views/'.$file)),'No retired personal material in '.$file);
+uxcheck(!professional_retired_story_material('Scholarships and research opportunities for individuals'),'Independent educational opportunities remain legitimate.');
+uxcheck(professional_retired_story_material('Bosco Boys')&&professional_retired_story_material('/assets/images/journey/early-learning-480w.webp'),'Retired biography and direct photograph recognized.');
 $js=file_get_contents(dirname(__DIR__).'/assets/js/unified-experience.js');uxcheck(!preg_match('/localStorage|sessionStorage|\bfetch\s*\(|XMLHttpRequest|\.submit\s*\(/',$js),'Shared enhancement performs no storage, provider call or implicit form submission.');
 uxcheck(!str_contains($js,'innerHTML')&&str_contains($js,'textContent'),'Review text cannot inject HTML.');
 echo 'PASS: '.$n." shared-profile, suitability, source-content, navigation and SEO checks.\n";
