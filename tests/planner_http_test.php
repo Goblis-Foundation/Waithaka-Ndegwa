@@ -1142,6 +1142,25 @@ try{
    ph_check(str_contains(ph_request($importedPath,$staleSend)['body'],'document changed')&&projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']===$pending,'Changed original review blocks send before provider configuration');
    ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard changed preview and retain imported history');
    ph_check(execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No native, source, project plan or external AI mutation from selected import and evidence review');
+   // Use reviewed minutes from the existing meeting workbench, not raw transcripts.
+   $meetingFixtures=[];
+   try{
+    $meetingNote=workspace_note_save($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Fixture same-entity meeting','date'=>'2026-12-11','entity'=>'ubunifu-institute','notes'=>'ORIGINAL-PRIVATE-MEETING-NOTES','report'=>'']);$meetingFixtures[]=$meetingNote;
+    $meetingReview=meeting_store($actor,$meetingNote,[],array_replace(meeting_blank(),['summary'=>'MEETING-SELECTED-TEXT and MEETING-UNSELECTED-TEXT','decisions'=>'UNSELECTED-DECISION']),'reviewed','manual');
+    $otherMeeting=workspace_note_save($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'OTHER-MEETING-PRIVATE-TITLE','date'=>'2026-12-11','entity'=>'goblis-foundation','notes'=>'Other source','report'=>'']);$meetingFixtures[]=$otherMeeting;
+    $otherReview=meeting_store($actor,$otherMeeting,[],array_replace(meeting_blank(),['summary'=>'Other private meeting summary']),'reviewed','manual');
+    $meetingPage=ph_request($importedPath);ph_check(str_contains($meetingPage['body'],'Fixture same-entity meeting')&&!str_contains($meetingPage['body'],'OTHER-MEETING-PRIVATE-TITLE')&&!str_contains($meetingPage['body'],'MEETING-UNSELECTED-TEXT'),'Project meeting selector exposes only same-entity current review metadata');
+    $meetingPrep=array_replace(ph_form($meetingPage['body'],'prepare'),['mode'=>'lead','provider'=>'openai','prompt'=>'Review a selected meeting decision','meeting_token'=>projectwork_meeting_token($meetingNote,$meetingReview),'meeting_field'=>'summary','meeting_excerpt'=>'MEETING-SELECTED-TEXT']);
+    ph_check(str_contains(ph_request($importedPath,array_replace($meetingPrep,['meeting_token'=>projectwork_meeting_token($otherMeeting,$otherReview),'meeting_excerpt'=>'Other private meeting summary']))['body'],'exact project organisation'),'Cross-entity meeting review rejected');
+    ph_check(str_contains(ph_request($importedPath,array_replace($meetingPrep,['meeting_excerpt'=>'Invented meeting quote']))['body'],'exact excerpt'),'Fabricated meeting evidence rejected');
+    ph_check(ph_request($importedPath,$meetingPrep)['status']===302,'Select exact reviewed meeting excerpt for a local preview');
+    $meetingPending=projectwork_get($actor,$aiProject)['threads'][$importedId]['pending'];
+    ph_check(str_contains($meetingPending['source'],'MEETING-SELECTED-TEXT')&&!str_contains($meetingPending['source'],'MEETING-UNSELECTED-TEXT')&&!str_contains($meetingPending['source'],'ORIGINAL-PRIVATE-MEETING-NOTES')&&!str_contains($meetingPending['source'],'UNSELECTED-DECISION'),'Only exact selected meeting field excerpt enters provider preview');
+    meeting_store($actor,$meetingNote,$meetingReview,array_replace(meeting_blank(),['summary'=>'Changed reviewed summary']),'reviewed','manual');
+    $meetingSend=ph_form(ph_request($importedPath)['body'],'send')+['consent'=>'1'];
+    ph_check(str_contains(ph_request($importedPath,$meetingSend)['body'],'meeting review changed')&&projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']===$meetingPending,'Changed minutes block send before provider access');
+    ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard stale meeting preview without inference');
+   }finally{foreach($meetingFixtures as$fixtureNote){foreach(['notes.'.$actor.'.'.$fixtureNote['id'],meeting_key($actor,$fixtureNote['id'])]as$key)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$key]);}}
    // Synthetic completed local-turn receipts exercise the review handoff without invoking a provider.
    $reviewKey=executive_ai_review_key($actor,$aiProject['id']);
    $reviewPrepare=ph_form(ph_request($importedPath)['body'],'prepare')+['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic review handoff fixture'];
