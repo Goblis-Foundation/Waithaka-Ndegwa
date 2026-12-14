@@ -44,6 +44,7 @@ function ph_expire_sessions():void{global $sessionIds;foreach(array_keys($sessio
 try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
+ ph_check(ph_request('/write/instructions')['status']===302,'Anonymous instruction spaces are private');
  ph_check(ph_request('/write/voice/live')['status']===302&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===302,'Anonymous live voice page and handshake are private');
  ph_check(ph_request('/write/meetings/room')['status']===302&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===302,'Anonymous embedded meeting room and signature are private');
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===302,'Anonymous Webex guest issuance is private');
@@ -152,6 +153,7 @@ try{
 
  // A provider-labelled meeting can be prepared entirely locally, with no provider or AI request.
  ph_check(ph_request('/write/meetings/artifacts')['status']===403,'Non-owner cannot read or manage provider artifacts');
+ ph_check(ph_request('/write/instructions')['status']===403,'Collaborator cannot read owner instruction spaces');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===403,'Collaborator cannot read private travel and production records');
  $bridge=ph_request('/write/meetings/workbench?provider=zoom');ph_check($bridge['status']===200&&str_contains($bridge['body'],'Connected meeting workbench')&&str_contains($bridge['headers']['cache-control']??'','no-store'),'Private provider meeting workbench renders');
  $capture=ph_form($bridge['body'],'capture-manual');$capture+=['provider'=>'zoom','entity'=>'labl-group','title'=>'HTTP meeting provider fixture','date'=>'2026-12-11','notes'=>'Synthetic discussion for local capture only.'];
@@ -1088,10 +1090,35 @@ try{
   $aiDenied=ph_request('/write/ai',$aiForm);ph_check($aiDenied['status']===200&&str_contains($aiDenied['body'],'Confirm sharing this exact selected text')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'No attempt without selected-source consent');
   $aiDisabled=ph_request('/write/ai',array_replace($aiForm,['consent'=>'1']));ph_check($aiDisabled['status']===200&&str_contains($aiDisabled['body'],'not enabled for executive requests')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Disabled runtime cannot attempt billable inference');
   $aiWrong=ph_request('/write/ai',array_replace($aiForm,['entity'=>'all','consent'=>'1']));ph_check($aiWrong['status']===200&&str_contains($aiWrong['body'],'Choose a valid organisation context')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'AI cannot infer from unspecified cross-entity context');
+
+  // Private, organisation-specific standing guidance: never perform provider operations.
+  $guideFixtures=['personal'=>['general'=>'PERSONAL-STANDING-FIXTURE','articles'=>'PERSONAL-EDITORIAL-FIXTURE'],'goblis-foundation'=>['general'=>'FOUNDATION-STANDING-FIXTURE','articles'=>'FOUNDATION-EDITORIAL-FIXTURE'],'ubunifu-institute'=>['general'=>'UBUNIFU-STANDING-FIXTURE','articles'=>'UBUNIFU-EDITORIAL-FIXTURE']];
+  foreach($guideFixtures as$guideEntity=>$guideAreas)foreach($guideAreas as$guideArea=>$guideText){
+   $guidePath='/write/instructions?entity='.$guideEntity.'&task='.$guideArea;
+   $guidePage=ph_request($guidePath);ph_check($guidePage['status']===200&&str_contains($guidePage['headers']['cache-control']??'','no-store'),'Private instruction editor renders');
+   $guideForm=ph_form($guidePage['body'],'save-guidance')+['instructions'=>$guideText,'reason'=>'Synthetic guidance revision'];
+   ph_check(ph_request($guidePath,array_replace($guideForm,['csrf'=>'bad','confirm'=>'1']))['status']===419,'Instruction save requires CSRF');
+   ph_check(str_contains(ph_request($guidePath,$guideForm)['body'],'Confirm retaining'),'Standing guidance save requires explicit confirmation');
+   $guideForm['confirm']='1';ph_check(ph_request($guidePath,$guideForm)['status']===302,'Retain exact organisation guidance');
+   ph_check(orgguide_get($actor,$guideEntity,$guideArea)['text']===$guideText,'Current guidance belongs to exact entity and task');
+   ph_check(str_contains(ph_request($guidePath,$guideForm)['body'],'Instructions changed'),'Stale form cannot overwrite retained guidance');
+  }
+  $personalGuide=orgguide_bundle($actor,'personal','articles');
+  ph_check(array_column($personalGuide['parts'],'text')===array_values($guideFixtures['personal']),'Only personal standing and article guidance are bundled');
+  $guidePage=ph_request('/write/instructions?entity=personal&task=articles');
+  ph_check(str_contains($guidePage['body'],'PERSONAL-EDITORIAL-FIXTURE')&&!str_contains($guidePage['body'],'FOUNDATION-EDITORIAL-FIXTURE'),'Organisation tab does not expose other instruction contents');
+  ph_check(str_contains(ph_request('/write/instructions?entity=personal&task=articles',array_replace(ph_form($guidePage['body'],'save-guidance'),['entity'=>'goblis-foundation','instructions'=>'Forged scope','reason'=>'Fixture','confirm'=>'1']))['body'],'Instruction scope changed'),'Cross-organisation form rejected');
+  ph_check(ph_request('/write/instructions?entity=all')['status']===404,'All-organisation instruction writes are unavailable');
+  ph_check(comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Guidance saving does not invoke AI');
+
   $articleFixtureTitle='Synthetic article production fixture';
   db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,source_notes,status) VALUES(?,?,?,?,?,?,'draft')")->execute([$actor,$articleFixtureTitle,'article-production-'.bin2hex(random_bytes(6)),'Original summary','<p>Original supplied idea.</p><h2>Evidence</h2><p>Original section.</p>','PRIVATE-SOURCE-NOTES-FIXTURE']);$articleFixtureId=(int)db()->lastInsertId();
   try{
    $articleUrl='/write/article-studio?id='.$articleFixtureId;$articlePage=ph_request($articleUrl);
+   ph_check(str_contains($articlePage['body'],'PERSONAL-EDITORIAL-FIXTURE')&&!str_contains($articlePage['body'],'UBUNIFU-EDITORIAL-FIXTURE')&&!str_contains($articlePage['body'],'FOUNDATION-EDITORIAL-FIXTURE'),'Personal Article Studio only offers personal guidance');
+   $guideInfer=array_replace(ph_form($articlePage['body'],'infer'),['selected'=>'Synthetic article idea','profile'=>'analysis','mode'=>'draft','provider'=>'openai','include_editorial_guidance'=>'1','ai_consent'=>'1','guidance_digest'=>str_repeat('0',64)]);
+   ph_check(str_contains(ph_request($articleUrl,$guideInfer)['body'],'Organisation instructions changed'),'Article guidance digest rejected before provider invocation');
+
    ph_check($articlePage['status']===200&&str_contains($articlePage['headers']['cache-control']??'','no-store')&&str_contains($articlePage['body'],'Original supplied idea.')&&!str_contains($articlePage['body'],'PRIVATE-SOURCE-NOTES-FIXTURE'),'Article studio previews only selected public-body content without private source notes.');
    $articleAudit=ph_request($articleUrl.'&mode=audit');ph_check(str_contains($articleAudit['body'],'value="anthropic" selected')&&str_contains($articleAudit['body'],'value="audit" selected'),'Claude is the independent editorial audit default.');
    $articleForm=array_replace(ph_form($articlePage['body'],'infer'),['profile'=>'analysis','mode'=>'draft','provider'=>'openai','selected'=>'Synthetic idea for review']);
@@ -1270,6 +1297,32 @@ try{
    $archivedSearch=$searchBefore;$archivedSearch['threads'][$importedId]['archived']=true;
    ph_check(projectwork_search($aiProject,$archivedSearch,['query'=>$auditText])['total']===0&&projectwork_search($aiProject,$archivedSearch,['query'=>$auditText,'search_archived'=>'1'])['total']===1,'Archived conversations require explicit inclusion');
    ph_check(projectwork_get($actor,$aiProject)===$searchBefore&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Local project search does not change conversation records or invoke providers');
+
+   // Cross-project retrieval is an explicitly scoped local directory read.
+   $directoryPath='/write/project-workspace';
+   $directoryForm=array_replace(ph_form(ph_request($directoryPath)['body'],'search-project-directory'),['query'=>'SYNTHETIC INDEPENDENT AUDIT FINDING','search_entity'=>'ubunifu-institute']);
+   unset($directoryForm['search_archived'],$directoryForm['search_imported']);
+   $directoryPage=ph_request($directoryPath,$directoryForm);
+   ph_check($directoryPage['status']===200&&str_contains($directoryPage['body'],'1 retained matches across')&&str_contains($directoryPage['body'],'thread='.$importedId.'#turn-'.$auditId),'Directory search links an exact completed turn in the chosen organisation');
+   $otherDirectory=projectwork_directory_search($actor,array_replace($directoryForm,['search_entity'=>'goblis-foundation']));
+   ph_check($otherDirectory['total']===0&&!in_array($aiProject['id'],array_column($otherDirectory['rows'],'project'),true),'Different organisation never returns this conversation');
+   $allDirectory=projectwork_directory_search($actor,array_replace($directoryForm,['search_entity'=>'all']));
+   ph_check($allDirectory['total']===1&&$allDirectory['rows'][0]['project']===$aiProject['id']&&$allDirectory['rows'][0]['entity']==='ubunifu-institute','Explicit all-project search retains the matched organisation and project');
+   ph_check(str_contains(ph_request($directoryPath,array_replace($directoryForm,['search_entity'=>'']))['body'],'Choose an exact organisation'),'Directory search requires an explicit scope');
+   ph_check(ph_request($directoryPath,array_replace($directoryForm,['csrf'=>'bad']))['status']===419,'Directory search requires CSRF');
+   ph_check(str_contains(ph_request($importedPath,$directoryForm)['body'],'Open the AI projects directory'),'Cross-project action cannot be posted to an individual workspace');
+   ph_check(projectwork_get($actor,$aiProject)===$searchBefore&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Directory search never changes a project or invokes AI');
+
+   $guidePrepare=array_replace(ph_form(ph_request($importedPath)['body'],'prepare'),['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic instruction-aware article request','guide_task'=>'articles']);
+   ph_check(ph_request($importedPath,$guidePrepare)['status']===302,'Prepare project request with selected standing and editorial instructions');
+   $guidePending=projectwork_get($actor,$aiProject);$guidePreview=$guidePending['threads'][$importedId]['pending'];$guideSource=json_decode($guidePreview['source'],true,32,JSON_THROW_ON_ERROR);
+   ph_check(array_column($guideSource['owner_organisation_guidance'],'text')===array_values($guideFixtures['ubunifu-institute'])&&$guidePreview['organisation_guidance']['entity']==='ubunifu-institute'&&!str_contains($guidePreview['source'],'PERSONAL-EDITORIAL-FIXTURE')&&!str_contains($guidePreview['source'],'FOUNDATION-EDITORIAL-FIXTURE'),'Only the exact project organisation guidance enters outbound preview');
+   $guideSend=ph_form(ph_request($importedPath)['body'],'send')+['consent'=>'1'];
+   $guideEditPath='/write/instructions?entity=ubunifu-institute&task=articles';
+   $guideEdit=array_replace(ph_form(ph_request($guideEditPath)['body'],'save-guidance'),['instructions'=>'UBUNIFU-REVISED-EDITORIAL-FIXTURE','reason'=>'Synthetic newer revision','confirm'=>'1']);
+   ph_check(ph_request($guideEditPath,$guideEdit)['status']===302&&count(orgguide_get($actor,'ubunifu-institute','articles')['history'])===2,'New guidance preserves old revision');
+   ph_check(str_contains(ph_request($importedPath,$guideSend)['body'],'Organisation instructions changed')&&projectwork_get($actor,$aiProject)===$guidePending&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Changed guidance invalidates earlier approved preview before inference');
+   ph_check(ph_request($importedPath,ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'])['status']===302,'Discard outdated instruction-aware preview');
    $beforeExport=projectwork_get($actor,$aiProject);
    $exportForm=ph_form(ph_request($importedPath)['body'],'export-conversation')+['format'=>'json','export_history'=>['1'],'export_turns'=>[$leadId],'confirm'=>'1'];
    ph_check(str_contains(ph_request($importedPath,$exportForm)['body'],'unencrypted local file'),'Private transcript download requires separate data consent');
@@ -1540,7 +1593,7 @@ try{
  echo 'Program and trusted-device HTTP checks: '.$checks.' passed.'.PHP_EOL;
 }finally{
  ph_expire_sessions();
- if($actor){foreach(['actionplan.preference.','letter.ai.receipts.','letter.profile.','speech.ai.receipts.','chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(array_merge(comm_records('document.inbox.'.$actor,200),comm_records('letter.copy.'.$actor,200))as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['finance.period.','actionplan.record.','document.library.','agreement.record.','relationship.record.','letter.copy.','letter.folder.','letter.signature.','customjob.profile.','customjob.rate.','customjob.job.','customjob.identity.','speech.record.','field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
+ if($actor){foreach(['actionplan.preference.','letter.ai.receipts.','letter.profile.','speech.ai.receipts.','chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(array_merge(comm_records('document.inbox.'.$actor,200),comm_records('letter.copy.'.$actor,200))as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['organisation.guidance.','finance.period.','actionplan.record.','document.library.','agreement.record.','relationship.record.','letter.copy.','letter.folder.','letter.signature.','customjob.profile.','customjob.rate.','customjob.job.','customjob.identity.','speech.record.','field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
  if(is_file($jar))unlink($jar);
 }
 
