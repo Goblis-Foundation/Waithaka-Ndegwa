@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/ai_spend.php';
 
 function workspace_home_agenda(array $rows,int $now):array {
  usort($rows,static fn($a,$b)=>[$a['start'],$a['end'],(string)($a['id']??'')]<=>[$b['start'],$b['end'],(string)($b['id']??'')]);
@@ -65,7 +66,7 @@ function workspace_home_snapshot(int $uid): array {
     $cfg=comm_config();$owner=(int)($cfg['owner']??0);
     $out=['can_communicate'=>$owner===0||$owner===$uid,'is_owner'=>$owner>0&&$owner===$uid,
         'open'=>null,'overdue'=>null,'devices'=>null,'activities'=>null,'active_total'=>null,
-        'timezone'=>'Africa/Nairobi','calendar_observed'=>null,'calendar_incomplete'=>null,'calendar_coverage'=>[],'completed'=>null,'completed_total'=>null,'agenda_counts'=>null,'reminder_sequence'=>null,'reminder_enabled'=>null,'worker_heartbeat'=>null,'worker_enabled'=>!empty($cfg['worker']),'followup_critical'=>null,'followup_checked'=>null,'followup_state'=>null,'observed_at'=>time()];
+        'timezone'=>'Africa/Nairobi','calendar_observed'=>null,'calendar_incomplete'=>null,'calendar_coverage'=>[],'completed'=>null,'completed_total'=>null,'agenda_counts'=>null,'reminder_sequence'=>null,'reminder_enabled'=>null,'worker_heartbeat'=>null,'worker_enabled'=>!empty($cfg['worker']),'followup_critical'=>null,'followup_checked'=>null,'followup_state'=>null,'observed_at'=>time(),'ai_spend_attention'=>null];
     if($out['can_communicate'])try{$r=reader_operations_summary();$out['open']=(int)$r['enquiries_open'];$out['overdue']=(int)$r['enquiries_overdue'];}catch(Throwable){}
     try{$out['devices']=count(array_filter(comm_user_devices($uid),static fn($d)=>!empty($d['enabled'])));}catch(Throwable){}
     try{
@@ -78,6 +79,7 @@ function workspace_home_snapshot(int $uid): array {
         $notify=comm_get('preferences.'.$uid,[]);$out['reminder_enabled']=!empty($notify['enabled'])&&in_array('planner',$notify['categories']??[],true);
         if($out['is_owner']){$out['worker_heartbeat']=comm_get('planner.worker',[])['heartbeat']??null;$f=comm_get('followup.worker.'.$uid);$out['followup_critical']=$f['critical']??null;$out['followup_checked']=$f['heartbeat']??null;$out['followup_state']=$f['state']??null;}
     }catch(Throwable){/* Unavailable is not an empty day. */}
+    if($out['is_owner'])try{$out['ai_spend_attention']=ai_spend_attention($uid,$out['observed_at']);}catch(Throwable){/* Unavailable is not zero or a safe spending status. */}
     return array_replace($out,workspace_home_work($uid,$out['observed_at']),workspace_home_projects($uid));
 }
 
