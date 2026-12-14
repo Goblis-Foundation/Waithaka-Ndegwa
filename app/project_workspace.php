@@ -153,12 +153,12 @@ function projectwork_send(int $uid,string $pid,array $in):array{
   $t['turns'][$d['id']]=$d+['state'=>'attempting','attempted'=>time()];unset($t['pending']);$r['threads'][$t['id']]=$t;projectwork_store($uid,$r);
   return ['thread'=>$t['id'],'request'=>$d,'config'=>$config];
  });
- $d=$reserved['request'];$state='unconfirmed';$result='';
- try{$result=executive_ai_generate($d['provider'],$reserved['config'],$d['instructions'],$d['source']);$state='completed suggestion';}catch(Throwable){}
- return comm_lock(projectwork_key($uid,$pid),static function()use($uid,$pid,$reserved,$d,$state,$result){
+ $d=$reserved['request'];$state='unconfirmed';$result='';$usage=null;
+ try{$result=executive_ai_generate($d['provider'],$reserved['config'],$d['instructions'],$d['source'],null,$usage);$state='completed suggestion';}catch(Throwable){}
+ return comm_lock(projectwork_key($uid,$pid),static function()use($uid,$pid,$reserved,$d,$state,$result,$usage){
   $p=execproj_owned($uid,$pid);$r=projectwork_get($uid,$p);$t=projectwork_thread($r,$reserved['thread']);$turn=$t['turns'][$d['id']]??null;
   if(!$turn||$turn['state']!=='attempting'||!hash_equals($turn['digest'],$d['digest']))throw new RuntimeException('Attempt receipt requires reconciliation. Do not retry blindly.');
-  $turn['state']=$state;$turn['finished']=time();
+  $turn['state']=$state;$turn['finished']=time();if($usage!==null)$turn['usage']=$usage;
   if($state==='completed suggestion'){$turn['response']=$result;$turn['response_digest']=hash('sha256',$result);}
   $t['turns'][$d['id']]=$turn;$r['threads'][$t['id']]=$t;
   if(strlen(json_encode($r,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))>740000){unset($turn['response'],$turn['response_digest']);$turn['state']='unconfirmed';$t['turns'][$d['id']]=$turn;$r['threads'][$t['id']]=$t;}
@@ -170,7 +170,7 @@ function projectwork_send(int $uid,string $pid,array $in):array{
 function projectwork_review_turn(array $p,array $t,mixed $id):array{
  $id=execproj_id($id);$d=$t['turns'][$id]??null;
  if(!is_array($d)||($d['id']??null)!==$id||($d['state']??null)!=='completed suggestion'||!is_int($d['project_version']??null)||$d['project_version']<1||$d['project_version']>(int)$p['version']||!is_string($d['response']??null)||!is_string($d['response_digest']??null)||!hash_equals($d['response_digest'],hash('sha256',$d['response']))||!is_int($d['attempted']??null)||!is_int($d['finished']??null)||!is_string($d['digest']??null))throw new InvalidArgumentException('Choose an exact completed local AI response, not imported history or an unconfirmed attempt.');
- $preview=array_diff_key($d,array_flip(['digest','state','attempted','finished','response','response_digest']));
+ $preview=array_diff_key($d,array_flip(['digest','state','attempted','finished','response','response_digest','usage']));
  if(!hash_equals($d['digest'],execproj_digest($preview)))throw new InvalidArgumentException('Retained AI request integrity needs review.');
  projectwork_provider(['mode'=>$d['mode'],'provider'=>$d['provider']]);
  return $d;
