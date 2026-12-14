@@ -57,6 +57,19 @@ $priorEnabled=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$priorLiveKey=getenv('WAITH
 try{putenv('WAITHAKA_OPENAI_LIVE_ENABLED');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture');wc(!live_voice_enabled(),'Dedicated credential does not enable live sessions by itself');putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY');wc(!live_voice_enabled(),'Explicit flag does not substitute for a credential');}
 finally{foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$priorEnabled,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$priorLiveKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
 
+
+wc(live_voice_provider([])==='openai'&&live_voice_provider(['provider'=>'gemini'])==='gemini','Historical consent remains OpenAI; Gemini requires explicit selection');
+foreach(['other',['gemini'],'',null]as$bad){if($bad!==null)wx(fn()=>live_voice_provider(['provider'=>$bad]));}
+$tokenAt=strtotime('2026-12-14T09:00:00Z');$tokenPayload=live_gemini_token_payload($tokenAt);$setup=$tokenPayload['bidiGenerateContentSetup'];
+wc($tokenPayload['uses']===1&&$tokenPayload['expireTime']==='2026-12-14T09:05:00Z'&&$tokenPayload['newSessionExpireTime']==='2026-12-14T09:01:00Z'&&!isset($tokenPayload['fieldMask']),'Single-use short token locks the entire initial setup');
+wc($setup['model']==='models/gemini-4-live'&&$setup['generationConfig']['responseModalities']===['AUDIO']&&$setup['generationConfig']['maxOutputTokens']===2048&&$setup['tools']===[]&&!isset($setup['sessionResumption'],$setup['historyConfig']),'No tools, session resumption or historical context supplied');
+wc(str_contains(json_encode($setup),'"inputAudioTranscription":{}')&&str_contains(json_encode($setup),'"outputAudioTranscription":{}'),'Wire JSON enables both audio transcriptions as objects');
+wc(live_gemini_token_value('auth_tokens/'.str_repeat('a',32))==='auth_tokens/'.str_repeat('a',32),'Accept only a restricted provider token shape');
+foreach(['ordinary-api-key','https://example.invalid','auth_tokens/../token','auth_tokens/'.str_repeat('x',2049)]as$bad){$rejected=false;try{live_gemini_token_value($bad);}catch(LiveVoiceException){$rejected=true;}wc($rejected,'Reject a malformed or unrestricted Gemini credential');}
+$priorGeminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$priorGeminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');
+try{putenv('WAITHAKA_GEMINI_LIVE_ENABLED');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-gemini');wc(!live_gemini_enabled(),'Gemini credential alone cannot enable Live');putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY');wc(!live_gemini_enabled(),'Gemini flag alone cannot enable Live');}
+finally{foreach(['WAITHAKA_GEMINI_LIVE_ENABLED'=>$priorGeminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$priorGeminiKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
+
 $stale=false;try{voice_revision(['version'=>2],['version'=>1]);}catch(RuntimeException){$stale=true;}wc($stale,'Stale transcripts cannot overwrite newer edits');
 $html=workspace_rich_text("# Heading\n\n**Important** and *careful*\n\n- First\n- Second\n\n1. Next\n\n> Quoted\n<script>alert(1)</script>");
 wc(str_contains($html,'<h2>Heading</h2>')&&str_contains($html,'<strong>Important</strong>')&&str_contains($html,'<ul><li>First</li>')&&str_contains($html,'<ol><li>Next</li>'),'Notes formatting keeps semantic headings emphasis and lists');
