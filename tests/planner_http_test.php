@@ -1256,6 +1256,20 @@ try{
     ph_check(projectwork_review_turn($aiProject,$lateResult['threads'][$importedId],$attemptId)['response']==='Synthetic late result'&&str_contains(ph_request($importedPath)['body'],'Retained attempt review history'),'Late completed result remains eligible and preserves the historical annotation');
     ph_check(str_contains(ph_request($importedPath,array_replace($attemptForm,['workspace_version'=>(string)$lateResult['version']]))['body'],'Choose an unresolved local AI attempt')&&projectwork_get($actor,$aiProject)===$lateResult,'Completed outcome rejects stale review forms');
    }finally{comm_put(projectwork_key($actor,$aiProject['id']),$attemptBase);}
+
+   $searchBefore=projectwork_get($actor,$aiProject);
+   $searchForm=array_replace(ph_form(ph_request($importedPath)['body'],'search-conversations'),['query'=>'SYNTHETIC INDEPENDENT AUDIT FINDING']);
+   unset($searchForm['search_archived'],$searchForm['search_imported']);
+   $searchPage=ph_request($importedPath,$searchForm);
+   ph_check($searchPage['status']===200&&str_contains($searchPage['body'],'1 retained matches')&&str_contains($searchPage['body'],'#turn-'.$auditId),'Private search locates exact completed response with a direct link');
+   $importSearch=array_replace($searchForm,['query'=>'IMPORTED-SELECTED-FIXTURE']);
+   ph_check(str_contains(ph_request($importedPath,$importSearch)['body'],'0 retained matches'),'Imported messages excluded by default');
+   ph_check(str_contains(ph_request($importedPath,$importSearch+['search_imported'=>'1'])['body'],'1 retained matches'),'Imported history requires explicit selection');
+   ph_check(str_contains(ph_request($importedPath,array_replace($searchForm,['query'=>'Synthetic project instruction']))['body'],'0 retained matches'),'Search never indexes saved hidden instructions');
+   ph_check(str_contains(ph_request($importedPath,array_replace($searchForm,['workspace_version'=>'0']))['body'],'Project or conversation changed'),'Search binds current project and workspace versions');
+   $archivedSearch=$searchBefore;$archivedSearch['threads'][$importedId]['archived']=true;
+   ph_check(projectwork_search($aiProject,$archivedSearch,['query'=>$auditText])['total']===0&&projectwork_search($aiProject,$archivedSearch,['query'=>$auditText,'search_archived'=>'1'])['total']===1,'Archived conversations require explicit inclusion');
+   ph_check(projectwork_get($actor,$aiProject)===$searchBefore&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Local project search does not change conversation records or invoke providers');
    $beforeExport=projectwork_get($actor,$aiProject);
    $exportForm=ph_form(ph_request($importedPath)['body'],'export-conversation')+['format'=>'json','export_history'=>['1'],'export_turns'=>[$leadId],'confirm'=>'1'];
    ph_check(str_contains(ph_request($importedPath,$exportForm)['body'],'unencrypted local file'),'Private transcript download requires separate data consent');
