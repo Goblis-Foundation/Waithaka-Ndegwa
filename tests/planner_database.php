@@ -494,6 +494,47 @@ try{
   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_watch_key($uid)]);
   db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['google_meet']);
  }
+
+ // Separate Zoom transcript scope, exact hosted occurrence and fresh direct URL.
+ $zoomOwner=comm_config();$zoomRetFlag=getenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED');$zoomReadCount=0;$zoomDownloadCount=0;$zoomMode='ready';
+ try{
+  comm_put('config',array_replace($zoomOwner,['owner'=>$uid]));putenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED=1');
+  $uuid=base64_encode(str_repeat("\xff",16));$zoomUrl='https://us02web.zoom.us/rec/meeting/transcript/download/fixture-safe';
+  $zoomHttp=static function($method,$url,$headers)use($http,$uuid,$zoomUrl,&$zoomReadCount,&$zoomMode){
+   if($url===mart_zoom_transcript_endpoint($uuid)){
+    $zoomReadCount++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Exact hosted Zoom metadata read only');
+    return ['data'=>['meeting_id'=>$zoomMode==='wrong-instance'?base64_encode(str_repeat('a',16)):$uuid,'host_id'=>$zoomMode==='wrong-host'?'other-account':'artifact-fixture-zoom','meeting_topic'=>'Synthetic Zoom transcript','transcript_created_time'=>'2026-12-11T09:00:00Z','can_download'=>$zoomMode!=='not-ready','download_url'=>$zoomMode==='foreign-url'?'https://evil.invalid/rec/meeting/transcript/download/secret':$zoomUrl]];
+   }
+   return $http($method,$url,$headers);
+  };
+  $zoomContent=static function($service,$meeting,$id,$format,$headers,$url)use($uuid,$zoomUrl,$raw,&$zoomDownloadCount){
+   $zoomDownloadCount++;pd($service==='meetings_zoom_transcripts'&&$meeting===$uuid&&$id===$uuid&&$format==='vtt'&&$url===$zoomUrl&&$headers===['Authorization: Bearer fixture-artifact-token'],'Fresh exact Zoom direct download URL and separately scoped credential');
+   return ['type'=>'text/vtt','bytes'=>$raw];
+  };
+  $before=$calls;
+  px(fn()=>mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>'12345678901'],$zoomHttp,$tokenFn));pd($calls===$before&&$zoomReadCount===0,'Numeric recurring meeting number rejected before network');
+  foreach(['wrong-instance','wrong-host','not-ready','foreign-url']as$mode){$zoomMode=$mode;px(fn()=>mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>$uuid],$zoomHttp,$tokenFn));}
+  $zoomMode='ready';
+  $preview=mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>$uuid],$zoomHttp,$tokenFn);$previewKey=array_key_first($preview['rows']);
+  pd($preview['rows'][$previewKey]['id']===$uuid&&$zoomDownloadCount===0&&!str_contains(json_encode($preview),$zoomUrl),'Discovery retains exact source metadata, not a reusable download URL or content');
+  $in=['selection'=>$previewKey,'revision'=>$preview['revision'],'entity'=>'personal','format'=>'vtt','confirm'=>'1'];
+  px(fn()=>mart_import('meetings_zoom_transcripts',$uid,array_replace($in,['confirm'=>'0']),$zoomHttp,$tokenFn,$zoomContent));
+  $zoomMode='foreign-url';px(fn()=>mart_import('meetings_zoom_transcripts',$uid,$in,$zoomHttp,$tokenFn,$zoomContent));pd($zoomDownloadCount===0,'Recheck direct URL before forwarding token or retaining content');
+  $zoomMode='ready';$zoomDoc=mart_import('meetings_zoom_transcripts',$uid,$in,$zoomHttp,$tokenFn,$zoomContent);$artifactDocs[]=$zoomDoc;
+  pd($zoomDownloadCount===1&&$zoomDoc['entity']==='personal'&&docbox_bytes($zoomDoc)===$raw&&docbox_meeting_transcript($zoomDoc),'Retained original Zoom transcript enters same source-linked meeting workflow');
+  pd(mart_import('meetings_zoom_transcripts',$uid,$in,$zoomHttp,$tokenFn,$zoomContent)['id']===$zoomDoc['id']&&$zoomDownloadCount===1,'Repeated exact immediate retention reuses existing original');
+  $job=mart_retention_change($uid,array_replace($in,['action'=>'retention-queue','service'=>'meetings_zoom_transcripts','entity'=>'labl-group']),time());
+  pd(!str_contains(json_encode($job),$zoomUrl)&&$job['service']==='meetings_zoom_transcripts'&&$zoomDownloadCount===1,'Deferred retention keeps only the selected source and separate grant');
+  // Rotation of the unrelated inventory credential must not change transcript consent.
+  set_setting('publishing.meetings_zoom_recordings.client_secret','changed-inventory-secret',true);
+  try{pd(mart_retention_work($uid,time(),$zoomHttp,$tokenFn,$zoomContent)['prepared']===1,'Deferred Zoom transcript uses its own grant, not the recording inventory grant');}
+  finally{set_setting('publishing.meetings_zoom_recordings.client_secret','fixture-artifact-secret',true);}
+  $result=mart_retention_rows($uid)[$job['id']];$deferred=docbox_owned($uid,$result['result']['id']);$artifactDocs[]=$deferred;
+  pd($result['state']==='retained'&&$deferred['entity']==='labl-group'&&$zoomDownloadCount===2&&docbox_bytes($deferred)===$raw&&!str_contains(json_encode($result),$zoomUrl),'Deferred Zoom original stored once in authorized context without download address');
+ }finally{
+  comm_put('config',$zoomOwner);putenv($zoomRetFlag===false?'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED':'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED='.$zoomRetFlag);
+  db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_retention_key($uid)]);
+ }
  pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Artifact reads and retention do not create correspondence');
  echo "PASS: separated OAuth app setup, bounded Zoom inventory, exact Webex/Teams retrieval, source provenance and owner/consent/expiry boundaries.\n";
 }finally{foreach($artifactDocs as$d){$path=dirname(__DIR__).'/storage/'.docbox_storage_key($d);if(is_file($path))unlink($path);}}
