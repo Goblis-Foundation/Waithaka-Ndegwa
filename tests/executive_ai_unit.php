@@ -61,6 +61,10 @@ executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now+1,'state'=>'comple
 ai_check($rows['openai']['attempts']===3&&$rows['openai']['completed']===1&&$rows['openai']['unconfirmed']===2&&$rows['openai']['reported']===2&&$rows['openai']['metrics']['input']===['tokens'=>85,'observations'=>2]&&$rows['openai']['metrics']['output']===['tokens'=>20,'observations'=>1],'Rolling window distinguishes unknown, partial and actual observations');
 ai_check($rows['gemini']['attempts']===0&&$rows['gemini']['metrics']===[],'No receipts is not reported zero usage');
 
+$visionUsage=executive_ai_usage_empty();$vr=['id'=>'same-session','owner'=>7,'provider'=>'openai','vision_authorized'=>true,'vision_attempts'=>[['at'=>$now,'state'=>'completed suggestion','usage'=>['total'=>60]],['at'=>$now-1,'state'=>'unconfirmed']]];
+executive_ai_usage_vision($visionUsage,['history'=>['same-session'=>$vr,'foreign'=>array_replace($vr,['owner'=>8]),'gem'=>array_replace($vr,['provider'=>'gemini'])],'current'=>$vr],7,$now);
+ai_check($visionUsage['openai']['attempts']===2&&$visionUsage['openai']['reported']===1&&$visionUsage['openai']['metrics']['total']['tokens']===60&&$visionUsage['gemini']['attempts']===0,'Only owner-approved OpenAI snapshots counted once, without inferring audio or Gemini usage');
+
 function ai_spend_denied(callable $f):void{try{$f();}catch(InvalidArgumentException){return;}throw new RuntimeException('Expected local budget validation rejection.');}
 ai_check(ai_spend_minor('100.01')===10001&&ai_spend_minor('0',true)===0&&ai_spend_decimal(10001)==='100.01','Exact fixed-point budget amounts');
 foreach(['0','-1','1.001','1,000','1e3','10000000',100]as$bad)ai_spend_denied(fn()=>ai_spend_minor($bad));
