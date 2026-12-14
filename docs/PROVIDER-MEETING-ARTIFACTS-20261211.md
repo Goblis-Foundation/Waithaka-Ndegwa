@@ -108,7 +108,7 @@ Use one separate Pub/Sub topic for the selected Workspace subscription, permit o
 
 Configure:
 - WAITHAKA_MEET_EVENT_ENABLED=1 (default off)
-- WAITHAKA_MEET_EVENT_OWNER_ID: exact local owner ID
+- WAITHAKA_MEET_EVENT_OWNER: exact local owner ID
 - WAITHAKA_MEET_EVENT_EMAIL: exact dedicated push service-account email
 - WAITHAKA_MEET_EVENT_SUBJECT: the immutable numeric unique ID of that service account, not the user's email or a Cloud project number
 - WAITHAKA_MEET_EVENT_SUBSCRIPTION: exact projects/{project}/subscriptions/{pubsub-subscription} name
@@ -132,3 +132,32 @@ Official references:
 - https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions
 - https://developers.google.com/identity/openid-connect/openid-connect
 - https://developers.google.com/workspace/meet/api/reference/rest/v2/conferenceRecords
+
+
+## Cisco Webex signed transcript-created notifications
+
+This successor retains PR #499's Google Meet authenticated Pub/Sub intake and all preceding implementations, including signed Zoom notices. It corrects the explicit Google Meet helper dependency exposed by the isolated meetings unit suite in PR #499 (application matrix: 149 of 150 suites passed on the prior candidate; do not claim a clean successor until fresh CI completes). The existing four-provider metadata polling, exact selected transcript retention and normal native meeting access remain unchanged.
+
+The initial Webex event pilot uses a separately configured creator-owned registration for resource meetingTranscripts, event created, and the exact meeting instance filter. A creator-level transcript read permission is sufficient for this webhook resource. Do not create an organisation/admin/compliance webhook or broaden the existing read grant. The provider registration must be configured and verified using an approved account and unique high-entropy secret for that registration; the application does not create, change or delete it. Configure its target URL exactly as https://www.waithakandegwa.com/hooks/webex-meetings. Verify the documented meeting instance identifier rather than a scheduled meeting, meeting series or meeting number. The initial accepted ID subset is the documented hexadecimal meeting prefix plus _I_ and numeric occurrence suffix; use native/manual discovery for unsupported formats.
+
+The disabled-by-default endpoint is POST-only, JSON, bounded at 128 KiB, and restricted to the canonical production runtime. Verify HMAC over the original raw bytes before parsing. Prefer X-Webex-Signature with the documented lowercase hexadecimal SHA-256 and/or SHA-512 digest pairs. Verify every supplied supported pair, reject unknown or duplicate labels and reject malformed modern signatures without downgrading. X-Spark-Signature HMAC-SHA1 is accepted only if explicitly enabled for a provider type that does not supply the modern header. Do not enable the legacy option merely to make an invalid modern signature pass. PHP maps case-insensitive incoming HTTP headers to the appropriate server variables; verify forwarding under actual HTTP/2 delivery. No signature, raw body, secret, download link, title or host email is persisted.
+
+Private configuration:
+- WAITHAKA_WEBEX_EVENT_ENABLED=1: default off, set only after independent and real acceptance.
+- WAITHAKA_WEBEX_EVENT_OWNER: exact local owner identifier.
+- WAITHAKA_WEBEX_EVENT_SECRET: unique separate registration secret, at least 32 characters, never the OAuth client secret or SDK credential.
+- WAITHAKA_WEBEX_EVENT_REGISTRATION, WAITHAKA_WEBEX_EVENT_ORG, WAITHAKA_WEBEX_EVENT_APP, WAITHAKA_WEBEX_EVENT_CREATOR: exact returned webhook, owning organisation, application and creator identifiers; creator must match the confirmed existing separate transcript grant.
+- WAITHAKA_WEBEX_EVENT_INSTANCE: exact approved meeting instance ID.
+- WAITHAKA_WEBEX_EVENT_ALLOW_LEGACY=1: optional exceptional compatibility, off by default.
+
+The existing private Meeting Centre notice register supports explicit organisation selection, exact occurrence, seven-day local authorization and local pause. No local approval creates a remote registration. The signed envelope must match the configured registration, organisation, app, creator, active creator-owned status and target URL, and the data must match the selected occurrence and transcript identifier. When hostUserId is provided, it must equal the confirmed creator. Do not infer event freshness from the envelope's created field (the registration creation time). A valid signature proves authenticity of the signed bytes under the registration secret, not when the underlying event occurred. Bound the risk of old deliveries by using a unique new secret/registration per selected occurrence, finite local receipt intake and deduplication. One notice per occurrence, maximum 30 retained authorizations, no silent deletion. Do not reuse a previous registration secret. Changed grant, secret, registration or owner invalidates the original binding. The receipt includes the transcript identifier and local receipt time only, not an asserted provider event timestamp. Duplicates/unselected events return 204; transient receiver exceptions return 503. Native or scheduled artifact reads remain available independently.
+
+The owner must separately request current artifact review. Use the original dedicated Webex transcript grant, verify the current provider account, read the bounded transcript list for the exact occurrence using the existing metadata-only discovery function, and stage only the row with the exact notified transcript ID. Missing or inconsistent results do not replace an earlier preview. The selected organisation is presented in the existing separate immediate/deferred retention workflow. No downloaded content, AI call, meeting mutation, invitation or mailbox action is performed by event intake or metadata review.
+
+Synthetic unit tests exercise modern HMAC, explicit legacy compatibility, no downgrade on a malformed modern signature, raw-body tampering and exact event projection. Database tests verify local owner/organisation consent, binding changes, pause/expiry, duplicate prevention, minimized receipts, existing preview preservation when a transcript is missing and separately approved current metadata review. HTTP tests cover POST-only public ingress, disabled test runtime and existing private CSRF-protected actions. Verify actual signed delivery schema, filter behavior, modern signature availability, creator account and registration configuration, edge TLS/rate/body limits, response deadlines, logging and replay behavior before enabling. No real provider registration, event, paid operation or production setting change has been performed. Teams event integration and the wider outstanding release work remain open.
+
+Official references:
+- https://developer.webex.com/create/docs/webhook-event-reference
+- https://developer.webex.com/admin/docs/register-and-manage-webhooks
+- https://developer.webex.com/admin/docs/receive-and-verify-webhooks
+- https://developer.webex.com/meeting/docs/api/guides/access-meeting-resources-guide
