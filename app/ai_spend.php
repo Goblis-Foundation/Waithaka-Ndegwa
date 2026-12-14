@@ -59,6 +59,42 @@ function ai_spend_status(array $r,int $now):array{
  $state=$amount>=$budget?'budget reached':($amount*100>=$budget*$r['threshold']?'warning':($stale?'outdated observation':'below warning'));
  return ['state'=>$state,'stale'=>$stale,'percent'=>intdiv($amount*100,$budget),'latest'=>$last];
 }
+
+/** An invoice review is a manual comparison of the same usage-charge basis.
+ * It does not represent the full invoice balance, payment or a provider attestation. */
+function ai_spend_final_observation(array $r,int $now):?array {
+ if($r['month']>=gmdate('Y-m',$now)||empty($r['observations']))return null;
+ $end=(new DateTimeImmutable($r['month'].'-01',new DateTimeZone('UTC')))->modify('last day of this month')->format('Y-m-d');
+ $last=end($r['observations']);
+ return ($last['through']??null)===$end?$last:null;
+}
+function ai_spend_invoice_basis(array $r,array $last):string {
+ return hash('sha256',json_encode([count($r['observations']),$last['through'],$last['amount'],$last['evidence'],$last['correction'],$last['at']],JSON_THROW_ON_ERROR));
+}
+function ai_spend_invoice_status(array $r,int $now):array {
+ $history=$r['invoice_reviews']??[];$review=$history?end($history):null;
+ $final=ai_spend_final_observation($r,$now);
+ $state=$r['month']>=gmdate('Y-m',$now)?'period open':(!$final?'final observation missing':(!$review?'not reviewed':(!hash_equals(ai_spend_invoice_basis($r,$final),$review['basis'])?'review outdated':($review['difference']===0?'matches recorded usage':'variance recorded'))));
+ return ['state'=>$state,'final'=>$final,'latest'=>$review];
+}
+function ai_spend_invoice_review(array $r,array $in,int $now):array {
+ $final=ai_spend_final_observation($r,$now);
+ if(!$final)throw new InvalidArgumentException('Complete the UTC budget month and retain a final-date usage observation before reviewing an invoice.');
+ if(($in['invoice_confirm']??null)!=='1')throw new InvalidArgumentException('Confirm the exact invoice period, currency, scope and comparable usage-charge subtotal.');
+ $amount=ai_spend_minor($in['invoice_usage']??null,true);
+ $reference=ai_spend_label($in['invoice_reference']??null,'non-sensitive invoice reference',160);
+ $note=ai_spend_label($in['invoice_note']??'','review explanation',200,false);
+ $basis=ai_spend_invoice_basis($r,$final);$difference=$amount-$final['amount'];
+ $history=$r['invoice_reviews']??[];$prior=$history?end($history):null;
+ $row=['basis'=>$basis,'through'=>$final['through'],'observed'=>$final['amount'],'invoice_usage'=>$amount,'difference'=>$difference,'reference'=>$reference,'note'=>$note,'at'=>$now];
+ if($prior&&$prior['basis']===$basis){
+  if($prior['invoice_usage']===$amount&&$prior['reference']===$reference&&$prior['note']===$note)throw new InvalidArgumentException('This exact invoice review is already retained.');
+  if($note==='')throw new InvalidArgumentException('Explain a revised review of the same observation.');
+ }
+ if($difference!==0&&$note==='')throw new InvalidArgumentException('Explain the difference between the invoice usage subtotal and recorded charges; do not mark it reconciled.');
+ return $row;
+}
+
 function ai_spend_change(int $uid,array $in,int $now):array {
  ai_spend_owner($uid);
  if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm retaining this local budget or observed charge. No provider settings are changed.');
@@ -73,7 +109,7 @@ function ai_spend_change(int $uid,array $in,int $now):array {
    if(comm_get($key))throw new InvalidArgumentException('This provider, organisation, month and scope already has a budget. Open the retained record.');
    if(count(comm_records('ai.spend.'.$uid,300))>=300)throw new RuntimeException('Budget library is full. Preserve retained records.');
    $r=['id'=>$id,'owner'=>$uid,'provider'=>$provider,'entity'=>$entity,'month'=>$month,'scope'=>$scope,'currency'=>$currency,'budget'=>ai_spend_minor($in['budget']??null),'threshold'=>ai_spend_threshold($in['threshold']??null),'version'=>1,'budget_history'=>[],'observations'=>[],'created'=>$now,'updated'=>$now];
-  }elseif(in_array($action,['spend-budget','spend-observe'],true)){
+  }elseif(in_array($action,['spend-budget','spend-observe','spend-invoice-review'],true)){
    $key=ai_spend_key($uid,$in['id']??null);$r=comm_get($key);
    if(!$r||($r['owner']??null)!==$uid||($in['version']??null)!==(string)$r['version'])throw new InvalidArgumentException('The budget changed or is unavailable. Reload its current revision.');
    if($action==='spend-budget'){
@@ -82,9 +118,12 @@ function ai_spend_change(int $uid,array $in,int $now):array {
     if(count($r['budget_history'])>=24)throw new RuntimeException('Budget revision history is full.');
     $r['budget_history'][]=['budget'=>$r['budget'],'threshold'=>$r['threshold'],'version'=>$r['version'],'at'=>$now];
     $r['budget']=$next;$r['threshold']=$threshold;
-   }else{
+   }elseif($action==='spend-observe'){
     if(count($r['observations'])>=60)throw new RuntimeException('Monthly observation history is full.');
     $r['observations'][]=ai_spend_observation($r,$in,$now);
+   }else{
+    if(count($r['invoice_reviews']??[])>=24)throw new RuntimeException('Invoice review history is full. Preserve prior reviews.');
+    $r['invoice_reviews'][]=ai_spend_invoice_review($r,$in,$now);
    }
    $r['version']++;$r['updated']=$now;
   }else throw new InvalidArgumentException('Choose a local budget action.');
