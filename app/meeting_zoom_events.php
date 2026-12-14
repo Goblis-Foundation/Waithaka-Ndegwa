@@ -39,7 +39,8 @@ function zoom_notice_binding(int $uid,array $cfg):array{
  if($uid!==$cfg['owner'])throw new RuntimeException('The event endpoint is bound to a different local owner.');
  $c=mart_ready('meetings_zoom_transcripts',$uid);
  if(!preg_match('/^[A-Za-z0-9_-]{1,128}$/D',(string)$c['external_id']))throw new RuntimeException('Confirm the exact Zoom host identity.');
- return ['host'=>(string)$c['external_id'],'fingerprint'=>hash_hmac('sha256',publishing_json([$uid,$cfg['account'],mart_fingerprint($c)]),$cfg['secret']),'account_label'=>mart_label($c['display_name']??null,'Confirmed Zoom account')];
+ $grant=mart_fingerprint($c);
+ return ['host'=>(string)$c['external_id'],'grant_fingerprint'=>$grant,'fingerprint'=>hash_hmac('sha256',publishing_json([$uid,$cfg['account'],$grant]),$cfg['secret']),'account_label'=>mart_label($c['display_name']??null,'Confirmed Zoom account')];
 }
 function zoom_notice_rows(int $uid):array{
  mart_watch_owner($uid);$rows=comm_get(zoom_notice_key($uid),[]);
@@ -74,7 +75,7 @@ function zoom_notice_accept(array $notice,array $cfg,int $now):bool{
  $id=substr(hash('sha256','zoom-notice|'.$uid.'|'.$notice['uuid']),0,32);
  return comm_lock(zoom_notice_key($uid),function()use($uid,$id,$notice,$cfg,$now){
   $rows=zoom_notice_rows($uid);$r=$rows[$id]??null;
-  if(!$r||$r['state']!=='authorized'||$r['expires']<=$now||$r['authorized']*1000>$notice['event_ts']||$r['receipt']!==null)return false;
+  if(!$r||$r['state']!=='authorized'||$r['expires']<=$now||$r['authorized']*1000>$notice['event_ts']||$r['expires']*1000<=$notice['event_ts']||$r['receipt']!==null)return false;
   // Re-read configured authorization and grant under the local receipt lock.
   $fresh=zoom_notice_config();
   if($fresh!==$cfg)return false;
@@ -111,8 +112,8 @@ function zoom_notice_review(int $uid,array $in,?callable $http=null,?callable $t
  $id=mart_watch_id($in['id']??null);$r=zoom_notice_rows($uid)[$id]??null;
  if(!$r||$r['state']!=='received'||!$r['receipt']||($in['version']??null)!==(string)$r['version'])throw new InvalidArgumentException('Review the retained notification first.');
  $b=zoom_notice_binding($uid,zoom_notice_config());if(!hash_equals($r['binding'],$b['fingerprint']))throw new RuntimeException('The event account, grant or secret changed. Use the normal manual artifact read.');
- $c=mart_ready('meetings_zoom_transcripts',$uid);
- $report=mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>$r['uuid']],$http,$token,true,mart_fingerprint($c));
+ if($http!==null&&$token===null)throw new RuntimeException('Synthetic token provider required.');
+ $report=mart_discover('meetings_zoom_transcripts',$uid,['meeting'=>$r['uuid']],$http,$token,true,$b['grant_fingerprint']);
  $report['watch_entity']=$r['entity'];return $report;
 }
 function zoom_notice_dispatch(string $path):bool{
@@ -120,7 +121,7 @@ function zoom_notice_dispatch(string $path):bool{
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'Owner access required.';return true;}
  $error='';$ready=false;$rows=null;
- if(is_post()){verify_csrf();try{if(!journeys_rate_limit('zoom-event-authorization',(string)$uid,20,3600))throw new RuntimeException('Notification authorization limit reached.');zoom_notice_change($uid,$_POST,time());redirect(url('/write/meetings/events'));}catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable){$error='The local notification authorization could not be changed. Review the dedicated configuration and retained records.';}}
+ if(is_post()){verify_csrf();try{if(!journeys_rate_limit('zoom-event-authorization',(string)$uid,20,3600))throw new RuntimeException('Notification authorization limit reached.');if(($_POST['action']??null)==='authorize'&&(app_config('app_env')!=='production'||base_url()!=='https://www.waithakandegwa.com'))throw new RuntimeException('Event authorization is disabled outside the canonical production runtime.');zoom_notice_change($uid,$_POST,time());redirect(url('/write/meetings/events'));}catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable){$error='The local notification authorization could not be changed. Review the dedicated configuration and retained records.';}}
  try{$rows=zoom_notice_rows($uid);zoom_notice_binding($uid,zoom_notice_config());$ready=app_config('app_env')==='production'&&base_url()==='https://www.waithakandegwa.com';}catch(Throwable){}
  render_write('meeting_events',compact('error','ready','rows')+['writeTitle'=>'Meeting event notices']);return true;
 }
