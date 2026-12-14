@@ -103,11 +103,38 @@ $reviewRows=[
  $reviewRow(7,'2026-10',[]),$reviewRow(7,'2027-01',[])
 ];
 $review=ai_spend_attention_summary($reviewRows,7,$reviewTime);
-ai_check($review===['current_month'=>'2026-12','previous_month'=>'2026-11','current_budgets'=>5,'current_attention'=>4,'reached'=>1,'warning'=>1,'unknown'=>1,'stale'=>2,'previous_budgets'=>3,'previous_incomplete'=>2],'Dashboard counts unique affected budgets, overlapping stale warnings and incomplete previous periods; excludes foreign and other-month budgets.');
+ai_check($review===['current_month'=>'2026-12','previous_month'=>'2026-11','current_budgets'=>5,'current_attention'=>4,'reached'=>1,'warning'=>1,'unknown'=>1,'stale'=>2,'previous_budgets'=>3,'previous_incomplete'=>2,'previous_invoice_attention'=>1],'Dashboard counts unique affected budgets, overlapping stale warnings and incomplete previous periods; excludes foreign and other-month budgets.');
 ai_check(!str_contains(json_encode($review),'private billing'),'Aggregate omits scope labels and evidence.');
 $yearTurn=ai_spend_attention_summary([],7,strtotime('2027-01-01T00:00:00Z'));
 ai_check($yearTurn['current_month']==='2027-01'&&$yearTurn['previous_month']==='2026-12'&&$yearTurn['current_budgets']===0&&$yearTurn['current_attention']===0,'UTC year rollover and empty register are distinct from observed low spend.');
 $leapReview=ai_spend_attention_summary([$reviewRow(7,'2028-02',[$reviewObservation('2028-02-29',0)]),$reviewRow(7,'2028-02',[$reviewObservation('2028-02-28',0)])],7,strtotime('2028-03-01T00:00:00Z'));
 ai_check($leapReview['previous_budgets']===2&&$leapReview['previous_incomplete']===1,'Leap-year final date recognized.');
+
+
+$invoiceTime=strtotime('2027-01-02T12:00:00Z');
+$invoiceFixture=['owner'=>7,'month'=>'2026-12','budget'=>10000,'threshold'=>80,'observations'=>[]];
+$invoiceInput=['invoice_confirm'=>'1','invoice_usage'=>'80.00','invoice_reference'=>'Synthetic month-end invoice','invoice_note'=>''];
+ai_check(ai_spend_invoice_status($invoiceFixture,$invoiceTime)['state']==='final observation missing','No final-date observation is not an invoice comparison.');
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,$invoiceInput,$invoiceTime));
+$invoiceFixture['observations'][]=ai_spend_observation($invoiceFixture,['through'=>'2026-12-31','observed'=>'80.00','evidence'=>'Synthetic final observation','source_confirm'=>'1'],$invoiceTime);
+ai_check(ai_spend_invoice_status($invoiceFixture,strtotime('2026-12-31T12:00:00Z'))['state']==='period open','Do not claim month-end comparison during an open period.');
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,$invoiceInput,strtotime('2026-12-31T12:00:00Z')));
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,array_replace($invoiceInput,['invoice_confirm'=>'0']),$invoiceTime));
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,array_replace($invoiceInput,['invoice_usage'=>'81.00']),$invoiceTime));
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,array_replace($invoiceInput,['invoice_usage'=>'-1']),$invoiceTime));
+$invoiceFixture['invoice_reviews'][]=ai_spend_invoice_review($invoiceFixture,$invoiceInput,$invoiceTime);
+ai_check(ai_spend_invoice_status($invoiceFixture,$invoiceTime)['state']==='matches recorded usage'&&$invoiceFixture['invoice_reviews'][0]['difference']===0,'Exact reviewed usage comparison uses fixed-point arithmetic.');
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,$invoiceInput,$invoiceTime));
+ai_spend_denied(fn()=>ai_spend_invoice_review($invoiceFixture,array_replace($invoiceInput,['invoice_reference'=>'Changed reference']),$invoiceTime));
+$invoiceFixture['invoice_reviews'][]=ai_spend_invoice_review($invoiceFixture,array_replace($invoiceInput,['invoice_usage'=>'79.25','invoice_note'=>'Synthetic billing variance requiring investigation']),$invoiceTime+1);
+ai_check(ai_spend_invoice_status($invoiceFixture,$invoiceTime+1)['state']==='variance recorded'&&$invoiceFixture['invoice_reviews'][1]['difference']===-75,'Signed variance retained, not described as reconciled.');
+$priorMonthSummary=ai_spend_attention_summary([$invoiceFixture],7,$invoiceTime+1);
+ai_check($priorMonthSummary['previous_invoice_attention']===1&&$priorMonthSummary['previous_incomplete']===0,'Variance contributes once to prior-month review.');
+$invoiceFixture['budget']=12000;
+ai_check(ai_spend_invoice_status($invoiceFixture,$invoiceTime+1)['state']==='variance recorded','Budget-only change leaves observation comparison intact.');
+$invoiceFixture['observations'][]=ai_spend_observation($invoiceFixture,['through'=>'2026-12-31','observed'=>'79.25','evidence'=>'Synthetic revised usage','source_confirm'=>'1','correction'=>'Provider corrected final usage'],$invoiceTime+2);
+ai_check(ai_spend_invoice_status($invoiceFixture,$invoiceTime+2)['state']==='review outdated'&&count($invoiceFixture['invoice_reviews'])===2,'Later final observation invalidates review without deleting history.');
+$invoiceFixture['invoice_reviews'][]=ai_spend_invoice_review($invoiceFixture,array_replace($invoiceInput,['invoice_usage'=>'79.25']),$invoiceTime+3);
+ai_check(ai_spend_invoice_status($invoiceFixture,$invoiceTime+3)['state']==='matches recorded usage'&&ai_spend_attention_summary([$invoiceFixture],7,$invoiceTime+3)['previous_invoice_attention']===0,'New explicit review clears only current comparison warning.');
 
 echo "PASS: explicit AI provider allowlist, safe endpoint and credential boundaries, selected-source payloads, bounded completed output, no tool access and no fallback.\n";

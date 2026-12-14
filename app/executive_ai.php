@@ -263,7 +263,7 @@ function executive_ai_dispatch(string $path):bool {
   $projectPreview=$candidate;
  }catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();$projectBlocked=true;}catch(Throwable){$error='The selected project could not be read.';$projectBlocked=true;}}
  if(is_post()){verify_csrf();try{
-  if(in_array($_POST['action']??null,['spend-create','spend-budget','spend-observe'],true)){$saved=ai_spend_change($uid,$_POST,time());redirect(url('/write/ai?usage=1&spend_month='.$saved['month'].'#ai-spending'));}
+  if(in_array($_POST['action']??null,['spend-create','spend-budget','spend-observe','spend-invoice-review'],true)){$saved=ai_spend_change($uid,$_POST,time());redirect(url('/write/ai?usage=1&spend_month='.$saved['month'].'#ai-spending'));}
   if(($_POST['action']??'')==='save_review'){$saved=executive_ai_review_save($uid,$_POST);flash('success','AI suggestion retained privately. No project milestone or external record changed.');redirect(url('/write/projects?id='.$saved['project'].'#project-ai-reviews'));}
   $provider=is_string($_POST['provider']??null)?$_POST['provider']:'';
   $entity=portfolio_context($_POST['entity']??null);if($entity==='unassigned')throw new ExecutiveAiException('Choose one specific organisation or personal context.');
