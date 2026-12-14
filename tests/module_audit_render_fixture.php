@@ -132,6 +132,10 @@ file_put_contents($out.'/module-search-reviews-saved.html',ma_page('search_revie
 
 $_SERVER['REQUEST_URI']='/write/new';
 file_put_contents($out.'/module-article-editor.html',ma_page('editor',['post'=>['title'=>'Synthetic editor article','article_groups_json'=>'["personal-experiences"]','content_html'=>'<p>Original synthetic body.</p>'],'categories'=>[['id'=>1,'name'=>'Innovation','slug'=>'innovation']]]));
+// Match a saved Portal draft, including the real form's repeated action-named buttons.
+$_SERVER['REQUEST_URI']='/portal/edit/42';
+file_put_contents($out.'/module-article-editor-saved.html',ma_page('editor',['post'=>['id'=>42,'category_id'=>1,'_draft_version'=>3,'title'=>'Synthetic saved article','content_html'=>'<p>Original synthetic draft.</p>'],'categories'=>[['id'=>1,'name'=>'Innovation','slug'=>'innovation']]]));
+
 
 // Travel inputs rendered with synthetic availability only; no real booking or calendar.
 require_once dirname(__DIR__).'/app/booking_blocks.php';

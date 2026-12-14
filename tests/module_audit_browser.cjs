@@ -210,5 +210,40 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const selectedGroups=await page.locator('input[name="article_groups[]"]:checked').evaluateAll(els=>els.map(e=>e.value));
  ok(selectedGroups.includes('personal-experiences')&&selectedGroups.includes('my-enterprise-journey'),'Editor keeps multiple selected reading groups');
  ok(await page.locator('input[name=article_groups_present]').getAttribute('value')==='1','An explicit grouping marker distinguishes unchecked choices from older clients');
+ await page.goto(host+'module-article-editor-saved.html');
+ const saveUrl=new URL('/portal/save',host).href;
+ const saves=[];
+ let releaseAutosave, recordAutosave, recordNativeSubmit;
+ const autosaveRecorded=new Promise(resolve=>{recordAutosave=resolve;});
+ const nativeSubmitRecorded=new Promise(resolve=>{recordNativeSubmit=resolve;});
+ const autosaveWait=new Promise(resolve=>{releaseAutosave=resolve;});
+ const postedField=(data,name,value)=>data.includes('name="'+name+'"\r\n\r\n'+value+'\r\n');
+ await page.route(saveUrl,async route=>{
+  const request=route.request(),data=request.postData()||'';
+  saves.push({method:request.method(),data});
+  if(postedField(data,'autosave','1')){
+   recordAutosave();
+   await autosaveWait;
+   return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,version:4})});
+  }
+  recordNativeSubmit();
+  await route.fulfill({status:200,contentType:'text/html',body:'<h1>Fixture publish request received.</h1>'});
+ });
+ const editorForm=page.locator('[data-editor-form]');
+ ok(await editorForm.getAttribute('action')===saveUrl,'Saved Portal article renders the canonical save endpoint');
+ ok(await editorForm.evaluate(form=>form.action instanceof RadioNodeList),'Repeated action controls shadow the reflected form.action property in the real browser');
+ const firstSave=page.waitForRequest(request=>request.url()===saveUrl&&request.method()==='POST',{timeout:9000});
+ await page.getByRole('textbox',{name:'Article body'}).fill('Synthetic edit made before explicit publish.');
+ await Promise.all([firstSave,autosaveRecorded]);
+ ok(saves.length===1&&postedField(saves[0].data,'action','draft')&&postedField(saves[0].data,'draft_version','3'),'Debounced autosave posts the old version as draft to the canonical endpoint');
+ const publish=page.getByRole('button',{name:'Publish',exact:true});
+ await publish.click();
+ ok(saves.length===1,'Explicit publish waits while the draft save is unconfirmed');
+ const submitted=page.waitForRequest(request=>request.url()===saveUrl&&request.method()==='POST',{timeout:9000});
+ releaseAutosave();
+ await Promise.all([submitted,nativeSubmitRecorded]);
+ ok(saves.length===2&&postedField(saves[1].data,'action','publish')&&postedField(saves[1].data,'draft_version','4')&&!postedField(saves[1].data,'autosave','1'),'Publish preserves the native action and uses the newly confirmed draft version');
+ await page.getByRole('heading',{name:'Fixture publish request received.'}).waitFor();
+ console.log('PASS: saved Portal editor autosave and native publish ordering.');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1);});

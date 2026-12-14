@@ -23,7 +23,9 @@
   if(form&&Number(form.dataset.postId)===0)form.addEventListener('submit',()=>{committing=true;});
   addEventListener('offline',()=>{if(state)state.textContent='Offline. Keep this page open; download a copy before leaving.';});
   document.querySelector('[data-download-draft]')?.addEventListener('click',()=>{sync();const text=[title?.value||'Untitled',standfirst?.value||'',body?.innerText||''].join('\n\n');const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.download='my-thought-draft.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
-  if(form&&Number(form.dataset.postId)>0){
+  // Submit buttons share name="action", which shadows the standard form.action property.
+  const editorSaveUrl=form?.getAttribute('action');
+  if(form&&editorSaveUrl&&Number(form.dataset.postId)>0){
     const version=form.querySelector('input[name="draft_version"]');
     const saveDraft=async()=>{
       if(submitting||blocked)return;
@@ -32,7 +34,7 @@
       if(state)state.textContent='Saving private draft…';
       pending=(async()=>{
         try{
-          const r=await fetch(form.action,{method:'POST',headers:{'X-Requested-With':'fetch'},body:fd,credentials:'same-origin'});
+          const r=await fetch(editorSaveUrl,{method:'POST',headers:{'X-Requested-With':'fetch'},body:fd,credentials:'same-origin'});
           const j=await r.json();
           if(r.ok&&j.ok){
             if(version)version.value=String(j.version);
