@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 function comm_config():array{return ['owner'=>7];}
+function comm_records(string $prefix,int $limit):array{
+ $GLOBALS['spend_reads']=($GLOBALS['spend_reads']??0)+1;
+ if($prefix!=='ai.spend.7'||$limit!==300)throw new LogicException('Owner budget scope expected');
+ if(!empty($GLOBALS['fail']))throw new RuntimeException('Budget register unavailable');
+ return [['owner'=>7,'month'=>gmdate('Y-m'),'budget'=>10000,'threshold'=>80,'observations'=>[],'scope'=>'private budget scope']];
+}
 function reader_operations_summary():array{$GLOBALS['reads']++;if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return ['enquiries_open'=>0,'enquiries_overdue'=>0];}
 function comm_user_devices(int $id):array{if(!empty($GLOBALS['fail']))throw new RuntimeException('Unavailable');return [['enabled'=>true],['enabled'=>false]];}
 function comm_get(string $key,array $default=[]):array{return $default;}
@@ -28,9 +34,12 @@ function docbox_records(int $uid):array{if(!empty($GLOBALS['fail']))throw new Ru
 
 require dirname(__DIR__).'/app/workspace_home.php';
 function home_check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
-$GLOBALS['reads']=0;$a=workspace_home_snapshot(7);home_check($a['is_owner']&&$a['open']===0&&$a['devices']===1,'Known empty inbox and enabled-device count');home_check(count($a['activities'])===2&&$a['activities'][0]['title']==='past'&&$a['activities'][1]['title']==='later'&&$a['active_total']===2&&$a['agenda_counts']===['earlier'=>1,'now'=>0,'upcoming'=>1]&&$a['completed_total']===1,'Full chronological day retains earlier unfinished and separately lists cancelled work');
+$GLOBALS['reads']=0;$GLOBALS['spend_reads']=0;$a=workspace_home_snapshot(7);home_check($a['is_owner']&&$a['open']===0&&$a['devices']===1,'Known empty inbox and enabled-device count');home_check(count($a['activities'])===2&&$a['activities'][0]['title']==='past'&&$a['activities'][1]['title']==='later'&&$a['active_total']===2&&$a['agenda_counts']===['earlier'=>1,'now'=>0,'upcoming'=>1]&&$a['completed_total']===1,'Full chronological day retains earlier unfinished and separately lists cancelled work');
+home_check($GLOBALS['spend_reads']===1&&$a['ai_spend_attention']['current_budgets']===1&&$a['ai_spend_attention']['unknown']===1&&!str_contains(json_encode($a['ai_spend_attention']),'private budget scope'),'Dashboard shows owner aggregate without exposing billing labels.');
 $b=workspace_home_snapshot(8);home_check(!$b['is_owner']&&!$b['can_communicate']&&$b['open']===null&&$GLOBALS['reads']===1,'Collaborators do not read owner inbox');
+home_check($GLOBALS['spend_reads']===1&&$b['ai_spend_attention']===null,'Other writers never read owner budget register.');
 $GLOBALS['fail']=true;$c=workspace_home_snapshot(7);home_check($c['open']===null&&$c['devices']===null&&$c['activities']===null,'Unavailable inventories stay unknown');
+home_check($GLOBALS['spend_reads']===2&&$c['ai_spend_attention']===null,'Unavailable budget register is unknown, not a false zero.');
 $now=10000;$many=[];foreach(range(1,35)as$i)$many[]=['id'=>(string)$i,'title'=>'Item '.$i,'status'=>'planned','start'=>$now+$i,'end'=>$now+$i+300];$many[]=['title'=>'In progress','status'=>'confirmed','start'=>$now-1,'end'=>$now+100];$d=workspace_home_agenda(array_reverse($many),$now);home_check(count($d['activities'])===30&&$d['active_total']===36&&$d['activities'][0]['phase']==='now'&&$d['agenda_counts']['upcoming']===35,'Agenda count includes every activity, bounded display and chronology');
 $paths=[];foreach(workspace_home_journeys()as[$name,$public,$private,$flow]){home_check(str_starts_with($public,'/')&&!str_starts_with($public,'/write')&&str_starts_with($private,'/write'),'Public/private routes are separate');$paths[]=$public;}home_check(count(array_unique($paths))===8,'Eight distinct shared visitor journeys');
 $ownerJourneys=workspace_home_journeys(true);home_check(count($ownerJourneys)===9&&$ownerJourneys[8][1]==='/opportunities'&&$ownerJourneys[8][2]==='/write/desk/reviews','Restored individual opportunities are manageable from the owner dashboard without exposing the owner-only destination to other users.');
