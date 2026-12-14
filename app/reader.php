@@ -238,7 +238,8 @@ function reader_contact_notifications(int $id,array $values): void {
         try { $pdo->prepare("UPDATE reader_enquiries SET notification_state='failed' WHERE id=?")->execute([$id]); } catch (Throwable $ignored) { /* The committed enquiry remains the authoritative receipt. */ }
     }
     try {
-        $html=email_voice_contact_receipt((string)($values['first_name']??''),(string)$values['reference']);
+        // An unverified visitor may enter another person's address. Do not reflect their supplied name or message.
+        $html=email_voice_contact_receipt('',(string)$values['reference']);
         enqueue_email($values['email'],'Message received · '.$values['reference'].' · Waithaka Ndegwa',$html,'contact-receipt:'.$values['reference']);
     } catch(Throwable $error){error_log('Enquiry receipt queue failed: '.get_class($error));}
 }
