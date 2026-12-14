@@ -59,16 +59,17 @@ function live_voice_start(int $uid,array $in,int $now,?callable $transport=null)
  if(($in['consent']??'')!=='1')throw new InvalidArgumentException('Confirm authorised live microphone sharing with the selected provider.');
  $id=live_voice_id($in['request_id']??null);
  if($provider==='gemini'&&($in['sdp']??'')!=='')throw new InvalidArgumentException('Gemini Live uses its own audio transport, not a WebRTC offer.');
- $payload=$provider==='openai'?live_voice_payload($in['sdp']??''):live_gemini_token_payload($now);
+ $camera=live_voice_camera_request($provider,$in);
+ $payload=$provider==='openai'?live_voice_payload($in['sdp']??''):live_gemini_token_payload($now,$camera);
  $key=$provider==='openai'?live_voice_key():live_gemini_key();$entity=portfolio_context($in['entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Select the organisation context for this local session receipt.');
- return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$key,$entity,$payload,$now,$transport,$provider){
+ return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$key,$entity,$payload,$now,$transport,$provider,$camera){
   $rk=live_voice_record_key($uid);$ledger=comm_get($rk,['current'=>null,'history'=>[]]);$prior=$ledger['current'];
   if($prior&&!in_array($prior['state'],['hangup accepted','owner reconciled'],true))throw new InvalidArgumentException('A previous live session needs closure or reconciliation. Do not start another.');
   if(isset($ledger['history'][$id])||($prior['id']??null)===$id)throw new InvalidArgumentException('This live session request was already attempted.');
   if(count($ledger['history'])>=100)throw new LiveVoiceException('Live session receipt capacity reached. Retain previous evidence.');
   if(!journeys_rate_limit('voice-live-hour',(string)$uid,3,3600)||!journeys_rate_limit('voice-live-day',(string)$uid,6,86400))throw new InvalidArgumentException('Live voice session start limit reached.');
   if($prior)$ledger['history'][$prior['id']]=$prior;
-  $row=['id'=>$id,'owner'=>$uid,'entity'=>$entity,'provider'=>$provider,'model'=>$provider==='openai'?'gpt-live-1.1':'gemini-4-live','state'=>'attempting','at'=>$now,'expires'=>$now+300,'credential_digest'=>hash_hmac('sha256',$key,(string)app_config('app_key'))];$ledger['current']=$row;comm_put($rk,$ledger);
+  $row=['id'=>$id,'owner'=>$uid,'entity'=>$entity,'provider'=>$provider,'camera_authorized'=>$camera,'model'=>$provider==='openai'?'gpt-live-1.1':'gemini-4-live','state'=>'attempting','at'=>$now,'expires'=>$now+300,'credential_digest'=>hash_hmac('sha256',$key,(string)app_config('app_key'))];$ledger['current']=$row;comm_put($rk,$ledger);
   try{
    if($provider==='gemini'){
     $r=($transport??'live_gemini_token')($key,$payload);$data=$r['data'];
@@ -80,7 +81,7 @@ function live_voice_start(int $uid,array $in,int $now,?callable $transport=null)
     }
     if(time()>=$now+60)throw new LiveVoiceException('Gemini token startup window elapsed.');
     $row['state']='token issued';$row['issued']=time();$ledger['current']=$row;comm_put($rk,$ledger);
-    return ['id'=>$id,'provider'=>'gemini','token'=>$token,'expires'=>$row['expires'],'seconds'=>max(0,$row['expires']-time())];
+    return ['id'=>$id,'provider'=>'gemini','camera_authorized'=>$camera,'token'=>$token,'expires'=>$row['expires'],'seconds'=>max(0,$row['expires']-time())];
    }
    $r=($transport??'live_voice_http')($key,null,$payload);$data=$r['data'];
    $row['provider_id']=live_voice_provider_id($data['session']['id']??null);$row['state']='unconfirmed';$ledger['current']=$row;comm_put($rk,$ledger);
@@ -150,7 +151,7 @@ function live_voice_dispatch(string $path):bool{
   return true;
  }
  $error='';if(is_post()){verify_csrf();try{live_voice_reconcile($uid,$_POST);redirect(url('/write/voice/live'));}catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'The session reconciliation could not be confirmed.';}}
- $ledger=live_voice_current($uid);$current=$ledger['current']??null;$ready=live_voice_enabled();$geminiReady=live_gemini_enabled();$requestId=bin2hex(random_bytes(16));
- header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
- render_write('voice_live',compact('ready','geminiReady','current','requestId','error')+['writeTitle'=>'Live AI conversation']);return true;
+ $ledger=live_voice_current($uid);$current=$ledger['current']??null;$ready=live_voice_enabled();$geminiReady=live_gemini_enabled();$cameraReady=live_gemini_camera_enabled();$requestId=bin2hex(random_bytes(16));
+ header('Permissions-Policy: camera='.($cameraReady?'(self)':'()').', microphone=(self), geolocation=()');
+ render_write('voice_live',compact('ready','geminiReady','cameraReady','current','requestId','error')+['writeTitle'=>'Live AI conversation']);return true;
 }
