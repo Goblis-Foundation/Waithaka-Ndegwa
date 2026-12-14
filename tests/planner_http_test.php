@@ -1236,6 +1236,9 @@ try{
   $beforeLive=comm_get(live_voice_record_key($actor));
   $deniedLive=ph_request('/write/voice/live/session',['action'=>'start','csrf'=>$liveCsrf,'consent'=>'1','entity'=>'personal','request_id'=>bin2hex(random_bytes(16)),'sdp'=>'synthetic']);
   ph_check($deniedLive['status']===409&&str_contains($deniedLive['body'],'disabled in test mode')&&comm_get(live_voice_record_key($actor))===$beforeLive,'HTTP test cannot issue live provider handshake or retain synthetic receipt');
+  ph_check(str_contains($livePage['body'],'Google Gemini 4 Live')&&str_contains($livePage['body'],'OpenAI GPT-Live'),'One private voice workspace declares both providers separately');
+  $deniedGemini=ph_request('/write/voice/live/session',['action'=>'start','csrf'=>$liveCsrf,'provider'=>'gemini','consent'=>'1','entity'=>'personal','request_id'=>bin2hex(random_bytes(16))]);
+  ph_check($deniedGemini['status']===409&&str_contains($deniedGemini['body'],'disabled in test mode')&&comm_get(live_voice_record_key($actor))===$beforeLive,'HTTP test cannot mint a Gemini token or start a provider session');
   // Local AI budget controls; all amounts are synthetic and no billing API is called.
   $spendMonth=gmdate('Y-m');$spendPath='/write/ai?usage=1&spend_month='.$spendMonth;
   $spendPage=ph_request($spendPath);ph_check($spendPage['status']===200&&str_contains($spendPage['body'],'AI budgets and spending alerts'),'Private AI budget register renders in existing owner centre');
