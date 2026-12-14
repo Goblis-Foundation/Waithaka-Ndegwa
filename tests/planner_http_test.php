@@ -1351,6 +1351,30 @@ try{
    ph_check(ph_request($spendPath,$revise)['status']===302,'Revise advisory target without external settings changes');
    $revised=comm_get(ai_spend_key($actor,$spendId));ph_check($revised['budget_history'][0]['budget']===10000&&$revised['observations']===$observedBudget['observations']&&ai_spend_status($revised,time())['state']==='budget reached','Budget revision keeps original target and observations and recalculates local alert');
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.ai_spend_key($actor,$spendId)]);}
+
+  // Retain a synthetic closed-month invoice comparison, never a provider call.
+  $closedMonthDate=(new DateTimeImmutable(gmdate('Y-m').'-01',new DateTimeZone('UTC')))->modify('-1 month');
+  $closedMonth=$closedMonthDate->format('Y-m');$closedDay=$closedMonthDate->modify('last day of this month')->format('Y-m-d');
+  $closedPath='/write/ai?usage=1&spend_month='.$closedMonth;$closedScope='Synthetic invoice '.bin2hex(random_bytes(5));
+  $closedId=substr(hash('sha256',json_encode(['openai','personal',$closedMonth,mb_strtolower($closedScope)],JSON_THROW_ON_ERROR)),0,32);
+  $closedKey=ai_spend_key($actor,$closedId);
+  try{
+   $closedCreate=array_replace(ph_form(ph_request($closedPath)['body'],'spend-create'),['month'=>$closedMonth,'spend_provider'=>'openai','entity'=>'personal','scope'=>$closedScope,'currency'=>'USD','budget'=>'100.00','threshold'=>'80','confirm'=>'1']);
+   ph_check(ph_request($closedPath,$closedCreate)['status']===302,'Retain local closed-month target');
+   $closed=comm_get($closedKey);
+   $closedObserve=array_replace(ph_form(ph_request($closedPath)['body'],'spend-observe'),['id'=>$closedId,'version'=>(string)$closed['version'],'through'=>$closedDay,'observed'=>'80.00','evidence'=>'Synthetic final charges','source_confirm'=>'1','confirm'=>'1']);
+   ph_check(ph_request($closedPath,$closedObserve)['status']===302,'Retain final-date observation');
+   $closed=comm_get($closedKey);
+   $invoicePost=array_replace(ph_form(ph_request($closedPath)['body'],'spend-invoice-review'),['id'=>$closedId,'version'=>(string)$closed['version'],'invoice_usage'=>'80.00','invoice_reference'=>'Synthetic monthly invoice','invoice_note'=>'','confirm'=>'1','invoice_confirm'=>'0']);
+   ph_check(ph_request($closedPath,$invoicePost)['status']===200&&comm_get($closedKey)===$closed,'Exact scope and usage subtotal confirmation required');
+   $invoicePost['invoice_confirm']='1';
+   ph_check(ph_request($closedPath,$invoicePost)['status']===302,'Save owner invoice usage comparison');
+   $compared=comm_get($closedKey);
+   ph_check(ai_spend_invoice_status($compared,time())['state']==='matches recorded usage'&&$compared['invoice_reviews'][0]['difference']===0,'Retain observed and invoice amounts without settlement');
+   ph_check(ph_request($closedPath,$invoicePost)['status']===200&&comm_get($closedKey)===$compared,'Replayed invoice comparison cannot duplicate history');
+   $closedPage=ph_request($closedPath);
+   ph_check($closedPage['status']===200&&str_contains($closedPage['body'],'Matches recorded usage')&&str_contains($closedPage['body'],'Synthetic monthly invoice'),'Owner can review exact retained evidence');
+  }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$closedKey]);}
   $coverageOwner=ph_request('/write/program');ph_check($coverageOwner['status']===200&&str_contains($coverageOwner['body'],'aria-label="Selected calendar coverage"')&&str_contains($coverageOwner['body'],'These observations are not live availability guarantees'),'Owner program shows read-only selected coverage');
   $coverageDashboard=ph_request('/write');ph_check($coverageDashboard['status']===200&&str_contains($coverageDashboard['body'],'aria-label="Selected calendar coverage"'),'Owner daily dashboard includes selected calendar coverage');
   db()->prepare("INSERT INTO contributions(reference,method,amount,currency,status,provider_payload) VALUES(?,?,?,?,?,?)")->execute(['CON-HTTP-FOLLOWUP-'.bin2hex(random_bytes(8)),'paypal','25.00','USD','completed','{"private":"DO-NOT-DISPLAY-FIXTURE"}']);$paymentFixtureId=(int)db()->lastInsertId();
