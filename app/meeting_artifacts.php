@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/meeting_artifact_watch.php';
 
 /** Separate owner-delegated artifact grants. Keep ordinary schedule access unchanged.
  * Only exact selected artifact text is retained, never arbitrary provider links/tokens. */
@@ -165,11 +166,18 @@ function mart_dispatch(string $path):bool {
  $report=null;$error='';
  if(is_post()){verify_csrf();try{
   if(!journeys_rate_limit('meeting-artifacts',(string)$uid,12,3600))throw new RuntimeException('Artifact request limit reached.');
+  $action=$_POST['action']??null;
+  if(in_array($action,['watch-create','watch-pause','watch-renew'],true)){mart_watch_change($uid,$_POST,time());redirect(url('/write/meetings/artifacts#artifact-watches'));}
+  if($action==='watch-review'){$report=mart_watch_review($uid,$_POST);}
+  else{
   $service=$_POST['service']??null;if(!is_string($service)||!isset(mart_services()[$service]))throw new InvalidArgumentException('Choose a supported provider.');
   if(($_POST['action']??'')==='discover')$report=mart_discover($service,$uid,$_POST);
   elseif(($_POST['action']??'')==='import'){$d=mart_import($service,$uid,$_POST);flash('success','Selected transcript retained privately. No AI call or meeting change was made.');redirect(url('/write/documents?id='.$d['id']));}
   else throw new InvalidArgumentException('Choose an artifact action.');
+  }
  }catch(InvalidArgumentException|RuntimeException $e){$error=get_class($e)===RuntimeException::class||$e instanceof InvalidArgumentException?$e->getMessage():'The provider could not complete this artifact request. Check account eligibility and permissions.';}}
  $connections=[];foreach(mart_services()as$s=>$def){try{$connections[$s]=mart_ready($s,$uid);}catch(RuntimeException){$connections[$s]=null;}}
- render_write('meeting_artifacts',['writeTitle'=>'Meeting artifacts','connections'=>$connections,'report'=>$report,'error'=>$error]);return true;
+ $watches=null;$watchGoogle=null;try{$watches=mart_watch_rows($uid);}catch(Throwable){}
+ try{$watchGoogle=mart_watch_binding('google',$uid);}catch(Throwable){}
+ render_write('meeting_artifacts',['writeTitle'=>'Meeting artifacts','connections'=>$connections,'report'=>$report,'error'=>$error,'watches'=>$watches,'watchGoogle'=>$watchGoogle]);return true;
 }
