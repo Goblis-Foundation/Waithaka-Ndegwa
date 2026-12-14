@@ -60,7 +60,7 @@ function desk_send_client(array $r,string $subject): void {
     $token=bin2hex(random_bytes(32));$expires=time()+14*86400;
     comm_put('desk.access.'.hash('sha256',$token),['record'=>$r['id'],'email'=>$client['email'],'expires'=>$expires]);
     $link=url('/client/access/'.$token);
-    $id=enqueue_email($client['email'],$subject,email_design($subject,'<p>Your private brief, quote, article preview and campaign records are available below. Opening the link does not approve, pay or publish anything.</p>'.email_design_button('Open private client workspace',$link).'<p>The sign-in link expires in 14 days. Please keep it private.</p>',['name'=>$client['name']]),'desk:'.$r['id'].':'.$r['version'].':'.hash('sha256',$token));
+    $id=enqueue_email($client['email'],$subject,email_design($subject,'<p>Thank you for your interest in working with me. You can find your private brief, quote, article preview and campaign records using the link below. Please take your time to review them. Opening the link does not approve, pay or publish anything.</p>'.email_design_button('Open private client workspace',$link).'<p>The sign-in link expires in 14 days. Please keep it private.</p>',['name'=>$client['name']]),'desk:'.$r['id'].':'.$r['version'].':'.hash('sha256',$token));
     desk_register_mail($id,$r['id'],$client['email'],$expires);
 }
 function desk_client(array $in): array {

@@ -96,7 +96,7 @@ function workspace_note_email(int $uid,array $in): int {
  if(booking_protected_sender(app_config('mail.from')))throw new RuntimeException('Use the reviewed report download and handle correspondence from this institutional mailbox personally.');
  $n=workspace_note_owned($uid,reader_text($in['id']??'','Note',32,true));if($n['version']!==(int)($in['version']??0)||$n['report_state']!=='reviewed'||$n['report']==='')throw new RuntimeException('Save and review the current report before sending.');
  $to=reader_text($in['to']??'','Recipient email',190,true);$name=reader_text($in['name']??'','Recipient first name',120,true);if(!filter_var($to,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$to))throw new InvalidArgumentException('Enter one valid recipient email.');if(($in['send_consent']??'')!=='1')throw new InvalidArgumentException('Confirm this recipient and report before sending.');
- $id=enqueue_email($to,$n['title'].' · report',email_design($n['title'],workspace_rich_text($n['report']),['name'=>$name]),'note-report:'.$uid.':'.$n['id'].':'.$n['version'].':'.strtolower($to));email_work(1,null,[$id]);return $id;
+ $id=enqueue_email($to,$n['title'].' · report',email_design($n['title'],'<p>I am sharing the following report with you for reference.</p>'.workspace_rich_text($n['report']),['name'=>$name,'kind'=>'personal']),'note-report:'.$uid.':'.$n['id'].':'.$n['version'].':'.strtolower($to));email_work(1,null,[$id]);return $id;
 }
 /** At most one private PDF/image; no public media URL is created. */
 function booking_document_upload(array $file,bool $consent,string $provider='gemini'): array {

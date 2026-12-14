@@ -43,7 +43,7 @@ function studio_dispatch(string $path): bool {
                         $state=['started'=>time(),'state'=>'attempting'];set_setting($key,json_encode($state));
                         try {
                             $id='owner-test-'.bin2hex(random_bytes(16));
-                            email_deliver(['to'=>$owner['email'],'subject'=>'My Thoughts · email delivery check','html'=>email_design('Your website email check','<p>This is a requested delivery check from your personal website. The shared header, personalised greeting, social links and plain-text alternative are included.</p><p>No subscriber campaign or social post was released by this check.</p>',['name'=>$owner['name']]),'headers'=>[]],$id);
+                            email_deliver(['to'=>$owner['email'],'subject'=>'My Thoughts · email delivery check','html'=>email_design('Your website email check','<p>Here is the email delivery check you requested. Please check the greeting, message, signature, social links and plain-text alternative.</p><p>No subscriber campaign or social post was released by this check.</p>',['name'=>$owner['name'],'kind'=>'internal']),'headers'=>[]],$id);
                             $state['state']='provider_acknowledged';$result='Google accepted the test for your Writer account email. Check receipt and rendering in the inbox; acceptance alone does not prove delivery.';
                         } catch(Throwable $error){$state['state']='unconfirmed';$result='The test outcome is unconfirmed. Check your inbox and private mail logs before retrying.';error_log('Owner mail test unconfirmed: '.get_class($error));}
                         set_setting($key,json_encode($state));
