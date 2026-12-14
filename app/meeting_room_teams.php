@@ -45,7 +45,7 @@ function teams_room_destination(mixed $url):string{
  $p=parse_url($url);
  if(!in_array($p['host']??'',['teams.microsoft.com','teams.cloud.microsoft'],true))throw new InvalidArgumentException('Personal Teams meetings are not supported by this pilot.');
  $path=$p['path']??'';$query=$p['query']??'';
- if(!preg_match('~^/l/meetup-join/19%3a[A-Za-z0-9_.%-]{1,500}%40thread\.v2/0$~iD',$path)||str_contains(rawurldecode($path),'..')||preg_match('/%(?![a-fA-F0-9]{2})/',$path))throw new InvalidArgumentException('Use the original Teams work or school participant meeting link.');
+ if(!preg_match('~^/l/meetup-join/19:meeting_[A-Za-z0-9_-]{1,500}@thread\.v2/0$~D',rawurldecode($path))||preg_match('/%(?![a-fA-F0-9]{2})/',$path))throw new InvalidArgumentException('Use the original Teams work or school participant meeting link.');
  if(!preg_match('/^context=([^&]+)$/D',$query,$m))throw new InvalidArgumentException('Use the original meeting context only.');
  $context=json_decode(rawurldecode($m[1]),true,8);
  if(!is_array($context)||count($context)!==2||!isset($context['Tid'],$context['Oid']))throw new InvalidArgumentException('Invalid Teams meeting context.');
