@@ -43,4 +43,21 @@ $attempts=0;ai_denied(fn()=>executive_ai_generate('anthropic',['key'=>'fixture',
 $openai=executive_ai_generate('openai',['key'=>'fixture-key','model'=>'fixture-model'],$instructions,$source,static fn($payload)=>['status'=>200,'data'=>['status'=>'completed','output_text'=>'Selected suggestion']]);
 ai_check($openai==='Selected suggestion','Existing OpenAI adapter uses selected request.');
 ai_denied(fn()=>executive_ai_generate('openai',['key'=>'fixture-key','model'=>'fixture-model'],$instructions,$source,static fn($payload)=>['status'=>200,'data'=>['status'=>'completed','output_text'=>str_repeat('x',65537)]]));
+
+$usage=null;
+$observed=executive_ai_generate('openai',['key'=>'fixture-key','model'=>'fixture-model'],$instructions,$source,static fn()=>['status'=>200,'data'=>['status'=>'completed','output_text'=>'Observed answer','usage'=>['input_tokens'=>80,'output_tokens'=>20,'total_tokens'=>100,'input_tokens_details'=>['cached_tokens'=>0,'private'=>'not retained'],'output_tokens_details'=>['reasoning_tokens'=>5],'raw'=>'never retain']]],$usage);
+ai_check($observed==='Observed answer'&&$usage===['input'=>80,'output'=>20,'cached_read'=>0,'reasoning'=>5,'total'=>100],'Capture reported usage without retaining provider diagnostics or inventing missing counters');
+try{executive_ai_generate('openai',['key'=>'fixture-key','model'=>'fixture-model'],$instructions,$source,static fn()=>['status'=>200,'data'=>['status'=>'incomplete','incomplete_details'=>['reason'=>'max_output_tokens'],'usage'=>['input_tokens'=>8,'output_tokens'=>1800]]],$usage);throw new LogicException('Incomplete response accepted');}catch(OpenAiRequestException $e){ai_check($usage===['input'=>8,'output'=>1800],'Incomplete provider response retains reported usage, not a completed suggestion');}
+ai_check(executive_ai_usage('gemini',['total_input_tokens'=>10,'total_output_tokens'=>12,'total_thought_tokens'=>4,'total_tool_use_tokens'=>0,'total_tokens'=>26])===['input'=>10,'output'=>12,'reasoning'=>4,'tool'=>0,'total'=>26],'Gemini thought tokens are separate and not added twice');
+ai_check(executive_ai_usage('anthropic',['input_tokens'=>5,'output_tokens'=>4,'cache_read_input_tokens'=>8,'cache_creation_input_tokens'=>9])===['input'=>5,'output'=>4,'cached_read'=>8,'cache_write'=>9],'Claude uncached and cache counters retained as provider reported');
+ai_check(executive_ai_usage('bedrock',['inputTokens'=>10,'outputTokens'=>0,'totalTokens'=>10])===['input'=>10,'output'=>0,'total'=>10],'Bedrock zero is a valid reported counter');
+ai_check(executive_ai_usage('foundry',['input_tokens'=>'12','output_tokens'=>-1,'total_tokens'=>1000000001])===null,'Invalid counters never become zero or estimated consumption');
+$rows=executive_ai_usage_empty();$now=1800000000;
+executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now,'state'=>'completed suggestion','usage'=>['input'=>80,'output'=>20,'total'=>100]],$now);
+executive_ai_usage_add($rows,['provider'=>'openai','attempted'=>$now-1,'state'=>'unconfirmed','usage'=>['input'=>5]],$now);
+executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now-2,'state'=>'attempting'],$now);
+executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now-31*86400,'state'=>'completed suggestion','usage'=>['input'=>999]],$now);
+executive_ai_usage_add($rows,['provider'=>'openai','at'=>$now+1,'state'=>'completed suggestion','usage'=>['input'=>999]],$now);
+ai_check($rows['openai']['attempts']===3&&$rows['openai']['completed']===1&&$rows['openai']['unconfirmed']===2&&$rows['openai']['reported']===2&&$rows['openai']['metrics']['input']===['tokens'=>85,'observations'=>2]&&$rows['openai']['metrics']['output']===['tokens'=>20,'observations'=>1],'Rolling window distinguishes unknown, partial and actual observations');
+ai_check($rows['gemini']['attempts']===0&&$rows['gemini']['metrics']===[],'No receipts is not reported zero usage');
 echo "PASS: explicit AI provider allowlist, safe endpoint and credential boundaries, selected-source payloads, bounded completed output, no tool access and no fallback.\n";
