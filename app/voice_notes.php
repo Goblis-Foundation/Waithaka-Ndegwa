@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/voice_live.php';
 require_once __DIR__.'/openai.php';
 /** Owner-only voice capture. No recording is ever a public media asset. */
 function voice_id(mixed $id): string {if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new InvalidArgumentException('Choose a voice note.');return $id;}
@@ -75,6 +76,7 @@ function voice_transcription_request(array $record,array $in):string {
  return $provider;
 }
 function voice_dispatch(string $path): bool {
+ if(live_voice_dispatch($path))return true;
  if(!in_array($path,['/write/voice','/write/voice/audio'],true))return false;
  require_auth();private_response_headers();journeys_method($path==='/write/voice/audio'?['GET','HEAD']:['GET','HEAD','POST']);$uid=(int)current_user()['id'];$record=null;$error='';$meeting=null;$meetingSuffix='';
  if($path==='/write/voice/audio'){try{$r=voice_owned($uid,$_GET['id']??null);}catch(InvalidArgumentException){not_found();}$bytes=voice_audio_bytes($r);header('Content-Type: '.$r['audio']['mime']);header('Content-Disposition: inline; filename="voice.'.$r['audio']['ext'].'"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($bytes));if($_SERVER['REQUEST_METHOD']!=='HEAD')echo $bytes;return true;}
