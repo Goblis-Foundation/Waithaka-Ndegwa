@@ -83,3 +83,42 @@ Official sources:
 - https://www.npmjs.com/package/@webex/widgets
 
 Remaining work is unchanged: Teams ACS, Google Meet add-on and approved host actions, full provider event subscriptions, native OpenAI/Claude coding agents, billing reconciliation and notifications, subscription delegation, protected release review, actual provider authorization and production activation. The Zoom and Webex pilots are distinct provider adapters in the same room, not separate duplicated executive workspaces.
+
+
+## Microsoft Teams external participant pilot
+
+PR #494 passed all four CI workflows before this successor was branched. Zoom and Webex embedded candidates and all previous AI, calendar, selected artifact and transcript retention paths remain present. Teams now uses the same private meeting-room route, exact frame handshake and shared participant-bearer receipt lifecycle. No duplicate executive workspace is created. The Webex ledger key and previous state names are unchanged.
+
+Microsoft's September 23, 2026 ACS roadmap retains Teams Meeting Interoperability as a supported integrated scenario while retiring standalone ACS on September 30, 2028. New major versions of the affected calling SDKs will require migration before that date. Do not build standalone ACS calling, the retiring ACS UI library, or ACS Chat for Teams interop into this pilot. Personal Teams, webinars, town halls, unsupported meeting links and host/organizer workflows retain native Teams. Current source: https://learn.microsoft.com/azure/communication-services/acs-retirement-and-breaking-changes-guide .
+
+An operator provisions one dedicated external ACS identity in an approved separate resource and binds it to the exact local owner. No Entra account token, Graph scope, mailbox, calendar, institutional secret or administrator role is supplied to the calling client. Only the supported work/school meeting-link subset (meeting thread and tenant/organizer context, not channel/personal links or arbitrary URLs) is eligible and at most twelve destinations are configured. The application allowlist is not a provider-enforced meeting restriction. The resource access key stays in the trusted runtime. The fixed HTTPS Identity REST endpoint signs its exact path, timestamp, resource host and SHA-256 content hash, requests scope voip.join only and expiresInMinutes=60, and checks the returned expiry. The join-only scope does not authorize general call initiation but may join other eligible calls. No fallback to broader voip or chat permissions. If the selected meeting cannot be joined with this scope, retain native Teams. No identity is automatically created, no token automatically refreshed, and no live provider call occurs in CI.
+
+Explicit owner authorization, canonical production runtime, POST/CSRF and exact destination are required before issuance. Teams and Webex have separate bounded metadata receipt namespaces and three attempts/day, one unexpired or unresolved credential per provider, no retry and explicit reconciliation of unresolved attempts after at least 24 hours plus actual provider verification. Neither the token, resource key, raw ACS identity nor raw destination is stored in the receipt. The ACS resource may bill for calling usage. Token expiry is not a guaranteed usage or spending limit, and local hangup is not proof of provider departure. The original provider must be used to verify or revoke credentials. Do not assert that the token is meeting-bound.
+
+The separately hosted static client accepts only the canonical Portal parent, its window and a per-frame nonce. The exact meeting destination and temporary ACS token are passed only to that isolated origin, never through URLs. A second explicit action chooses to join using the locally entered display name, microphone muted, camera off. The raw Calling SDK is dynamically imported, not the retiring UI library. The app provides participant microphone/camera controls, bounded remote video rendering, and local hangup. No screen share, outgoing new calls, remote host controls, chat, participant removal or end-for-everyone action is supplied. Native meeting roles and lobby are controlled by the provider.
+
+Teams requires real-time recording/transcription notices for ACS applications. The pilot observes the Recording and Transcription feature properties and change events, supplemented by a 500 ms local property read, without additional provider polling. Unknown status or explicit consent requirements block new outbound media. A new active recording or transcription requires separate user review, resets unsubmitted consent and requests mute/stop of outbound media. Only an explicit consent action calls the SDK grantTeamsConsent when the provider requires it. Consent does not turn on the microphone/camera. Media controls recheck current status; the SDK enforces its own Teams policy and capabilities. Failure to observe the required APIs results in local closure and native fallback. Test actual event timing, reconnect, initial property initialization, consent policy and media shutoff before enabling; synthetic state tests do not establish compliance or provider behavior.
+
+Use an independent HTTPS origin (different from Portal, Zoom and Webex) serving reviewed static assets at /teams-room/. Do not copy the isolated host's SDK network policy to the Portal. Provision with deploy/teams-room/provision-calling.sh, a reviewed dependency lock, Node 22 and an empty staging directory. The candidate manifest pins @azure/communication-calling 1.46.1, @azure/communication-common 2.5.0 and Vite 6.4.1; do not claim these are the latest at release. Review versions, compatibility, advisories, lockfile and generated bundle; actual SDK bundle has not been built or accepted. Validate network endpoints, frame headers, device permissions, desktop/browser support, audio/video, remote media rendering and close/expiry semantics. Do not expose the staging directory or secrets.
+
+Configure only after separate provider/resource, cost and identity approval:
+- WAITHAKA_TEAMS_ROOM_ORIGIN: independently approved isolated HTTPS origin.
+- WAITHAKA_TEAMS_ROOM_OWNER_ID: exact local owner ID.
+- WAITHAKA_TEAMS_ROOM_RESOURCE: exact https://<resource>.communication.azure.com endpoint.
+- WAITHAKA_TEAMS_ROOM_ACCESS_KEY: dedicated resource access key in private runtime only.
+- WAITHAKA_TEAMS_ROOM_IDENTITY: pre-provisioned ACS communication identity bound to this owner.
+- WAITHAKA_TEAMS_ROOM_MEETINGS: exact approved comma-separated work/school meeting URLs.
+- WAITHAKA_TEAMS_ROOM_ENABLED=1: disabled until live acceptance.
+
+Regression coverage includes synthetic PHP HMAC/scope/expiry, database owner/grant/receipt/recovery and HTTP privacy/CSRF/test-mode checks, plus synthetic JavaScript parent/child, notice changes, consent, muted-first media and closure. CI checks the static staging script syntax. It does not build or join a real SDK meeting. All previous tests and documentation remain. Independent review and protected production deployment are still required.
+
+Official references:
+- https://learn.microsoft.com/en-us/rest/api/communication/identity/communication-identity/issue-access-token?view=rest-communication-identity-2023-10-01
+- https://learn.microsoft.com/en-us/azure/communication-services/concepts/identity-model
+- https://learn.microsoft.com/en-us/rest/api/communication/authentication
+- https://learn.microsoft.com/en-us/azure/communication-services/how-tos/calling-sdk/teams-interoperability
+- https://learn.microsoft.com/en-us/azure/communication-services/how-tos/calling-sdk/record-calls
+- https://learn.microsoft.com/en-us/azure/communication-services/how-tos/calling-sdk/call-transcription
+- https://learn.microsoft.com/en-us/azure/communication-services/concepts/interop/guest/capabilities
+
+Outstanding: Google Meet add-on, supported host-management actions, provider event subscriptions, native OpenAI and Claude coding agents, actual billing reconciliation, expenditure notifications, subscription delegation, reviewed provider artifacts/hosting/account acceptance and production release. Teams authenticated Microsoft 365 identity participation is also separate from this external-participant pilot.
