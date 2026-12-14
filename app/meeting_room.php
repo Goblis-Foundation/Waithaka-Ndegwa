@@ -38,7 +38,7 @@ function meeting_room_signature(array $cfg,string $number,int $now):array{
 function meeting_room_issue(int $uid,array $in,int $now):array{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new InvalidArgumentException('Owner access required.');
  if(($in['confirm']??null)!=='1')throw new InvalidArgumentException('Confirm participation in the exact approved Zoom meeting.');
- if(app_config('app_env')!=='production')throw new RuntimeException('Meeting SDK authorization is disabled outside the production runtime.');
+ if(app_config('app_env')!=='production'||base_url()!=='https://www.waithakandegwa.com')throw new RuntimeException('Meeting SDK authorization requires the canonical production Portal.');
  $id=$in['request_id']??null;if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new InvalidArgumentException('Reload the meeting room before authorizing.');
  $number=meeting_room_number($in['meeting_number']??null);$cfg=meeting_room_config();
  if(!in_array($number,$cfg['numbers'],true))throw new InvalidArgumentException('Choose an approved internal meeting.');
@@ -66,7 +66,7 @@ function meeting_room_dispatch(string $path):bool{
   return true;
  }
  $room=null;
- if(app_config('app_env')==='production')try{
+ if(app_config('app_env')==='production'&&base_url()==='https://www.waithakandegwa.com')try{
   $cfg=meeting_room_config();$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['numbers']];
  }catch(Throwable){}
  if($room!==null){
