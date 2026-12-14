@@ -51,6 +51,8 @@ jobs:
           node tests/experience_browser.cjs
           node tests/experience_live_camera.cjs
           node tests/experience_meeting_room.cjs
+          node tests/experience_webex_room.cjs
+          bash -n deploy/webex-room/provision-widget.sh
           bash -n deploy/zoom-room/provision-sdk.sh
           node tests/experience_review_browser.cjs
           node tests/public_layout_browser.cjs
