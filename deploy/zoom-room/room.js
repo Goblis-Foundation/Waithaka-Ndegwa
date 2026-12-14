@@ -16,7 +16,7 @@
  // The SDK and its vendor files are provisioned from the exact pinned
  // release on the isolated host. No Portal-origin code or unpinned URLs.
  const sdkFiles=['react.min.js','react-dom.min.js','redux.min.js','redux-thunk.min.js','lodash.min.js','zoom-meeting-embedded-6.10.5.min.js'];
- function loadScript(file){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='./sdk/'+file;s.onload=resolve;s.onerror=()=>reject(new Error('SDK asset unavailable'));document.head.append(s);});}
+ function loadScript(file){return new Promise((resolve,reject)=>{const s=document.createElement('script');const timeout=setTimeout(()=>{s.remove();reject(new Error('SDK load timed out'));},15000);s.src='./sdk/'+file;s.onload=()=>{clearTimeout(timeout);resolve();};s.onerror=()=>{clearTimeout(timeout);reject(new Error('SDK asset unavailable'));};document.head.append(s);});}
  window.addEventListener('message',event=>{
   if(window.parent===window||event.source!==window.parent||event.origin!==parentOrigin||!event.data)return;
   const data=event.data;
@@ -41,7 +41,7 @@
    if(phase==='closed')return;
    if(typeof window.ZoomMtgEmbedded?.createClient!=='function')throw new Error('Unsupported SDK');
    client=window.ZoomMtgEmbedded.createClient();
-   await client.init({zoomAppRoot:document.getElementById('zoom-root'),language:'en-US',patchJsMedia:true,leaveOnPageUnload:true});
+   await client.init({zoomAppRoot:document.getElementById('zoom-root'),language:'en-US',patchJsMedia:false,assetPath:'https://source.zoom.us/6.10.5/lib/av',leaveOnPageUnload:true});
    if(phase==='closed'){try{await client.leaveMeeting();}catch(_){}return;}
    await client.join(request);
    if(phase==='closed'){try{await client.leaveMeeting();}catch(_){}return;}
