@@ -119,3 +119,16 @@ $teamsResult=teams_room_token_result($teamsCfg,$teamsData,$roomNow);
 mt_check($teamsResult['guestToken']==='fixture.guest.token'&&$teamsResult['expires']===$roomNow+3600,'ACS bearer and actual expiry returned without resource key');
 foreach([['token'=>'invalid'],['expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',$roomNow-1)],['expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',$roomNow+7200)],['expiresOn'=>'tomorrow']]as$bad){$denied=false;try{teams_room_token_result($teamsCfg,array_replace($teamsData,$bad),$roomNow);}catch(RuntimeException){$denied=true;}mt_check($denied,'Reject unsupported token or expiry');}
 echo "PASS: Teams exact work meeting, join-only scope, signed ACS request and bounded expiry.\n";
+
+
+$noticeClock=1800000000;$noticeSecret='synthetic-signing-secret-12345';
+$noticeRaw='{"event":"endpoint.url_validation","payload":{"plainToken":"fixture-token"}}';
+$noticeStamp=(string)$noticeClock;$noticeSig='v0='.hash_hmac('sha256','v0:'.$noticeStamp.':'.$noticeRaw,$noticeSecret);
+mt_check(zoom_notice_signature($noticeRaw,$noticeStamp,$noticeSig,$noticeSecret,$noticeClock),'Exact raw body signature verified');
+foreach([[$noticeRaw.' ',$noticeStamp,$noticeSig],[$noticeRaw,(string)($noticeClock-301),$noticeSig],[$noticeRaw,(string)($noticeClock+301),$noticeSig],[$noticeRaw,$noticeClock,$noticeSig],[$noticeRaw,$noticeStamp,'v0='.str_repeat('0',64)],[str_repeat('a',262145),$noticeStamp,$noticeSig]]as[$r,$t,$s])mt_check(!zoom_notice_signature($r,$t,$s,$noticeSecret,$noticeClock),'Altered body, stale or malformed header and oversized requests rejected');
+mt_check(zoom_notice_challenge(zoom_notice_parse($noticeRaw),$noticeSecret)===['plainToken'=>'fixture-token','encryptedToken'=>hash_hmac('sha256','fixture-token',$noticeSecret)],'Zoom challenge returns only the documented HMAC response');
+$noticeData=['event'=>'recording.transcript_completed','event_ts'=>$noticeClock*1000,'download_token'=>'never-retain','payload'=>['account_id'=>'fixture-account','object'=>['uuid'=>$uuid,'host_id'=>'fixture-host','topic'=>'private title','download_url'=>'https://example.invalid/private','participant_email'=>'fixture@example.invalid']]];
+mt_check(zoom_notice_project($noticeData,$noticeClock)===['account'=>'fixture-account','host'=>'fixture-host','uuid'=>$uuid,'event_ts'=>$noticeClock*1000],'Only exact account, host, occurrence and timestamp projected from event');
+mt_check(zoom_notice_project(array_replace($noticeData,['event'=>'recording.completed']),$noticeClock)===null,'Recording completion is not transcript completion');
+foreach([array_replace($noticeData,['event_ts'=>'1800000000000']),array_replace($noticeData,['event_ts'=>($noticeClock+301)*1000]),array_replace($noticeData,['event_ts'=>($noticeClock-7*86400-1)*1000]),array_replace($noticeData,['payload'=>['account_id'=>'fixture-account','object'=>['host_id'=>'fixture-host','uuid'=>'12345678901']]]),array_replace($noticeData,['payload'=>['account_id'=>'wrong/id','object'=>$noticeData['payload']['object']]])]as$bad){$denied=false;try{zoom_notice_project($bad,$noticeClock);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Reject invalid event identity or time');}
+echo "PASS: Zoom webhook raw-body HMAC, timestamp and challenge validation, bounded transcript notice projection.\n";
