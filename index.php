@@ -7,7 +7,7 @@ if (!installed()) {
 }
 
 $path = path_only();
-if(zoom_notice_webhook($path)||srs_dispatch($path)||fitness_dispatch($path)||wa_dispatch($path)||gcs_webhook($path)||gcs_dispatch($path)||gwa_dispatch($path)||yta_dispatch($path)||gmeet_dispatch($path)||mwa_dispatch($path)||ms_dispatch($path))exit;
+if(meet_notice_webhook($path)||zoom_notice_webhook($path)||srs_dispatch($path)||fitness_dispatch($path)||wa_dispatch($path)||gcs_webhook($path)||gcs_dispatch($path)||gwa_dispatch($path)||yta_dispatch($path)||gmeet_dispatch($path)||mwa_dispatch($path)||ms_dispatch($path))exit;
 require_once __DIR__.'/app/opportunity_migration_redirect.php';
 $opportunityTarget = wk_opportunity_migration_target($path, $_GET);
 if ($opportunityTarget !== null) $opportunityTarget=wn_portal_preferred_href($opportunityTarget);
