@@ -161,7 +161,7 @@ async function inspect(browser, target, screen) {
     if (observed.h1Count !== 1) result.failures.push('Expected exactly one H1.');
     if (target.slug === 'start-here') {
       if (observed.mainTextLength < 600) result.failures.push('Start Here is empty or missing its substantive public content.');
-      for (const path of ['/my-thoughts', '/startup-journeys', '/resources', '/founders', '/contact']) {
+      for (const path of ['/my-thoughts', '/startup-journeys', '/opportunities', '/founders', '/contact']) {
         if (!observed.visibleLinks.includes(path)) result.failures.push('Start Here is missing the visible journey link ' + path + '.');
       }
     }

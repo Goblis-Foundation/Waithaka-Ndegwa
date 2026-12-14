@@ -15,16 +15,15 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const host='http://127.0.0.1:8125/';
  const pages=[
   'my-thoughts','thought-topic','thought-article','thought-article-text-only','opportunities-filtered','group-filtered','group-personal-experiences','group-my-enterprise-journey','group-ideas-perspectives','enterprises-zero','enterprises-reported',
-  'start-here','startup-journeys','founder-stories','resources','watch',
+  'start-here','startup-journeys','founder-stories','watch',
   'enterprises','partner-stories','opportunities','opportunity-countries','opportunity-kenya',
   'monthly-roundup','newsletter','explore','advertise','advertising-policy','promotion-intake'
  ];
  const widths=[320,360,390,440,600,740,768,820,1024,1180,1280,1440];
  const requiredLinks={
-  'start-here':['/my-thoughts','/startup-journeys','/founders','/resources','/contact'],
+  'start-here':['/my-thoughts','/startup-journeys','/founders','/opportunities','/contact'],
   'startup-journeys':['/my-thoughts','/newsletter','/founders'],
   'founder-stories':['/founders/submit'],
-  'resources':['/start-here','/my-thoughts'],
   'watch':['/start-here','/my-thoughts'],
   'enterprises':['/about#goals-2030','/startup-journeys'],
   'partner-stories':['/promote'],
@@ -33,7 +32,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   'opportunity-kenya':['/opportunities','/opportunities/countries'],
   'monthly-roundup':['/newsletter'],
   'newsletter':['/newsletter/preferences/request','/feed.xml','/privacy'],
-  'explore':['/founders/submit','/promote','/about#goals-2030','/start-here','/resources'],
+  'explore':['/founders/submit','/promote','/about#goals-2030','/start-here','/watch'],
   'advertise':['/promote','/advertising-policy'],
   'advertising-policy':['/contact','/promote'],
   'promotion-intake':['/contact']
@@ -87,7 +86,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
     ok(await page.locator('.article-group-filters a[href$="/my-thoughts/group/ideas-perspectives"]').count()===1,'Clear filters remains on the original group');
    }
   }
-  if(key==='resources')ok(await page.locator('.editorial-empty h2').innerText()==='No resources are published yet.','Resource-specific empty state');
+   ok(await page.locator('a[href="/resources"],a[href*="/resources/"]').count()===0,'Retired personal learning links are absent: '+key);
   if(key==='watch')ok(await page.locator('.editorial-empty h2').innerText()==='No videos have been published yet.','Video-specific empty state');
   if(key==='partner-stories'){
    ok(await page.locator('.desk-filter-sponsored button[type=submit]').innerText()==='Find partner stories','Partner story search action is correctly labelled');

@@ -90,3 +90,5 @@ $globalSchema=global_webpage_schema($pageSeo);
 discovery_check($globalSchema['inLanguage']==='en'&&$globalSchema['isPartOf']['@id']==='https://www.waithakandegwa.com/#website','Public English pages share the canonical website identity worldwide.');
 discovery_check(global_webpage_schema($pageSeo,true)===[]&&global_webpage_schema($pageSeo+['robots'=>'noindex,nofollow'])===[],'Private and noindex pages do not gain public page structured data.');
 discovery_check(global_webpage_schema(array_replace($pageSeo,['canonical'=>'https://other.invalid/about']))===[]&&global_webpage_schema(array_replace($pageSeo,['canonical'=>'https://www.waithakandegwa.com/about?token=secret']))===[],'External and capability/query addresses are never advertised as public canonical page identities.');
+
+discovery_check(!isset(discovery_types()['resource']),'Personal public search has no learning-resource category; historic URL handling is retained for deletion receipts.');

@@ -56,7 +56,7 @@ db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,stat
 $prior=db()->query("SELECT setting_key,setting_value FROM settings WHERE setting_key IN ('google.ga4','google.analytics_enabled')")->fetchAll(PDO::FETCH_KEY_PAIR);
 try{
     db()->exec("UPDATE settings SET setting_value='G-RN0YXC2WCH' WHERE setting_key='google.ga4'");db()->exec("UPDATE settings SET setting_value='1' WHERE setting_key='google.analytics_enabled'");
-    foreach(['/','/about','/my-thoughts','/my-thoughts/'.$prefix,'/startup-journeys','/founders','/start-here','/resources','/watch','/privacy','/cookies','/legal','/photo-credits']as$route){
+    foreach(['/','/about','/my-thoughts','/my-thoughts/'.$prefix,'/startup-journeys','/founders','/start-here','/watch','/privacy','/cookies','/legal','/photo-credits']as$route){
         $r=growth_request($route);growth_check($r['status']===200,'Public route renders: '.$route);
         growth_check(substr_count($r['body'],'src="https://www.googletagmanager.com/gtag/js?id=G-RN0YXC2WCH"')===1,'Exactly one supplied tag is rendered: '.$route);
         growth_check(preg_match('~<head>\s*<!-- Google tag \(gtag\.js\)~',$r['body'])===1,'The shared tag starts immediately after head: '.$route);
@@ -161,7 +161,7 @@ try{
 
     $sitemap=growth_request('/sitemap.xml');$xml=simplexml_load_string($sitemap['body']);growth_check($sitemap['status']===200&&$xml!==false,'The public sitemap is valid XML.');
     $locations=[];foreach($xml->url as$item)$locations[]=(string)$item->loc;growth_check(count($locations)===count(array_unique($locations)),'Sitemap canonical entries are not duplicated.');
-    growth_check(in_array($base.'/start-here',$locations,true)&&in_array($base.'/resources',$locations,true),'New public collections are discoverable in the sitemap.');
+    growth_check(in_array($base.'/start-here',$locations,true)&&!in_array($base.'/resources',$locations,true),'Public sitemap retains Start Here and excludes retired resources.');
     foreach(['/opportunities','/opportunities/countries','/partner-stories','/explore']as$publicPath)growth_check(in_array($base.$publicPath,$locations,true),'Primary sitemap includes canonical public collection '.$publicPath);
     foreach($locations as$loc)growth_check(!str_contains($loc,'?')&&!str_starts_with($loc,$base.'/write/')&&$loc!==$base.'/promote','Sitemap excludes private and faceted destinations.');
     $publishedQuery=db()->prepare('SELECT published_at FROM posts WHERE id=?');$publishedQuery->execute([$post]);$publishedDate=(string)$publishedQuery->fetchColumn();
