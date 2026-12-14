@@ -74,7 +74,7 @@ function mart_timestamp(mixed $v):string {
 function mart_stage_key(string $service,int $uid):string {
  if(!isset(mart_services()[$service])||$uid<1)throw new InvalidArgumentException('Choose an artifact provider.');return 'meeting.artifacts.preview.'.$uid.'.'.$service;
 }
-function mart_discover(string $service,int $uid,array $in,?callable $http=null,?callable $token=null,bool $retainPreview=true,?string $expectedFingerprint=null):array {
+function mart_discover(string $service,int $uid,array $in,?callable $http=null,?callable $token=null,bool $retainPreview=true,?string $expectedFingerprint=null,?string $expectedMeeting=null):array {
  $http??='publishing_http';$c=mart_ready($service,$uid);$fingerprint=mart_fingerprint($c);if($expectedFingerprint!==null&&!hash_equals($fingerprint,$expectedFingerprint))throw new RuntimeException('The artifact account or grant changed. Review the connection again.');$p=$c['provider'];$meeting='';$title='';$rows=[];$limited=false;
  // Validate user selection before any network operation. Never fetch a pasted URL.
  if($p==='webex')$meeting=mart_id($in['meeting']??null);
@@ -108,7 +108,7 @@ function mart_discover(string $service,int $uid,array $in,?callable $http=null,?
   // OData string escaping plus RFC3986 encoding, no URL follows or user-controlled endpoint.
   $r=mart_json($http,mart_query('https://graph.microsoft.com/v1.0/me/onlineMeetings',['$filter'=>"JoinWebUrl eq '".str_replace("'","''",$join)."'"]),$h);
   $found=mart_list($r,'value',10);if(count($found)!==1||mart_limited($r)||($found[0]['joinWebUrl']??null)!==$join)throw new RuntimeException('The exact Teams meeting could not be resolved uniquely by this account.');
-  $meeting=mart_id($found[0]['id']??null);$title=mart_label($found[0]['subject']??null,'Teams meeting transcript');
+  $meeting=mart_id($found[0]['id']??null);if($expectedMeeting!==null&&!hash_equals($expectedMeeting,$meeting))throw new RuntimeException('The original join URL resolved to a different meeting.');$title=mart_label($found[0]['subject']??null,'Teams meeting transcript');
   $r=mart_json($http,'https://graph.microsoft.com/v1.0/me/onlineMeetings/'.rawurlencode($meeting).'/transcripts',$h);$items=mart_list($r,'value');
  }else{
   $r=mart_json($http,mart_query('https://webexapis.com/v1/meetingTranscripts',['meetingId'=>$meeting,'max'=>100]),$h);$items=mart_list($r,'items');$title='Webex meeting transcript';
