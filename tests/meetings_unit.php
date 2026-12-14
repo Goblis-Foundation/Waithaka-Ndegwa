@@ -99,3 +99,23 @@ $webexResult=webex_room_guest_result($webexCfg,$webexData,$roomNow);
 mt_check($webexResult['guestToken']===$webexData['accessToken']&&$webexResult['expires']===$roomNow+64799&&!str_contains(json_encode($webexResult),$webexCfg['token']),'Return guest-only bearer and observed provider expiry, never the service token');
 foreach([['subject'=>'other-owner'],['displayName'=>'Other name'],['id'=>''],['accessToken'=>$webexCfg['token']],['accessToken'=>'bad'],['expiresIn'=>86401],['expiresIn'=>'64799']]as$bad){$denied=false;try{webex_room_guest_result($webexCfg,array_replace($webexData,$bad),$roomNow);}catch(RuntimeException){$denied=true;}mt_check($denied,'Reject wrong identity, invalid guest credential or expiry');}
 echo "PASS: Webex guest identity, exact approved destination and observed token expiry.\n";
+
+$teamsCtx=['Tid'=>'11111111-1111-1111-1111-111111111111','Oid'=>'22222222-2222-2222-2222-222222222222'];
+$teamsDest='https://teams.microsoft.com/l/meetup-join/'.rawurlencode('19:meeting_fixture@thread.v2').'/0?context='.rawurlencode(json_encode($teamsCtx));
+mt_check(teams_room_destination($teamsDest)===$teamsDest,'Teams exact work or school participant link');
+foreach([str_replace('teams.microsoft.com','teams.live.com',$teamsDest),str_replace('teams.microsoft.com','teams.microsoft.com.evil.invalid',$teamsDest),str_replace('https:','http:',$teamsDest),$teamsDest.'&token=secret',$teamsDest.'#fragment',str_replace('meeting_fixture','meeting_%252F',$teamsDest),str_replace('meeting_fixture','channel_fixture',$teamsDest),'https://teams.microsoft.com/','https://teams.microsoft.com/l/meetup-join/19%3Ameeting_fixture%40thread.v2/0?context=%7B%7D']as$bad){
+ $denied=false;try{teams_room_destination($bad);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Reject unsupported or ambiguous Teams destination');
+}
+$teamsIdentity='8:acs:11111111-1111-1111-1111-111111111111_22222222-2222-2222-2222-222222222222';
+$teamsCfg=['resource'=>'https://fixture.communication.azure.com','identity'=>$teamsIdentity,'key'=>str_repeat('x',32)];
+$teamsRequest=teams_room_token_request($teamsCfg,$roomNow);
+$teamsPath='/identities/'.rawurlencode($teamsIdentity).'/:issueAccessToken?api-version=2023-10-01';
+$teamsBody='{"scopes":["voip.join"],"expiresInMinutes":60}';
+$teamsDate=gmdate('D, d M Y H:i:s',$roomNow).' GMT';$teamsHash=base64_encode(hash('sha256',$teamsBody,true));
+$teamsSig=base64_encode(hash_hmac('sha256',"POST\n".$teamsPath."\n".$teamsDate.';fixture.communication.azure.com;'.$teamsHash,str_repeat('x',32),true));
+mt_check($teamsRequest['url']===$teamsCfg['resource'].$teamsPath&&$teamsRequest['body']===$teamsBody&&in_array('x-ms-content-sha256: '.$teamsHash,$teamsRequest['headers'],true)&&in_array('Authorization: HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature='.$teamsSig,$teamsRequest['headers'],true)&&!str_contains(json_encode($teamsRequest),str_repeat('x',32)),'Exact ACS HMAC signed request uses one-hour join-only scope and never transmits key');
+$teamsData=['token'=>'fixture.guest.token','expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',$roomNow+3600)];
+$teamsResult=teams_room_token_result($teamsCfg,$teamsData,$roomNow);
+mt_check($teamsResult['guestToken']==='fixture.guest.token'&&$teamsResult['expires']===$roomNow+3600,'ACS bearer and actual expiry returned without resource key');
+foreach([['token'=>'invalid'],['expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',$roomNow-1)],['expiresOn'=>gmdate('Y-m-d\TH:i:s\Z',$roomNow+7200)],['expiresOn'=>'tomorrow']]as$bad){$denied=false;try{teams_room_token_result($teamsCfg,array_replace($teamsData,$bad),$roomNow);}catch(RuntimeException){$denied=true;}mt_check($denied,'Reject unsupported token or expiry');}
+echo "PASS: Teams exact work meeting, join-only scope, signed ACS request and bounded expiry.\n";
