@@ -48,7 +48,8 @@ function roundup_escape(string $s): string {return htmlspecialchars($s,ENT_QUOTE
 function roundup_body(array $window,array $items,bool $email=false,string $archive=''): string {
     $esc='roundup_escape';$title='Welcome to '.$window['welcome_month'].' '.$window['welcome_year'].'.';
     $html='<h2>'.$esc($title).'</h2><p>Thank you for being part of this community. As we begin a new month, here is a look back at the public writing, opportunities and practical updates shared in '.$esc($window['month_year']).'.</p>';
-    if(!$items)$html.='<p>No new public items were recorded for this edition. Thank you for staying connected; the website remains open for you to explore at your own pace.</p>';
+    if($email)$html='<h2>'.$esc($title).'</h2><p>Thank you for staying connected with me. As we start another month, I thought I would share some of the writing, opportunities and practical updates from '.$esc($window['month_year']).'. I hope there is something here that is useful to you.</p>';
+    if(!$items)$html.=$email?'<p>I have no new public updates to share in this edition. You are welcome to explore my earlier writing whenever you have time. Thank you for being part of the journey.</p>':'<p>No new public items were recorded for this edition. Thank you for staying connected; the website remains open for you to explore at your own pace.</p>';
     $shown=0;$cap=$email?30:1000;
     foreach(roundup_sections()as$type=>$heading){$group=array_values(array_filter($items,static fn($r)=>$r['type']===$type));if(!$group||$shown>=$cap)continue;$html.='<h2>'.$esc($heading).'</h2>';
         foreach($group as$item){if($shown++>=$cap)break;$html.='<h3>'.($item['sponsored']?'Sponsored feature: ':'').'<a href="'.$esc($item['url']).'"'.($item['sponsored']?' rel="sponsored noopener"':'').'>'.$esc($item['title']).'</a></h3>';
@@ -60,5 +61,6 @@ function roundup_body(array $window,array $items,bool $email=false,string $archi
     if($email&&$archive!=='')$html.='<p><a href="'.$esc($archive).'">Read the complete '.$esc($window['month']).' roundup ('.count($items).' public updates)</a></p>';
     $html.='<h2>Into the new month</h2><p>May '.$esc($window['welcome_month']).' bring useful ideas, thoughtful conversations and opportunities to put learning into practice. Thank you for reading and sharing the work.</p>';
     if(!$email)$html.='<p>Waithaka Ndegwa<br>www.waithakandegwa.com · @iwaithakaw</p>';
+    else $html.='<p>I look forward to sharing more ideas and learning with you in the coming month.</p>';
     return $html;
 }

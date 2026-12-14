@@ -103,3 +103,22 @@ nl_unit_check(str_contains($welcome,'Hello Amina,')&&str_contains($welcome,'Than
 $goodbye=newsletter_lifecycle_html('goodbye',['first_name'=>'Amina']);
 nl_unit_check(str_contains($goodbye,'Your subscription has ended.')&&!str_contains($goodbye,'Confirm my subscription'),'Goodbye never tries to reactivate consent');
 nl_unit_check(newsletter_lifecycle_identity('newsletter-lifecycle:welcome:12:3')===['kind'=>'welcome','id'=>12,'revision'=>'3']&&newsletter_lifecycle_identity('newsletter-lifecycle:other:12:3')===null,'Lifecycle delivery keys accept only the two supported messages');
+
+$receipt=email_voice_contact_receipt('Amina <script>','WK-VOICE-123');
+nl_unit_check(str_contains($receipt,'Hello Amina &lt;script&gt;,')&&str_contains($receipt,'I appreciate you taking the time to write to me.')&&str_contains($receipt,'WK-VOICE-123')&&!str_contains($receipt,'<script>'),'Contact receipt is personalised, first person, and retains the escaped reference.');
+nl_unit_check(str_contains($receipt,'saved for review')&&str_contains($receipt,'automatic update from my website')&&str_contains($receipt,'Warm regards,'),'Receipt does not imply personal review or hide its automatic origin.');
+$confirmVoice=email_voice_subscription_confirmation('Amina','https://example.com/confirm','https://example.com/cancel');
+nl_unit_check(str_contains($confirmVoice,'I look forward to sharing')&&str_contains($confirmVoice,'expires in 24 hours')&&str_contains($confirmVoice,'only after you confirm')&&str_contains($confirmVoice,'https://example.com/cancel'),'Confirmation is personal but preserves consent, cancellation and expiry.');
+nl_unit_check(!str_contains($confirmVoice,'preview with no private subscriber token')&&str_contains(email_voice_subscription_confirmation('Amina','https://example.com/newsletter','https://example.com/cancel',true),'preview with no private subscriber token'),'Preview and live copy share one template with honest token context.');
+foreach(['requested','confirmed','rescheduled','reminder','declined','late','cancelled']as$event)nl_unit_check(email_voice_booking_intro($event)!==''&&email_voice_booking_intro($event,true)!==email_voice_booking_intro($event),'Booking guest and private owner messages stay distinct: '.$event);
+nl_unit_check(str_contains(email_voice_booking_intro('requested'),'meeting request')&&!str_contains(email_voice_booking_intro('requested'),'meeting is confirmed'),'A request is not presented as a confirmed appointment.');
+foreach(['late','rescheduled','cancelled']as$event)nl_unit_check(str_contains(email_voice_program_intro($event),'I '),'Programme change notices use a personal voice: '.$event);
+$personal=email_design('Personal note','<p>I appreciate your time.</p>',['name'=>'Amina','kind'=>'personal']);
+nl_unit_check(str_contains($personal,'I appreciate your time.')&&!str_contains($personal,'automatic update')&&!str_contains($personal,'subscribe you to my newsletter'),'Owner-authored correspondence is preserved without service boilerplate.');
+$security=email_design('Verification','<p>Code: 123456</p>',['kind'=>'security']);
+nl_unit_check(str_contains($security,'automatic security message')&&!str_contains($security,'subscribe you to my newsletter'),'Security notices have a clear purpose and no newsletter pitch.');
+$internal=email_design('Private notice','<p>Review the record.</p>',['kind'=>'internal']);
+nl_unit_check(str_contains($internal,'Private automatic notice')&&!str_contains($internal,'subscribe you to my newsletter'),'Private owner alerts are clearly labelled.');
+nl_unit_check(str_contains($welcome,'I look forward to sharing ideas')&&str_contains($goodbye,'I respect your decision to unsubscribe'),'Lifecycle copy respects reader choice in a personal voice.');
+nl_unit_check(str_contains(email_voice_guidance(),'Never send or change a mailbox.')&&str_contains(email_voice_guidance(),'first-person voice'),'AI email guidance preserves review-only boundaries.');
+nl_unit_reject(fn()=>newsletter_assert_snapshot_current(array_replace($snapshot,['brand_version'=>'20261214'])),'Previously frozen design is held for exact-version review rather than rewritten.');
