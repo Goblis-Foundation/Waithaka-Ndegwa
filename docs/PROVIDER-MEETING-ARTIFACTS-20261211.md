@@ -98,3 +98,37 @@ The event subscription itself must be created in the approved Zoom Marketplace a
 Official references:
 - https://developers.zoom.us/docs/api/webhooks/
 - https://developers.zoom.us/docs/api/meetings/events/ (recording.transcript_completed)
+
+
+## Google Meet authenticated transcript-generated notifications
+
+Successor to fully green PR #498. The existing Zoom event receiver, four-provider polling and individually authorized retention remain intact. This adds the Google Workspace Events API name-only transcript-generated CloudEvent path through an operator-provisioned authenticated Cloud Pub/Sub push subscription. No Google Workspace subscription, topic, service account or IAM grant is created or renewed by the Portal.
+
+Use one separate Pub/Sub topic for the selected Workspace subscription, permit only the documented Google Meet event publisher and the minimal necessary administration, and do not allow unrelated publishers or other workloads to mint tokens for the dedicated push authentication identity. A valid Pub/Sub JWT authenticates the delivery identity; it is not a signature over the event body or proof of the underlying Workspace publisher. Topic publisher isolation, exact subscription/space mapping and service-account impersonation controls are therefore mandatory. Configure a wrapped JSON push subscription with OIDC authentication and exact audience https://www.waithakandegwa.com/hooks/google-meet-events, no URL credentials, and the separately approved service account. Check actual Authorization header forwarding through the web server. Only the canonical production runtime accepts POST JSON up to 64 KiB.
+
+Configure:
+- WAITHAKA_MEET_EVENT_ENABLED=1 (default off)
+- WAITHAKA_MEET_EVENT_OWNER_ID: exact local owner ID
+- WAITHAKA_MEET_EVENT_EMAIL: exact dedicated push service-account email
+- WAITHAKA_MEET_EVENT_SUBJECT: the immutable numeric unique ID of that service account, not the user's email or a Cloud project number
+- WAITHAKA_MEET_EVENT_SUBSCRIPTION: exact projects/{project}/subscriptions/{pubsub-subscription} name
+- WAITHAKA_MEET_EVENT_SOURCE: exact //workspaceevents.googleapis.com/subscriptions/{workspace-subscription} CloudEvent source
+- WAITHAKA_MEET_EVENT_SPACE: exact immutable spaces/{space} name, not a reusable meeting code.
+
+Provision the Workspace subscription using an eligible user-authorized read-only Google Meet account, the one immutable meeting space target, event type google.workspace.meet.transcript.v2.fileGenerated and payloadOptions.includeResource=false. The provider subscription has its own expiry, at most seven days for name-only events. Do not enable unrelated Meet or Google Workspace events or resource-content payloads. Keep provider lifecycle, renewal and deactivation in the approved Cloud configuration; no automatic lifecycle mutation is introduced. The local event binding includes all configured identities and the current existing Meet read-grant and OAuth app fingerprint.
+
+The receiver verifies Google-issued RS256 JWTs with Google's fixed HTTPS public X.509 certificate endpoint, the same endpoint used in Google's auth library. It bounds the response, honors max-age (capped at one hour) and Age, rejects stale cache use, does not follow redirects or trust token-provided key URLs, and does not send the bearer to a tokeninfo endpoint. Verify issuer, exact audience, email, verified email, immutable subject, issue time and expiry. Reject unknown key IDs without refreshing the cache for each untrusted kid. Public verification keys only may be cached; never store the bearer. Cert retrieval failure returns 503, allowing provider retry. Apply edge request rate limits and check cache and key rotation behavior before enabling. This is a locally implemented narrow verifier, not a claim of external security certification. Independently review its cryptographic, time and header parsing and provider behavior.
+
+For the selected subscription only, check CloudEvent version, type, source, subject, event time, exact name-only transcript resource and canonical base64 payload. The initial pilot expects the configured meeting-space subject and the documented name-only resource schema; validate real Google Meet delivery format before activation. A separate owner action authorizes an exact conference record in an explicit organisation for seven days. No local space-wide authorization for all conferences, no retrospective event intake before authorization. At most 30 authorizations and one transcript-generated receipt per conference; later distinct transcript notices for the same conference can be reviewed manually through the existing artifact workflow. Pausing, expiry, credential/configuration change or mismatch blocks new receipts. Only transcript resource name, event digest, event time and receipt time are retained. Do not retain original Pub/Sub body, participant records, message payload, access token or meeting content. Duplicates, unrelated events and unselected conferences do not create receipts. Existing metadata checks recover missed delivery; absence of a receipt proves nothing about artifact availability.
+
+A separate explicit review reads current Google userinfo, the exact conference record and its space, then the exact notified transcript metadata; it never reads entries. The existing artifact screen preselects the notification's organisation for immediate or deferred retention. The owner explicitly confirms the organisation and content retention. Existing manual artifact imports remain compatible. The event receiver itself never invokes Google Meet content APIs, updates meetings, requests recording, changes a watch, sends notifications to other people, writes mail or calls AI.
+
+Unit fixtures generate local ephemeral RSA keys to exercise signature/claim rejection and name-only payload parsing. Database fixtures verify local consent, source/space mismatch, pause, expiry, duplicate prevention, metadata-only receipt, and separate read-back including incorrect conference-space rejection. HTTP tests verify owner-only management, CSRF and disabled external activity in testing. CI is not actual Google signature, Pub/Sub, IAM, certificate rotation or Workspace acceptance. Before activation, review the real subscription resource, publisher IAM and push identity, verify exact wrapped event format with a disposable authorized conference and confirm separate retention and missed-event recovery. Existing manual controls remain available. No live subscription, IAM change, provider delivery or paid operation has been executed. Microsoft Teams and Webex event adapters remain outstanding.
+
+Official references:
+- https://developers.google.com/workspace/events/guides/events-meet
+- https://developers.google.com/workspace/events/guides/create-subscription
+- https://developers.google.com/workspace/events
+- https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions
+- https://developers.google.com/identity/openid-connect/openid-connect
+- https://developers.google.com/workspace/meet/api/reference/rest/v2/conferenceRecords
