@@ -49,6 +49,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/experience-browser/node_modules"
           export EXPERIENCE_EVIDENCE_DIR="$RUNNER_TEMP/experience-evidence"
           node tests/experience_browser.cjs
+          node tests/experience_live_camera.cjs
           node tests/experience_review_browser.cjs
           node tests/public_layout_browser.cjs
           node tests/sitewide_browser.cjs
