@@ -146,7 +146,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  ok(await page.locator('#community-label-signal[required]').count()===1,'Signal requires a named private target');
  ok(await page.locator('form[action$=configure]').count()===3,'Community setup does not reuse OAuth start routes');
  await page.goto(host+'module-google-meet-select.html');
- ok(await page.locator('input[name=confirm][required]').count()===1,'Meet import requires explicit retention consent');
+ ok(await page.locator('form:has(input[name=action][value=import]) input[name=confirm][required]').count()===1,'Immediate Meet import requires explicit retention consent');
+ ok(await page.locator('form:has(input[name=action][value=retention-queue]) input[name=confirm][required]').count()===1,'Deferred Meet retention separately requires explicit consent');
+ ok(await page.locator('form:has(input[name=action][value=retention-queue]) select[name=entity][required]').count()===1,'Deferred Meet retention requires an organisation selection');
+ ok(!(await page.locator('form:has(input[name=action][value=retention-queue]) input[name=confirm]').isChecked()),'Deferred retention is never preauthorized');
  ok(await page.locator('form:has(input[value=import]) input[name=fingerprint]').count()===1,'Meet import binds the reviewed account');
  await page.goto(host+'module-google-meet-saved.html');
  ok(await page.locator('pre').innerText().then(t=>t.includes('<script>Literal untrusted transcript content</script>')),'Meet transcript is rendered as literal text');
