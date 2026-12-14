@@ -47,6 +47,7 @@ try{
  ph_check(ph_request('/write/voice/live')['status']===302&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===302,'Anonymous live voice page and handshake are private');
  ph_check(ph_request('/write/meetings/room')['status']===302&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===302,'Anonymous embedded meeting room and signature are private');
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===302,'Anonymous Webex guest issuance is private');
+ ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===302,'Anonymous Teams issuance is private');
  ph_check(ph_request('/write/project-workspace')['status']===302,'Anonymous AI projects workspace is private');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
@@ -190,6 +191,7 @@ try{
  ph_check(ph_request('/write/voice/live')['status']===403&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===403,'Collaborator cannot open or start owner live voice');
  ph_check(ph_request('/write/meetings/room')['status']===403&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===403,'Collaborator cannot access or authorize the owner meeting room');
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===403,'Collaborator cannot issue an owner guest token');
+ ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===403,'Collaborator cannot issue an owner Teams token');
  ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create'])['status']===403,'Collaborator cannot authorize private artifact watches');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
@@ -1248,6 +1250,13 @@ try{
   $deniedWebex=ph_request('/write/meetings/room/webex-token',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'https://fixture.webex.com/meet/fixture']);
   ph_check($deniedWebex['status']===409&&!str_contains($deniedWebex['body'],'guestToken')&&comm_get('meeting.webex.room.'.$actor,[])===$beforeWebex,'Test HTTP cannot issue a provider guest token or receipt');
   ph_check(ph_request('/write/meetings/room/webex-reconcile',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Guest reconciliation requires CSRF');
+  $teamsPage=ph_request('/write/meetings/room?provider=teams');
+  ph_check($teamsPage['status']===200&&str_contains($teamsPage['body'],'Embedded Teams is disabled')&&str_contains($teamsPage['body'],'Guest issuance receipts')&&!str_contains($teamsPage['body'],'data-meeting-room'),'Teams client remains disabled in test mode with private receipts');
+  ph_check(ph_request('/write/meetings/room/teams-token')['status']===405&&ph_request('/write/meetings/room/teams-token',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Teams token requires POST and CSRF');
+  $beforeTeams=comm_get('meeting.teams.room.'.$actor,[]);
+  $deniedTeams=ph_request('/write/meetings/room/teams-token',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'synthetic']);
+  ph_check($deniedTeams['status']===409&&!str_contains($deniedTeams['body'],'guestToken')&&comm_get('meeting.teams.room.'.$actor,[])===$beforeTeams,'HTTP testing cannot request or retain a live ACS token');
+  ph_check(ph_request('/write/meetings/room/teams-reconcile',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Teams reconciliation requires CSRF');
   $artifactWatchPage=ph_request('/write/meetings/artifacts');
   ph_check($artifactWatchPage['status']===200&&str_contains($artifactWatchPage['body'],'Automatic artifact availability checks')&&str_contains($artifactWatchPage['headers']['cache-control']??'','no-store'),'Owner-private artifact watch controls are available on existing artifact centre');
   $watchBefore=comm_get('meeting.artifact.watch.'.$actor,[]);
