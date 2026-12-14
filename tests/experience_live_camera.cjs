@@ -5,8 +5,8 @@ function node(){
  const events={};
  return {disabled:false,hidden:true,srcObject:null,addEventListener(name,fn){events[name]=fn;},emit(name){return events[name]?.();}};
 }
-function fixture(){
- let allowed=false,busy=false,oversized=false,requests=0,stops=0,callback=null,frames=[],resolveRequest=null,delayed=false;
+function fixture(snapshotMode=false){
+ let allowed=false,busy=false,oversized=false,requests=0,stops=0,callback=null,frames=[],resolveRequest=null,delayed=false,snapshots=[];
  const video=node(),open=node(),share=node(),stop=node(),status=node(),doc=node(),track=node();
  Object.assign(video,{readyState:2,videoWidth:1920,videoHeight:1080,play:async()=>{}});
  Object.assign(track,{stop(){stops++;}});
@@ -18,8 +18,8 @@ function fixture(){
   requests++;assert.equal(options.audio,false);
   assert.ok(options.video);
   return delayed?new Promise(resolve=>{resolveRequest=resolve;}):Promise.resolve(stream);
- }},setInterval(fn,delay){assert.equal(delay,1000);callback=fn;return 7;},clearInterval(id){assert.equal(id,7);callback=null;},canShare:()=>allowed,sendFrame(data){if(busy)return false;frames.push(data);return true;}});
- return {video,open,share,stop,status,doc,camera,track,frames,allow(value){allowed=value;camera.refresh();},busy(value){busy=value;},oversized(value){oversized=value;},counts(){return {requests,stops};},tick(){callback?.();},active(){return !!callback;},delay(){delayed=true;},resolve(){resolveRequest(stream);}};
+ }},setInterval(fn,delay){assert.equal(delay,1000);callback=fn;return 7;},clearInterval(id){assert.equal(id,7);callback=null;},canShare:()=>allowed,sendFrame(data){if(busy)return false;frames.push(data);return true;},...(snapshotMode?{captureSnapshot(data){snapshots.push(data);}}:{})});
+ return {video,open,share,stop,status,doc,camera,track,frames,snapshots,allow(value){allowed=value;camera.refresh();},busy(value){busy=value;},oversized(value){oversized=value;},counts(){return {requests,stops};},tick(){callback?.();},active(){return !!callback;},delay(){delayed=true;},resolve(){resolveRequest(stream);}};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -42,5 +42,13 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  const hidden=fixture();hidden.allow(true);hidden.open.emit('click');await flush();hidden.share.emit('click');hidden.doc.hidden=true;hidden.doc.emit('visibilitychange');
  assert.equal(hidden.counts().stops,1);assert.equal(hidden.active(),false);assert.equal(hidden.frames.length,0,'Hidden page ends camera sharing immediately');
  const ended=fixture();ended.allow(true);ended.open.emit('click');await flush();ended.share.emit('click');ended.track.emit('ended');assert.equal(ended.active(),false);assert.equal(ended.video.hidden,true);
+ const shot=fixture(true);
+ shot.allow(true);shot.open.emit('click');await flush();
+ assert.equal(shot.frames.length,0);assert.equal(shot.snapshots.length,0,'Snapshot preview sends nothing');
+ shot.oversized(true);shot.share.emit('click');assert.equal(shot.snapshots.length,0,'Oversized snapshot never enters review');
+ shot.oversized(false);shot.share.emit('click');
+ assert.deepEqual(shot.snapshots,['Zml4dHVyZQ==']);assert.equal(shot.frames.length,0,'Snapshot goes only to local review callback, not streaming transport');
+ assert.equal(shot.active(),false);assert.equal(shot.counts().stops,1);assert.equal(shot.video.srcObject,null,'Capturing a snapshot releases camera tracks');
+ shot.tick();assert.equal(shot.snapshots.length,1,'No recurring capture');
  console.log('Live camera: local preview, explicit sharing, authorization, bounded frames, stop, permission race, visibility and device-end checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
