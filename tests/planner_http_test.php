@@ -1236,6 +1236,12 @@ try{
   $watchForm=array_replace(ph_form($artifactWatchPage['body'],'watch-create'),['watch_provider'=>'google','target'=>'conferenceRecords/fixture-http','label'=>'Synthetic watch','entity'=>'personal','confirm'=>'0']);
   ph_check(ph_request('/write/meetings/artifacts',$watchForm)['status']===200&&comm_get('meeting.artifact.watch.'.$actor,[])===$watchBefore,'Watch without authorization is rejected before any provider read or local record');
   ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create','csrf'=>'invalid'])['status']===419,'Watch mutation requires CSRF');
+  ph_check(str_contains($artifactWatchPage['body'],'Selected transcript retention queue'),'Private transcript retention queue is rendered in the existing centre');
+  $retentionBefore=comm_get('meeting.transcript.retention.'.$actor,[]);
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'retention-queue','csrf'=>'invalid'])['status']===419,'Deferred transcript authorization requires CSRF');
+  $retentionForm=array_replace($watchForm,['action'=>'retention-queue','service'=>'google_meet','transcript'=>'conferenceRecords/fixture/transcripts/fixture','confirm'=>'0']);
+  ph_check(ph_request('/write/meetings/artifacts',$retentionForm)['status']===200&&comm_get('meeting.transcript.retention.'.$actor,[])===$retentionBefore,'Unconfirmed retention cannot queue a transcript');
+
   $livePage=ph_request('/write/voice/live');ph_check($livePage['status']===200&&str_contains($livePage['body'],'Live AI conversation')&&str_contains($livePage['headers']['cache-control']??'','no-store'),'Private owner live conversation page uses no-store');
   ph_check(ph_request('/write/voice/live/session')['status']===405,'Session endpoint only permits POST');
   ph_check(ph_request('/write/voice/live/session',['action'=>'start','csrf'=>'invalid'])['status']===419,'Handshake requires CSRF');
