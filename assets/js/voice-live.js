@@ -36,6 +36,80 @@
     });
     camera.refresh();
   }
+  const visionChoice = root.querySelector('[data-vision-choice]');
+  const visionRoot = root.querySelector('[data-live-vision]');
+  let visionConsent = false, visionAuthorized = false, visionCamera = null;
+  let snapshot = null, visionBusy = false, visionGeneration = 0, visionAttempts = 0;
+  function visionAvailable() {
+    return selected === 'openai' && visionAuthorized && started && !ending && !!sessionId && !!channel && channel.readyState === 'open' && !document.hidden;
+  }
+  function visionSelection() {
+    if (!visionChoice) return;
+    const enabled = form.elements.provider?.value === 'openai';
+    visionChoice.hidden = !enabled;
+    form.elements.vision_consent.disabled = !enabled;
+    form.elements.vision_consent.checked = false;
+  }
+  function prepareVision() {
+    if (!visionRoot || !visionAvailable() || typeof window.createWaithakaLiveCamera !== 'function') return;
+    visionRoot.hidden = false;
+    if (visionCamera) { visionCamera.refresh(); return; }
+    const review=visionRoot.querySelector('[data-vision-review]'), result=visionRoot.querySelector('[data-vision-result]'), image=visionRoot.querySelector('[data-vision-image]'), question=visionRoot.querySelector('[data-vision-question]'), confirm=visionRoot.querySelector('[data-vision-confirm]'), analyze=visionRoot.querySelector('[data-vision-analyze]'), discard=visionRoot.querySelector('[data-vision-discard]'), finding=visionRoot.querySelector('[data-vision-finding]'), commentary=visionRoot.querySelector('[data-vision-commentary]'), speak=visionRoot.querySelector('[data-vision-speak]'), report=visionRoot.querySelector('[data-vision-status]');
+    const sayVision=text=>{report.textContent=text;};
+    const clearReview=()=>{
+      snapshot=null;review.hidden=true;image.removeAttribute('src');confirm.checked=false;question.value='';
+      result.hidden=true;finding.value='';commentary.value='';
+    };
+    visionCamera=window.createWaithakaLiveCamera(visionRoot,{
+      canShare:()=>visionAvailable()&&!visionBusy&&visionAttempts<3,
+      captureSnapshot(data) {
+        if(!visionAvailable()||visionBusy||typeof data!=='string'||data.length>46000)return;
+        visionGeneration++;clearReview();snapshot=data;image.src='data:image/jpeg;base64,'+data;review.hidden=false;
+        sayVision('Snapshot captured locally. Review it and confirm the exact question before sending.');
+      }
+    });
+    discard.addEventListener('click',()=>{
+      if(visionBusy)return;
+      visionGeneration++;clearReview();sayVision('Local snapshot discarded.');
+    });
+    question.addEventListener('input',()=>{confirm.checked=false;});
+    analyze.addEventListener('click',async()=>{
+      if(!visionAvailable()||!snapshot||visionBusy||visionAttempts>=3||!confirm.checked||!question.value.trim()){sayVision('Select a snapshot, enter a question and confirm before sending.');return;}
+      const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+      const generation=++visionGeneration; const exactSnapshot=snapshot, exactQuestion=question.value.trim();
+      visionBusy=true;visionAttempts++;visionCamera.stop();visionCamera.refresh();
+      analyze.disabled=true;discard.disabled=true;question.disabled=true;confirm.disabled=true;confirm.checked=false;
+      result.hidden=true;finding.value='';commentary.value='';sayVision('Sending only the selected snapshot and question to the OpenAI vision project.');
+      try{
+        const answer=await post('vision',{id:sessionId,attempt:nonce,image:exactSnapshot,question:exactQuestion,confirm:'1'});
+        if(generation!==visionGeneration||!visionAvailable())return;
+        if(answer.id!==sessionId||answer.attempt!==nonce||typeof answer.finding!=='string'||answer.finding.length>8000)throw new Error('Unexpected visual response');
+        finding.value=answer.finding;result.hidden=false;
+        sayVision('Analysis returned. Review against the snapshot. '+visionAttempts+' of 3 local attempts used.');
+      }catch(_){
+        if(generation===visionGeneration&&visionAvailable())sayVision('Analysis could not be confirmed. The request may have incurred charges; no retry was made.');
+      }finally{
+        if(generation===visionGeneration){visionBusy=false;analyze.disabled=visionAttempts>=3;discard.disabled=false;question.disabled=false;confirm.disabled=false;visionCamera.refresh();}
+      }
+    });
+    speak.addEventListener('click',()=>{
+      if(!visionAvailable()||visionBusy||result.hidden)return;
+      const text=commentary.value.trim();
+      if(!text||new TextEncoder().encode(text).byteLength>400){sayVision('Enter a reviewed finding of no more than 400 UTF-8 bytes.');return;}
+      if(channel.bufferedAmount>4096){sayVision('The voice connection is busy. Nothing sent.');return;}
+      try{
+        channel.send(JSON.stringify({type:'session.commentary.append',content:'Owner-reviewed visual finding from a separate image analysis (not an image you saw): '+text}));
+        commentary.value='';sayVision('Reviewed text sent for spoken paraphrase; delivery not verified.');
+      }catch(_){sayVision('Spoken handoff could not be confirmed.');}
+    });
+    visionRoot.addEventListener('wa-vision-clear',()=>{visionGeneration++;visionBusy=false;clearReview();});
+    visionCamera.refresh();
+  }
+  function releaseVision(){
+    visionAuthorized=false;
+    if(visionCamera)visionCamera.stop();
+    if(visionRoot){visionRoot.dispatchEvent(new Event('wa-vision-clear'));visionRoot.hidden=true;}
+  }
   const say = text => { status.textContent = text; };
   function requestBody(action, fields = {}) {
     const data = new FormData();
@@ -54,7 +128,7 @@
     if (stream) for (const track of stream.getTracks()) { track.enabled = false; track.stop(); }
   }
   function releaseTransport() {
-    releaseMic();
+    releaseMic(); releaseVision();
     clearTimeout(timer); clearTimeout(expiryTimer); releaseGemini();
     if (channel) { try { channel.close(); } catch (_) {} channel = null; }
     if (peer) { try { peer.close(); } catch (_) {} peer = null; }
@@ -62,7 +136,7 @@
   }
   async function end(reason, leaving = false) {
     if (ending && !leaving) return;
-    ending = true; started = false; releaseMic(); clearTimeout(timer); clearTimeout(expiryTimer);
+    ending = true; started = false; releaseMic(); releaseVision(); clearTimeout(timer); clearTimeout(expiryTimer);
     if (selected === 'gemini') releaseGemini();
     if (start) start.disabled = true;
     if (stop) stop.disabled = true;
@@ -206,7 +280,7 @@
     if (message.type === 'session.started' && !ending && !started) {
       started = true;
       if (stream) for (const track of stream.getAudioTracks()) track.enabled = true;
-      say('Live · microphone active. Speak naturally.'); return;
+      say('Live · microphone active. Speak naturally.'); prepareVision(); return;
     }
     if (message.type === 'session.closed') {
       if (Number.isFinite(message.usage?.seconds) && message.usage.seconds >= 0) usage.textContent = 'Provider final duration event observed in this browser: ' + message.usage.seconds + ' seconds. Not an invoice or server-verified usage receipt.';
@@ -236,13 +310,15 @@
   start.hidden = false; stop.hidden = false; stop.disabled = true;
   say('Ready when you explicitly consent and start.');
   form.addEventListener('submit', event => event.preventDefault());
-  form.elements.provider.addEventListener('change', () => { form.elements.consent.checked = false; cameraSelection(); });
-  cameraSelection();
+  form.elements.provider.addEventListener('change', () => { form.elements.consent.checked = false; cameraSelection(); visionSelection(); });
+  cameraSelection(); visionSelection();
   start.addEventListener('click', async () => {
     if (!form.reportValidity() || ending || peer || requestSent) return;
     selected = form.elements.provider.value; entity = form.elements.entity.value;
     if (!['openai','gemini'].includes(selected)) return;
     cameraConsent = selected === 'gemini' && !!form.elements.camera_consent?.checked;
+    visionConsent = selected === 'openai' && !!form.elements.vision_consent?.checked;
+    if(form.elements.vision_consent)form.elements.vision_consent.disabled=true;
     if (form.elements.camera_consent) form.elements.camera_consent.disabled = true;
     start.disabled = true; stop.disabled = false;
     form.elements.provider.disabled = true; form.elements.entity.disabled = true; form.elements.consent.disabled = true;
@@ -281,9 +357,10 @@
       say('Connecting to OpenAI. Microphone remains muted until ready.');
       requestSent = true;
       timer = setTimeout(() => { if (!started) void end('Startup timed out.'); }, 25000);
-      const result = await post('start', { request_id: form.elements.request_id.value, provider: selected, consent: '1', entity, sdp: peer.localDescription.sdp });
+      const result = await post('start', { request_id: form.elements.request_id.value, provider: selected, consent: '1', entity, vision_consent: visionConsent ? '1' : '0', sdp: peer.localDescription.sdp });
       sessionId = result.id;
-      if (result.provider !== 'openai') throw new Error('Unexpected provider response');
+      if (result.provider !== 'openai' || result.vision_authorized !== visionConsent) throw new Error('Unexpected provider response');
+      visionAuthorized=visionConsent&&result.vision_authorized===true;
       if (ending || !peer) {
         try { await post('stop', { id: sessionId }); } catch (_) {}
         return;
