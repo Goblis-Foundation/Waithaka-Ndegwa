@@ -53,3 +53,33 @@ Official references:
 - https://learn.microsoft.com/azure/communication-services/concepts/teams-interop
 - https://developers.google.com/workspace/meet/overview
 - https://developers.google.com/workspace/meet/release-notes
+
+
+## Cisco Webex isolated guest participant pilot
+
+PR #493 passed all four CI workflows before this successor was branched. This successor retains its Zoom room, the four existing calendar and transcript pathways, and the previous native AI functionality.
+
+The same private room now offers a Webex provider selection. The official Meetings Widget is used in a separately bundled static React client. It is not served in the Portal origin, and it does not receive an institutional OAuth token or a Portal login session. It receives only the explicitly selected destination, a dedicated guest access token and its provider-reported expiry. The parent and child validate exact origin, window identity and per-frame nonce. The widget is imported only after a separate user action reviewing the destination. The widget's own controls determine device permissions and joining/leaving; mounting is not proof of attendance. Local unmount/frame removal does not prove departure.
+
+Webex discontinued new legacy Guest Issuer applications. The supported guest authorization path uses an administrator-approved Service App with guest-issuer:read and guest-issuer:write, paid subscriber eligibility, and POST https://webexapis.com/v1/guests/token. A guest subject is persistent and may be created or refreshed by that call. The response's subject, display name, identity, token and expiry are validated. The Service App credential stays on the server. The guest bearer is NOT cryptographically scoped to the chosen meeting; it can authorize other guest messaging, people or calling operations. The pilot's approved destination allowlist is an application boundary, not a provider-enforced token restriction. Do not activate this pilot if that residual privilege or identity persistence is unacceptable. Never use an existing institutional account or administrator bearer as a guest credential.
+
+The runtime binds the dedicated guest subject to the exact local owner. There is a maximum of twelve configured meeting destinations. The initial supported URL subset is exact HTTPS Webex site /meet/ or /join/ participant links without query credentials, or /j.php with a canonical MTID. Unsupported links remain on the native Webex path. No automatic join, recording, transcription, messaging, invitation, account switching or AI processing. The server issues a token only after explicit owner consent, POST and CSRF, allowlist validation, and request reservation. It retains metadata only and limits issuance to three attempts per day, with at most one provider-confirmed unexpired token and no unresolved issuance. A timeout may already have created a guest or token; no automatic retry. A request unresolved for at least 24 hours can be marked owner-reconciled only after independent confirmation from the original provider account or support that no still-valid token remains, with a non-sensitive verification reference. Time alone is not sufficient. The register holds up to 100 receipts; it does not silently discard them.
+
+Keep WAITHAKA_WEBEX_ROOM_ENABLED off until real provider and security acceptance. Use:
+- WAITHAKA_WEBEX_ROOM_ORIGIN: exact independently hosted HTTPS origin, different from both the Portal and the Zoom room.
+- WAITHAKA_WEBEX_ROOM_OWNER_ID: the verified local owner identifier; not another user's identity.
+- WAITHAKA_WEBEX_ROOM_SERVICE_TOKEN: current dedicated approved Service App token, stored only in the private runtime. Refresh/rotation is an operator responsibility in this pilot, not an automated OAuth flow.
+- WAITHAKA_WEBEX_ROOM_GUEST_SUBJECT and WAITHAKA_WEBEX_ROOM_GUEST_NAME: stable dedicated guest identity and approved display name.
+- WAITHAKA_WEBEX_ROOM_MEETINGS: comma-separated exact approved meeting destinations.
+- WAITHAKA_WEBEX_ROOM_ENABLED=1: enable only after acceptance and owner authorization.
+
+The static files are staged at /webex-room/ on the separate host. Use deploy/webex-room/provision-widget.sh with an independently reviewed dependency lock and empty staging directory. The source pins @webex/widgets 1.28.2 and build dependencies; validate actual peer requirements, supported runtime, dependency advisories and generated assets before approving the lock and building. Node 20 is selected because the current official Widget guide states support for Node 20 and earlier; Node 20's upstream end of life and the vendor runtime constraint must be reconciled in a reviewed isolated build environment before production. The package lock, compiled widget, actual CSP/network acceptance, domain, Service App grant, guest expiry behavior and real device tests are not yet verified. The static host configuration is a starting restrictive policy; do not weaken the Portal's own policy to accommodate vendor assets.
+
+Synthetic PHP unit, DB and authenticated HTTP fixtures cover exact destination, owner/identity checks, token response and expiry, replay/active-token/uncertain-issuance controls, disabled test-mode HTTP and manual reconciliation. Synthetic JS tests cover parent/child isolation, consent before issuing and opening, mocked widget mount/unmount, and no bearer echo. These are not the actual SDK bundle or a real meeting. Native Webex joining and separately authorized transcript retrieval remain the recovery path.
+
+Official sources:
+- https://developer.webex.com/meeting/docs/widgets
+- https://developer.webex.com/create/docs/sa-guest-management
+- https://www.npmjs.com/package/@webex/widgets
+
+Remaining work is unchanged: Teams ACS, Google Meet add-on and approved host actions, full provider event subscriptions, native OpenAI/Claude coding agents, billing reconciliation and notifications, subscription delegation, protected release review, actual provider authorization and production activation. The Zoom and Webex pilots are distinct provider adapters in the same room, not separate duplicated executive workspaces.
