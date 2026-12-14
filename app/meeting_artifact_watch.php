@@ -74,6 +74,9 @@ function mart_watch_change(int $uid,array $in,int $now):array{
  * conference. Unlike the manual import, never enumerate transcript entries. */
 function mart_watch_google(array $r,int $uid,array $b,?callable $http=null,?callable $token=null):array{
  $target=gmeet_name($r['target']);$c=gmeet_bound($uid,$b['fingerprint']);$h=gmeet_headers($c,$token);$http??='publishing_http';
+ $who=mart_json($http,'https://openidconnect.googleapis.com/v1/userinfo',$h)['data'];
+ if(!is_string($who['sub']??null)||!hash_equals((string)$c['external_id'],$who['sub']))throw new RuntimeException('Google returned a different account; no watch metadata retained.');
+ mart_watch_bound($r,$uid);
  $out=[];$limited=false;
  foreach(['recordings'=>'recording','transcripts'=>'transcript']as$collection=>$kind){
   $response=gmeet_get($target.'/'.$collection,$h,$http,['pageSize'=>30]);
