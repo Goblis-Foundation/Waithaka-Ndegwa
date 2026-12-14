@@ -88,3 +88,14 @@ try{
  putenv('WAITHAKA_ZOOM_ROOM_INTERNAL_MEETINGS=12345678901,12345678901');$denied=false;try{meeting_room_config();}catch(RuntimeException){$denied=true;}mt_check($denied,'Duplicate internal allowlist rejected');
 }finally{foreach($roomEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);}
 echo "PASS: isolated Zoom room origin validation and exact participant-only SDK signature.\n";
+
+$webexDest='https://fixture.webex.com/meet/fixture-owner';
+mt_check(webex_room_destination($webexDest)===$webexDest&&webex_room_destination('https://fixture.webex.com/j.php?MTID=m'.str_repeat('a',32))!=='','Exact Webex participant destination');
+foreach(['http://fixture.webex.com/meet/owner','https://webex.com.evil.invalid/meet/owner','https://fixture.webex.com/s/owner','https://fixture.webex.com/meet/owner?pwd=secret','https://fixture.webex.com/j.php?MTID=m'.str_repeat('a',32).'&hostKey=secret','https://fixture.webex.com/meet/..','https://fixture.webex.com/meet/owner#token','https://fixture.webex.com:8443/meet/owner',['bad']]as$bad){$denied=false;try{webex_room_destination($bad);}catch(InvalidArgumentException){$denied=true;}mt_check($denied,'Unsupported Webex destination cannot authorize guest issuance');}
+$webexCfg=['subject'=>'fixture-owner-guest','name'=>'Synthetic owner','token'=>'fixture-service-token-secret'];
+mt_check(webex_room_guest_payload($webexCfg)===['subject'=>'fixture-owner-guest','displayName'=>'Synthetic owner'],'Only dedicated guest subject and name sent for token issuance');
+$webexData=['subject'=>$webexCfg['subject'],'displayName'=>$webexCfg['name'],'id'=>'fixture-provider-guest-id','accessToken'=>'fixture-guest-token-private','expiresIn'=>64799];
+$webexResult=webex_room_guest_result($webexCfg,$webexData,$roomNow);
+mt_check($webexResult['guestToken']===$webexData['accessToken']&&$webexResult['expires']===$roomNow+64799&&!str_contains(json_encode($webexResult),$webexCfg['token']),'Return guest-only bearer and observed provider expiry, never the service token');
+foreach([['subject'=>'other-owner'],['displayName'=>'Other name'],['id'=>''],['accessToken'=>$webexCfg['token']],['accessToken'=>'bad'],['expiresIn'=>86401],['expiresIn'=>'64799']]as$bad){$denied=false;try{webex_room_guest_result($webexCfg,array_replace($webexData,$bad),$roomNow);}catch(RuntimeException){$denied=true;}mt_check($denied,'Reject wrong identity, invalid guest credential or expiry');}
+echo "PASS: Webex guest identity, exact approved destination and observed token expiry.\n";
