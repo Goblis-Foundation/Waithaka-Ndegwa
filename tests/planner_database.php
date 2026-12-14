@@ -905,11 +905,12 @@ echo "PASS: independent offline exports, scoped deadline snapshots, encrypted re
 
 
 // Dedicated live voice lifecycle, entirely synthetic transport (never a paid call).
-$livePriorConfig=comm_config();$liveFlag=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$liveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');$geminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$geminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');$cameraFlag=getenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');
+$livePriorConfig=comm_config();$liveFlag=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$liveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');$geminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$geminiKey=getenv('WAITHAKA_GEMINI_LIVE_API_KEY');$cameraFlag=getenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');$visionEnv=[];foreach(['WAITHAKA_OPENAI_LIVE_VISION_ENABLED','WAITHAKA_OPENAI_LIVE_VISION_API_KEY','WAITHAKA_OPENAI_LIVE_VISION_MODEL']as$key)$visionEnv[$key]=getenv($key);
 try{
  comm_put('config',array_replace($livePriorConfig,['owner'=>$uid]));putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture-live-key');
  $liveSdp="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
- $liveReq=['request_id'=>bin2hex(random_bytes(16)),'sdp'=>$liveSdp,'entity'=>'personal','consent'=>'1'];
+ putenv('WAITHAKA_OPENAI_LIVE_VISION_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_VISION_API_KEY=fixture-vision-key');putenv('WAITHAKA_OPENAI_LIVE_VISION_MODEL=fixture-vision-model');
+ $liveReq=['request_id'=>bin2hex(random_bytes(16)),'sdp'=>$liveSdp,'entity'=>'personal','consent'=>'1','vision_consent'=>'1'];
  $liveCalls=0;$liveTransport=static function($key,$id,$payload)use(&$liveCalls,$liveSdp){
   $liveCalls++;pd($key==='fixture-live-key','Dedicated credential remains server-side');
   if($id===null){pd($payload['session']['model']==='gpt-live-1.1'&&$payload['session']['store']===false&&$payload['transport']['sdp']===$liveSdp,'Fixed model and exactly selected synthetic SDP');return ['status'=>201,'data'=>['session'=>['id'=>'live_fixture'],'transport'=>['type'=>'webrtc','sdp'=>$liveSdp]]];}
@@ -926,6 +927,30 @@ try{
  px(fn()=>live_voice_close($uid,bin2hex(random_bytes(16)),false,$liveTransport));
  px(fn()=>live_voice_close($uid+1,$liveReq['request_id'],false,$liveTransport));
  pd($liveCalls===1,'A second session and forged closure targets never reach provider');
+
+ pd($liveResponse['vision_authorized']===true&&$liveRecord['vision_authorized']===true,'Explicit visual authorization bound to same OpenAI session');
+ $snapshot='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAgP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCAAUB//9k=';
+ $visionReq=['id'=>$liveReq['request_id'],'attempt'=>bin2hex(random_bytes(16)),'image'=>$snapshot,'question'=>'Synthetic visual question','confirm'=>'1'];
+ $visionCalls=0;$visionTransport=static function($body)use(&$visionCalls,$snapshot){
+  $visionCalls++;pd($body['model']==='fixture-vision-model'&&$body['store']===false&&!isset($body['tools'])&&$body['input'][0]['content'][0]['text']==='Synthetic visual question'&&$body['input'][0]['content'][1]['image_url']==='data:image/jpeg;base64,'.$snapshot,'Only approved image and question enter separate vision project');
+  return ['status'=>200,'data'=>['status'=>'completed','output_text'=>'Synthetic visual finding','usage'=>['input_tokens'=>50,'output_tokens'=>10,'total_tokens'=>60]]];
+ };
+ px(fn()=>live_vision_analyze($uid,array_replace($visionReq,['confirm'=>'0']),$visionTransport));
+ px(fn()=>live_vision_analyze($uid+1,$visionReq,$visionTransport));
+ px(fn()=>live_vision_analyze($uid,array_replace($visionReq,['id'=>bin2hex(random_bytes(16))]),$visionTransport));
+ putenv('WAITHAKA_OPENAI_LIVE_VISION_MODEL=changed-model');px(fn()=>live_vision_analyze($uid,$visionReq,$visionTransport));putenv('WAITHAKA_OPENAI_LIVE_VISION_MODEL=fixture-vision-model');
+ pd($visionCalls===0,'Consent, identity, exact session and configuration binding precede inference');
+ $finding=live_vision_analyze($uid,$visionReq,$visionTransport);
+ pd($finding['finding']==='Synthetic visual finding'&&$visionCalls===1,'Return completed analysis for review only');
+ px(fn()=>live_vision_analyze($uid,$visionReq,$visionTransport));pd($visionCalls===1,'Replay never repeats provider call');
+ $failedVision=array_replace($visionReq,['attempt'=>bin2hex(random_bytes(16))]);
+ px(fn()=>live_vision_analyze($uid,$failedVision,static fn()=>['status'=>429,'data'=>['error'=>['message'=>'private synthetic error']]]));
+ $lastVision=array_replace($visionReq,['attempt'=>bin2hex(random_bytes(16))]);live_vision_analyze($uid,$lastVision,$visionTransport);
+ px(fn()=>live_vision_analyze($uid,array_replace($visionReq,['attempt'=>bin2hex(random_bytes(16))]),$visionTransport));
+ $visionLedger=live_voice_current($uid);$visionRows=$visionLedger['current']['vision_attempts'];
+ pd(count($visionRows)===3&&$visionRows[$failedVision['attempt']]['state']==='unconfirmed'&&$visionCalls===2,'Three attempted requests include unconfirmed results; no automatic retry');
+ $visionJson=json_encode($visionLedger);
+ pd(!str_contains($visionJson,$snapshot)&&!str_contains($visionJson,'Synthetic visual question')&&!str_contains($visionJson,'Synthetic visual finding')&&!str_contains($visionJson,'fixture-vision-key')&&!str_contains($visionJson,'private synthetic error'),'Vision ledger retains no snapshot, question, finding, raw key or provider diagnostic');
  $closedLive=live_voice_close($uid,$liveReq['request_id'],false,$liveTransport);
  pd($closedLive['state']==='hangup accepted'&&$liveCalls===2,'Hangup response is retained, not final billing proof');
  pd(live_voice_close($uid,$liveReq['request_id'],false,$liveTransport)===$closedLive&&$liveCalls===2,'Repeated confirmed hangup is local and idempotent');
@@ -963,6 +988,7 @@ try{
  pd(live_voice_current($uid)['current']['state']==='owner reconciled'&&count(live_voice_current($uid)['history'])===2,'Gemini expiry reconciliation retains both previous OpenAI sessions');
 }finally{
  foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$liveFlag,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$liveKey,'WAITHAKA_GEMINI_LIVE_ENABLED'=>$geminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$geminiKey,'WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED'=>$cameraFlag]as$key=>$value)putenv($value===false?$key:$key.'='.$value);
+ foreach($visionEnv as$key=>$value)putenv($value===false?$key:$key.'='.$value);
  comm_put('config',$livePriorConfig);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.live_voice_record_key($uid)]);
 }
 echo "PASS: live voice consent, exact session ownership, safe synthetic handshake, single active session, hangup and manual recovery.\n";
