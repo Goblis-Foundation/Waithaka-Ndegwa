@@ -45,6 +45,7 @@ try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
  ph_check(ph_request('/write/voice/live')['status']===302&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===302,'Anonymous live voice page and handshake are private');
+ ph_check(ph_request('/write/meetings/room')['status']===302&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===302,'Anonymous embedded meeting room and signature are private');
  ph_check(ph_request('/write/project-workspace')['status']===302,'Anonymous AI projects workspace is private');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===302,'Anonymous field operations remain private');
  ph_check(ph_request('/write/program')['status']===302,'Anonymous program is private');ph_check(ph_request('/write/chatgpt')['status']===302,'Anonymous ChatGPT directory is private');ph_check(ph_request('/write/continuity')['status']===302,'Anonymous continuity centre is private');ph_check(ph_request('/write/portfolio')['status']===302,'Anonymous portfolio is private');ph_check(ph_request('/write/program/calendar?id='.str_repeat('9',32))['status']===302,'Anonymous calendar export is private');ph_check(ph_request('/write/documents')['status']===302,'Anonymous document inbox is private');ph_check(ph_request('/write/meetings/workbench')['status']===302,'Anonymous meeting workbench is private');ph_check(ph_request('/write/meetings/artifacts')['status']===302,'Anonymous artifact workspace is private');ph_check(ph_request('/write/followups')['status']===302,'Anonymous commitment register is private');ph_check(ph_request('/write/projects')['status']===302,'Anonymous projects are private');ph_check(ph_request('/write/payment-review?id=1')['status']===302,'Anonymous payment review is private');ph_check(ph_request('/write/program/recurring')['status']===302,'Anonymous recurring register is private');ph_check(ph_request('/write/program/suggest?commitment='.str_repeat('9',32))['status']===302,'Anonymous work slot suggestions are private');
@@ -186,6 +187,7 @@ try{
  ph_check(ph_request('/write/payment-review?id=1')['status']===403,'Collaborator cannot inspect owner payment evidence');
  $coverageCollaborator=ph_request('/write/program');ph_check($coverageCollaborator['status']===200&&!str_contains($coverageCollaborator['body'],'aria-label="Selected calendar coverage"'),'Collaborator cannot inspect owner calendar coverage');
  ph_check(ph_request('/write/voice/live')['status']===403&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===403,'Collaborator cannot open or start owner live voice');
+ ph_check(ph_request('/write/meetings/room')['status']===403&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===403,'Collaborator cannot access or authorize the owner meeting room');
  ph_check(ph_request('/write/meetings/artifacts',['action'=>'watch-create'])['status']===403,'Collaborator cannot authorize private artifact watches');
  $savedOwnerConfig=comm_config();$paymentFixtureId=0;
  try{
@@ -1230,6 +1232,13 @@ try{
    }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$fixtureAuditKey]);}
 
   }finally{db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.projectwork_key($actor,$aiProject['id'])]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.execproj_key($actor,$aiProject['id'])]);}
+  $roomPage=ph_request('/write/meetings/room');ph_check($roomPage['status']===200&&str_contains($roomPage['body'],'Embedded meeting room')&&str_contains($roomPage['body'],'Embedded Zoom is disabled')&&!str_contains($roomPage['body'],'data-meeting-room')&&str_contains($roomPage['headers']['cache-control']??'','no-store'),'Owner sees the private room with test-runtime SDK issuance disabled');
+  ph_check(ph_request('/write/meetings/room/signature')['status']===405,'Meeting signature route accepts POST only');
+  ph_check(ph_request('/write/meetings/room/signature',['csrf'=>'invalid','confirm'=>'1'])['status']===419,'Meeting signature requires CSRF');
+  $beforeRoom=comm_get('meeting.room.'.$actor,[]);
+  $roomCsrf=ph_form(ph_request('/write/ai')['body'],'infer')['csrf'];
+  $roomReply=ph_request('/write/meetings/room/signature',['csrf'=>$roomCsrf,'confirm'=>'1','request_id'=>bin2hex(random_bytes(16)),'meeting_number'=>'12345678901']);
+  ph_check($roomReply['status']===409&&!str_contains($roomReply['body'],'"signature"')&&comm_get('meeting.room.'.$actor,[])===$beforeRoom,'Test runtime cannot mint or retain real meeting authorization');
   $artifactWatchPage=ph_request('/write/meetings/artifacts');
   ph_check($artifactWatchPage['status']===200&&str_contains($artifactWatchPage['body'],'Automatic artifact availability checks')&&str_contains($artifactWatchPage['headers']['cache-control']??'','no-store'),'Owner-private artifact watch controls are available on existing artifact centre');
   $watchBefore=comm_get('meeting.artifact.watch.'.$actor,[]);
