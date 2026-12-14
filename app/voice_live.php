@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/response_limits.php';
 final class LiveVoiceException extends RuntimeException {}
+require_once __DIR__.'/voice_live_gemini.php';
 
 /** Conversation-only, owner-private GPT-Live WebRTC. No delegation handler,
  * tools, saved project context, SIP, public sessions or browser API keys. */
@@ -16,6 +17,11 @@ function live_voice_key():string{
 function live_voice_enabled():bool{
  if(getenv('WAITHAKA_OPENAI_LIVE_ENABLED')!=='1')return false;
  try{live_voice_key();return true;}catch(Throwable){return false;}
+}
+function live_voice_provider(array $in):string{
+ $p=$in['provider']??'openai'; // Historical forms consented only to OpenAI.
+ if(!is_string($p)||!in_array($p,['openai','gemini'],true))throw new InvalidArgumentException('Choose OpenAI or Google Gemini explicitly.');
+ return $p;
 }
 function live_voice_id(mixed $id):string{
  if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new InvalidArgumentException('Choose the exact retained voice session.');
@@ -48,25 +54,40 @@ function live_voice_current(int $uid):array{live_voice_owner($uid);return comm_g
 function live_voice_start(int $uid,array $in,int $now,?callable $transport=null):array{
  live_voice_owner($uid);
  if(app_config('app_env')==='testing'&&$transport===null)throw new InvalidArgumentException('Live provider calls are disabled in test mode.');
- if(!live_voice_enabled())throw new InvalidArgumentException('Live voice is not enabled for this runtime.');
- if(($in['consent']??'')!=='1')throw new InvalidArgumentException('Confirm authorised live microphone sharing with OpenAI.');
- $id=live_voice_id($in['request_id']??null);$payload=live_voice_payload($in['sdp']??'');
- $key=live_voice_key();$entity=portfolio_context($in['entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Select the organisation context for this local session receipt.');
- return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$key,$entity,$payload,$now,$transport){
+ $provider=live_voice_provider($in);
+ if(!($provider==='openai'?live_voice_enabled():live_gemini_enabled()))throw new InvalidArgumentException('The selected live voice provider is not enabled for this runtime.');
+ if(($in['consent']??'')!=='1')throw new InvalidArgumentException('Confirm authorised live microphone sharing with the selected provider.');
+ $id=live_voice_id($in['request_id']??null);
+ if($provider==='gemini'&&($in['sdp']??'')!=='')throw new InvalidArgumentException('Gemini Live uses its own audio transport, not a WebRTC offer.');
+ $payload=$provider==='openai'?live_voice_payload($in['sdp']??''):live_gemini_token_payload($now);
+ $key=$provider==='openai'?live_voice_key():live_gemini_key();$entity=portfolio_context($in['entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Select the organisation context for this local session receipt.');
+ return comm_lock(live_voice_record_key($uid),function()use($uid,$id,$key,$entity,$payload,$now,$transport,$provider){
   $rk=live_voice_record_key($uid);$ledger=comm_get($rk,['current'=>null,'history'=>[]]);$prior=$ledger['current'];
   if($prior&&!in_array($prior['state'],['hangup accepted','owner reconciled'],true))throw new InvalidArgumentException('A previous live session needs closure or reconciliation. Do not start another.');
   if(isset($ledger['history'][$id])||($prior['id']??null)===$id)throw new InvalidArgumentException('This live session request was already attempted.');
   if(count($ledger['history'])>=100)throw new LiveVoiceException('Live session receipt capacity reached. Retain previous evidence.');
   if(!journeys_rate_limit('voice-live-hour',(string)$uid,3,3600)||!journeys_rate_limit('voice-live-day',(string)$uid,6,86400))throw new InvalidArgumentException('Live voice session start limit reached.');
   if($prior)$ledger['history'][$prior['id']]=$prior;
-  $row=['id'=>$id,'owner'=>$uid,'entity'=>$entity,'model'=>'gpt-live-1.1','state'=>'attempting','at'=>$now,'expires'=>$now+300,'credential_digest'=>hash_hmac('sha256',$key,(string)app_config('app_key'))];$ledger['current']=$row;comm_put($rk,$ledger);
+  $row=['id'=>$id,'owner'=>$uid,'entity'=>$entity,'provider'=>$provider,'model'=>$provider==='openai'?'gpt-live-1.1':'gemini-4-live','state'=>'attempting','at'=>$now,'expires'=>$now+300,'credential_digest'=>hash_hmac('sha256',$key,(string)app_config('app_key'))];$ledger['current']=$row;comm_put($rk,$ledger);
   try{
+   if($provider==='gemini'){
+    $r=($transport??'live_gemini_token')($key,$payload);$data=$r['data'];
+    $token=live_gemini_token_value($data['name']??null);
+    // Expiry is the explicitly requested provider token expiry. A longer
+    // returned expiry or delayed issuance cannot be sent to the browser.
+    foreach(['expireTime'=>$now+300,'newSessionExpireTime'=>$now+60]as$field=>$limit){
+     if(isset($data[$field])&&(!is_string($data[$field])||($actual=strtotime($data[$field]))===false||$actual>$limit))throw new LiveVoiceException('Unexpected Gemini token lifetime.');
+    }
+    if(time()>=$now+60)throw new LiveVoiceException('Gemini token startup window elapsed.');
+    $row['state']='token issued';$row['issued']=time();$ledger['current']=$row;comm_put($rk,$ledger);
+    return ['id'=>$id,'provider'=>'gemini','token'=>$token,'expires'=>$row['expires'],'seconds'=>max(0,$row['expires']-time())];
+   }
    $r=($transport??'live_voice_http')($key,null,$payload);$data=$r['data'];
    $row['provider_id']=live_voice_provider_id($data['session']['id']??null);$row['state']='unconfirmed';$ledger['current']=$row;comm_put($rk,$ledger);
    if(($data['transport']['type']??null)!=='webrtc')throw new LiveVoiceException('Provider did not return a WebRTC answer.');
    $answer=live_voice_sdp($data['transport']['sdp']??null);
    $row['state']='answer received';$ledger['current']=$row;comm_put($rk,$ledger);
-   return ['id'=>$id,'sdp'=>$answer,'expires'=>$row['expires'],'seconds'=>max(0,$row['expires']-time())];
+   return ['id'=>$id,'provider'=>'openai','sdp'=>$answer,'expires'=>$row['expires'],'seconds'=>max(0,$row['expires']-time())];
   }catch(Throwable){
    $row['state']='unconfirmed';$ledger['current']=$row;comm_put($rk,$ledger);
    throw new LiveVoiceException('Live session startup is unconfirmed. Review and close the retained session; no automatic restart was made.');
@@ -81,6 +102,13 @@ function live_voice_close(int $uid,string $id,bool $worker=false,?callable $tran
   if(!$r||$r['id']!==$id)throw new InvalidArgumentException('The retained live session changed.');
   if(in_array($r['state'],['hangup accepted','owner reconciled'],true))return $r;
   if($worker&&(!empty($r['expiry_attempt'])||($r['expires']??0)>time()))return $r;
+  if(($r['provider']??'openai')==='gemini'){
+   // A browser report is not a provider-confirmed hangup or proof of spend.
+   // The one-use token is not renewable; retain uncertainty until reconciliation.
+   if(!$worker&&$r['state']!=='browser stop requested'){$r['state']='browser stop requested';$r['close_attempted']=time();$ledger['current']=$r;comm_put($rk,$ledger);}
+   return $r;
+  }
+  if(($r['provider']??'openai')!=='openai')throw new LiveVoiceException('Unknown retained provider. Review the exact session.');
   $key=live_voice_key();
   if(!hash_equals($r['credential_digest'],hash_hmac('sha256',$key,(string)app_config('app_key'))))throw new LiveVoiceException('The dedicated live credential changed. Verify session closure in the original provider account.');
   if(empty($r['provider_id']))throw new LiveVoiceException('No confirmed provider session ID. Reconcile in the provider console before starting again.');
@@ -122,7 +150,7 @@ function live_voice_dispatch(string $path):bool{
   return true;
  }
  $error='';if(is_post()){verify_csrf();try{live_voice_reconcile($uid,$_POST);redirect(url('/write/voice/live'));}catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'The session reconciliation could not be confirmed.';}}
- $ledger=live_voice_current($uid);$current=$ledger['current']??null;$ready=live_voice_enabled();$requestId=bin2hex(random_bytes(16));
+ $ledger=live_voice_current($uid);$current=$ledger['current']??null;$ready=live_voice_enabled();$geminiReady=live_gemini_enabled();$requestId=bin2hex(random_bytes(16));
  header('Permissions-Policy: camera=(), microphone=(self), geolocation=()');
- render_write('voice_live',compact('ready','current','requestId','error')+['writeTitle'=>'Live AI conversation']);return true;
+ render_write('voice_live',compact('ready','geminiReady','current','requestId','error')+['writeTitle'=>'Live AI conversation']);return true;
 }
