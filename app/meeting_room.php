@@ -18,6 +18,7 @@ function meeting_room_origin(mixed $origin):string{
 function meeting_room_config():array{
  if(getenv('WAITHAKA_ZOOM_ROOM_ENABLED')!=='1')throw new RuntimeException('The embedded Zoom pilot is not enabled.');
  $origin=meeting_room_origin(getenv('WAITHAKA_ZOOM_ROOM_ORIGIN'));
+ if($origin===getenv('WAITHAKA_WEBEX_ROOM_ORIGIN'))throw new RuntimeException('Use different isolated origins for Zoom and Webex.');
  $key=getenv('WAITHAKA_ZOOM_ROOM_CLIENT_ID');$secret=getenv('WAITHAKA_ZOOM_ROOM_CLIENT_SECRET');$allowed=getenv('WAITHAKA_ZOOM_ROOM_INTERNAL_MEETINGS');
  foreach([$key,$secret]as$v)if(!is_string($v)||$v===''||strlen($v)>1024||preg_match('/[\x00-\x20\x7f]/',$v))throw new RuntimeException('Configure dedicated Meeting SDK credentials.');
  if(!is_string($allowed)||strlen($allowed)>300)throw new RuntimeException('Configure the internal meeting allowlist.');
@@ -56,10 +57,13 @@ function meeting_room_issue(int $uid,array $in,int $now):array{
  });
 }
 function meeting_room_dispatch(string $path):bool{
- if(!in_array($path,['/write/meetings/room','/write/meetings/room/signature','/write/meetings/room/webex-token'],true))return false;
+ if(!in_array($path,['/write/meetings/room','/write/meetings/room/signature','/write/meetings/room/webex-token','/write/meetings/room/webex-reconcile'],true))return false;
  header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
  require_auth();private_response_headers();journeys_method($path==='/write/meetings/room'?['GET','HEAD']:['POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'Owner access required.';return true;}
+ if($path==='/write/meetings/room/webex-reconcile'){
+  verify_csrf();try{webex_room_reconcile($uid,$_POST,time());flash('success','Provider review reference retained. No new guest token issued.');}catch(Throwable){flash('error','The exact unresolved guest receipt could not be reconciled.');}redirect(url('/write/meetings/room?provider=webex'));return true;
+ }
  if($path!=='/write/meetings/room'){
   verify_csrf();header('Content-Type: application/json; charset=UTF-8');
   try{$out=$path==='/write/meetings/room/webex-token'?webex_room_issue($uid,$_POST,time()):meeting_room_issue($uid,$_POST,time());echo json_encode($out,JSON_THROW_ON_ERROR);}
@@ -68,7 +72,7 @@ function meeting_room_dispatch(string $path):bool{
  }
  $provider=($_GET['provider']??'zoom')==='webex'?'webex':'zoom';$room=null;
  if(app_config('app_env')==='production'&&base_url()==='https://www.waithakandegwa.com')try{
-  if($provider==='webex'){$cfg=webex_room_config();$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['destinations']];}
+  if($provider==='webex'){$cfg=webex_room_config($uid);$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['destinations']];}
   else{$cfg=meeting_room_config();$room=['origin'=>$cfg['origin'],'numbers'=>$cfg['numbers']];}
  }catch(Throwable){}
  if($room!==null){
@@ -76,6 +80,7 @@ function meeting_room_dispatch(string $path):bool{
   header('Permissions-Policy: camera=(self "'.$origin.'"), microphone=(self "'.$origin.'"), fullscreen=(self "'.$origin.'"), geolocation=()');
   header("Content-Security-Policy: frame-src 'self' ".$origin."; frame-ancestors 'self'");
  }
+ $webexRows=null;if($provider==='webex')try{$webexRows=comm_get('meeting.webex.room.'.$uid,[]);if(!is_array($webexRows)||count($webexRows)>100)$webexRows=null;}catch(Throwable){}
  $requestId=bin2hex(random_bytes(16));
- render_write('meeting_room',compact('room','requestId','provider')+['writeTitle'=>'Embedded meeting room']);return true;
+ render_write('meeting_room',compact('room','requestId','provider','webexRows')+['writeTitle'=>'Embedded meeting room']);return true;
 }
