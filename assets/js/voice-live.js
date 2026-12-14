@@ -12,6 +12,30 @@
   let peer = null, stream = null, channel = null, requestSent = false, ending = false, started = false, timer = null, expiryTimer = null, sessionId = null;
   let selected = null, entity = null, socket = null, audioContext = null, pcm = null, micSource = null, mutedGain = null, audioEnd = 0;
   const playing = new Set();
+  const cameraChoice = root.querySelector('[data-camera-choice]');
+  const cameraRoot = root.querySelector('[data-live-camera]');
+  let cameraConsent = false, cameraAuthorized = false, camera = null;
+  function cameraAvailable() { return selected === 'gemini' && cameraAuthorized && started && !ending && !!socket && socket.readyState === WebSocket.OPEN && !document.hidden; }
+  function cameraSelection() {
+    if (!cameraChoice) return;
+    const enabled = form.elements.provider?.value === 'gemini';
+    cameraChoice.hidden = !enabled;
+    form.elements.camera_consent.disabled = !enabled;
+    form.elements.camera_consent.checked = false;
+  }
+  function prepareCamera() {
+    if (!cameraRoot || !cameraAvailable() || typeof window.createWaithakaLiveCamera !== 'function') return;
+    cameraRoot.hidden = false;
+    if (!camera) camera = window.createWaithakaLiveCamera(cameraRoot, {
+      canShare: cameraAvailable,
+      sendFrame(data) {
+        if (!cameraAvailable() || socket.bufferedAmount > 4096 || typeof data !== 'string' || data.length > 46000) return false;
+        socket.send(JSON.stringify({realtimeInput:{video:{mimeType:'image/jpeg',data}}}));
+        return true;
+      }
+    });
+    camera.refresh();
+  }
   const say = text => { status.textContent = text; };
   function requestBody(action, fields = {}) {
     const data = new FormData();
@@ -65,6 +89,9 @@
     playing.clear(); audioEnd = audioContext?.currentTime || 0;
   }
   function releaseGemini() {
+    if (camera) camera.stop();
+    cameraAuthorized = false;
+    if (cameraRoot) cameraRoot.hidden = true;
     if (pcm) { try { pcm.port.postMessage('disable'); pcm.port.onmessage = null; pcm.disconnect(); } catch (_) {} pcm = null; }
     if (micSource) { try { micSource.disconnect(); } catch (_) {} micSource = null; }
     if (mutedGain) { try { mutedGain.disconnect(); } catch (_) {} mutedGain = null; }
@@ -112,7 +139,8 @@
         started = true; clearTimeout(timer);
         if (stream) for (const track of stream.getAudioTracks()) track.enabled = true;
         if (pcm) pcm.port.postMessage('enable');
-        say('Gemini Live · microphone active. Speak naturally.'); return;
+        say('Gemini Live · microphone active. Speak naturally.');
+        prepareCamera(); return;
       }
       if (!started) return;
       const content = message.serverContent || {};
@@ -144,13 +172,15 @@
     say('Requesting a one-use Gemini Live credential. Microphone remains muted.');
     requestSent = true;
     timer = setTimeout(() => { if (!started) void end('Gemini startup timed out.'); }, 25000);
-    const result = await post('start', { request_id: form.elements.request_id.value, provider: 'gemini', consent: '1', entity });
+    const result = await post('start', { request_id: form.elements.request_id.value, provider: 'gemini', consent: '1', entity, camera_consent: cameraConsent ? '1' : '0' });
     sessionId = result.id;
     if (ending || !audioContext) {
       try { await post('stop', { id: sessionId }); } catch (_) {}
       return;
     }
     if (result.provider !== 'gemini' || typeof result.token !== 'string' || !/^(?:auth_tokens|authTokens)\/[A-Za-z0-9._-]{16,2048}$/.test(result.token)) throw new Error('Invalid Live credential');
+    if (result.camera_authorized !== cameraConsent) throw new Error('Camera authorization mismatch');
+    cameraAuthorized = cameraConsent && result.camera_authorized === true;
     // Only the provider-issued ephemeral token is exposed to the browser.
     // Do not persist or log the token or socket URL.
     socket = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(result.token));
@@ -205,11 +235,15 @@
   }
   start.hidden = false; stop.hidden = false; stop.disabled = true;
   say('Ready when you explicitly consent and start.');
-  form.elements.provider.addEventListener('change', () => { form.elements.consent.checked = false; });
+  form.addEventListener('submit', event => event.preventDefault());
+  form.elements.provider.addEventListener('change', () => { form.elements.consent.checked = false; cameraSelection(); });
+  cameraSelection();
   start.addEventListener('click', async () => {
     if (!form.reportValidity() || ending || peer || requestSent) return;
     selected = form.elements.provider.value; entity = form.elements.entity.value;
     if (!['openai','gemini'].includes(selected)) return;
+    cameraConsent = selected === 'gemini' && !!form.elements.camera_consent?.checked;
+    if (form.elements.camera_consent) form.elements.camera_consent.disabled = true;
     start.disabled = true; stop.disabled = false;
     form.elements.provider.disabled = true; form.elements.entity.disabled = true; form.elements.consent.disabled = true;
     say('Requesting microphone permission…');
