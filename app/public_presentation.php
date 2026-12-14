@@ -95,6 +95,35 @@ REGEX;
     return $result;
 }
 
+/** Remove only retired same-site learning anchors in public HTML. Keep
+ * wording, external sources, raw text and stored private records intact. */
+function wn_retired_learning_href(string $href): bool {
+    $value=html_entity_decode(trim($href),ENT_QUOTES|ENT_HTML5,'UTF-8');
+    if(preg_match('/[\x00-\x20\x7f\\\\]/',$value))return false;
+    if(str_starts_with($value,'//'))$value='https:'.$value;
+    $parts=parse_url($value);
+    if(!is_array($parts)||isset($parts['user'])||isset($parts['pass']))return false;
+    if(isset($parts['host'])){
+        if(!in_array(strtolower($parts['scheme']??''),['http','https'],true)||wn_navigation_external_href($value))return false;
+    }elseif(isset($parts['scheme']))return false;
+    return preg_match('~^/resources(?:/|$)~D',$parts['path']??'')===1;
+}
+function wn_public_without_learning_links(string $html): string {
+    $pattern=<<<'REGEX'
+~<!--.*?-->(*SKIP)(*F)|<(?<raw>script|style|textarea|title)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>.*?</\k<raw>\s*>(*SKIP)(*F)|<a(?=[\s>])(?<attrs>(?:[^>"']|"[^"]*"|'[^']*')*)>(?<body>.*?)</a\s*>~is
+REGEX;
+    $attr=<<<'REGEX'
+~\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))~i
+REGEX;
+    $result=preg_replace_callback($pattern,static function(array $m)use($attr):string{
+        if(!preg_match($attr,$m['attrs'],$h,PREG_UNMATCHED_AS_NULL))return $m[0];
+        $href=$h[1]??$h[2]??$h[3]??'';
+        return wn_retired_learning_href($href)?$m['body']:$m[0];
+    },$html);
+    if($result===null)throw new RuntimeException('Retired learning-link presentation failed.');
+    return $result;
+}
+
 /** Public input pages intentionally suppress indexing and analytics, but still
  * use the public shell. This routing decision does not alter link behavior. */
 function wn_public_navigation_required(bool $privatePage,string $path): bool {

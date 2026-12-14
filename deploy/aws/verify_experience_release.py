@@ -66,9 +66,10 @@ def verify_public_page(path,html,marker):
             u=urlparse(link)
             if (not u.scheme and not u.netloc and u.path.startswith('/')) or (u.scheme=='https' and u.netloc==urlparse(BASE).netloc):
                 links.add(u.path)
-        if not {'/opportunities','/my-thoughts','/founders/submit','/resources','/promote','/contact'}<=links:
+        if not {'/opportunities','/my-thoughts','/founders/submit','/promote','/contact'}<=links:
             failures.append('missing directory destinations')
         if '/contribute' in links:failures.append('unexpected global Support link')
+        if any(p=='/resources' or p.startswith('/resources/') for p in links):failures.append('retired learning resource destination')
     if 'unified-experience.css' not in html or 'unified-experience.js' not in html:failures.append('shared experience assets missing')
     if failures:raise RuntimeError('Public page/SEO acceptance failed: '+path+': '+', '.join(failures))
 
@@ -150,6 +151,9 @@ def verify():
     for social_asset in ['linkedin','facebook','x','instagram','threads','youtube','tiktok']:
         if '/assets/images/social/'+social_asset+'.png' not in home:raise RuntimeError('Public social icon missing: '+social_asset)
     if 'https://www.threads.com/@iwaithakaw' not in home or 'https://www.threads.com/@iwaithakaw' not in about:raise RuntimeError('Owner-declared Threads link missing')
+    for retired_resource in ['/resources','/resources/problem-interview-worksheet','/resources/problem-interview-worksheet/download']:
+        retired_html,_=read(retired_resource,410)
+        if 'www.ubunifuinstitute.com' not in retired_html:raise RuntimeError('Retired resource missing Ubunifu direction')
     for retired_asset in ['/assets/images/journey/early-learning.webp','/assets/images/journey/early-learning-480w.webp']:
         read(retired_asset,410)
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]

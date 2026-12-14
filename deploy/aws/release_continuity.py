@@ -43,9 +43,10 @@ def verdict(path: str, status: int, body: bytes) -> str | None:
         # During a rolling release both the previous and current approved
         # headings can be served. The substantive task markers remain required.
         titles = ("Welcome to the journey.", "Start here: learn and take your next step")
-        required = ("Explore My Thoughts", "Explore Startup Journeys",
-                    "Choose a practical resource", "Read Founder Stories")
-        if not any(title in html for title in titles) or any(marker not in html for marker in required):
+        required = ("Explore My Thoughts", "Explore Startup Journeys", "Read Founder Stories")
+        # Either old or new complete pages may be served during rollout.
+        focus = ("Choose a practical resource", "Explore my areas of focus")
+        if not any(title in html for title in titles) or any(marker not in html for marker in required) or not any(marker in html for marker in focus):
             return "start_here_missing_required_content"
     elif "My Thoughts" not in html:
         return "home_missing_content"

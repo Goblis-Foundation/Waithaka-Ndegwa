@@ -72,7 +72,7 @@ function ux_clean_sitemap_entries(array $entries):array {
   $loc=$entry['loc']??null;if(!is_string($loc)||strlen($loc)>2048)continue;$parts=parse_url($loc);
   if(!$parts||isset($parts['query'])||isset($parts['fragment'])||isset($parts['user'])||isset($parts['pass']))continue;
   $path=$parts['path']??'';if(!preg_match('~^/(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)?$~D',$path)||$loc!==url($path))continue;
-  if(preg_match('~^/(?:portal|write|client|app|storage|install|payments|consent|webhooks)(?:/|$)~',$path)||in_array($path,['/promote','/search','/opportunities/suggest','/opportunities/submit'],true)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence))(?:/|$)~',$path))continue;
+  if(preg_match('~^/(?:portal|write|client|app|storage|install|payments|consent|webhooks|resources)(?:/|$)~',$path)||in_array($path,['/promote','/search','/opportunities/suggest','/opportunities/submit'],true)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence))(?:/|$)~',$path))continue;
   $row=['loc'=>$loc];$last=$entry['lastmod']??null;
   if(is_string($last)&&preg_match('/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?$/D',$last)){
    $stamp=strtotime($last);$date=DateTimeImmutable::createFromFormat('!Y-m-d',substr($last,0,10),new DateTimeZone('UTC'));

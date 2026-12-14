@@ -560,6 +560,7 @@ function render(string $view, array $data=[]): void {
     ob_start(); require $viewFile; $content=ob_get_clean();
     require_once __DIR__.'/public_presentation.php';
     ob_start(); require __DIR__.'/../views/layout.php'; $html=(string)ob_get_clean();
+    if(empty($data['privatePage']))$html=wn_public_without_learning_links($html);
     echo wn_external_links_new_tab(wn_portal_html($html));
 }
 function render_write(string $view, array $data=[]): void {

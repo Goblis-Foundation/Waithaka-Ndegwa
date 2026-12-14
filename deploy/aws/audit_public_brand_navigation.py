@@ -15,7 +15,7 @@ FIXED={
     "/my-thoughts", "/opportunities", "/opportunities/countries", "/opportunities/jobs",
     "/opportunities/suggest", "/opportunities/submit", "/opportunities/country/kenya",
     "/opportunities/country/malawi", "/partner-stories", "/promote", "/advertise",
-    "/explore", "/resources", "/watch", "/professional-information", "/founders",
+    "/explore", "/watch", "/professional-information", "/founders",
     "/startup-journeys", "/enterprises", "/newsletter", "/monthly-roundup",
     "/privacy", "/legal", "/cookies", "/editorial-independence", "/links", "/advertising-policy", "/newsletter/preferences/request",
 }

@@ -155,3 +155,8 @@ foreach(['/newsletter/preferences','/founders/follow-up','/client/order','/write
 check(wn_public_navigation_required(false,'/opportunities'),'Public opportunity pages use the public shell and external-link policy.');
 
 echo "PASS: fixed monthly PayPal pricing, no setup fee, subscription identity and no inferred payment settlement.\n";
+
+$oldResourceLinks='<a href="/resources/problem-interview-worksheet"><strong>Old worksheet</strong></a> <a href="https://www.example.test/resources?legacy=1">Old list</a> <a href="https://other.example.org/resources">External resource</a><textarea><a href="/resources">Private text</a></textarea>';
+$retiredResourceLinks=wn_public_without_learning_links($oldResourceLinks);
+check(str_contains($retiredResourceLinks,'<strong>Old worksheet</strong> Old list')&&str_contains($retiredResourceLinks,'href="https://other.example.org/resources"')&&str_contains($retiredResourceLinks,'<textarea><a href="/resources">Private text</a></textarea>'),'Only retired same-site learning anchors are unwrapped; external and raw text stay intact.');
+check(wn_public_without_learning_links($retiredResourceLinks)===$retiredResourceLinks,'Resource link retirement is idempotent.');

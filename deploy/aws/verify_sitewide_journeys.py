@@ -15,8 +15,8 @@ import sys
 
 BASE="https://www.waithakandegwa.com"
 PAGES={
-    "/": ["/start-here","/my-thoughts","/opportunities","/about","/newsletter","/resources/problem-interview-worksheet"],
-    "/start-here": ["/my-thoughts","/opportunities","/startup-journeys","/founders","/resources","/contact"],
+    "/": ["/start-here","/my-thoughts","/opportunities","/about","/newsletter","/watch"],
+    "/start-here": ["/my-thoughts","/opportunities","/startup-journeys","/founders","/contact"],
     "/explore": ["/opportunities","/founders/submit","/promote"],
     "/my-thoughts": ["/my-thoughts/group/personal-experiences","/my-thoughts/group/my-enterprise-journey","/my-thoughts/group/ideas-perspectives","/founders"],
     "/my-thoughts/group/personal-experiences": ["/my-thoughts"],
@@ -25,8 +25,6 @@ PAGES={
     "/startup-journeys": ["/founders","/newsletter"],
     "/founders": ["/founders/submit"],
     "/founders/submit": [],
-    "/resources": ["/start-here"],
-    "/resources/problem-interview-worksheet": [],
     "/watch": ["/start-here"],
     "/enterprises": ["/about#goals-2030"],
     "/opportunities": ["/opportunities/countries","/opportunities/jobs","/opportunities/suggest","/opportunities/submit"],
@@ -138,6 +136,8 @@ def verify(path:str,page:Page,length:int)->list[str]:
     if page.invalid_links:failures.append("invalid empty or executable link")
     if page.images_without_alt:failures.append("image lacks alt: "+", ".join(page.images_without_alt[:3]))
     found={route_of(link) for link in page.links}
+    if any(link and (link == "/resources" or link.startswith("/resources/")) for link in found):
+        failures.append("retired learning resource link")
     for target in PAGES[path]:
         if target not in found:failures.append("missing next-step link to "+target)
     # Support is contextual to articles, not a destination in All sections.
