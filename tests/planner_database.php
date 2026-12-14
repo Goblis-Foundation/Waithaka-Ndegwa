@@ -351,6 +351,21 @@ try{
  pd($d2['id']!==$d['id']&&$d2['provider_source']['provider']==='microsoft'&&docbox_bytes($d2)===$raw,'Identical bytes from different providers retain independent source provenance');
  $manual=docbox_store($uid,['storage_consent'=>'1','request_id'=>bin2hex(random_bytes(16)),'entity'=>'ubunifu-institute','title'=>'Fixture manual transcript'],$raw,'manual.txt');$artifactDocs[]=$manual;
  pd($manual['id']!==$d['id']&&$manual['id']!==$d2['id']&&!isset($manual['provider_source']),'Manual source never impersonates provider provenance');
+ $handoff=['version'=>$d['version'],'confirm'=>'1','meeting_date'=>'2026-12-11','first_line'=>'1','last_line'=>''];
+ px(fn()=>docbox_transcript_handoff($uid,$d['id'],array_replace($handoff,['confirm'=>'0'])));
+ px(fn()=>docbox_transcript_handoff($uid+1,$d['id'],$handoff));
+ px(fn()=>docbox_transcript_handoff($uid,$d['id'],array_replace($handoff,['version'=>0])));
+ px(fn()=>docbox_transcript_handoff($uid,$d['id'],array_replace($handoff,['last_line'=>'999999'])));
+ px(fn()=>docbox_transcript_handoff($uid,$manual['id'],array_replace($handoff,['version'=>$manual['version']])));
+ $before=$calls;$artifactNote=docbox_transcript_handoff($uid,$d['id'],$handoff);
+ $artifactSource=$artifactNote['meeting_source'];
+ pd($artifactSource['kind']==='provider_transcript'&&$artifactSource['document_id']===$d['id']&&$artifactSource['document_sha256']===$d['sha256']&&$artifactNote['entity']==='ubunifu-institute'&&str_contains($artifactNote['notes'],docbox_text($raw)),'Original Webex transcript lines become private source-linked meeting notes without an intermediate AI summary');
+ pd($artifactSource['excerpt_sha256']===hash('sha256',docbox_text($raw))&&$artifactNote['date']==='2026-12-11','Selected transcript digest and explicit meeting date retained');
+ pd(docbox_transcript_handoff($uid,$d['id'],$handoff)['id']===$artifactNote['id'],'Repeated original transcript range reopens same private note');
+ $teamsNote=docbox_transcript_handoff($uid,$d2['id'],array_replace($handoff,['version'=>$d2['version']]));
+ pd($teamsNote['id']!==$artifactNote['id']&&$teamsNote['meeting_source']['provider']==='microsoft'&&$calls===$before,'Teams and Webex notes retain distinct identity; no provider fetch during local handoff');
+ pd(docbox_bytes($d)===$raw&&docbox_owned($uid,$d['id'])['state']==='stored','Original bytes and interpretation state unchanged');
+
  px(fn()=>mart_import('meetings_webex_transcripts',$uid,array_replace($input,['revision'=>'changed']),$http,$tokenFn,$content));
  px(fn()=>mart_content_validate(['type'=>'text/html','bytes'=>$raw],'vtt'));
  px(fn()=>mart_content_validate(['type'=>'text/vtt','bytes'=>'not a transcript'],'vtt'));
