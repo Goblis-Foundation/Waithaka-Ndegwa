@@ -46,6 +46,17 @@ wx(fn()=>voice_openai_transcribe('fixture-key','synthetic audio','aac',$audioTra
 $failed=false;try{voice_openai_transcribe('fixture-key','synthetic audio','m4a',static fn()=>['status'=>429,'data'=>['error'=>['type'=>'insufficient_quota','message'=>'private provider diagnostic']]]);}catch(OpenAiRequestException $e){$failed=$e->reason==='quota'&&!str_contains($e->getMessage(),'private provider diagnostic');}wc($failed,'Provider errors safely classified without diagnostic leakage or fallback');
 $failed=false;try{voice_openai_transcribe('fixture-key','synthetic audio','m4a',static fn()=>['status'=>200,'data'=>['text'=>'']]);}catch(OpenAiRequestException $e){$failed=$e->reason==='empty';}wc($failed,'Empty result does not replace existing text');
 
+
+$offer="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
+$live=live_voice_payload($offer);
+wc($live['session']['model']==='gpt-live-1.1'&&$live['session']['store']===false&&$live['transport']===['type'=>'webrtc','sdp'=>$offer],'Live voice uses only exact WebRTC audio offer and fixed model');
+wc($live['session']['delegation']===['type'=>'client']&&$live['session']['client']['data_channel']['allowed_client_events']===['session.close']&&!isset($live['session']['tools']),'Live voice never configures tools or delegated inference');
+foreach([$offer."m=video 9 UDP/TLS/RTP/SAVPF 96\r\n",$offer."m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n",$offer."m=Video 9 UDP/TLS/RTP/SAVPF 96\r\n","v=0\nm=audio 9 UDP/TLS/RTP/SAVPF 111\n",$offer.str_repeat('x',49152),"not SDP",$offer."\0"]as$bad)wx(fn()=>live_voice_sdp($bad));
+wx(fn()=>live_voice_id('../forged'));
+$priorEnabled=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$priorLiveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');
+try{putenv('WAITHAKA_OPENAI_LIVE_ENABLED');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture');wc(!live_voice_enabled(),'Dedicated credential does not enable live sessions by itself');putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY');wc(!live_voice_enabled(),'Explicit flag does not substitute for a credential');}
+finally{foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$priorEnabled,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$priorLiveKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
+
 $stale=false;try{voice_revision(['version'=>2],['version'=>1]);}catch(RuntimeException){$stale=true;}wc($stale,'Stale transcripts cannot overwrite newer edits');
 $html=workspace_rich_text("# Heading\n\n**Important** and *careful*\n\n- First\n- Second\n\n1. Next\n\n> Quoted\n<script>alert(1)</script>");
 wc(str_contains($html,'<h2>Heading</h2>')&&str_contains($html,'<strong>Important</strong>')&&str_contains($html,'<ul><li>First</li>')&&str_contains($html,'<ol><li>Next</li>'),'Notes formatting keeps semantic headings emphasis and lists');
