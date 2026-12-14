@@ -53,3 +53,19 @@ $spec=mart_content_request('meetings_microsoft_transcripts','meeting-id','transc
 mt_check($spec['url']==='https://graph.microsoft.com/v1.0/me/onlineMeetings/meeting-id/transcripts/transcript-id/content'&&$spec['accept']==='application/vnd.microsoft.graph.transcript+text','Teams non-speaker format obeys explicit choice');
 foreach(['../other','https://evil.invalid/path','a%2fb','a?x=1','a/b']as$bad){$rejected=false;try{mart_content_request('meetings_webex_transcripts',$bad,'safe','vtt');}catch(InvalidArgumentException){$rejected=true;}mt_check($rejected,'Unsafe artifact IDs never form provider paths');}
 echo "PASS: separate provider artifact grants and fixed content destinations.\n";
+
+$uuid=base64_encode(str_repeat("\xff",16));
+mt_check(mart_zoom_uuid($uuid)===$uuid&&mart_zoom_transcript_endpoint($uuid)==='https://api.zoom.us/v2/meetings/'.rawurlencode(rawurlencode($uuid)).'/transcript','Zoom UUID with slash is encoded twice; exact occurrence retained');
+$uuid2=base64_encode(str_repeat('a',16));
+mt_check(mart_zoom_transcript_endpoint($uuid2)==='https://api.zoom.us/v2/meetings/'.rawurlencode($uuid2).'/transcript','Ordinary canonical UUID is encoded once');
+foreach(['12345678901','../unsafe','https://zoom.us/j/123','not-an-instance','a'.str_repeat('a',21).'==']as$bad){
+ $rejected=false;try{mart_zoom_uuid($bad);}catch(InvalidArgumentException){$rejected=true;}mt_check($rejected,'Reject noncanonical Zoom instance reference');
+}
+$direct='https://us02web.zoom.us/rec/meeting/transcript/download/fixture.safe-token';
+mt_check(mart_zoom_download_url($direct)===$direct,'Official exact transcript download route accepted');
+foreach(['https://evil.invalid/rec/meeting/transcript/download/fixture','https://zoom.us.evil.invalid/rec/meeting/transcript/download/fixture','https://zoom.us@evil.invalid/rec/meeting/transcript/download/fixture','http://zoom.us/rec/meeting/transcript/download/fixture','https://zoom.us:8443/rec/meeting/transcript/download/fixture','https://zoom.us/rec/meeting/transcript/download/../secret','https://zoom.us/rec/meeting/transcript/download/%2e%2e','https://zoom.us/rec/meeting/transcript/download/fixture?access_token=secret','https://zoom.us/rec/archive/download/recording','https://zoom.us/rec/meeting/transcript/download/fixture#fragment']as$bad){
+ $rejected=false;try{mart_zoom_download_url($bad);}catch(RuntimeException){$rejected=true;}mt_check($rejected,'Refuse unexpected download route rather than forward bearer');
+}
+mt_check(mart_content_request('meetings_zoom_transcripts',$uuid2,$uuid2,'vtt')['url']===mart_zoom_transcript_endpoint($uuid2),'Zoom transcript import re-reads exact metadata, not a retained download address');
+$rejected=false;try{mart_content_request('meetings_zoom_transcripts',$uuid2,$uuid,'vtt');}catch(InvalidArgumentException){$rejected=true;}mt_check($rejected,'Different Zoom occurrence cannot be substituted');
+echo "PASS: Zoom exact occurrence and safe direct download boundaries.\n";
