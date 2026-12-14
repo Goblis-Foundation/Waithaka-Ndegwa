@@ -1270,6 +1270,21 @@ try{
    $archivedSearch=$searchBefore;$archivedSearch['threads'][$importedId]['archived']=true;
    ph_check(projectwork_search($aiProject,$archivedSearch,['query'=>$auditText])['total']===0&&projectwork_search($aiProject,$archivedSearch,['query'=>$auditText,'search_archived'=>'1'])['total']===1,'Archived conversations require explicit inclusion');
    ph_check(projectwork_get($actor,$aiProject)===$searchBefore&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Local project search does not change conversation records or invoke providers');
+
+   // Cross-project retrieval is an explicitly scoped local directory read.
+   $directoryPath='/write/project-workspace';
+   $directoryForm=array_replace(ph_form(ph_request($directoryPath)['body'],'search-project-directory'),['query'=>'SYNTHETIC INDEPENDENT AUDIT FINDING','search_entity'=>'ubunifu-institute']);
+   unset($directoryForm['search_archived'],$directoryForm['search_imported']);
+   $directoryPage=ph_request($directoryPath,$directoryForm);
+   ph_check($directoryPage['status']===200&&str_contains($directoryPage['body'],'1 retained matches across')&&str_contains($directoryPage['body'],'thread='.$importedId.'#turn-'.$auditId),'Directory search links an exact completed turn in the chosen organisation');
+   $otherDirectory=projectwork_directory_search($actor,array_replace($directoryForm,['search_entity'=>'goblis-foundation']));
+   ph_check($otherDirectory['total']===0&&!in_array($aiProject['id'],array_column($otherDirectory['rows'],'project'),true),'Different organisation never returns this conversation');
+   $allDirectory=projectwork_directory_search($actor,array_replace($directoryForm,['search_entity'=>'all']));
+   ph_check($allDirectory['total']===1&&$allDirectory['rows'][0]['project']===$aiProject['id']&&$allDirectory['rows'][0]['entity']==='ubunifu-institute','Explicit all-project search retains the matched organisation and project');
+   ph_check(str_contains(ph_request($directoryPath,array_replace($directoryForm,['search_entity'=>'']))['body'],'Choose an exact organisation'),'Directory search requires an explicit scope');
+   ph_check(ph_request($directoryPath,array_replace($directoryForm,['csrf'=>'bad']))['status']===419,'Directory search requires CSRF');
+   ph_check(str_contains(ph_request($importedPath,$directoryForm)['body'],'Open the AI projects directory'),'Cross-project action cannot be posted to an individual workspace');
+   ph_check(projectwork_get($actor,$aiProject)===$searchBefore&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Directory search never changes a project or invokes AI');
    $beforeExport=projectwork_get($actor,$aiProject);
    $exportForm=ph_form(ph_request($importedPath)['body'],'export-conversation')+['format'=>'json','export_history'=>['1'],'export_turns'=>[$leadId],'confirm'=>'1'];
    ph_check(str_contains(ph_request($importedPath,$exportForm)['body'],'unencrypted local file'),'Private transcript download requires separate data consent');
