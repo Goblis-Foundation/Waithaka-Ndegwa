@@ -17,6 +17,7 @@
 </section>
 
 
+<?php include __DIR__.'/partials_professional_focus.php'; ?>
 <section class="section experience-explore"><div class="container"><span class="eyebrow">Start with what you need</span><h2>Find your next step</h2><div class="experience-grid">
 <?php foreach([['/my-thoughts','Read My Thoughts','Personal reflections on enterprise, work, places and the lessons that change a point of view.'],['/opportunities','Find an opportunity','Scholarships, fellowships, individual grants, training, competitions and other opportunities people can apply for directly.'],['/startup-journeys','Follow a venture','Read the experiments, decisions and evidence behind a venture as its journey is published.'],['/resources','Practical resources','Worksheets, guides and tools to turn ideas into evidence and action.'],['/#goals-2030','Explore Goal 2030','Discover my commitments to incubating sustainable social enterprises and widening access to markets across Africa.'],['/contact','Connect with me','Share an idea, ask a question or explore ways to collaborate on practical solutions and meaningful change.']] as $item):?><a class="experience-card" href="<?=url($item[0])?>"><h3><?=e($item[1])?> →</h3><p><?=e($item[2])?></p></a><?php endforeach;?></div></div></section>
 <section class="section home-opportunities" aria-labelledby="home-opportunities-title"><div class="container">
@@ -37,7 +38,7 @@
 </div></section>
 
 <?php include __DIR__.'/impact_summary.php'; ?>
-<?php include __DIR__.'/partials_professional_focus.php'; ?>
+
 
 
 <section class="section personal-home-purpose"><div class="container personal-story-grid"><div><span class="eyebrow">Why this matters to me</span><h2>Building with purpose.</h2></div><div class="personal-story-copy"><p>I believe enterprise can create stronger livelihoods while protecting the natural systems we depend on. Collaboration, integrity and practical action are central to the way I work.</p><p>My Thoughts is where I share perspectives, useful ideas and lessons from practice. I welcome constructive questions and different perspectives.</p><div class="button-row"><a class="text-link" href="<?=url('/about#personal-values')?>">Read the values behind the work →</a><a class="text-link" href="<?=url('/explore')?>">Browse all sections →</a></div></div></div></section>

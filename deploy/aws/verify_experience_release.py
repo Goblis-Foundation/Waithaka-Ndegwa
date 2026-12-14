@@ -147,6 +147,8 @@ def verify():
         for retired in ['bosco boys','salesians of don bosco','riara university','gakanga primary school','morrisson primary school','muhuri muchiri high school','mjengo university','early-learning','"alumniof"','full high school education','my educational journey']:
             if retired in lowered:raise RuntimeError('Superseded personal material on '+path)
     if 'My Work, Passions and Purpose' not in story:raise RuntimeError('Professional introduction was not refreshed')
+    for retired_asset in ['/assets/images/journey/early-learning.webp','/assets/images/journey/early-learning-480w.webp']:
+        read(retired_asset,410)
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
     if not {BASE+'/explore',BASE+'/advertise',BASE+'/advertising-policy',BASE+'/monthly-roundup'}<=set(urls):raise RuntimeError('Public discovery routes absent from sitemap')
     if any(urlparse(u).path.startswith(('/promote','/client','/write','/portal')) or '?' in u for u in urls):raise RuntimeError('Private or parameterised URL in public sitemap')
