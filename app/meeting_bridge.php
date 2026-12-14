@@ -84,7 +84,7 @@ function meeting_bridge_note(int $uid,array $in):array {
   $request=substr(hash('sha256','meeting-schedule|'.$r['reference']),0,32);$source=['kind'=>'schedule','provider'=>$provider,'reference'=>$r['reference'],'observed'=>$r['observed'],'start'=>$r['start'],'end'=>$r['end'],'end_estimated'=>$r['estimated']];
  }elseif($kind==='google_transcript'){
   $id=$in['copy']??null;if(!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id))throw new InvalidArgumentException('Choose your saved Google Meet transcript.');
-  $copy=gmeet_owned($id,$uid);$entries=$copy['entries']??[];$first=filter_var($in['first']??null,FILTER_VALIDATE_INT);$last=filter_var($in['last']??null,FILTER_VALIDATE_INT);
+  $copy=gmeet_owned($id,$uid);if(isset($copy['entity'])&&$copy['entity']!==$entity)throw new InvalidArgumentException('Use the organisation retained with this transcript.');$entries=$copy['entries']??[];$first=filter_var($in['first']??null,FILTER_VALIDATE_INT);$last=filter_var($in['last']??null,FILTER_VALIDATE_INT);
   if($first===false||$last===false||$first<1||$last<$first||$last>count($entries))throw new InvalidArgumentException('Choose an exact range of saved transcript entries.');
   $provider='google';$title=reader_text($in['title']??'','Meeting title',240,true);
   $start=new DateTimeImmutable($copy['artifact']['start']);$date=$start->setTimezone($zone)->format('Y-m-d');
