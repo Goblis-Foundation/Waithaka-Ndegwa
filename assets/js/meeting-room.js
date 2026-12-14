@@ -2,6 +2,8 @@
  'use strict';
  const root=document.querySelector('[data-meeting-room]');if(!root)return;
  const form=root.querySelector('[data-room-form]'),open=root.querySelector('[data-room-open]'),close=root.querySelector('[data-room-close]'),status=root.querySelector('[data-room-status]'),mount=root.querySelector('[data-room-frame]');
+ const provider=root.dataset.roomProvider||'zoom';if(!['zoom','webex'].includes(provider))return;
+ const webex=provider==='webex';
  const origin=root.dataset.roomOrigin,endpoint=new URL(root.dataset.signatureEndpoint,location.href);
  if(!window.isSecureContext||endpoint.origin!==location.origin||!/^https:\/\/[a-z0-9.-]+$/.test(origin)||origin===location.origin){status.textContent='Secure isolated meeting client unavailable.';return;}
  let frame=null,nonce=null,number=null,phase='idle',timer=null;
@@ -14,10 +16,10 @@
  function start(){
   if(phase!=='idle'||!form.reportValidity()||form.elements.confirm.checked!==true)return;
   number=form.elements.meeting_number.value;
-  if(!/^[1-9][0-9]{8,10}$/.test(number))return;
+  if(webex?typeof number!=='string'||number.length>512||!/^https:\/\/[a-z0-9-]+\.webex\.com\//.test(number):!/^[1-9][0-9]{8,10}$/.test(number))return;
   nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   form.elements.meeting_number.disabled=true;form.elements.confirm.disabled=true;open.disabled=true;close.disabled=false;phase='loading';
-  frame=document.createElement('iframe');frame.title='Isolated Zoom participant meeting client';
+  frame=document.createElement('iframe');frame.title='Isolated '+(webex?'Webex':'Zoom')+' participant meeting client';
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');
   frame.setAttribute('allow','camera '+origin+'; microphone '+origin+'; fullscreen '+origin);
   frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('allowfullscreen','');
@@ -26,7 +28,7 @@
    if(phase!=='loading'){dispose('The isolated client navigated. Reload before opening another meeting.');return;}
    frame.contentWindow.postMessage({type:'wa-room-init',nonce},origin);
   });
-  frame.src=origin+'/zoom-room/';mount.append(frame);
+  frame.src=origin+(webex?'/webex-room/':'/zoom-room/');mount.append(frame);
   say('Opening the approved isolated client. No meeting has been joined.');
   timer=setTimeout(()=>dispose('Isolated client did not complete its handshake. Use the original provider or reload.'),20000);
  }
@@ -42,14 +44,16 @@
     const response=await fetch(endpoint,{method:'POST',body,credentials:'same-origin',cache:'no-store',redirect:'error'});
     const data=await response.json();
     if(phase!=='authorizing'||frame!==exactFrame||nonce!==exactNonce)return;
-    if(!response.ok||data.request_id!==form.elements.request_id.value||data.meetingNumber!==number||!Number.isSafeInteger(data.expires)||data.expires<=Math.floor(Date.now()/1000)||typeof data.signature!=='string'||data.signature.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(data.signature))throw new Error('Invalid authorization');
+    if(!response.ok||data.request_id!==form.elements.request_id.value||!Number.isSafeInteger(data.expires)||data.expires<=Math.floor(Date.now()/1000))throw new Error('Invalid authorization');
+    if(webex){if(data.provider!=='webex'||data.destination!==number||typeof data.guestToken!=='string'||!/^[A-Za-z0-9._+/-]{16,8192}={0,2}$/.test(data.guestToken))throw new Error('Invalid guest authorization');}
+    else if(data.meetingNumber!==number||typeof data.signature!=='string'||data.signature.length>4096||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(data.signature))throw new Error('Invalid authorization');
     phase='authorized';clearTimeout(timer);
-    exactFrame.contentWindow.postMessage({type:'wa-room-credential',nonce:exactNonce,meetingNumber:number,signature:data.signature,expires:data.expires},origin);
-    delete data.signature;
-    say('Participant authorization delivered to the isolated client. Enter your display name and meeting passcode there, then explicitly join.');
+    exactFrame.contentWindow.postMessage(webex?{type:'wa-room-credential',nonce:exactNonce,provider:'webex',destination:number,guestToken:data.guestToken,expires:data.expires}:{type:'wa-room-credential',nonce:exactNonce,meetingNumber:number,signature:data.signature,expires:data.expires},origin);
+    delete data.signature;delete data.guestToken;
+    say(webex?'Guest authorization delivered to the isolated client. Review the exact destination and open the meeting widget there.':'Participant authorization delivered to the isolated client. Enter your display name and meeting passcode there, then explicitly join.');
    }catch(_){if(phase==='authorizing'&&frame===exactFrame)dispose('Authorization was unavailable or unconfirmed. No automatic retry was made.');}
   }else if(type==='wa-room-state'&&phase==='authorized'){
-   const labels={joining:'The isolated client is requesting participation.',joined:'The SDK accepted the join request. Waiting room and attendance remain subject to Zoom.',left:'The client reports it has left the meeting.',failed:'The embedded client could not confirm its operation. Use the original provider.'};
+   const labels={joining:'The isolated client is requesting participation.',joined:'The SDK accepted the join request. Waiting room and attendance remain subject to the provider.',widget:'The Webex widget has been mounted. Use its controls to join and leave; attendance is not verified.',left:'The client reports it has left the meeting.',closed:'The local Webex widget was closed; departure is not independently verified.',failed:'The embedded client could not confirm its operation. Use the original provider.'};
    if(Object.hasOwn(labels,event.data.state))say(labels[event.data.state]);
   }
  });
