@@ -195,7 +195,8 @@ function mart_dispatch(string $path):bool {
   $action=$_POST['action']??null;
   if(in_array($action,['retention-queue','retention-cancel'],true)){mart_retention_change($uid,$_POST,time());redirect(url('/write/meetings/artifacts#transcript-retention'));}
   if(in_array($action,['watch-create','watch-pause','watch-renew'],true)){mart_watch_change($uid,$_POST,time());redirect(url('/write/meetings/artifacts#artifact-watches'));}
-  if($action==='event-review'){$report=zoom_notice_review($uid,$_POST);}
+  if($action==='webex-event-review'){$report=webex_notice_review($uid,$_POST);}
+  elseif($action==='event-review'){$report=zoom_notice_review($uid,$_POST);}
   elseif($action==='watch-review'){$report=mart_watch_review($uid,$_POST);}
   else{
   $service=$_POST['service']??null;if(!is_string($service)||!isset(mart_services()[$service]))throw new InvalidArgumentException('Choose a supported provider.');
