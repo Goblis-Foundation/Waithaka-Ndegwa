@@ -37,6 +37,7 @@ function meet_host_bound(int $uid,?string $expected=null):array{
 }
 function meet_host_http(string $method,string $url,array $headers,?array $body=null):array{return publishing_http($method,$url,$headers,$body,false,$method==='PATCH');}
 function meet_host_headers(int $uid,array $bound,callable $http,?callable $token):array{
+ if(app_config('app_env')!=='production'&&$token===null)throw new RuntimeException('Synthetic token transport required outside production.');
  $c=$bound['connection'];$h=publishing_bearer($token?$token($c):publishing_access_token($c));
  meet_host_bound($uid,$bound['fingerprint']);
  $who=mart_json($http,'https://openidconnect.googleapis.com/v1/userinfo',$h)['data'];
@@ -81,12 +82,12 @@ function meet_host_patch(array $r):array{
  return ['url'=>'https://meet.googleapis.com/v2/'.meet_host_space($r['before']['space']).'?updateMask='.$mask,'body'=>['name'=>$r['before']['space'],'config'=>$config]];
 }
 function meet_host_prepare(int $uid,array $in,int $now):array{
- meet_host_owner($uid);if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm preparing the exact observed space and organisation.');
+ meet_host_owner($uid);if(!meet_host_enabled())throw new RuntimeException('Host policy is disabled.');if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm preparing the exact observed space and organisation.');
  $field=$in['field']??null;if(!is_string($field)||!isset(meet_host_fields()[$field]))throw new InvalidArgumentException('Choose one restrictive host policy.');
  $entity=portfolio_context($in['entity']??null);if($entity==='unassigned')throw new InvalidArgumentException('Choose an explicit organisation.');
  return comm_lock(meet_host_key($uid),function()use($uid,$in,$now,$field,$entity){
   $rows=meet_host_rows($uid);$o=comm_get('meeting.host.observation.'.$uid,[]);
-  if(!$o||($in['revision']??null)!==($o['revision']??null)||$o['observed']<$now-300)throw new InvalidArgumentException('Read the current space again before preparing a change.');
+  if(!$o||($in['revision']??null)!==($o['revision']??null)||$o['observed']<$now-300||$o['observed']>$now)throw new InvalidArgumentException('Read the current space again before preparing a change.');
   $s=$o['snapshot'];$def=meet_host_fields()[$field];
   if(!in_array($s['space'],meet_host_allowlist(),true)||$s['active']||($field!=='accessType'&&$s['moderation']!=='ON')||$s['values'][$field]===null||$s['values'][$field]===$def['target'])throw new InvalidArgumentException('The selected restriction is unavailable, already set, or the space is active. Use native Meet.');
   meet_host_bound($uid,$o['fingerprint']);
@@ -110,14 +111,15 @@ function meet_host_change(int $uid,array $in,int $now,?callable $http=null,?call
   $b=meet_host_bound($uid,$r['fingerprint']);$send=$http??'meet_host_http';$h=meet_host_headers($uid,$b,$send,$token);
   $current=meet_host_observe($r['before']['space'],$h,$send);
   meet_host_bound($uid,$r['fingerprint']);
-  if($action==='reconcile'){$r['observed_after']=$current;return $save($r,$current['values'][$r['field']]===$r['target']?'observed desired':'observed different');}
+  if($action==='reconcile'){if($current['values'][$r['field']]===null)throw new RuntimeException('The current setting is unknown; keep the receipt unresolved.');$r['observed_after']=$current;return $save($r,$current['values'][$r['field']]===$r['target']?'observed desired':'observed different');}
   if($current!==$r['before']||$current['active']){$r['observed_after']=$current;return $save($r,'source changed');}
+  if($http===null&&$r['expires']<=time())throw new RuntimeException('Authorization expired during preflight.');
   if(!journeys_rate_limit('meet-host-policy-write',(string)$uid,6,3600))throw new RuntimeException('Host policy change limit reached.');
   $spec=meet_host_patch($r);$r=$save($r,'attempting');
   try{
    // The API has no documented conditional ETag update. A provider-side
    // change can race this read and the PATCH; do not claim atomicity.
-   meet_host_runtime($http);meet_host_bound($uid,$r['fingerprint']);
+   meet_host_runtime($http);meet_host_bound($uid,$r['fingerprint']);if($http===null&&$r['expires']<=time())throw new RuntimeException('Authorization expired.');
    if(!in_array($r['before']['space'],meet_host_allowlist(),true))throw new RuntimeException('Space approval changed.');
    $response=$send('PATCH',$spec['url'],$h,$spec['body']);
    if(($response['status']??0)!==200||!is_array($response['data']??null))throw new RuntimeException('Patch response unconfirmed.');
