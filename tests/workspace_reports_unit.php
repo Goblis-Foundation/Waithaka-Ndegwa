@@ -70,6 +70,23 @@ $priorGeminiFlag=getenv('WAITHAKA_GEMINI_LIVE_ENABLED');$priorGeminiKey=getenv('
 try{putenv('WAITHAKA_GEMINI_LIVE_ENABLED');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-gemini');wc(!live_gemini_enabled(),'Gemini credential alone cannot enable Live');putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY');wc(!live_gemini_enabled(),'Gemini flag alone cannot enable Live');}
 finally{foreach(['WAITHAKA_GEMINI_LIVE_ENABLED'=>$priorGeminiFlag,'WAITHAKA_GEMINI_LIVE_API_KEY'=>$priorGeminiKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
 
+
+$camOld=[];foreach(['WAITHAKA_GEMINI_LIVE_ENABLED','WAITHAKA_GEMINI_LIVE_API_KEY','WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED']as$key)$camOld[$key]=getenv($key);
+try{
+ putenv('WAITHAKA_GEMINI_LIVE_ENABLED=1');putenv('WAITHAKA_GEMINI_LIVE_API_KEY=fixture-camera');putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED');
+ wc(!live_gemini_camera_enabled()&&live_voice_camera_request('gemini',[])===false,'Camera is off by default even with a configured Gemini Live connection');
+ wx(fn()=>live_voice_camera_request('gemini',['camera_consent'=>'1']));
+ putenv('WAITHAKA_GEMINI_LIVE_CAMERA_ENABLED=1');
+ wc(live_gemini_camera_enabled()&&live_voice_camera_request('gemini',['camera_consent'=>'1']),'Explicitly enabled Gemini camera mode requires consent');
+ wx(fn()=>live_voice_camera_request('openai',['camera_consent'=>'1']));
+ wx(fn()=>live_voice_camera_request('gemini',['camera_consent'=>['1']]));
+ wc(!live_voice_camera_request('gemini',['camera_consent'=>'0']),'Audio-only selection stays audio-only');
+ $audioSetup=live_gemini_token_payload($tokenAt,false)['bidiGenerateContentSetup'];
+ $visualSetup=live_gemini_token_payload($tokenAt,true)['bidiGenerateContentSetup'];
+ wc(str_contains($audioSetup['systemInstruction']['parts'][0]['text'],'audio only')&&str_contains($visualSetup['systemInstruction']['parts'][0]['text'],'sampled camera views'),'Camera permission changes only the approved conversation context');
+ wc($visualSetup['tools']===[]&&!isset($visualSetup['sessionResumption']),'Camera mode adds no tools or persistent session resumption');
+}finally{foreach($camOld as$key=>$value)putenv($value===false?$key:$key.'='.$value);}
+
 $stale=false;try{voice_revision(['version'=>2],['version'=>1]);}catch(RuntimeException){$stale=true;}wc($stale,'Stale transcripts cannot overwrite newer edits');
 $html=workspace_rich_text("# Heading\n\n**Important** and *careful*\n\n- First\n- Second\n\n1. Next\n\n> Quoted\n<script>alert(1)</script>");
 wc(str_contains($html,'<h2>Heading</h2>')&&str_contains($html,'<strong>Important</strong>')&&str_contains($html,'<ul><li>First</li>')&&str_contains($html,'<ol><li>Next</li>'),'Notes formatting keeps semantic headings emphasis and lists');
