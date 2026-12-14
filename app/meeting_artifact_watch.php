@@ -21,6 +21,9 @@ function mart_watch_target(mixed $provider,mixed $input):string{
 function mart_watch_binding(string $p,int $uid):array{
  if($p==='google'){
   $c=gmeet_ready($uid);$fp=gmeet_fingerprint($c);$client=publishing_service_client('google_meet');
+  $scopes=publishing_decode($c['scopes_json']??'[]');$allowed=['openid','profile','email','https://www.googleapis.com/auth/userinfo.email','https://www.googleapis.com/auth/userinfo.profile','https://www.googleapis.com/auth/meetings.space.readonly'];
+  foreach($scopes as$scope)if(!is_string($scope)||!in_array($scope,$allowed,true))throw new RuntimeException('Confirm a dedicated Google Meet read-only grant before scheduling artifact checks.');
+  if($client['client_id']===''||$client['client_secret']==='')throw new RuntimeException('Configure the confirmed Google OAuth application.');
   $binding=hash('sha256',publishing_json([$fp,$client['client_id'],$client['client_secret']]));
  }else{
   $service=mart_watch_services()[$p]??throw new InvalidArgumentException('Choose a meeting provider.');
@@ -117,7 +120,11 @@ function mart_watch_work(int $uid,int $now,?callable $http=null,?callable $token
  });
  if(!$r)return ['enabled'=>true,'checked'=>0];
  $result=null;$failed=false;
- try{if(!mart_watch_enabled())throw new RuntimeException('Watch runtime disabled.');$result=mart_watch_poll($r,$uid,$http,$token);}catch(Throwable){$failed=true;}
+ try{
+  $latest=mart_watch_rows($uid)[$r['id']]??null;
+  if(!mart_watch_enabled()||!$latest||$latest['state']!=='running'||$latest['run']!==$r['run']||$latest['version']!==$r['version'])throw new RuntimeException('Watch authorization changed before the read.');
+  $result=mart_watch_poll($r,$uid,$http,$token);
+ }catch(Throwable){$failed=true;}
  $retained=comm_lock(mart_watch_key($uid),function()use($uid,$r,$result,$failed,$now){
   $rows=mart_watch_rows($uid);$row=$rows[$r['id']]??null;
   if(!$row||$row['state']!=='running'||$row['run']!==$r['run']||$row['version']!==$r['version'])return false;
@@ -135,6 +142,7 @@ function mart_watch_worker():array{
  * retention consent, not stale watch metadata or an automatic import. */
 function mart_watch_review(int $uid,array $in):array{
  mart_watch_owner($uid);if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm a fresh manual artifact read.');
+ if(app_config('app_env')==='testing')throw new InvalidArgumentException('External artifact reads are disabled in test mode.');
  $id=mart_watch_id($in['id']??null);$r=mart_watch_rows($uid)[$id]??null;
  if(!$r||($in['version']??null)!==(string)$r['version'])throw new InvalidArgumentException('The watch changed; reload before reviewing.');
  $b=mart_watch_bound($r,$uid);$p=$r['provider'];
