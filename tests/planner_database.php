@@ -1535,7 +1535,7 @@ try{
    parse_str(parse_url($url,PHP_URL_QUERY),$q);pd($q['$filter']==="JoinWebUrl eq '".$join."'",'Exact configured participant link is a filter, not a fetched URL');
    return ['data'=>['value'=>[['id'=>$mode==='wrong-meeting'?'other-meeting':$meeting,'joinWebUrl'=>$join,'subject'=>'Synthetic Teams meeting']]]];
   }
-  if($url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/'.$meeting.'/transcripts'||$url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/other-meeting/transcripts'){
+  if($url==='https://graph.microsoft.com/v1.0/me/onlineMeetings/'.$meeting.'/transcripts'){
    $mid=$mode==='wrong-meeting'?'other-meeting':$meeting;
    $rows=[['id'=>'unrelated-transcript','meetingId'=>$mid,'createdDateTime'=>gmdate('c',$eventClock)]];
    if($mode!=='missing')$rows[]=['id'=>'fixture-transcript-notified','meetingId'=>$mid,'createdDateTime'=>gmdate('c',$mode==='old'?$eventClock-100:$eventClock),'transcriptContentUrl'=>'https://evil.invalid/never-follow'];
@@ -1548,7 +1548,7 @@ try{
  $priorPreview=comm_get(mart_stage_key($service,$uid),[]);
  foreach(['missing','wrong-meeting','old']as$failure){$mode=$failure;px(fn()=>teams_notice_review($uid,$review,$read,$token));pd(comm_get(mart_stage_key($service,$uid),[])===$priorPreview,'Missing, wrong meeting or old transcript cannot replace prior preview');}
  $mode='ready';$result=teams_notice_review($uid,$review,$read,$token);
- pd($result['meeting']===$meeting&&$result['watch_entity']==='goblis-foundation'&&count($result['rows'])===1&&reset($result['rows'])['id']==='fixture-transcript-notified'&&$calls===12&&comm_get(mart_stage_key($service,$uid))===$result,'Only exact current transcript within consent window staged; no content read');
+ pd($result['meeting']===$meeting&&$result['watch_entity']==='goblis-foundation'&&count($result['rows'])===1&&reset($result['rows'])['id']==='fixture-transcript-notified'&&$calls===11&&comm_get(mart_stage_key($service,$uid))===$result,'Only exact current transcript within consent window staged; no content read');
  // Local pause keeps original receipt reviewable but stops new lifecycle intake.
  $paused=teams_notice_change($uid,['action'=>'teams-pause','id'=>$r['id'],'version'=>(string)$receipt['version'],'confirm'=>'1'],$eventClock+3);
  $deliver([array_replace($lifecycle,['lifecycleEvent'=>'missed'])],$eventClock+4);
