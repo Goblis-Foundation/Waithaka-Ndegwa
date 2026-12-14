@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/response_limits.php';
+require_once __DIR__.'/ai_spend.php';
 
 /** Owner-only, explicitly selected, stateless text inference. No model can
  * request a provider, resource, tool, credential or external side effect. */
@@ -251,6 +252,7 @@ function executive_ai_dispatch(string $path):bool {
   $projectPreview=$candidate;
  }catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();$projectBlocked=true;}catch(Throwable){$error='The selected project could not be read.';$projectBlocked=true;}}
  if(is_post()){verify_csrf();try{
+  if(in_array($_POST['action']??null,['spend-create','spend-budget','spend-observe'],true)){$saved=ai_spend_change($uid,$_POST,time());redirect(url('/write/ai?usage=1&spend_month='.$saved['month'].'#ai-spending'));}
   if(($_POST['action']??'')==='save_review'){$saved=executive_ai_review_save($uid,$_POST);flash('success','AI suggestion retained privately. No project milestone or external record changed.');redirect(url('/write/projects?id='.$saved['project'].'#project-ai-reviews'));}
   $provider=is_string($_POST['provider']??null)?$_POST['provider']:'';
   $entity=portfolio_context($_POST['entity']??null);if($entity==='unassigned')throw new ExecutiveAiException('Choose one specific organisation or personal context.');
@@ -277,5 +279,6 @@ function executive_ai_dispatch(string $path):bool {
  }catch(ExecutiveAiException|InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable){$error='The request could not be completed. No automated external action was performed.';}}
  $receipts=[];try{$receipts=array_slice(array_reverse(comm_get('executive.ai.receipts.'.$uid,[])),0,10);}catch(Throwable){}
  $usageOverview=null;$usageRequested=($_GET['usage']??'')==='1';if($usageRequested)try{$usageOverview=executive_ai_usage_overview($uid,time());}catch(Throwable){}
- render_write('executive_ai',compact('providers','provider','entity','task','source','result','resultRequest','error','receipts','projectPreview','auditSource','projectBlocked','projectRequested','usageRequested','usageOverview')+['writeTitle'=>'AI Operations Centre']);return true;
+ $spendMonth=gmdate('Y-m');$spendRows=null;$spendError='';if($usageRequested){try{$spendMonth=ai_spend_month($_GET['spend_month']??$spendMonth);$spendRows=ai_spend_records($uid,$spendMonth);}catch(Throwable){$spendError='The selected local AI budget records could not be read. No spending total is asserted.';}}
+ render_write('executive_ai',compact('providers','provider','entity','task','source','result','resultRequest','error','receipts','projectPreview','auditSource','projectBlocked','projectRequested','usageRequested','usageOverview','spendMonth','spendRows','spendError')+['writeTitle'=>'AI Operations Centre']);return true;
 }
