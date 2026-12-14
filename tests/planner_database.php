@@ -372,6 +372,72 @@ try{
  px(fn()=>mart_content_validate(['type'=>'text/vtt','bytes'=>str_repeat('a',200001)],'vtt'));
  pd(mart_content_validate(['type'=>'application/vnd.microsoft.graph.transcript+text','bytes'=>'00:00:01.000 Synthetic unattributed discussion'],'unattributed')==='00:00:01.000 Synthetic unattributed discussion','Explicit unattributed Teams format supported');
  $fresh=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));$fresh['expires']=time()-1;comm_put(mart_stage_key('meetings_webex_transcripts',$uid),$fresh);px(fn()=>mart_import('meetings_webex_transcripts',$uid,$input,$http,$tokenFn,$content));
+
+ // Owner-authorised, finite metadata-only watch; synthetic provider transport.
+ $watchOwner=comm_config();$watchFlag=getenv('WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED');$watchClock=time();
+ try{
+  comm_put('config',array_replace($watchOwner,['owner'=>$uid]));
+  $googleSubject='fixture-meet-watch';$googleScopes=['openid','profile','email','https://www.googleapis.com/auth/meetings.space.readonly'];
+  publishing_save_observed_connection('google_meet',['access_token'=>'fixture-artifact-token','expires_at'=>time()+3600],$googleScopes,['id'=>$googleSubject,'name'=>'Fixture Meet account','resources'=>[['id'=>$googleSubject,'name'=>'Fixture','type'=>'personal_meeting_account']]],$uid);
+  publishing_confirm_connection('google_meet',$googleSubject,$uid);
+  $watchTransport=static function($method,$url,$headers)use($http,&$calls,$googleSubject){
+   if($url==='https://openidconnect.googleapis.com/v1/userinfo'){$calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Google identity is an authenticated GET');return ['data'=>['sub'=>$googleSubject]];}
+   if(str_starts_with($url,'https://meet.googleapis.com/v2/')){
+    $calls++;pd($method==='GET'&&$headers===['Authorization: Bearer fixture-artifact-token'],'Google watches only read bounded artifact metadata');
+    if($url==='https://meet.googleapis.com/v2/conferenceRecords/conf-watch/recordings?pageSize=30')return ['data'=>['recordings'=>[['name'=>'conferenceRecords/conf-watch/recordings/r-watch','state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z','driveDestination'=>['file'=>'fixture-private-file']]],'nextPageToken'=>'bounded']];
+    if($url==='https://meet.googleapis.com/v2/conferenceRecords/conf-watch/transcripts?pageSize=30')return ['data'=>['transcripts'=>[['name'=>'conferenceRecords/conf-watch/transcripts/t-watch','state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z','docsDestination'=>['document'=>'fixture-private-doc']]]]];
+    throw new LogicException('Watch must never retrieve transcript entries or media.');
+   }
+   return $http($method,$url,$headers);
+  };
+  $watchIds=[];$watchBase=['action'=>'watch-create','entity'=>'ubunifu-institute','label'=>'Synthetic artifact watch','confirm'=>'1'];
+  $webWatch=$watchBase+['watch_provider'=>'webex','target'=>'meeting_I_123'];
+  $before=$calls;$beforeRaw=$rawCalls;
+  px(fn()=>mart_watch_change($uid,array_replace($webWatch,['confirm'=>'0']),$watchClock));
+  px(fn()=>mart_watch_change($uid+1,$webWatch,$watchClock));
+  px(fn()=>mart_watch_change($uid,array_replace($webWatch,['target'=>'../unsafe']),$watchClock));
+  pd(mart_watch_rows($uid)===[]&&$calls===$before,'Watch authorization requires owner, exact safe target and confirmation');
+  foreach(['webex'=>'meeting_I_123','microsoft'=>$join,'zoom'=>'','google'=>'conferenceRecords/conf-watch']as$p=>$target){
+   $w=mart_watch_change($uid,$watchBase+['watch_provider'=>$p,'target'=>$target],$watchClock);$watchIds[$p]=$w['id'];
+   pd($w['expires']===$watchClock+7*86400&&$w['state']==='enabled'&&$w['last']===null,'Finite opt-in watch retains unknown availability');
+  }
+  px(fn()=>mart_watch_change($uid,$webWatch,$watchClock));
+  pd($calls===$before,'Local watch setup and duplicate rejection perform no external reads');
+  putenv('WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED');pd(mart_watch_work($uid,$watchClock,$watchTransport,$tokenFn)['enabled']===false&&$calls===$before,'Disabled runtime cannot poll even with an authorized watch');
+  putenv('WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED=1');
+  pd(mart_watch_work($uid,$watchClock)['enabled']===false&&$calls===$before,'Test worker without synthetic transport cannot call a provider');
+  $stageBefore=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));
+  pd(mart_watch_work($uid,$watchClock,$watchTransport,$tokenFn)['checked']===1,'One due watch per worker invocation');
+  pd(count(array_filter(mart_watch_rows($uid),static fn($w)=>$w['last']!==null))===1,'Only one watch observed by first invocation');
+  for($i=0;$i<3;$i++)pd(mart_watch_work($uid,$watchClock,$watchTransport,$tokenFn)['checked']===1,'Remaining due watches use existing provider readers');
+  $watches=mart_watch_rows($uid);pd(count($watches)===4&&count(array_filter($watches,static fn($w)=>$w['attempts']===1&&$w['last']!==null&&$w['next']===$watchClock+21600))===4,'All four exact watches retain metadata and schedule the next eligible six-hour read');
+  pd($watches[$watchIds['google']]['last']['limited']&&count($watches[$watchIds['google']]['last']['items'])===2&&$watches[$watchIds['zoom']]['last']['limited'],'Provider first-page limitations remain visible');
+  $watchJson=json_encode($watches);pd(!str_contains($watchJson,'fixture-private-file')&&!str_contains($watchJson,'fixture-private-doc')&&!str_contains($watchJson,'evil.invalid')&&!str_contains($watchJson,'fixture-artifact-token')&&!str_contains($watchJson,'Fixture discussion'),'No download links, tokens, recording or transcript contents retained');
+  pd(comm_get(mart_stage_key('meetings_webex_transcripts',$uid))===$stageBefore&&$rawCalls===$beforeRaw,'Automatic reads never replace a manual selection or download content');
+  $before=$calls;pd(mart_watch_work($uid,$watchClock+60,$watchTransport,$tokenFn)['checked']===0&&$calls===$before,'Cadence prevents premature duplicate polling');
+  foreach(['microsoft','zoom','google']as$p){
+   $w=$watches[$watchIds[$p]];
+   mart_watch_change($uid,['action'=>'watch-pause','id'=>$w['id'],'version'=>(string)$w['version'],'confirm'=>'1'],$watchClock);
+   px(fn()=>mart_watch_change($uid,['action'=>'watch-pause','id'=>$w['id'],'version'=>(string)$w['version'],'confirm'=>'1'],$watchClock));
+  }
+  $oldWeb=$watches[$watchIds['webex']];$wrongIdentity=true;
+  pd(mart_watch_work($uid,$watchClock+21600,$watchTransport,$tokenFn)['attention']===1,'Identity mismatch stops the authorized watch');$wrongIdentity=false;
+  $failedWeb=mart_watch_rows($uid)[$oldWeb['id']];pd($failedWeb['state']==='attention'&&$failedWeb['last']===$oldWeb['last']&&$failedWeb['next']===null,'Failed poll preserves last successful observation without automatic retry');
+  $before=$calls;pd(mart_watch_work($uid,$watchClock+43200,$watchTransport,$tokenFn)['checked']===0&&$calls===$before,'Paused and unsuccessful watches do not silently restart');
+  $renewed=mart_watch_change($uid,['action'=>'watch-renew','id'=>$oldWeb['id'],'version'=>(string)$failedWeb['version'],'confirm'=>'1'],$watchClock+43200);
+  pd($renewed['attempts']===0&&$renewed['last']===$oldWeb['last'],'Explicit renewal retains prior observation');
+  set_setting('publishing.meetings_webex_transcripts.client_secret','changed-fixture-secret',true);
+  try{$before=$calls;pd(mart_watch_work($uid,$watchClock+43200,$watchTransport,$tokenFn)['attention']===1&&$calls===$before,'Changed separate OAuth application blocks polling before provider contact');}
+  finally{set_setting('publishing.meetings_webex_transcripts.client_secret','fixture-artifact-secret',true);}
+  $changedWeb=mart_watch_rows($uid)[$oldWeb['id']];
+  $renewed=mart_watch_change($uid,['action'=>'watch-renew','id'=>$oldWeb['id'],'version'=>(string)$changedWeb['version'],'confirm'=>'1'],$watchClock+43200);
+  $before=$calls;mart_watch_work($uid,$renewed['expires'],$watchTransport,$tokenFn);
+  pd(mart_watch_rows($uid)[$oldWeb['id']]['state']==='expired'&&$calls===$before,'Expired consent cannot trigger a provider read');
+ }finally{
+  $wrongIdentity=false;comm_put('config',$watchOwner);putenv($watchFlag===false?'WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED':'WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED='.$watchFlag);
+  db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_watch_key($uid)]);
+  db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['google_meet']);
+ }
  pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Artifact reads and retention do not create correspondence');
  echo "PASS: separated OAuth app setup, bounded Zoom inventory, exact Webex/Teams retrieval, source provenance and owner/consent/expiry boundaries.\n";
 }finally{foreach($artifactDocs as$d){$path=dirname(__DIR__).'/storage/'.docbox_storage_key($d);if(is_file($path))unlink($path);}}
