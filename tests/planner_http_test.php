@@ -154,6 +154,17 @@ try{
  $notePath=parse_url($prepared['headers']['location'],PHP_URL_PATH).'?'.parse_url($prepared['headers']['location'],PHP_URL_QUERY);$notePage=ph_request($notePath);ph_check($notePage['status']===200&&str_contains($notePage['body'],'Meeting source: Zoom')&&str_contains($notePage['body'],'user-provided material'),'Provider and evidence classification remain visible');
  ph_check(ph_request('/write/meetings/workbench',$capture)['headers']['location']===$prepared['headers']['location'],'Repeated form opens same notes');
  ph_check(ph_request('/write/meetings/workbench?copy='.str_repeat('a',64))['status']===404,'Unavailable transcript copy cannot be read');
+ $addonPage=ph_request('/write/meetings/workbench?provider=google&capture=meet-addon');
+ ph_check($addonPage['status']===200&&str_contains($addonPage['body'],'Capture Google Meet add-on notes')&&str_contains($addonPage['headers']['cache-control']??'','no-store'),'Private reviewed Meet add-on handoff renders');
+ $addonForm=array_replace(ph_form($addonPage['body'],'capture-meet-addon'),['title'=>'Synthetic add-on notes','date'=>'2026-12-14','entity'=>'goblis-foundation','notes'=>'Synthetic reviewed personal scratchpad','confirm'=>'0']);
+ ph_check(ph_request('/write/meetings/workbench',$addonForm)['status']===200,'Add-on handoff needs explicit local retention confirmation');
+ $addonForm['confirm']='1';$deniedAddon=ph_request('/write/meetings/workbench',array_replace($addonForm,['entity'=>'unassigned']));ph_check($deniedAddon['status']===200&&str_contains($deniedAddon['body'],'explicit organisation'),'Add-on handoff requires exact organisation');
+ $savedAddon=ph_request('/write/meetings/workbench',$addonForm);ph_check($savedAddon['status']===302&&str_contains($savedAddon['headers']['location'],'/write/notes?id='),'Add-on handoff reuses existing private notes');
+ $addonPath=parse_url($savedAddon['headers']['location'],PHP_URL_PATH).'?'.parse_url($savedAddon['headers']['location'],PHP_URL_QUERY);$addonNote=ph_request($addonPath);
+ ph_check($addonNote['status']===200&&str_contains($addonNote['body'],'Meeting source: Google Meet')&&str_contains($addonNote['body'],'Synthetic reviewed personal scratchpad')&&str_contains($addonNote['body'],'not provider-fetched evidence'),'User-pasted source visible without verified transcript claim');
+ ph_check(ph_request('/write/meetings/workbench',$addonForm)['headers']['location']===$savedAddon['headers']['location'],'Repeated handoff reopens existing note');
+ parse_str((string)parse_url($addonPath,PHP_URL_QUERY),$addonQuery);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.notes.'.$actor.'.'.$addonQuery['id']]);
+
 
  // Commitment register is private and no automatic invitation or mail occurs.
  $follow=ph_request('/write/followups?entity=ubunifu-institute');ph_check($follow['status']===200&&str_contains($follow['body'],'Commitments &amp; deadlines')&&str_contains($follow['headers']['cache-control']??'','no-store'),'Private commitment register renders');
