@@ -4,6 +4,7 @@ require_once __DIR__.'/meeting_bridge.php';
 require_once __DIR__.'/meeting_artifacts.php';
 require_once __DIR__.'/meeting_room.php';
 require_once __DIR__.'/meeting_host_policy.php';
+require_once __DIR__.'/meeting_zoom_events.php';
 
 /** User-delegated meeting access only. No organization-wide grants or meeting mutations. */
 function meetings_providers(): array {
@@ -120,7 +121,7 @@ function meetings_read(string $provider,int $uid,?callable $transport=null): arr
     return ['provider'=>meetings_providers()[$provider]['name'],'rows'=>$rows,'limited'=>count($rows)>=100||!empty($data['next_page_token'])||!empty($data['@odata.nextLink'])||!empty($response['headers']['link']),'observed'=>gmdate('c')];
 }
 function meetings_dispatch(string $path): bool {
-    if(meet_host_dispatch($path)||meeting_room_dispatch($path)||mart_dispatch($path)||meeting_bridge_dispatch($path))return true;
+    if(zoom_notice_dispatch($path)||meet_host_dispatch($path)||meeting_room_dispatch($path)||mart_dispatch($path)||meeting_bridge_dispatch($path))return true;
     if($path!=='/write/meetings')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
     $uid=(int)current_user()['id'];$error='';$report=null;
     try{if(is_post()){
