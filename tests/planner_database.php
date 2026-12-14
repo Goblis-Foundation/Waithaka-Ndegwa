@@ -1247,3 +1247,82 @@ try{
  comm_put('config',$teamsRoomPrior);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.meeting.teams.room.'.$uid]);
 }
 echo "PASS: Teams external identity token, consent, provider isolation, no replay and private reconciliation.\n";
+
+
+// Dedicated Google Meet pre-meeting host policy: synthetic identity, reads and patches only.
+$hostPrior=comm_config();$hostEnv=[];foreach(['WAITHAKA_MEET_HOST_ENABLED','WAITHAKA_MEET_HOST_SPACES']as$k)$hostEnv[$k]=getenv($k);
+try{
+ comm_put('config',array_replace($hostPrior,['owner'=>$uid]));
+ putenv('WAITHAKA_MEET_HOST_ENABLED=1');putenv('WAITHAKA_MEET_HOST_SPACES=spaces/fixtureHostRoom,spaces/anotherHostRoom');
+ set_setting('publishing.google_meet_host.client_id','fixture-host-app',true);set_setting('publishing.google_meet_host.client_secret','fixture-host-secret',true);
+ $hostSubject='fixture-host-subject';$hostScope=['openid','profile','email',meet_host_scope()];
+ pd(publishing_client_namespace('google_meet_host')==='google_meet_host'&&publishing_client_namespace('google_meet')==='google','Separate host app cannot reuse read-only artifact grant');
+ parse_str((string)parse_url(publishing_oauth_start('google_meet_host',$uid),PHP_URL_QUERY),$hostQuery);
+ pd($hostQuery['client_id']==='fixture-host-app'&&$hostQuery['scope']===implode(' ',$hostScope)&&str_ends_with($hostQuery['redirect_uri'],'/callback/google_meet_host'),'Dedicated host OAuth callback and exact requested settings scope');
+ px(fn()=>meet_host_scopes(['openid']));px(fn()=>meet_host_scopes([...$hostScope,'https://www.googleapis.com/auth/gmail.modify']));
+ publishing_save_observed_connection('google_meet_host',['access_token'=>'fixture-host-token','expires_at'=>time()+3600],$hostScope,['id'=>$hostSubject,'name'=>'Fixture host account','resources'=>[['id'=>$hostSubject,'name'=>'Fixture','type'=>'meet_account']]],$uid);
+ publishing_confirm_connection('google_meet_host',$hostSubject,$uid);
+ $space='spaces/fixtureHostRoom';$clock=time();$reads=0;$writes=0;$wrongSubject=false;$timeout=false;
+ $remote=['name'=>$space,'meetingUri'=>'https://meet.google.com/fixture-secret-link','config'=>['accessType'=>'OPEN','moderation'=>'ON','moderationRestrictions'=>['chatRestriction'=>'NO_RESTRICTION','reactionRestriction'=>'NO_RESTRICTION','presentRestriction'=>'NO_RESTRICTION'],'artifactConfig'=>['recordingConfig'=>['autoRecordingGeneration'=>'OFF']]]];
+ $hostToken=static function($c)use($hostSubject){pd($c['service']==='google_meet_host'&&$c['external_id']===$hostSubject,'Use only dedicated host grant');return 'fixture-host-token';};
+ $hostTransport=static function($method,$url,$headers,$body=null)use(&$remote,&$reads,&$writes,&$wrongSubject,&$timeout,$hostSubject,$space){
+  pd($headers===['Authorization: Bearer fixture-host-token'],'No unrelated grant or credentials enter host request');
+  if($method==='GET'){
+   $reads++;pd($body===null,'Read does not send a body');
+   if($url==='https://openidconnect.googleapis.com/v1/userinfo')return ['status'=>200,'data'=>['sub'=>$wrongSubject?'other-account':$hostSubject]];
+   pd($url==='https://meet.googleapis.com/v2/'.$space,'Only the exact approved space read');return ['status'=>200,'data'=>$remote];
+  }
+  $writes++;pd($method==='PATCH'&&($body['name']??null)===$space,'Exact space PATCH only');
+  if($url==='https://meet.googleapis.com/v2/'.$space.'?updateMask=config.accessType'){
+   pd($body===['name'=>$space,'config'=>['accessType'=>'RESTRICTED']],'Access update contains only the single approved field');$remote['config']['accessType']='RESTRICTED';
+  }elseif($url==='https://meet.googleapis.com/v2/'.$space.'?updateMask=config.moderationRestrictions.chatRestriction'){
+   pd($body===['name'=>$space,'config'=>['moderationRestrictions'=>['chatRestriction'=>'HOSTS_ONLY']]],'Chat restriction update leaves other settings untouched');$remote['config']['moderationRestrictions']['chatRestriction']='HOSTS_ONLY';
+  }else throw new LogicException('Unexpected policy write');
+  if($timeout)throw new RuntimeException('Synthetic response lost after PATCH');
+  return ['status'=>200,'data'=>$remote];
+ };
+ px(fn()=>meet_host_read($uid,'spaces/abc-defg-hij',$clock,$hostTransport,$hostToken));
+ px(fn()=>meet_host_read($uid,'spaces/unsafe',$clock,$hostTransport,$hostToken));
+ px(fn()=>meet_host_read($uid+1,$space,$clock,$hostTransport,$hostToken));
+ px(fn()=>meet_host_read($uid,$space,$clock));
+ putenv('WAITHAKA_MEET_HOST_ENABLED');px(fn()=>meet_host_read($uid,$space,$clock,$hostTransport,$hostToken));putenv('WAITHAKA_MEET_HOST_ENABLED=1');
+ pd($reads===0&&$writes===0,'Exact allowlist, owner and disabled runtime precede contact');
+ $wrongSubject=true;px(fn()=>meet_host_read($uid,$space,$clock,$hostTransport,$hostToken));$wrongSubject=false;pd($reads===1&&$writes===0,'Wrong Google subject prevents space retrieval');
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);
+ pd($o['snapshot']['values']['accessType']==='OPEN'&&!$o['snapshot']['active']&&!str_contains(json_encode($o),'fixture-secret-link'),'Read projects only supported fields, no join links');
+ $input=['field'=>'accessType','revision'=>$o['revision'],'entity'=>'goblis-foundation','confirm'=>'1'];
+ $before=$reads;px(fn()=>meet_host_prepare($uid,array_replace($input,['confirm'=>'0']),$clock));px(fn()=>meet_host_prepare($uid,array_replace($input,['entity'=>'unassigned']),$clock));px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>'stale']),$clock));px(fn()=>meet_host_prepare($uid,$input,$clock+301));
+ $r=meet_host_prepare($uid,$input,$clock);px(fn()=>meet_host_prepare($uid,$input,$clock));pd($reads===$before&&$writes===0&&$r['target']==='RESTRICTED','Exact proposal is local only; duplicate proposal and stale or unauthorized observation blocked');
+ $form=['action'=>'apply','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'];
+ px(fn()=>meet_host_change($uid,array_replace($form,['confirm'=>'0']),$clock,$hostTransport,$hostToken));px(fn()=>meet_host_change($uid,array_replace($form,['digest'=>str_repeat('0',64)]),$clock,$hostTransport,$hostToken));px(fn()=>meet_host_change($uid,$form,$clock+601,$hostTransport,$hostToken));
+ set_setting('publishing.google_meet_host.client_secret','rotated-fixture-secret',true);
+ try{px(fn()=>meet_host_change($uid,$form,$clock,$hostTransport,$hostToken));pd($reads===$before&&$writes===0,'Credential rotation invalidates prepared change before contact');}finally{set_setting('publishing.google_meet_host.client_secret','fixture-host-secret',true);}
+ $remote['activeConference']=['conferenceRecord'=>'conferenceRecords/fixture-active'];
+ $stale=meet_host_change($uid,$form,$clock,$hostTransport,$hostToken);pd($stale['state']==='source changed'&&$writes===0,'Active conference discovered during preflight blocks PATCH');
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision']]),$clock));
+ unset($remote['activeConference']);$o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);
+ $r=meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision']]),$clock);
+ $form=['action'=>'apply','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'];
+ $verified=meet_host_change($uid,$form,$clock,$hostTransport,$hostToken);
+ pd($verified['state']==='verified'&&$writes===1&&$remote['config']['accessType']==='RESTRICTED'&&$remote['config']['artifactConfig']['recordingConfig']['autoRecordingGeneration']==='OFF','Exact single field applied and independently read back; no recording or adjacent updates');
+ px(fn()=>meet_host_change($uid,$form,$clock,$hostTransport,$hostToken));pd($writes===1,'Verified request never replays');
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);
+ $r=meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'chatRestriction']),$clock);
+ $form=['action'=>'apply','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'];
+ $timeout=true;$uncertain=meet_host_change($uid,$form,$clock,$hostTransport,$hostToken);$timeout=false;
+ pd($uncertain['state']==='unconfirmed'&&$writes===2,'Lost PATCH response preserves uncertainty');px(fn()=>meet_host_change($uid,$form,$clock,$hostTransport,$hostToken));
+ $o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'presentRestriction']),$clock));
+ $reconciled=meet_host_change($uid,array_replace($form,['action'=>'reconcile','version'=>(string)$uncertain['version']]),$clock,$hostTransport,$hostToken);
+ pd($reconciled['state']==='observed desired'&&$writes===2,'Reconciliation is read-only and does not claim original request caused current state');
+ $r=meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'presentRestriction']),$clock);
+ $cancelled=meet_host_change($uid,['action'=>'cancel','id'=>$r['id'],'version'=>(string)$r['version'],'digest'=>$r['digest'],'confirm'=>'1'],$clock);
+ pd($cancelled['state']==='cancelled'&&$writes===2,'Unused local proposal cancelled without provider write');
+ $remote['config']['moderation']='OFF';$o=meet_host_read($uid,$space,$clock,$hostTransport,$hostToken);px(fn()=>meet_host_prepare($uid,array_replace($input,['revision'=>$o['revision'],'field'=>'reactionRestriction']),$clock));
+ $saved=json_encode(meet_host_rows($uid));pd(!str_contains($saved,'fixture-host-token')&&!str_contains($saved,'fixture-host-secret')&&!str_contains($saved,'fixture-secret-link'),'Host receipts exclude credentials and raw meeting URL');
+}finally{
+ foreach($hostEnv as$k=>$v)putenv($v===false?$k:$k.'='.$v);comm_put('config',$hostPrior);
+ foreach(['communication.meeting.host.policy.'.$uid,'communication.meeting.host.observation.'.$uid,'publishing.google_meet_host.client_id','publishing.google_meet_host.client_secret']as$k)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute([$k]);
+ db()->prepare('DELETE FROM publishing_connections WHERE service=?')->execute(['google_meet_host']);
+}
+pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Host policy fixtures create no correspondence');
+echo "PASS: separate Meet host grant, exact inactive space, restrictive patch, read-back, uncertain outcome and local-only cancellation.\n";
