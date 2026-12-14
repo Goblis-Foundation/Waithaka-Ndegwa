@@ -125,6 +125,16 @@ function executive_ai_usage_add(array &$rows,array $r,int $now):void{
  }
  if($seen)$row['reported']++;
 }
+/** Include only separately billed OpenAI snapshot attempts, not Live audio
+ * duration, browser events, token issuance, or inferred charges. */
+function executive_ai_usage_vision(array &$rows,array $ledger,int $uid,int $now):void{
+ $sessions=is_array($ledger['history']??null)?$ledger['history']:[];
+ if(is_array($ledger['current']??null)&&is_string($ledger['current']['id']??null))$sessions[$ledger['current']['id']]=$ledger['current'];
+ foreach($sessions as$r){
+  if(!is_array($r)||($r['owner']??null)!==$uid||($r['provider']??null)!=='openai'||empty($r['vision_authorized'])||!is_array($r['vision_attempts']??null))continue;
+  foreach($r['vision_attempts']as$a)if(is_array($a))executive_ai_usage_add($rows,array_replace($a,['provider'=>'openai']),$now);
+ }
+}
 function executive_ai_usage_overview(int $uid,int $now):array{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new ExecutiveAiException('Owner access required.');
  $rows=executive_ai_usage_empty();$unavailable=0;
@@ -137,6 +147,7 @@ function executive_ai_usage_overview(int $uid,int $now):array{
    foreach($w['threads']as$t)foreach($t['turns']??[]as$r)if(is_array($r))executive_ai_usage_add($rows,$r,$now);
   }catch(Throwable){$unavailable++;}
  }
+ try{executive_ai_usage_vision($rows,comm_get('voice.live.session.'.$uid,[]),$uid,$now);}catch(Throwable){$unavailable++;}
  return ['rows'=>$rows,'unavailable'=>$unavailable,'from'=>$now-30*86400,'to'=>$now];
 }
 function executive_ai_generate(string $provider,array $config,string $instructions,string $source,?callable $transport=null,?array &$usage=null):string {
