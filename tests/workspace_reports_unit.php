@@ -33,6 +33,19 @@ wc(voice_format('audio/mp4','clip.m4a')===['m4a','audio/m4a'],'Safari audio MIME
 wx(fn()=>voice_format('text/html','clip.mp3'));wx(fn()=>voice_format('audio/mpeg','clip.html'));
 $audio=voice_gemini_input('synthetic bytes','audio/webm');wc($audio[1]['type']==='audio'&&!isset($audio[1]['uri'])&&base64_decode($audio[1]['data'])==='synthetic bytes','Audio stays inline with no remote URL');
 wx(fn()=>voice_gemini_input(str_repeat('x',4*1024*1024+1),'audio/webm'));wx(fn()=>voice_id('../another-user'));
+wc(voice_transcription_provider([])==='gemini','Historical Gemini consent is not switched to OpenAI');wx(fn()=>voice_transcription_provider(['provider'=>'other']));wx(fn()=>voice_transcription_provider(['provider'=>['openai']]));
+$voiceFixture=['version'=>2,'text'=>'','audio'=>['ext'=>'m4a']];
+wx(fn()=>voice_transcription_request($voiceFixture,['version'=>2,'provider'=>'openai']));
+wc(voice_transcription_request($voiceFixture,['version'=>2,'provider'=>'openai','ai_consent'=>'1'])==='openai','Explicit OpenAI selection allowed');
+wx(fn()=>voice_transcription_request(array_replace($voiceFixture,['text'=>'existing']),['version'=>2,'provider'=>'openai','ai_consent'=>'1']));
+wc(voice_transcription_request(array_replace($voiceFixture,['text'=>'existing']),['version'=>2,'provider'=>'gemini','ai_consent'=>'1','replace_ack'=>'1'])==='gemini','Replacement requires separate consent');
+wx(fn()=>voice_transcription_request(array_replace($voiceFixture,['audio'=>['ext'=>'aac']]),['version'=>2,'provider'=>'openai','ai_consent'=>'1']));
+$audioCalls=0;$audioTransport=static function($fields,$bytes,$name,$mime)use(&$audioCalls){$audioCalls++;wc($fields===['model'=>'gpt-transcribe','response_format'=>'json']&&$bytes==='synthetic audio'&&$name==='recording.m4a'&&$mime==='audio/mp4','OpenAI current model, exact bounded audio, generic filename and correct MIME only');return ['status'=>200,'data'=>['text'=>'Reviewed later.']];};
+wc(voice_openai_transcribe('fixture-key','synthetic audio','m4a',$audioTransport)==='Reviewed later.'&&$audioCalls===1,'OpenAI transcript remains editable text');
+wx(fn()=>voice_openai_transcribe('fixture-key','synthetic audio','aac',$audioTransport));wx(fn()=>voice_openai_transcribe('fixture-key',str_repeat('x',4*1024*1024+1),'m4a',$audioTransport));wc($audioCalls===1,'Unsupported and oversized audio rejected before transport');
+$failed=false;try{voice_openai_transcribe('fixture-key','synthetic audio','m4a',static fn()=>['status'=>429,'data'=>['error'=>['type'=>'insufficient_quota','message'=>'private provider diagnostic']]]);}catch(OpenAiRequestException $e){$failed=$e->reason==='quota'&&!str_contains($e->getMessage(),'private provider diagnostic');}wc($failed,'Provider errors safely classified without diagnostic leakage or fallback');
+$failed=false;try{voice_openai_transcribe('fixture-key','synthetic audio','m4a',static fn()=>['status'=>200,'data'=>['text'=>'']]);}catch(OpenAiRequestException $e){$failed=$e->reason==='empty';}wc($failed,'Empty result does not replace existing text');
+
 $stale=false;try{voice_revision(['version'=>2],['version'=>1]);}catch(RuntimeException){$stale=true;}wc($stale,'Stale transcripts cannot overwrite newer edits');
 $html=workspace_rich_text("# Heading\n\n**Important** and *careful*\n\n- First\n- Second\n\n1. Next\n\n> Quoted\n<script>alert(1)</script>");
 wc(str_contains($html,'<h2>Heading</h2>')&&str_contains($html,'<strong>Important</strong>')&&str_contains($html,'<ul><li>First</li>')&&str_contains($html,'<ol><li>Next</li>'),'Notes formatting keeps semantic headings emphasis and lists');
