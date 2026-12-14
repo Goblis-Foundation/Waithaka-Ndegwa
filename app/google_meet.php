@@ -125,8 +125,9 @@ function gmeet_dispatch(string $path): bool {
             verify_csrf();if(!journeys_rate_limit('google-meet',(string)$uid,12,300))throw new GoogleMeetException('Please wait before reading more artifacts.');
             $a=$_POST['action']??'';$fingerprint=is_string($_POST['fingerprint']??null)?$_POST['fingerprint']:'';
             if($a==='discover'&&!$record)$discovery=gmeet_discover($uid);
+            elseif($a==='event-review'&&!$record)$selection=meet_notice_review($uid,$_POST);
             elseif($a==='artifacts'&&!$record)$selection=gmeet_artifacts(gmeet_name($_POST['conference']??null),$uid,$fingerprint);
-            elseif($a==='import'&&!$record){if(($_POST['confirm']??'')!=='1')throw new GoogleMeetException('Confirm keeping this selected transcript privately.');$id=gmeet_import(gmeet_name($_POST['transcript']??null,'transcript'),$uid,$fingerprint);redirect(url('/write/google/meet/'.$id));}
+            elseif($a==='import'&&!$record){if(($_POST['confirm']??'')!=='1')throw new GoogleMeetException('Confirm keeping this selected transcript privately.');$entity=array_key_exists('entity',$_POST)?portfolio_context($_POST['entity']):null;if($entity==='unassigned')throw new GoogleMeetException('Choose an explicit organisation.');$id=gmeet_import(gmeet_name($_POST['transcript']??null,'transcript'),$uid,$fingerprint,null,null,$entity);redirect(url('/write/google/meet/'.$id));}
             elseif($a==='remove'&&$record){if(($_POST['confirm']??'')!=='1')throw new GoogleMeetException('Confirm removing this local copy.');gmeet_remove($record['id'],$uid);redirect(url('/write/google/meet'));}
             else throw new GoogleMeetException('Choose an available Meet action.');
         }
