@@ -902,3 +902,43 @@ $q=db()->prepare('SELECT setting_value,is_secret FROM settings WHERE setting_key
 pd((int)$stored['is_secret']===1&&!str_contains($stored['setting_value'],$source),'Recovery evidence retained encrypted');
 pd((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===0,'Continuity workflows never enqueue correspondence');
 echo "PASS: independent offline exports, scoped deadline snapshots, encrypted recovery receipts, duplicate review, original source linking and no external replay.\n";
+
+
+// Dedicated live voice lifecycle, entirely synthetic transport (never a paid call).
+$livePriorConfig=comm_config();$liveFlag=getenv('WAITHAKA_OPENAI_LIVE_ENABLED');$liveKey=getenv('WAITHAKA_OPENAI_LIVE_API_KEY');
+try{
+ comm_put('config',array_replace($livePriorConfig,['owner'=>$uid]));putenv('WAITHAKA_OPENAI_LIVE_ENABLED=1');putenv('WAITHAKA_OPENAI_LIVE_API_KEY=fixture-live-key');
+ $liveSdp="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
+ $liveReq=['request_id'=>bin2hex(random_bytes(16)),'sdp'=>$liveSdp,'entity'=>'personal','consent'=>'1'];
+ $liveCalls=0;$liveTransport=static function($key,$id,$payload)use(&$liveCalls,$liveSdp){
+  $liveCalls++;pd($key==='fixture-live-key','Dedicated credential remains server-side');
+  if($id===null){pd($payload['session']['model']==='gpt-live-1.1'&&$payload['session']['store']===false&&$payload['transport']['sdp']===$liveSdp,'Fixed model and exactly selected synthetic SDP');return ['status'=>201,'data'=>['session'=>['id'=>'live_fixture'],'transport'=>['type'=>'webrtc','sdp'=>$liveSdp]]];}
+  pd($id==='live_fixture'&&$payload===null,'Hangup targets exact retained provider session');return ['status'=>200,'data'=>[]];
+ };
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['consent'=>'0']),time(),$liveTransport));
+ px(fn()=>live_voice_start($uid+1,$liveReq,time(),$liveTransport));
+ pd($liveCalls===0,'Consent and owner checks precede provider transport');
+ $liveResponse=live_voice_start($uid,$liveReq,time(),$liveTransport);
+ $liveRecord=live_voice_current($uid)['current'];
+ pd($liveResponse['id']===$liveReq['request_id']&&$liveRecord['state']==='answer received'&&$liveCalls===1,'Store provider answer receipt without claiming active speech');
+ pd(!str_contains(json_encode($liveRecord),$liveSdp)&&!str_contains(json_encode($liveRecord),'fixture-live-key')&&!isset($liveRecord['sdp'],$liveRecord['audio'],$liveRecord['transcript']),'Ledger excludes media and raw credential');
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
+ px(fn()=>live_voice_close($uid,bin2hex(random_bytes(16)),false,$liveTransport));
+ px(fn()=>live_voice_close($uid+1,$liveReq['request_id'],false,$liveTransport));
+ pd($liveCalls===1,'A second session and forged closure targets never reach provider');
+ $closedLive=live_voice_close($uid,$liveReq['request_id'],false,$liveTransport);
+ pd($closedLive['state']==='hangup accepted'&&$liveCalls===2,'Hangup response is retained, not final billing proof');
+ pd(live_voice_close($uid,$liveReq['request_id'],false,$liveTransport)===$closedLive&&$liveCalls===2,'Repeated confirmed hangup is local and idempotent');
+ px(fn()=>live_voice_start($uid,$liveReq,time(),$liveTransport));
+ $liveFailed=array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]);
+ px(fn()=>live_voice_start($uid,$liveFailed,time()-301,static function(){throw new RuntimeException('Synthetic interrupted provider response');}));
+ pd(live_voice_current($uid)['current']['state']==='unconfirmed','Interrupted start retains uncertainty, never automatically restarts');
+ px(fn()=>live_voice_start($uid,array_replace($liveReq,['request_id'=>bin2hex(random_bytes(16))]),time(),$liveTransport));
+ px(fn()=>live_voice_reconcile($uid,['id'=>$liveFailed['request_id'],'confirm'=>'0','evidence'=>'Synthetic console verification']));
+ live_voice_reconcile($uid,['id'=>$liveFailed['request_id'],'confirm'=>'1','evidence'=>'Synthetic console verification']);
+ pd(live_voice_current($uid)['current']['state']==='owner reconciled'&&count(live_voice_current($uid)['history'])===1,'Explicit expired-session reconciliation retains earlier session history');
+}finally{
+ foreach(['WAITHAKA_OPENAI_LIVE_ENABLED'=>$liveFlag,'WAITHAKA_OPENAI_LIVE_API_KEY'=>$liveKey]as$key=>$value)putenv($value===false?$key:$key.'='.$value);
+ comm_put('config',$livePriorConfig);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.live_voice_record_key($uid)]);
+}
+echo "PASS: live voice consent, exact session ownership, safe synthetic handshake, single active session, hangup and manual recovery.\n";
