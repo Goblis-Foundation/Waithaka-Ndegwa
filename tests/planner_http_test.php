@@ -31,7 +31,7 @@ require_once dirname(__DIR__).'/app/workspace_reports.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
- global $base,$jar,$sessionIds;if((!preg_match('~^/write(?:/|\?|$)~',$path)&&!in_array($path,['/hooks/zoom-meetings','/hooks/google-meet-events'],true))||preg_match('/[\r\n]/',$path))throw new RuntimeException('Only loopback Writer routes allowed.');
+ global $base,$jar,$sessionIds;if((!preg_match('~^/write(?:/|\?|$)~',$path)&&!in_array($path,['/hooks/zoom-meetings','/hooks/google-meet-events','/hooks/webex-meetings'],true))||preg_match('/[\r\n]/',$path))throw new RuntimeException('Only loopback Writer routes allowed.');
  $headers=[];$ch=curl_init($base.$path);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROXY=>'',CURLOPT_PROTOCOLS=>CURLPROTO_HTTP,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>15,CURLOPT_COOKIEFILE=>$jar,CURLOPT_COOKIEJAR=>$jar,CURLOPT_HEADERFUNCTION=>static function($c,string $line)use(&$headers,&$sessionIds):int{$pair=explode(':',$line,2);if(count($pair)===2){$key=strtolower(trim($pair[0]));$headers[$key]=trim($pair[1]);if($key==='set-cookie'&&preg_match('/^PHPSESSID=([A-Za-z0-9,-]+)/',trim($pair[1]),$m))$sessionIds[$m[1]]=true;}return strlen($line);}]);
  if($fields!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($fields)]);
  $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);if($body===false)throw new RuntimeException('Loopback request failed.');return compact('body','status','headers');
@@ -49,6 +49,7 @@ try{
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===302,'Anonymous Webex guest issuance is private');
  ph_check(ph_request('/write/meetings/room/teams-token',['confirm'=>'1'])['status']===302,'Anonymous Teams issuance is private');
  ph_check(ph_request('/hooks/zoom-meetings')['status']===405&&ph_request('/hooks/zoom-meetings',['event'=>'endpoint.url_validation'])['status']===404,'Public signed webhook is POST-only and disabled in the test runtime');
+ ph_check(ph_request('/hooks/webex-meetings')['status']===405&&ph_request('/hooks/webex-meetings',['event'=>'synthetic'])['status']===404,'Webex event ingress is POST-only and disabled in test runtime');
  ph_check(ph_request('/hooks/google-meet-events')['status']===405&&ph_request('/hooks/google-meet-events',['event'=>'synthetic'])['status']===404,'Google Pub/Sub endpoint is POST-only and disabled in test runtime');
  ph_check(ph_request('/write/meetings/events')['status']===302,'Private event notice register requires authentication');
  ph_check(ph_request('/write/meetings/host-policy')['status']===302,'Anonymous host policy is private');
@@ -1279,6 +1280,12 @@ try{
   $noticeBefore=comm_get('meeting.zoom.events.'.$actor,[]);
   ph_check(str_contains($noticePage['body'],'Google Meet event intake is disabled'),'Google Meet event delivery disabled by default');
   $meetNoticeBefore=comm_get('meeting.google.events.'.$actor,[]);
+  ph_check(str_contains($noticePage['body'],'Webex event intake is disabled'),'Webex notification configuration disabled by default');
+  $webexNoticeBefore=comm_get('meeting.webex.events.'.$actor,[]);
+  ph_check(ph_request('/write/meetings/events',['action'=>'webex-authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Webex event authorization requires CSRF');
+  ph_check(ph_request('/write/meetings/events',['action'=>'webex-authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','instance'=>str_repeat('a',32).'_I_123'])['status']===200&&comm_get('meeting.webex.events.'.$actor,[])===$webexNoticeBefore,'Test runtime cannot authorize external Webex event intake');
+  ph_check(ph_request('/write/meetings/artifacts',['action'=>'webex-event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.webex.events.'.$actor,[])===$webexNoticeBefore,'Test runtime cannot invoke live Webex event artifact review');
+
   ph_check(ph_request('/write/meetings/events',['action'=>'meet-authorize','csrf'=>'invalid','confirm'=>'1'])['status']===419,'Meet event authorization requires CSRF');
   ph_check(ph_request('/write/meetings/events',['action'=>'meet-authorize','csrf'=>$roomCsrf,'confirm'=>'1','entity'=>'personal','conference'=>'conferenceRecords/fixture'])['status']===200&&comm_get('meeting.google.events.'.$actor,[])===$meetNoticeBefore,'Test runtime cannot authorize live Meet event intake');
   ph_check(ph_request('/write/google/meet',['action'=>'event-review','csrf'=>$roomCsrf,'confirm'=>'1','id'=>str_repeat('a',32),'version'=>'1'])['status']===200&&comm_get('meeting.google.events.'.$actor,[])===$meetNoticeBefore,'Test runtime cannot invoke live event artifact review');
