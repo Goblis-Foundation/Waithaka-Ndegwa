@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/meeting_artifact_watch.php';
+require_once __DIR__.'/meeting_retention.php';
 
 /** Separate owner-delegated artifact grants. Keep ordinary schedule access unchanged.
  * Only exact selected artifact text is retained, never arbitrary provider links/tokens. */
@@ -139,12 +140,13 @@ function mart_content_validate(array $content,string $format):string {
  if($format==='vtt'&&(!preg_match('/^WEBVTT(?:[ \t][^\r\n]*)?\r?\n/',$text)||!preg_match('/\d{2}:\d{2}(?::\d{2})?\.\d{3}\s+-->\s+\d{2}:\d{2}(?::\d{2})?\.\d{3}/',$text)))throw new RuntimeException('The selected transcript is not a readable WebVTT file.');
  return $raw;
 }
-function mart_import(string $service,int $uid,array $in,?callable $http=null,?callable $token=null,?callable $textHttp=null):array {
+function mart_import(string $service,int $uid,array $in,?callable $http=null,?callable $token=null,?callable $textHttp=null,?array $authorizedStage=null,?callable $guard=null):array {
  if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm authorised private retention of this exact transcript.');
  $entity=portfolio_context($in['entity']??null);$key=$in['selection']??null;$revision=$in['revision']??null;$format=$in['format']??null;
  if(!is_string($key)||!preg_match('/^[a-f0-9]{64}$/D',$key)||!is_string($revision)||!is_string($format))throw new InvalidArgumentException('Review the current transcript selection.');
- return comm_lock('meeting.artifacts.'.$uid.'.'.$service,function()use($service,$uid,$entity,$key,$revision,$format,$http,$token,$textHttp){
-  $stage=comm_get(mart_stage_key($service,$uid));if((int)($stage['owner']??0)!==$uid||($stage['service']??'')!==$service||($stage['revision']??'')!==$revision||($stage['expires']??0)<time()||!isset($stage['rows'][$key]))throw new RuntimeException('The artifact selection expired or changed. Read the list again.');
+ return comm_lock('meeting.artifacts.'.$uid.'.'.$service,function()use($service,$uid,$entity,$key,$revision,$format,$http,$token,$textHttp,$authorizedStage,$guard){
+  if($guard)$guard();
+  $stage=$authorizedStage??comm_get(mart_stage_key($service,$uid));if((int)($stage['owner']??0)!==$uid||($stage['service']??'')!==$service||($stage['revision']??'')!==$revision||($stage['expires']??0)<time()||!isset($stage['rows'][$key]))throw new RuntimeException('The artifact selection expired or changed. Read the list again.');
   $row=$stage['rows'][$key];$c=mart_bound($service,$uid,$stage['fingerprint']);mart_content_request($service,$stage['meeting'],$row['id'],$format);
   $reference=hash('sha256',publishing_json([$service,$c['external_id'],$stage['meeting'],$row['id'],$format]));
   $request=substr(hash('sha256','provider-transcript|'.$reference.'|'.$entity),0,32);$docId=substr(hash('sha256','docbox|'.$uid.'|'.$request),0,32);
@@ -153,7 +155,8 @@ function mart_import(string $service,int $uid,array $in,?callable $http=null,?ca
    docbox_bytes($d);return $d;
   }
   $http??='publishing_http';$h=mart_headers($service,$uid,$stage['fingerprint'],$http,$token);$textHttp??='mart_text_http';
-  $bytes=mart_content_validate($textHttp($service,$stage['meeting'],$row['id'],$format,$h),$format);mart_bound($service,$uid,$stage['fingerprint']);
+  if($guard)$guard();
+  $bytes=mart_content_validate($textHttp($service,$stage['meeting'],$row['id'],$format,$h),$format);mart_bound($service,$uid,$stage['fingerprint']);if($guard)$guard();
   $source=['provider'=>$stage['provider'],'reference'=>$reference,'format'=>$format,'created'=>$row['created'],'observed'=>time(),'account_fingerprint'=>hash('sha256',$c['external_id'])];
   // Original bytes are retained with a server-derived source identity, not an edited AI summary.
   return docbox_store($uid,['storage_consent'=>'1','request_id'=>$request,'entity'=>$entity,'title'=>$row['title']],$bytes,'provider-transcript.txt',false,$source);
@@ -167,6 +170,7 @@ function mart_dispatch(string $path):bool {
  if(is_post()){verify_csrf();try{
   if(!journeys_rate_limit('meeting-artifacts',(string)$uid,12,3600))throw new RuntimeException('Artifact request limit reached.');
   $action=$_POST['action']??null;
+  if(in_array($action,['retention-queue','retention-cancel'],true)){mart_retention_change($uid,$_POST,time());redirect(url('/write/meetings/artifacts#transcript-retention'));}
   if(in_array($action,['watch-create','watch-pause','watch-renew'],true)){mart_watch_change($uid,$_POST,time());redirect(url('/write/meetings/artifacts#artifact-watches'));}
   if($action==='watch-review'){$report=mart_watch_review($uid,$_POST);}
   else{
@@ -177,7 +181,8 @@ function mart_dispatch(string $path):bool {
   }
  }catch(InvalidArgumentException|RuntimeException $e){$error=get_class($e)===RuntimeException::class||$e instanceof InvalidArgumentException?$e->getMessage():'The provider could not complete this artifact request. Check account eligibility and permissions.';}}
  $connections=[];foreach(mart_services()as$s=>$def){try{$connections[$s]=mart_ready($s,$uid);}catch(RuntimeException){$connections[$s]=null;}}
+ $retention=null;try{$retention=mart_retention_rows($uid);}catch(Throwable){}
  $watches=null;$watchGoogle=null;try{$watches=mart_watch_rows($uid);}catch(Throwable){}
  try{$watchGoogle=mart_watch_binding('google',$uid);}catch(Throwable){}
- render_write('meeting_artifacts',['writeTitle'=>'Meeting artifacts','connections'=>$connections,'report'=>$report,'error'=>$error,'watches'=>$watches,'watchGoogle'=>$watchGoogle]);return true;
+ render_write('meeting_artifacts',['writeTitle'=>'Meeting artifacts','connections'=>$connections,'report'=>$report,'error'=>$error,'watches'=>$watches,'watchGoogle'=>$watchGoogle,'retention'=>$retention]);return true;
 }
