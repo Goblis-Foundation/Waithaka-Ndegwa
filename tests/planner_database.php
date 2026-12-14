@@ -433,6 +433,62 @@ try{
   $renewed=mart_watch_change($uid,['action'=>'watch-renew','id'=>$oldWeb['id'],'version'=>(string)$changedWeb['version'],'confirm'=>'1'],$watchClock+43200);
   $before=$calls;mart_watch_work($uid,$renewed['expires'],$watchTransport,$tokenFn);
   pd(mart_watch_rows($uid)[$oldWeb['id']]['state']==='expired'&&$calls===$before,'Expired consent cannot trigger a provider read');
+
+  // Deferred retention binds a single selected source, independent of later discovery.
+  $retentionFlag=getenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED');$now=time();$meetCopyId=null;
+  try{
+   $webPreview=mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'meeting_I_123'],$http,$tokenFn);
+   $webRetention=['action'=>'retention-queue','service'=>'meetings_webex_transcripts','selection'=>array_key_first($webPreview['rows']),'revision'=>$webPreview['revision'],'format'=>'vtt','entity'=>'personal','confirm'=>'1'];
+   $before=$calls;$beforeRaw=$rawCalls;
+   px(fn()=>mart_retention_change($uid,array_replace($webRetention,['confirm'=>'0']),$now));
+   px(fn()=>mart_retention_change($uid+1,$webRetention,$now));
+   px(fn()=>mart_retention_change($uid,array_replace($webRetention,['revision'=>'changed']),$now));
+   px(fn()=>mart_retention_change($uid,array_replace($webRetention,['service'=>'meetings_zoom_recordings']),$now));
+   pd(mart_retention_rows($uid)===[]&&$calls===$before&&$rawCalls===$beforeRaw,'No unauthorized source retention or provider read');
+   $webJob=mart_retention_change($uid,$webRetention,$now);
+   px(fn()=>mart_retention_change($uid,$webRetention,$now));
+   pd($webJob['state']==='pending'&&$webJob['expires']===$now+86400&&count($webJob['stage']['rows'])===1&&$calls===$before,'Exact selected row is independently authorized once, without a read');
+   $teamPreview=mart_discover('meetings_microsoft_transcripts',$uid,['join'=>$join],$http,$tokenFn);
+   $teamRetention=['action'=>'retention-queue','service'=>'meetings_microsoft_transcripts','selection'=>array_key_first($teamPreview['rows']),'revision'=>$teamPreview['revision'],'format'=>'vtt','entity'=>'personal','confirm'=>'1'];
+   $cancelJob=mart_retention_change($uid,$teamRetention,$now);
+   mart_retention_change($uid,['action'=>'retention-cancel','id'=>$cancelJob['id'],'version'=>(string)$cancelJob['version'],'confirm'=>'1'],$now);
+   px(fn()=>mart_retention_change($uid,['action'=>'retention-cancel','id'=>$cancelJob['id'],'version'=>(string)$cancelJob['version'],'confirm'=>'1'],$now));
+   $teamJob=mart_retention_change($uid,array_replace($teamRetention,['entity'=>'goblis-foundation']),$now);
+   $googleBinding=mart_watch_binding('google',$uid);
+   $googleJob=mart_retention_change($uid,['action'=>'retention-queue','service'=>'google_meet','transcript'=>'conferenceRecords/conf-retention/transcripts/t-retention','fingerprint'=>$googleBinding['fingerprint'],'entity'=>'goblis-foundation','confirm'=>'1'],$now);
+   $replacement=mart_discover('meetings_webex_transcripts',$uid,['meeting'=>'meeting_I_123'],$http,$tokenFn);
+   $replacementStage=comm_get(mart_stage_key('meetings_webex_transcripts',$uid));
+   pd($replacement['revision']!==$webPreview['revision'],'Manual discovery selection replaced independently');
+   $retentionHttp=static function($method,$url,$headers)use($watchTransport,&$calls){
+    $base='https://meet.googleapis.com/v2/conferenceRecords/conf-retention/transcripts/t-retention';
+    if($url===$base){$calls++;pd($method==='GET','Exact Google transcript read');return ['data'=>['name'=>'conferenceRecords/conf-retention/transcripts/t-retention','state'=>'FILE_GENERATED','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:01:00Z']];}
+    if(str_starts_with($url,$base.'/entries?')){$calls++;pd($method==='GET','Exact Google transcript entries read');return ['data'=>['transcriptEntries'=>[['name'=>'conferenceRecords/conf-retention/transcripts/t-retention/entries/e1','participant'=>'conferenceRecords/conf-retention/participants/p1','text'=>'Synthetic retained Google discussion','startTime'=>'2026-12-11T09:00:00Z','endTime'=>'2026-12-11T09:00:01Z']]]];}
+    return $watchTransport($method,$url,$headers);
+   };
+   putenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED');$before=$calls;
+   pd(mart_retention_work($uid,$now,$retentionHttp,$tokenFn,$content)['enabled']===false&&$calls===$before,'Disabled deferred retention makes no external calls');
+   putenv('WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED=1');
+   pd(mart_retention_work($uid,$now)['enabled']===false&&$calls===$before,'Test worker cannot run real provider retention');
+   for($i=0;$i<3;$i++)pd(mart_retention_work($uid,$now,$retentionHttp,$tokenFn,$content)['prepared']===1,'One authorized transcript retained per invocation');
+   $retained=mart_retention_rows($uid);
+   foreach([$webJob,$teamJob]as$j){$row=$retained[$j['id']];$source=docbox_owned($uid,$row['result']['id']);$artifactDocs[]=$source;pd($row['state']==='retained'&&$source['entity']===$j['entity']&&docbox_bytes($source)===$raw&&$source['state']==='stored','Selected original stored in its exact organisation without AI');}
+   $meetCopyId=$retained[$googleJob['id']]['result']['id'];$savedMeet=gmeet_owned($meetCopyId,$uid);
+   pd($savedMeet['entity']==='goblis-foundation'&&$savedMeet['entries'][0]['text']==='Synthetic retained Google discussion','Google copy retains exact selected transcript and organisation');
+   $wrongOrg=['kind'=>'google_transcript','copy'=>$meetCopyId,'title'=>'Synthetic retained meeting','first'=>1,'last'=>1,'entity'=>'personal','confirm'=>'1'];
+   px(fn()=>meeting_bridge_note($uid,$wrongOrg));
+   pd($retained[$cancelJob['id']]['state']==='cancelled'&&$rawCalls===$beforeRaw+2&&comm_get(mart_stage_key('meetings_webex_transcripts',$uid))===$replacementStage,'Cancelled request never runs and deferred retention does not replace a manual preview');
+   $before=$calls;pd(mart_retention_work($uid,$now,$retentionHttp,$tokenFn,$content)['checked']===0&&$calls===$before,'Completed and cancelled requests are never replayed');
+   pd(!str_contains(json_encode($retained),'Synthetic retained Google discussion')&&!str_contains(json_encode($retained),'Fixture discussion')&&!str_contains(json_encode($retained),'fixture-artifact-token'),'Queue receipts contain no transcript text or credentials');
+   $changedJob=mart_retention_change($uid,array_replace($webRetention,['revision'=>$replacement['revision'],'entity'=>'goblis-foundation']),time());
+   set_setting('publishing.meetings_webex_transcripts.client_secret','changed-retention-secret',true);
+   try{$before=$calls;pd(mart_retention_work($uid,time(),$retentionHttp,$tokenFn,$content)['attention']===1&&$calls===$before&&mart_retention_rows($uid)[$changedJob['id']]['state']==='unconfirmed','Changed grant blocks deferred retention and never retries');}
+   finally{set_setting('publishing.meetings_webex_transcripts.client_secret','fixture-artifact-secret',true);}
+  }finally{
+   putenv($retentionFlag===false?'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED':'WAITHAKA_MEETING_TRANSCRIPT_RETENTION_ENABLED='.$retentionFlag);
+   if($meetCopyId!==null)gmeet_remove($meetCopyId,$uid);
+   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_retention_key($uid)]);
+  }
+
  }finally{
   $wrongIdentity=false;comm_put('config',$watchOwner);putenv($watchFlag===false?'WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED':'WAITHAKA_MEETING_ARTIFACT_WATCH_ENABLED='.$watchFlag);
   db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.mart_watch_key($uid)]);
