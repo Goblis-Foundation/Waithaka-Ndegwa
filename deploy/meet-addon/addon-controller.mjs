@@ -55,7 +55,7 @@ export async function createMeetAddon(win,doc,config,meet){
   // Get only the activity starting state, not participant/meeting identity,
   // private Portal records or media. Treat received state as untrusted text.
   let existing=null;
-  try{existing=await client.getActivityStartingState();}catch(_){}
+  try{existing=await client.getActivityStartingState();}catch(error){if(error?.errorType!=='NoActivityFound')throw error;}
   if(localClosed)return;
   if(existing?.additionalData){display(readAgenda(existing.additionalData));phase='active';say('Shared agenda available.');}
   else if(frame==='main'){say('No valid shared agenda is available. Return to the Meet side panel.');phase='unavailable';}
@@ -63,13 +63,14 @@ export async function createMeetAddon(win,doc,config,meet){
   close.hidden=false;
   close.addEventListener('click',async()=>{
    if(localClosed||phase==='starting'||phase==='ending')return;
+   if(phase==='active'){say('A shared activity is ongoing. Copy your personal notes before ending it or use Meet controls.');return;}
    close.disabled=true;
    try{await client.closeAddon();erase();}catch(_){say('Close was not confirmed. Use Meet controls to close the add-on.');close.disabled=false;}
   });
   end?.addEventListener('click',async()=>{
    if(localClosed||phase!=='active')return;
    phase='ending';end.disabled=true;
-   try{await client.endActivity();erase();}catch(_){phase='active';end.disabled=false;say('Ending was not confirmed. Only the activity initiator may end it. Use Meet controls.');}
+   try{await client.endActivity();if(!localClosed){phase='ended';current=null;shared.hidden=true;title.textContent='';text.textContent='';say('Meet accepted the end request. Copy personal notes before closing.');}}catch(_){phase='active';end.disabled=false;say('Ending was not confirmed. Only the activity initiator may end it. Use Meet controls.');}
   });
   if(frame==='main'){
    el('copy-agenda')?.addEventListener('click',()=>{if(current)void copy(current.title+'\n\n'+current.agenda);});
@@ -82,7 +83,7 @@ export async function createMeetAddon(win,doc,config,meet){
   for(const field of [inputTitle,inputAgenda])field.addEventListener('input',()=>{consent.checked=false;refresh();});
   consent.addEventListener('change',refresh);
   share.addEventListener('click',async()=>{
-   if(phase!=='ready'||!consent.checked||share.disabled)return;
+   if(localClosed||phase!=='ready'||!consent.checked||share.disabled)return;
    let exact;try{exact=agendaState(inputTitle.value,inputAgenda.value);}catch(_){refresh();return;}
    phase='starting';share.disabled=true;consent.disabled=true;inputTitle.disabled=true;inputAgenda.disabled=true;
    say('Requesting the shared Meet activity. This may notify participants.');
