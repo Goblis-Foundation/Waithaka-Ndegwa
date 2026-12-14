@@ -112,13 +112,14 @@ function mart_watch_work(int $uid,int $now,?callable $http=null,?callable $token
  mart_watch_owner($uid);if(!mart_watch_enabled())return ['enabled'=>false,'checked'=>0];
  if(app_config('app_env')!=='production'&&$http===null)return ['enabled'=>false,'checked'=>0];
  $r=comm_lock(mart_watch_key($uid),function()use($uid,$now){
-  $rows=mart_watch_rows($uid);$changed=false;$due=[];
+  $rows=mart_watch_rows($uid);$changed=false;$due=[];$running=false;
   foreach($rows as$id=>&$row){
    if($row['state']==='running'&&($row['started']??0)<=$now-600){$row['state']='interrupted';$row['next']=null;$row['version']++;$changed=true;}
+   if($row['state']==='running')$running=true;
    if($row['state']==='enabled'&&($row['expires']<=$now||$row['attempts']>=28)){$row['state']='expired';$row['next']=null;$row['version']++;$changed=true;}
    if($row['state']==='enabled'&&$row['next']<=$now)$due[$id]=$row['next'];
   }unset($row);
-  if(!$due){if($changed)comm_put(mart_watch_key($uid),$rows);return null;}
+  if($running||!$due){if($changed)comm_put(mart_watch_key($uid),$rows);return null;}
   asort($due,SORT_NUMERIC);$id=array_key_first($due);$row=$rows[$id];$row['state']='running';$row['attempts']++;$row['started']=$now;$row['version']++;$row['run']=bin2hex(random_bytes(12));$rows[$id]=$row;comm_put(mart_watch_key($uid),$rows);return $row;
  });
  if(!$r)return ['enabled'=>true,'checked'=>0];
