@@ -325,10 +325,13 @@ function projectwork_export(int $uid,string $pid,array $in):array{
 }
 /** Search retained local conversation content without indexing, replication,
  * provider access or including hidden request context. */
-function projectwork_search(array $p,array $r,array $in):array{
+function projectwork_search_options(array $in):array{
  $q=$in['query']??null;
  if(!is_string($q)||!mb_check_encoding($q,'UTF-8')||mb_strlen($q)>160||preg_match('/[\x00-\x1f\x7f]/u',$q)||mb_strlen(trim($q))<2)throw new InvalidArgumentException('Enter a search phrase of 2 to 160 characters.');
- $q=trim($q);$archived=($in['search_archived']??null)==='1';$imported=($in['search_imported']??null)==='1';
+ return ['query'=>trim($q),'archived'=>($in['search_archived']??null)==='1','imported'=>($in['search_imported']??null)==='1'];
+}
+function projectwork_search(array $p,array $r,array $in):array{
+ $options=projectwork_search_options($in);$q=$options['query'];$archived=$options['archived'];$imported=$options['imported'];
  $matches=[];$skipped=0;
  $match=static fn(string $text):bool=>mb_stripos($text,$q,0,'UTF-8')!==false;
  foreach(array_reverse($r['threads'],true)as$id=>$t){
@@ -351,15 +354,49 @@ function projectwork_search(array $p,array $r,array $in):array{
  return ['query'=>$q,'archived'=>$archived,'imported'=>$imported,'rows'=>array_slice($matches,0,60),'total'=>count($matches),'skipped'=>$skipped];
 }
 
+/** A bounded read-only directory query. Never combine organisations implicitly
+ * or persist/transfer matching conversation contents. */
+function projectwork_directory_search(int $uid,array $in):array{
+ projectwork_owner($uid);$options=projectwork_search_options($in);
+ $entity=$in['search_entity']??null;$entities=array_diff_key(portfolio_entities(),['unassigned'=>true]);
+ if(!is_string($entity)||($entity!=='all'&&!isset($entities[$entity])))throw new InvalidArgumentException('Choose an exact organisation or explicitly select all classified owner projects.');
+ $projects=execproj_rows($uid);
+ usort($projects,static fn($a,$b)=>[(int)($b['updated']??0),(string)($b['id']??'')]<=>[(int)($a['updated']??0),(string)($a['id']??'')]);
+ $out=$options+['entity'=>$entity,'projects_read'=>0,'projects_unavailable'=>0,'unclassified'=>0,'skipped'=>0,'total'=>0,'rows'=>[]];$seen=[];
+ foreach($projects as$p){
+  if((int)($p['user']??0)!==$uid)continue;
+  $scope=portfolio_record_context($p);
+  if($scope==='unassigned'){if($entity==='all')$out['unclassified']++;continue;}
+  if($entity!=='all'&&$scope!==$entity)continue;
+  try{
+   $id=execproj_id($p['id']??null);
+   if(isset($seen[$id]))throw new RuntimeException('Duplicate project record.');
+   $seen[$id]=true;$current=execproj_owned($uid,$id);
+   if(portfolio_record_context($current)!==$scope)throw new RuntimeException('Project context changed.');
+   $w=projectwork_get($uid,$current);$found=projectwork_search($current,$w,$in);
+   $out['projects_read']++;$out['total']+=$found['total'];$out['skipped']+=$found['skipped'];
+   foreach($found['rows']as$hit){if(count($out['rows'])>=60)break;
+    $out['rows'][]=$hit+['project'=>$id,'project_title'=>$current['title'],'entity'=>$scope];
+   }
+  }catch(Throwable){$out['projects_unavailable']++;}
+ }
+ return $out;
+}
+
 function projectwork_dispatch(string $path):bool{
  if($path!=='/write/project-workspace')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  try{projectwork_owner($uid);}catch(InvalidArgumentException){http_response_code(403);echo 'Owner access required.';return true;}
- $project=null;$workspace=null;$thread=null;$projects=null;$error='';$projectSearch=null;
+ $project=null;$workspace=null;$thread=null;$projects=null;$error='';$projectSearch=null;$directorySearch=null;
  try{$projects=execproj_rows($uid);if(isset($_GET['id'])){$project=execproj_owned($uid,execproj_id($_GET['id']));$workspace=projectwork_get($uid,$project);if(isset($_GET['thread']))$thread=projectwork_thread($workspace,$_GET['thread']);}}catch(Throwable){$error='Project workspace unavailable or context requires review.';if(isset($_GET['id']))http_response_code(404);}
  if(is_post()){verify_csrf();try{
-  if(!$project||!$workspace)throw new InvalidArgumentException('Choose a retained project.');
   $action=$_POST['action']??'';if(!is_string($action))throw new InvalidArgumentException('Choose a workspace action.');
+  if($action==='search-project-directory'){
+   if(isset($_GET['id'])||isset($_GET['thread']))throw new InvalidArgumentException('Open the AI projects directory to search across projects.');
+   if(!journeys_rate_limit('private-project-search',(string)$uid,60,3600))throw new InvalidArgumentException('Search limit reached. Try again later.');
+   $directorySearch=projectwork_directory_search($uid,$_POST);
+  }else{
+  if(!$project||!$workspace)throw new InvalidArgumentException('Choose a retained project.');
   if($action==='search-conversations'){
    projectwork_exact($project,$workspace,$_POST);
    if(!journeys_rate_limit('private-project-search',(string)$uid,60,3600))throw new InvalidArgumentException('Search limit reached. Try again later.');
@@ -375,13 +412,14 @@ function projectwork_dispatch(string $path):bool{
   if($action==='promote-review'){projectwork_promote_review($uid,$project['id'],$_POST);flash('success','Exact completed AI suggestion retained in project reviews. No milestone, provider or external action was performed.');redirect(url('/write/projects?id='.$project['id'].'#project-ai-reviews'));}
   $updated=$action==='send'?projectwork_send($uid,$project['id'],$_POST):projectwork_change($uid,$project['id'],$_POST,$action);
   $tid=in_array($action,['thread-create','thread-import'],true)?execproj_id($_POST['request_id']):($thread['id']??null);
-  if($action==='send')flash('success','AI attempt retained. Review its exact outcome; no external action was performed.');
+  if($action==='send')flash('success','AI attempt retained. Review its exact outcome; no downstream action was initiated.');
   redirect(url('/write/project-workspace?id='.$project['id'].($tid?'&thread='.$tid:'')));
+  }
   }
  }catch(InvalidArgumentException|ExecutiveAiException $e){$error=$e->getMessage();}catch(Throwable){$error='Workspace operation could not be confirmed. Review retained records before another attempt.';}
  try{if($project){$project=execproj_owned($uid,$project['id']);$workspace=projectwork_get($uid,$project);if(isset($_GET['thread']))$thread=projectwork_thread($workspace,$_GET['thread']);}}catch(Throwable){$workspace=null;$thread=null;}
  }
  $projectDocuments=null;try{if($project&&$workspace)$projectDocuments=projectwork_documents($uid,$project);}catch(Throwable){}
  $projectMeetings=null;try{if($project&&$workspace)$projectMeetings=projectwork_meetings($uid,$project);}catch(Throwable){}
- $providers=executive_ai_readiness();render_write('project_workspace',compact('project','workspace','thread','projects','error','providers','projectDocuments','projectMeetings','projectSearch')+['writeTitle'=>'AI project workspace']);return true;
+ $providers=executive_ai_readiness();render_write('project_workspace',compact('project','workspace','thread','projects','error','providers','projectDocuments','projectMeetings','projectSearch','directorySearch')+['writeTitle'=>'AI project workspace']);return true;
 }
