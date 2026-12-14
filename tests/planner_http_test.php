@@ -1211,6 +1211,51 @@ try{
    $retained=comm_get($reviewKey,[]);ph_check(count($retained)===2&&$retained[$auditId]['audit_of']===$leadId&&$retained[$auditId]['audit_digest']===$retained[$leadId]['digest'],'Independent review provenance preserved');
    $remedy=executive_ai_remediation_source($actor,$aiProject,['audit_review'=>$auditId,'audit_digest'=>$retained[$auditId]['digest'],'audit_excerpt'=>'verify the cited evidence','audit_severity'=>'medium']);
    ph_check($remedy['review']===$auditId&&execproj_owned($actor,$aiProject['id'])===$aiProject&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Existing explicit remediation can use retained audit; no milestone or external action automatically created');
+
+   // Select only the completed local turns required for a new private preview.
+   $historyBase=projectwork_get($actor,$aiProject);$historyThread=$historyBase['threads'][$importedId];
+   $historyOrder=projectwork_history_selected($aiProject,$historyThread,[$auditId,$leadId]);
+   ph_check($historyOrder['ids']===[$leadId,$auditId]&&array_column($historyOrder['rows'],'response')===[$response,$auditText],'Individual history selections preserve retained order');
+   $historyThread['turns'][str_repeat('f',32)]=['state'=>'unconfirmed'];
+   ph_check(projectwork_history_selected($aiProject,$historyThread,[],true)===$historyOrder,'All-history mode retains completed turns only, never uncertain attempts');
+   $historyForm=array_replace(ph_form(ph_request($importedPath)['body'],'prepare'),['mode'=>'lead','provider'=>'openai','prompt'=>'Synthetic selective context fixture','history_turns'=>[$auditId]]);
+   ph_check(str_contains(ph_request($importedPath,$historyForm+['include_history'=>'1'])['body'],'not both')&&projectwork_get($actor,$aiProject)===$historyBase,'Reject ambiguous combined history selectors without saving');
+   ph_check(str_contains(ph_request($importedPath,array_replace($historyForm,['history_turns'=>[$auditId,$auditId]]))['body'],'only once')&&projectwork_get($actor,$aiProject)===$historyBase,'Reject duplicate selected turns');
+   ph_check(str_contains(ph_request($importedPath,array_replace($historyForm,['history_turns'=>[str_repeat('f',32)]]))['body'],'exact completed local AI response')&&projectwork_get($actor,$aiProject)===$historyBase,'Reject nonexistent completed turn');
+   ph_check(ph_request($importedPath,$historyForm)['status']===302,'Prepare one selected completed turn without provider invocation');
+   $historyPending=projectwork_get($actor,$aiProject);$historyPreview=$historyPending['threads'][$importedId]['pending'];$historySource=json_decode($historyPreview['source'],true,16,JSON_THROW_ON_ERROR);
+   ph_check($historyPreview['history_selection']['ids']===[$auditId]&&$historySource['previous_completed_turns']===[['user'=>'Synthetic independent audit fixture','provider'=>'anthropic','response'=>$auditText]]&&!str_contains($historyPreview['source'],$response)&&!str_contains($historyPreview['source'],'IMPORTED-UNSELECTED-FIXTURE'),'Only exact selected question and response are present in outbound preview');
+   $historySend=ph_form(ph_request($importedPath)['body'],'send')+['consent'=>'1'];
+   $historyTamper=$historyPending;$historyTamper['threads'][$importedId]['turns'][$auditId]['response']='Changed retained context';$historyTamper['threads'][$importedId]['turns'][$auditId]['response_digest']=hash('sha256','Changed retained context');
+   try{
+    comm_put(projectwork_key($actor,$aiProject['id']),$historyTamper);
+    ph_check(str_contains(ph_request($importedPath,$historySend)['body'],'Selected completed conversation context changed')&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Revalidate selected context even if a retained response digest was replaced; no provider call');
+   }finally{comm_put(projectwork_key($actor,$aiProject['id']),$historyPending);}
+   $historyDiscard=ph_form(ph_request($importedPath)['body'],'discard')+['confirm'=>'1'];
+   ph_check(ph_request($importedPath,$historyDiscard)['status']===302&&!isset(projectwork_get($actor,$aiProject)['threads'][$importedId]['pending']),'Discard selective preview without altering completed turns');
+
+   // Interrupted attempt annotations remain local and do not alter outcomes.
+   $attemptBase=projectwork_get($actor,$aiProject);
+   $attemptRequest=array_diff_key($attemptBase['threads'][$importedId]['turns'][$leadId],array_flip(['digest','state','attempted','finished','response','response_digest','usage']));
+   $attemptId=bin2hex(random_bytes(16));$attemptRequest['id']=$attemptId;$attemptRequest['digest']=execproj_digest($attemptRequest);
+   $attemptFixture=$attemptBase;$attemptFixture['threads'][$importedId]['turns'][$attemptId]=$attemptRequest+['state'=>'attempting','attempted'=>time()-901];$attemptFixture['version']++;
+   comm_put(projectwork_key($actor,$aiProject['id']),$attemptFixture);
+   try{
+    $attemptPage=ph_request($importedPath);ph_check(str_contains($attemptPage['body'],'Review unresolved AI attempt'),'Interrupted attempt offers a separate local review');
+    $attemptForm=array_replace(ph_form($attemptPage['body'],'review-attempt'),['review_note'=>'Synthetic owner checked provider console; outcome remains unknown','review_reference'=>'Synthetic evidence reference']);
+    ph_check(str_contains(ph_request($importedPath,$attemptForm)['body'],'Confirm')&&projectwork_get($actor,$aiProject)===$attemptFixture,'Attempt review needs explicit confirmation');
+    $attemptForm['confirm']='1';
+    ph_check(str_contains(ph_request($importedPath,array_replace($attemptForm,['attempt_digest'=>str_repeat('0',64)]))['body'],'Attempt outcome changed')&&projectwork_get($actor,$aiProject)===$attemptFixture,'Forged attempt basis cannot be reviewed');
+    ph_check(ph_request($importedPath,$attemptForm)['status']===302,'Retain local unresolved attempt annotation');
+    $attemptReviewed=projectwork_get($actor,$aiProject);$attemptThread=$attemptReviewed['threads'][$importedId];
+    ph_check($attemptThread['turns'][$attemptId]===$attemptFixture['threads'][$importedId]['turns'][$attemptId]&&count($attemptThread['attempt_reviews'][$attemptId])===1&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Review does not mutate attempt, retry inference or claim completion');
+    $duplicateReview=array_replace($attemptForm,['workspace_version'=>(string)$attemptReviewed['version']]);
+    ph_check(str_contains(ph_request($importedPath,$duplicateReview)['body'],'already retained')&&projectwork_get($actor,$aiProject)===$attemptReviewed,'Repeated annotation rejected even with current workspace revision');
+    $lateResult=$attemptReviewed;$lateTurn=&$lateResult['threads'][$importedId]['turns'][$attemptId];$lateTurn['state']='completed suggestion';$lateTurn['finished']=time();$lateTurn['response']='Synthetic late result';$lateTurn['response_digest']=hash('sha256',$lateTurn['response']);unset($lateTurn);
+    $lateResult['version']++;comm_put(projectwork_key($actor,$aiProject['id']),$lateResult);
+    ph_check(projectwork_review_turn($aiProject,$lateResult['threads'][$importedId],$attemptId)['response']==='Synthetic late result'&&str_contains(ph_request($importedPath)['body'],'Retained attempt review history'),'Late completed result remains eligible and preserves the historical annotation');
+    ph_check(str_contains(ph_request($importedPath,array_replace($attemptForm,['workspace_version'=>(string)$lateResult['version']]))['body'],'Choose an unresolved local AI attempt')&&projectwork_get($actor,$aiProject)===$lateResult,'Completed outcome rejects stale review forms');
+   }finally{comm_put(projectwork_key($actor,$aiProject['id']),$attemptBase);}
    $beforeExport=projectwork_get($actor,$aiProject);
    $exportForm=ph_form(ph_request($importedPath)['body'],'export-conversation')+['format'=>'json','export_history'=>['1'],'export_turns'=>[$leadId],'confirm'=>'1'];
    ph_check(str_contains(ph_request($importedPath,$exportForm)['body'],'unencrypted local file'),'Private transcript download requires separate data consent');
