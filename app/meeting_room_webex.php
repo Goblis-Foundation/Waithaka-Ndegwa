@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/response_limits.php';
+require_once __DIR__.'/meeting_room_bearer.php';
 
 /** Dedicated Webex Service App guest identity. Never use institutional
  * OAuth grants or an administrator's access token in the browser. */
