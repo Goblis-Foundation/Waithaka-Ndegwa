@@ -97,7 +97,7 @@ function ai_spend_invoice_review(array $r,array $in,int $now):array {
 
 function ai_spend_change(int $uid,array $in,int $now):array {
  ai_spend_owner($uid);
- if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm retaining this local budget or observed charge. No provider settings are changed.');
+ if(($in['confirm']??'')!=='1')throw new InvalidArgumentException('Confirm retaining this local budget, observation or invoice review. No provider settings are changed.');
  $action=$in['action']??null;
  return comm_lock('ai.spend.'.$uid,function()use($uid,$in,$now,$action){
   if($action==='spend-create'){
@@ -137,7 +137,7 @@ function ai_spend_attention_summary(array $records,int $uid,int $now):array {
  $current=gmdate('Y-m',$now);
  $prior=(new DateTimeImmutable($current.'-01',new DateTimeZone('UTC')))->modify('-1 month');
  $previous=$prior->format('Y-m');$previousEnd=$prior->modify('last day of this month')->format('Y-m-d');
- $out=['current_month'=>$current,'previous_month'=>$previous,'current_budgets'=>0,'current_attention'=>0,'reached'=>0,'warning'=>0,'unknown'=>0,'stale'=>0,'previous_budgets'=>0,'previous_incomplete'=>0];
+ $out=['current_month'=>$current,'previous_month'=>$previous,'current_budgets'=>0,'current_attention'=>0,'reached'=>0,'warning'=>0,'unknown'=>0,'stale'=>0,'previous_budgets'=>0,'previous_incomplete'=>0,'previous_invoice_attention'=>0];
  foreach($records as$r){
   if(($r['owner']??null)!==$uid)continue;
   $month=$r['month']??null;
@@ -146,6 +146,7 @@ function ai_spend_attention_summary(array $records,int $uid,int $now):array {
   if($month===$previous){
    $out['previous_budgets']++;
    if(($status['latest']['through']??null)!==$previousEnd)$out['previous_incomplete']++;
+   elseif(ai_spend_invoice_status($r,$now)['state']!=='matches recorded usage')$out['previous_invoice_attention']++;
    continue;
   }
   $out['current_budgets']++;
