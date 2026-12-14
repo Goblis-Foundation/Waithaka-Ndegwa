@@ -50,6 +50,8 @@ jobs:
           export EXPERIENCE_EVIDENCE_DIR="$RUNNER_TEMP/experience-evidence"
           node tests/experience_browser.cjs
           node tests/experience_live_camera.cjs
+          node tests/experience_meeting_room.cjs
+          bash -n deploy/zoom-room/provision-sdk.sh
           node tests/experience_review_browser.cjs
           node tests/public_layout_browser.cjs
           node tests/sitewide_browser.cjs
