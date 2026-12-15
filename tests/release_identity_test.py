@@ -55,6 +55,7 @@ class IdentityTests(unittest.TestCase):
             "name: Apply confirmed Workspace mail relay without a blind restart",
             "name: Verify exact public application revision after AWS rollout",
             "name: Reconcile only stale approved brand image cache entries",
+            "name: Reconcile retired schooling image cache and verify HTTP 410",
             "name: Production smoke test",
             "name: Verify public search and Kenya-first journeys",
             "name: Audit site-wide public navigation and entry-point journeys",

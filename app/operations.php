@@ -220,7 +220,7 @@ function publishing_send_reminder(array $job,array $snapshot): bool {
     $dest=json_decode((string)($job['destination_json']??'{}'),true)?:[];$slug=(string)($dest['slug']??'');
     $variant=$snapshot['variants'][$slug]??[];
     $html='<p>A publishing task is ready for '.e($dest['name']??$slug).'.</p><h2>'.e($snapshot['title']??'Weekly update').'</h2><p>'.nl2br(e($variant['text']??'')).'</p><p><a href="'.e(url('/write/publishing')).'">Review the approved copy in Writer</a></p><p>This reminder does not mean that the social post has been published. Complete the platform steps and record its URL in Writer.</p>';
-    $html=email_design('Your publishing task is ready.',$html,['name'=>$recipientName]);
+    $html=email_design('Your publishing task is ready.',$html,['name'=>$recipientName,'kind'=>'internal']);
     $id=enqueue_email($to,'Publishing task ready · '.mb_substr($snapshot['title']??'Weekly update',0,150),$html,'publishing:'.$job['job_key']);
     $q=db()->prepare('SELECT status FROM email_outbox WHERE id=?');$q->execute([$id]);
     // A deduplicated sent/ambiguous/suppressed row is not a new queued reminder.

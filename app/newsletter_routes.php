@@ -43,10 +43,10 @@ function newsletter_dispatch(string $path): bool {
     if($path==='/write/newsletter/templates'){
         journeys_method(['GET','HEAD']);$sample=['first_name'=>'Amina','name'=>'Amina Example'];
         $previews=[
-            'Confirm your email'=>email_design('One small step to stay connected.','<p>Thank you for your interest in My Thoughts. Confirm your email to join the conversation.</p>'.email_design_button('Confirm my subscription',url('/newsletter')).'<p>The live confirmation link expires in 24 hours. This preview has no subscriber token.</p>',['name'=>'Amina']),
+            'Confirm your email'=>email_voice_subscription_confirmation('Amina',url('/newsletter'),url('/newsletter/preferences/request'),true),
             'Welcome'=>newsletter_lifecycle_html('welcome',$sample,url('/newsletter/preferences/request')),
             'Unsubscribe receipt'=>newsletter_lifecycle_html('goodbye',$sample),
-            'Contact acknowledgement'=>email_design('Thank you for getting in touch.','<p>Your message has been received and saved for review.</p><p><strong>Your reference:</strong> WK-PREVIEW</p><p>I appreciate you taking the time to write. If a response is needed, I will follow up using the contact details you provided.</p>',['name'=>'Amina']),
+            'Contact acknowledgement'=>email_voice_contact_receipt('Amina','WK-PREVIEW'),
         ];
         render_write('email_templates',['writeTitle'=>'Email design','previews'=>$previews]);return true;
     }

@@ -20,6 +20,9 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 def runtime_file(path: str) -> bool:
+    # Prevent retired source artifacts from re-entering an immutable runtime bundle.
+    if (path.startswith('assets/images/journey/early-learning') and path.endswith('.webp')) or path in {'views/editorial/resource.php', 'views/ubunifu_events.php', 'views/ubunifu_public_catalogue.php'}:
+        return False
     top = path.split("/", 1)[0]
     if top in {"app", "assets", "views", ".ebextensions", ".platform"}:
         return True

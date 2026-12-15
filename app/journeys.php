@@ -349,7 +349,7 @@ function newsletter_request_signup(string $email,string $name,?array $identity=n
         $s=$pdo->prepare("UPDATE newsletter_tokens SET used_at=? WHERE subscriber_id=? AND purpose='confirm' AND used_at IS NULL");$s->execute([$now,$id]);
         if(function_exists('reader_capture_signup_preferences'))reader_capture_signup_preferences($id);
         $token=newsletter_create_token($id,'confirm',date('Y-m-d H:i:s',time()+86400));$confirm=url('/newsletter/confirm?token='.$token);$unsubscribe=newsletter_unsubscribe_url($id);
-        $html=email_design('One small step to stay connected','<p>Thank you for your interest in My Thoughts. Please confirm your email to receive new writing, Startup Journeys and reflections from the work along the way.</p>'.email_design_button('Confirm my subscription',$confirm).'<p>This link expires in 24 hours. You will receive newsletter editions only after you confirm.</p><p>If you did not ask to subscribe, ignore this email or <a href="'.e($unsubscribe).'">cancel the request</a>.</p>',['name'=>$first!==''?$first:$name,'preheader'=>'Confirm your email to join My Thoughts.','footer'=>'<p>This email confirms a subscription request. <a href="'.e($unsubscribe).'">Cancel this request</a> if it was not yours.</p>']);
+        $html=email_voice_subscription_confirmation($first!==''?$first:$name,$confirm,$unsubscribe);
         enqueue_email($email,'Confirm your subscription · Waithaka Ndegwa',$html,'newsletter-confirm:'.hash('sha256',$token));
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}finally{if($lockedId)newsletter_subscriber_unlock($lockedId);}

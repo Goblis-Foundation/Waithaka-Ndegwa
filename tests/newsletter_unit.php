@@ -86,9 +86,15 @@ echo "PASS: {$checks} newsletter unit assertions\n";
 
 $designed=email_design('Thanks <reader>','<p>Safe body.</p>',['name'=>'Amina <script>','preheader'=>'A private preview']);
 nl_unit_check(str_contains($designed,'Hello Amina &lt;script&gt;,')&&!str_contains($designed,'<script>'),'Names are escaped in the shared salutation');
-foreach(social_links()as$network=>$link)nl_unit_check(str_contains($designed,e($link))&&str_contains($designed,$network),'The footer includes the public '.$network.' profile');
+nl_unit_check(array_keys(social_links())===['LinkedIn','Facebook','X','Instagram','Threads','YouTube','TikTok']&&social_links()['Threads']==='https://www.threads.com/@iwaithakaw','Owner-declared Threads and all six existing social channels are present.');
+foreach(social_links()as$network=>$link){
+    $icon=social_icon_path($network);$info=$icon?getimagesize(dirname(__DIR__).$icon):false;
+    nl_unit_check($info!==false&&$info[0]===48&&$info[1]===48&&$info['mime']==='image/png','Local email-compatible icon exists for '.$network);
+    nl_unit_check(substr_count($designed,'href="'.e($link).'"')===1&&str_contains($designed,'src="'.e(url($icon)).'"')&&str_contains($designed,'>'.e($network).'</span>'),'One linked icon and visible label for '.$network);
+    nl_unit_check(str_contains(email_design_text($designed),$network)&&str_contains(email_design_text($designed),$link),'Plain-text fallback retains '.$network.' and its destination');
+}
 nl_unit_check(str_contains($designed,'role="presentation"')&&str_contains($designed,'brand-lockup.png?v='.email_design_brand_version())&&str_contains($designed,'alt="Waithaka Ndegwa"'),'Branded emails use the approved logo with accessible alternative text');
-$withoutImages=preg_replace('~<img\b[^>]*>~i','',$designed);nl_unit_check(str_contains($withoutImages,'Waithaka Ndegwa')&&!str_contains($withoutImages,'People · Ideas · Impact')&&str_contains($withoutImages,'Safe body.'),'Live text branding and message remain readable when images are blocked');
+$withoutImages=preg_replace('~<img\b[^>]*>~i','',$designed);nl_unit_check(str_contains($withoutImages,'Waithaka Ndegwa')&&!str_contains($withoutImages,'People · Ideas · Impact')&&str_contains($withoutImages,'Safe body.')&&str_contains($withoutImages,'>Threads</span>'),'Live text branding, social labels and message remain readable when images are blocked');
 nl_unit_check(str_contains(email_design_text($designed),'https://www.linkedin.com/in/iwaithakaw/')&&!str_contains(email_design_text($designed),'A private preview'),'Plain text retains link destinations and omits the hidden preheader');
 nl_unit_check(!str_contains($designed,'Practical ideas. Honest learning. Lasting value.')&&!str_contains($designed,'MY THOUGHTS · IDEAS INTO IMPACT')&&!str_contains(email_design_text($designed),'People · Ideas · Impact')&&str_contains($designed,'data-email-design="waithaka-v1"'),'Retired branding is absent from new HTML and plain text; outbox identity is retained.');
 nl_unit_check(!email_design_retired_wrapper($designed)&&email_design_retired_wrapper(str_replace('data-brand-version="'.email_design_brand_version().'"','data-brand-version="20261102"',$designed))&&!email_design_retired_wrapper(email_design('Historical discussion','<p>People · Ideas · Impact</p>')),'Only the verified retired generated wrapper is held; historical quotations in current messages do not trigger the wrapper guard.');
@@ -97,3 +103,22 @@ nl_unit_check(str_contains($welcome,'Hello Amina,')&&str_contains($welcome,'Than
 $goodbye=newsletter_lifecycle_html('goodbye',['first_name'=>'Amina']);
 nl_unit_check(str_contains($goodbye,'Your subscription has ended.')&&!str_contains($goodbye,'Confirm my subscription'),'Goodbye never tries to reactivate consent');
 nl_unit_check(newsletter_lifecycle_identity('newsletter-lifecycle:welcome:12:3')===['kind'=>'welcome','id'=>12,'revision'=>'3']&&newsletter_lifecycle_identity('newsletter-lifecycle:other:12:3')===null,'Lifecycle delivery keys accept only the two supported messages');
+
+$receipt=email_voice_contact_receipt('Amina <script>','WK-VOICE-123');
+nl_unit_check(str_contains($receipt,'Hello Amina &lt;script&gt;,')&&str_contains($receipt,'I appreciate you taking the time to write to me.')&&str_contains($receipt,'WK-VOICE-123')&&!str_contains($receipt,'<script>'),'Contact receipt is personalised, first person, and retains the escaped reference.');
+nl_unit_check(str_contains($receipt,'saved for review')&&str_contains($receipt,'automatic update from my website')&&str_contains($receipt,'Warm regards,'),'Receipt does not imply personal review or hide its automatic origin.');
+$confirmVoice=email_voice_subscription_confirmation('Amina','https://example.com/confirm','https://example.com/cancel');
+nl_unit_check(str_contains($confirmVoice,'I look forward to sharing')&&str_contains($confirmVoice,'expires in 24 hours')&&str_contains($confirmVoice,'only after you confirm')&&str_contains($confirmVoice,'https://example.com/cancel'),'Confirmation is personal but preserves consent, cancellation and expiry.');
+nl_unit_check(!str_contains($confirmVoice,'preview with no private subscriber token')&&str_contains(email_voice_subscription_confirmation('Amina','https://example.com/newsletter','https://example.com/cancel',true),'preview with no private subscriber token'),'Preview and live copy share one template with honest token context.');
+foreach(['requested','confirmed','rescheduled','reminder','declined','late','cancelled']as$event)nl_unit_check(email_voice_booking_intro($event)!==''&&email_voice_booking_intro($event,true)!==email_voice_booking_intro($event),'Booking guest and private owner messages stay distinct: '.$event);
+nl_unit_check(str_contains(email_voice_booking_intro('requested'),'meeting request')&&!str_contains(email_voice_booking_intro('requested'),'meeting is confirmed'),'A request is not presented as a confirmed appointment.');
+foreach(['late','rescheduled','cancelled']as$event)nl_unit_check(str_contains(email_voice_program_intro($event),'I '),'Programme change notices use a personal voice: '.$event);
+$personal=email_design('Personal note','<p>I appreciate your time.</p>',['name'=>'Amina','kind'=>'personal']);
+nl_unit_check(str_contains($personal,'I appreciate your time.')&&!str_contains($personal,'automatic update')&&!str_contains($personal,'subscribe you to my newsletter'),'Owner-authored correspondence is preserved without service boilerplate.');
+$security=email_design('Verification','<p>Code: 123456</p>',['kind'=>'security']);
+nl_unit_check(str_contains($security,'automatic security message')&&!str_contains($security,'subscribe you to my newsletter'),'Security notices have a clear purpose and no newsletter pitch.');
+$internal=email_design('Private notice','<p>Review the record.</p>',['kind'=>'internal']);
+nl_unit_check(str_contains($internal,'Private automatic notice')&&!str_contains($internal,'subscribe you to my newsletter'),'Private owner alerts are clearly labelled.');
+nl_unit_check(str_contains($welcome,'I look forward to sharing ideas')&&str_contains($goodbye,'I respect your decision to unsubscribe'),'Lifecycle copy respects reader choice in a personal voice.');
+nl_unit_check(str_contains(email_voice_guidance(),'Never send or change a mailbox.')&&str_contains(email_voice_guidance(),'first-person voice'),'AI email guidance preserves review-only boundaries.');
+nl_unit_reject(fn()=>newsletter_assert_snapshot_current(array_replace($snapshot,['brand_version'=>'20261214'])),'Previously frozen design is held for exact-version review rather than rewritten.');
