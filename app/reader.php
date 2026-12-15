@@ -82,7 +82,7 @@ function reader_issue_link(string $purpose, int $id, int $ttl = 604800, ?int $fi
     return ['id' => (int)db()->lastInsertId(), 'nonce_hash' => $hash, 'token' => $token, 'url' => url(($purpose === 'preferences' ? '/newsletter/preferences' : '/founders/follow-up').'?token='.$token), 'email' => $email,'name'=>(string)(($subject['first_name']??'')?:($subject['name']??($subject['submitter_name']??'')))];
 }
 function reader_queue_link(array $link, string $subject, string $intro): int {
-    $html = '<p>'.e($intro).'</p><p><a href="'.e($link['url']).'">Open your private link</a></p><p>This link expires in seven days. Keep it private. If you did not request this message, you can ignore it. This message does not subscribe you to marketing emails.</p>';
+    $html = '<p>'.e($intro).'</p><p><a href="'.e($link['url']).'">Open your private link</a></p><p>For your privacy, please keep this link to yourself. It expires in seven days. If you did not request this message, you can ignore it. This message does not subscribe you to marketing emails.</p>';
     $html=email_design($subject,$html,['name'=>(string)($link['name']??'')]);
     $id = enqueue_email($link['email'], $subject.' · Waithaka Ndegwa', $html, 'reader-link:'.$link['nonce_hash']);
     db()->prepare('UPDATE reader_links SET outbox_id=? WHERE id=?')->execute([$id, $link['id']]); return $id;
@@ -148,7 +148,7 @@ function reader_request_preferences(string $email): void {
     newsletter_subscriber_lock((int)$subscriber['id']);
     try {
         db()->beginTransaction(); $current = newsletter_subscriber((int)$subscriber['id']);
-        if ($current && newsletter_recipient_eligible($current)) reader_queue_link(reader_issue_link('preferences', (int)$current['id']), 'Manage your email preferences', 'You requested a private link to choose the topics and journeys you receive.');
+        if ($current && newsletter_recipient_eligible($current)) reader_queue_link(reader_issue_link('preferences', (int)$current['id']), 'Manage your email preferences', 'I want the writing I share to be useful to you. Here is the private link you requested to choose the topics and journeys you receive.');
         db()->commit();
     } catch (Throwable $error) {
         if (db()->inTransaction()) db()->rollBack();
@@ -238,7 +238,8 @@ function reader_contact_notifications(int $id,array $values): void {
         try { $pdo->prepare("UPDATE reader_enquiries SET notification_state='failed' WHERE id=?")->execute([$id]); } catch (Throwable $ignored) { /* The committed enquiry remains the authoritative receipt. */ }
     }
     try {
-        $html=email_design('Thank you for getting in touch.','<p>Your message has been received and saved for review.</p><p style="padding:16px;background:#f3f1eb;border-left:3px solid #be955f"><strong>Your reference</strong><br>'.e($values['reference']).'</p><p>I appreciate you taking the time to write. If a response is needed, I will follow up using the contact details you provided.</p><p>Please keep this reference if you contact me about the same enquiry.</p>',['name'=>'there','preheader'=>'Your enquiry has been received.']);
+        // An unverified visitor may enter another person's address. Do not reflect their supplied name or message.
+        $html=email_voice_contact_receipt('',(string)$values['reference']);
         enqueue_email($values['email'],'Message received · '.$values['reference'].' · Waithaka Ndegwa',$html,'contact-receipt:'.$values['reference']);
     } catch(Throwable $error){error_log('Enquiry receipt queue failed: '.get_class($error));}
 }
@@ -288,7 +289,7 @@ function reader_founder_notify(int $id, bool $initialOnly = false): bool {
         if ($state === false || ($initialOnly && $state !== 'pending')) { db()->commit(); return false; }
         $founder = reader_founder($id);
         if (!$founder) throw new ReaderConflictException('Submission not found.');
-        reader_queue_link(reader_issue_link('founder', $id), 'Your founder submission · '.$founder['reference'], 'Your private submission is recorded. Use this link to view its editorial status and any questions or permission requests. Submission does not guarantee publication.');
+        reader_queue_link(reader_issue_link('founder', $id), 'Your founder submission · '.$founder['reference'], 'Thank you for sharing your founder experience with me. Your private submission has been recorded. You can follow its editorial status and review any questions or permission requests using this link. Submission does not guarantee publication.');
         db()->prepare("UPDATE reader_founder_followups SET receipt_state='queued' WHERE founder_id=?")->execute([$id]);
         db()->commit(); return true;
     } catch (Throwable $error) {

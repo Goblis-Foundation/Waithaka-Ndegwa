@@ -96,7 +96,7 @@ function mwa_normal_text(string $html): string {
 function mwa_body_text(array $body): string {return strtolower((string)($body['contentType']??''))==='html'?mwa_normal_text((string)($body['content']??'')):trim(preg_replace('/\s+/u',' ',(string)($body['content']??''))??'');}
 function mwa_payload(array $r): array {
  $f=$r['fields'];$kind=$f['kind'];
- if($kind==='email_draft')return ['subject'=>$f['subject'],'body'=>['contentType'=>'HTML','content'=>email_design($f['subject'],'<p>'.nl2br(e($f['body']),false).'</p>',['name'=>$f['recipient_name']])],'toRecipients'=>array_map(static fn($email)=>['emailAddress'=>['address'=>$email]],$f['recipients']),'internetMessageHeaders'=>[['name'=>'x-waithaka-action','value'=>$r['id']]]];
+ if($kind==='email_draft')return ['subject'=>$f['subject'],'body'=>['contentType'=>'HTML','content'=>email_design($f['subject'],'<p>'.nl2br(e($f['body']),false).'</p>',['name'=>$f['recipient_name'],'kind'=>'personal'])],'toRecipients'=>array_map(static fn($email)=>['emailAddress'=>['address'=>$email]],$f['recipients']),'internetMessageHeaders'=>[['name'=>'x-waithaka-action','value'=>$r['id']]]];
  if($kind==='calendar_cancel')return ['comment'=>$f['reason']];
  $times=['start'=>['dateTime'=>gmdate('Y-m-d\TH:i:s',$f['start']),'timeZone'=>'UTC'],'end'=>['dateTime'=>gmdate('Y-m-d\TH:i:s',$f['end']),'timeZone'=>'UTC']];
  if($kind==='calendar_reschedule'){$body=$r['snapshot']['body'];$body['content'].=strtolower($body['contentType'])==='html'?'<p>Schedule update: '.e($f['reason']).'</p>':"\n\nSchedule update: ".$f['reason'];return $times+['body'=>$body];}

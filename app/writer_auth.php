@@ -59,7 +59,7 @@ function wa_begin(array $user,string $email,bool $trust,string $purpose='login',
 /** A security code is delivered directly; it never releases or joins the marketing backlog. */
 function wa_email_code(string $email,string $code,string $id): void {
     if(!email_transport_ready())throw new WriterAuthException('Email verification is temporarily unavailable. Try an enrolled authenticator or passkey recovery option.');
-    $html=email_design('Your Writer verification code','<p>Use this code to finish your requested sign-in or security change:</p><p style="font-size:32px;font-weight:700;letter-spacing:6px">'.e($code).'</p><p>It expires in 10 minutes and can be used once. Do not share it. If you did not request it, ignore this email.</p>');
+    $html=email_design('Your Writer verification code','<p>Here is the verification code you requested to finish signing in or making a security change:</p><p style="font-size:32px;font-weight:700;letter-spacing:6px">'.e($code).'</p><p>It expires in 10 minutes and can be used once. Do not share it. If you did not request it, ignore this email.</p>',['kind'=>'security']);
     $receipt=email_deliver(['to'=>$email,'subject'=>'Your Writer verification code','html'=>$html,'headers'=>[]],hash('sha256','writer-auth|'.$id.'|'.bin2hex(random_bytes(16))));if($receipt==='')throw new WriterAuthException('The email provider did not acknowledge this code.');
 }
 function wa_send_code(string $method,?callable $emailSender=null,?callable $smsSender=null): void {
