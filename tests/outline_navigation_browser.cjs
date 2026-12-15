@@ -9,13 +9,13 @@ const live=process.env.OUTLINE_LIVE==='1';
 const base=live?'https://www.waithakandegwa.com':'http://127.0.0.1:8125';
 const fixturePaths=[
  '/public-home.html',
- ...['start-here','startup-journeys','founder-stories','resources','watch',
+ ...['start-here','startup-journeys','founder-stories','watch',
  'enterprises','partner-stories','monthly-roundup',
  'newsletter','explore','advertise','advertising-policy','promotion-intake']
  .map(x=>'/sitewide-'+x+'.html')
 ];
 const livePaths=['/','/start-here','/my-thoughts','/startup-journeys','/founders',
- '/founders/submit','/resources','/watch','/enterprises','/partner-stories',
+ '/founders/submit','/watch','/enterprises','/partner-stories',
  '/advertise','/advertising-policy','/promote','/monthly-roundup',
  '/about','/contact','/newsletter','/contribute','/book','/explore','/search',
  '/professional-information'];
