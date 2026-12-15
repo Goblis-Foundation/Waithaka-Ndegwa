@@ -32,10 +32,11 @@ eu_check($reading===editorial_toc($reading['html'],true),'Repeated presentation 
 eu_check(editorial_toc('<p>One complete paragraph with <em>emphasis</em>.</p>',true)['html']==='<p>One complete paragraph with <em>emphasis</em>.</p>','Well-structured prose stays unchanged.');
 eu_check(str_contains(editorial_toc('<p>Text<script>bad()</script><br><br>More</p>',true)['html'],'<p>More</p>')&&!str_contains(editorial_toc('<p>Text<script>bad()</script></p>',true)['html'],'bad()'),'Reading repair follows the existing sanitizer.');
 
-$templates=editorial_templates();eu_check(count($templates)===6,'The collection has six genuine blank tools');
+$templates=editorial_templates();eu_check(count($templates)===6,'Historical templates are retained for private record continuity');
 foreach($templates as $slug=>$template){
     eu_check($template['builtin']===true&&$template['published_at']===null&&$template['updated_at']===null,'Blank templates do not invent personal publication histories');
     $download=editorial_download_text($template);eu_check(str_starts_with($download,"Waithaka Ndegwa\nwww.waithakandegwa.com\n")&&str_contains($download,'Source: https://www.waithakandegwa.com/resources/'.$slug)&&!str_contains($download,'<h2>'),'The downloadable text contains real prompts and its public source URL');
+    eu_check(editorial_public_item('resource',$slug)===null,'Historical templates cannot be retrieved as public resources');
     eu_check(mb_strlen(plain_text($template['content_html']))>500,'Each blank tool provides substantive prompts');
     eu_reject(fn()=>editorial_normalize_item('resource',['title'=>'Copy','slug'=>$slug]),'Built-in URLs cannot be overwritten through the author editor');
 }
