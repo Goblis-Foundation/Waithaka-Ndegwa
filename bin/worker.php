@@ -17,8 +17,8 @@ if($APP_INSTALLED&&app_config('app_env')==='production'){
 if($APP_INSTALLED && app_config('app_env')==='production'){try{background_stage('cleanup',static fn()=>wa_cleanup());}catch(Throwable){error_log('Expired sign-in challenge cleanup unavailable.');}}
 if ($APP_INSTALLED && app_config('app_env')==='production') {
     try { preparation_stage('impact',static fn()=>impact_sync()); } catch (Throwable $e) { error_log('Impact reporting refresh unavailable.'); }
-    try { preparation_stage('ubunifu_events',static fn()=>ubie_sync()); } catch (Throwable $e) { error_log('Public Ubunifu event refresh unavailable.'); }
-    try { preparation_stage('ubunifu_catalogue',static fn()=>ubip_sync()); } catch (Throwable $e) { error_log('Public Ubunifu catalogue refresh unavailable.'); }
+    try { preparation_stage('ubunifu_events',static fn()=>['retired'=>true,'reason'=>'source_owned']); } catch (Throwable $e) { error_log('Public Ubunifu event refresh unavailable.'); }
+    try { preparation_stage('ubunifu_catalogue',static fn()=>['retired'=>true,'reason'=>'source_owned']); } catch (Throwable $e) { error_log('Public Ubunifu catalogue refresh unavailable.'); }
     try { preparation_stage('jikimu_access',static fn()=>ubij_sync()); } catch (Throwable $e) { error_log('Public Jikimu status refresh unavailable.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
