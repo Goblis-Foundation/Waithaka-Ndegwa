@@ -20,7 +20,8 @@ $groupQuery=array_intersect_key($filters,array_flip(isset($countryPage)?['q','se
 $groupQuery=array_filter($groupQuery,static fn($v)=>$v!=='');
 $groupLink=static function(string $type)use($groupPath,$groupQuery):string{$query=$groupQuery;if($type!=='')$query['type']=$type;return url($groupPath.($query?'?'.http_build_query($query):''));};
 ?>
-<nav class="catalogue-category-links" aria-label="Opportunity categories"><a href="<?=e($groupLink(''))?>" <?=($filters['type']??'')===''?'aria-current="page"':''?>>All categories</a><?php foreach(['scholarship'=>'Scholarships','fellowship'=>'Fellowships','research'=>'Research','grant'=>'Individual grants','startup-capital'=>'Founder funding','accelerator'=>'Founder programmes','training'=>'Training','conference'=>'Events','competition'=>'Competitions','call'=>'Other calls']as$key=>$label):?><a href="<?=e($groupLink($key))?>" <?=($filters['type']??'')===$key?'aria-current="page"':''?>><?=e($label)?></a><?php endforeach;?><a href="https://www.ubunifuinstitute.com/">Visit Ubunifu Institute</a><a href="https://www.goblisfoundation.org/join-jikimu/">Jikimu supported learning</a><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a></nav>
+<nav class="catalogue-category-links" aria-label="Opportunity categories"><a href="<?=e($groupLink(''))?>" <?=($filters['type']??'')===''?'aria-current="page"':''?>>All categories</a><?php foreach(opportunity_public_categories()as$key=>$label):?><a href="<?=e($groupLink($key))?>" <?=($filters['type']??'')===$key?'aria-current="page"':''?>><?=e($label)?></a><?php endforeach;?></nav>
+<nav class="catalogue-category-links catalogue-secondary-links" aria-label="Employment and official referrals"><h3>Employment and official referrals</h3><a href="<?=e(url('/opportunities/jobs'))?>">Jobs &amp; volunteering</a><a href="https://www.ubunifuinstitute.com/">Visit Ubunifu Institute</a><a href="https://www.goblisfoundation.org/join-jikimu/">Jikimu supported learning</a></nav>
 <nav class="catalogue-category-links catalogue-secondary-links" aria-label="Opportunity discovery"><h3>Browse &amp; submit</h3><a href="<?=url('/opportunities/countries')?>">Browse African countries</a><?php if(!isset($countryPage)):?><a href="<?=url('/opportunities?browse=all')?>">All current opportunities</a><a href="<?=url('/opportunities?status=upcoming')?>">Upcoming calls</a><a href="<?=url('/opportunities/country/kenya')?>">For Kenyan applicants</a><?php endif;?><a href="<?=url('/opportunities/suggest')?>">Submit an opportunity</a><a href="<?=url('/opportunities/submit')?>">Submit an employment role</a></nav>
 </details></aside><div class="catalogue-results">
 <?php if(isset($countryPage)):?><p class="desk-note opportunity-directory-note">These listings include direct or broader eligibility for <?=e($countryPage['name'])?>. Confirm nationality, residence and any other requirements with the organiser. <a href="<?=url('/opportunities')?>">All African opportunities</a>.</p><?php endif;?>
@@ -32,7 +33,7 @@ $filterLabels=['q'=>'Search','type'=>'Category','country'=>'Eligible country','s
 $activeFilterLabels=[];
 foreach($filterLabels as$key=>$label)if(is_string($filters[$key]??null)&&$filters[$key]!==''){
  $value=$filters[$key];
- if($key==='type')$value=desk_types()[$value]??str_replace('-',' ',$value);
+ if($key==='type')$value=$value==='jobs'?'Jobs & volunteering':opportunity_public_category_label($value);
  if($key==='status')$value=['upcoming'=>'Upcoming','soon'=>'Closing within 7 days','rolling'=>'Rolling','all'=>'All statuses','closed'=>'Recently closed','archived'=>'Archived'][$value]??$value;
  $activeFilterLabels[]=$label.': '.$value;
 }
@@ -47,7 +48,7 @@ foreach($filterLabels as$key=>$label)if(is_string($filters[$key]??null)&&$filter
 <?php if($kind==='opportunity'):$dates=ol_display_dates($publicRecord);?>
 <article class="desk-card desk-feature-card opportunity-compact-card<?=$cardArt?' has-thumbnail':''?>">
 <?php if($cardArt):?><div class="opportunity-card-thumb" style="display:block;width:100%;max-width:112px;min-width:0;overflow:hidden"><img class="editorial-card-art" style="display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover" <?=eb_image_attrs($cardArt,'(max-width: 420px) 80px, 112px')?> alt="<?=e($cardArt['alt'])?>" loading="lazy" decoding="async"></div><?php endif;?>
-<div class="opportunity-card-copy"><div class="desk-row"><span class="desk-tag"><?=e($f['sponsored']?'Sponsored feature':(desk_types()[$f['type']]??'Opportunity'))?></span><span class="opportunity-card-status"><?=e(ol_status($publicRecord))?></span></div>
+<div class="opportunity-card-copy"><div class="desk-row"><span class="desk-tag"><?=e($f['sponsored']?'Sponsored feature':opportunity_public_category_label($f['type']??null))?></span><span class="opportunity-card-status"><?=e(ol_status($publicRecord))?></span></div>
 <h2><a href="<?=e(url(desk_path($r)))?>"><?=e($f['title'])?></a></h2>
 <p class="desk-note opportunity-card-provider"><?=e($f['organisation'])?></p>
 <dl class="opportunity-card-dates"><div><dt>Opening date</dt><dd><?=e($dates['opening'])?></dd></div><div><dt>Closing date</dt><dd><?=e($dates['closing'])?></dd></div></dl>
