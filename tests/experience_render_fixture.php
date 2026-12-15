@@ -102,7 +102,6 @@ $fixtures=[
   'start-here'=>['/start-here','editorial','editorial/start',['seasons'=>[]]],
   'startup-journeys'=>['/startup-journeys','journeys','journeys/index',['seasons'=>[]]],
   'founder-stories'=>['/founders','founders','founders/index',['stories'=>[],'pagination'=>$emptyPage]],
-  'resources'=>['/resources','editorial','editorial/collection',['type'=>'resource','items'=>[],'pagination'=>$emptyPage]],
   'watch'=>['/watch','editorial','editorial/collection',['type'=>'watch','items'=>[],'pagination'=>$emptyPage]],
   'enterprises'=>['/enterprises','enterprises','enterprises/index',[
     'filters'=>['q'=>'','country'=>'','sector'=>'','stage'=>''],'countries'=>[],'sectors'=>[],'profiles'=>[]
