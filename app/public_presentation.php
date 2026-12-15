@@ -37,7 +37,8 @@ function wn_institutional_retired_href(string $href):?string {
     if(isset($parts['host'])){
         if(!in_array(strtolower((string)($parts['scheme']??'')),['http','https'],true)||wn_navigation_external_href($decoded))return null;
     }elseif(!str_starts_with($decoded,'/')||str_starts_with($decoded,'//'))return null;
-    $path=$parts['path']??'';
+    // Match the public router's trailing-slash normalization for retired institutional paths.
+    $path=rtrim((string)($parts['path']??''),'/');
     if($path==='/resources'||str_starts_with($path,'/resources/'))return '';
     if($path==='/ubunifu'&&($parts['fragment']??'')==='jikimu-access')return 'https://www.goblisfoundation.org/join-jikimu/';
     if(in_array($path,['/ubunifu','/ubunifu/access'],true))return 'https://www.ubunifuinstitute.com/';
