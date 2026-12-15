@@ -1,78 +1,47 @@
 <?php
 declare(strict_types=1);
-
-/**
- * Publish the owner-supplied inaugural essay once, using the existing posts
- * table and publication workflow. Never overwrite, republish or reset an
- * already-existing article: subsequent editorial changes belong in Writer.
- */
-if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+/** Preserve the canonical article and publication state. Replace the
+ * superseded personal introduction, never unrelated editorial records. */
+if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require dirname(__DIR__).'/app/bootstrap.php';
-
-$slug='impact-driven-inspiration';
-$lock='waithaka-inaugural-impact-driven-inspiration';
-$pdo=db();
-$lockStatement=$pdo->prepare('SELECT GET_LOCK(?, 10)');
-$lockStatement->execute([$lock]);
-if ((int)$lockStatement->fetchColumn() !== 1) throw new RuntimeException('Inaugural article publishing is busy.');
-
-try {
-    $pdo->beginTransaction();
-    $exists=$pdo->prepare('SELECT id,status FROM posts WHERE slug=? FOR UPDATE');
-    $exists->execute([$slug]);
-    $prior=$exists->fetch(PDO::FETCH_ASSOC);
-    if ($prior) {
-        $pdo->commit();
-        fwrite(STDOUT, "Existing inaugural article preserved; Writer owns all future revisions.\n");
-        exit(0);
-    }
-
-    // Do not silently select a secondary Writer or another account's identity.
-    $owner=(int)(comm_config()['owner']??0);
-    $writer=null;
-    if ($owner>0) {
-        $find=$pdo->prepare('SELECT id FROM users WHERE id=? AND is_active=1');
-        $find->execute([$owner]);
-        $writer=$find->fetchColumn();
-    } else {
-        $users=$pdo->query('SELECT id FROM users WHERE is_active=1 ORDER BY id LIMIT 2')->fetchAll(PDO::FETCH_COLUMN);
-        if (count($users)===1) $writer=$users[0];
-    }
-    if (!$writer) throw new RuntimeException('A unique active website owner must be configured before publishing the inaugural article.');
-
-    $category=$pdo->prepare('SELECT id FROM categories WHERE slug=?');
-    $category->execute(['social-entrepreneurship']);
-    $categoryId=$category->fetchColumn();
-    if (!$categoryId) throw new RuntimeException('The Social Entrepreneurship category is missing.');
-
-    $file=dirname(__DIR__).'/app/content/impact-driven-inspiration.html';
-    $html=file_get_contents($file);
-    if (!is_string($html)||strlen($html)<4000) throw new RuntimeException('Inaugural article source is missing or incomplete.');
-    $body=sanitize_html($html);
-    if (mb_strlen(plain_text($body))<3500) throw new RuntimeException('The sanitized article is unexpectedly short.');
-    $title='Impact-Driven Inspiration: My Journey, Purpose and an Invitation to Connect';
-    $standfirst='From Endarasha in Nyeri County to the work of building social enterprises, this is where my story begins—and why I invite you to learn, question and create meaningful impact with me.';
-    $summary='Waithaka Ndegwa shares his story from Endarasha, Nyeri County: faith, education, enterprise setbacks, social entrepreneurship and a personal invitation to connect.';
-    $groups=json_encode(['personal-experiences','ideas-perspectives'],JSON_THROW_ON_ERROR);
-    $insert=$pdo->prepare(
-        "INSERT INTO posts (user_id,category_id,title,slug,standfirst,content_html,featured_image,featured_image_alt,featured_image_caption,series_name,seo_title,seo_description,status,is_selected,published_at,article_groups_json)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'published',1,NOW(),?)"
-    );
-    $insert->execute([
-        (int)$writer,(int)$categoryId,$title,$slug,$standfirst,$body,
-        '/assets/images/journey/speaking.webp','Waithaka Ndegwa speaking at a community event',
-        'Waithaka Ndegwa — experiences, perspective and purpose.',
-        'The Beginning','Impact-Driven Inspiration: My Journey and Purpose',$summary,$groups
-    ]);
-    $postId=(int)$pdo->lastInsertId();
-    assign_tags($postId,['Waithaka Ndegwa','Personal Journey','Social Entrepreneurship','Nyeri','Endarasha','Purpose','Community','Innovation','Kenya']);
-    $pdo->commit();
-    // Discovery reconciliation must run after commit, never inside it.
-    if (function_exists('editorial_sync_discovery')) editorial_sync_discovery();
-    fwrite(STDOUT, "Published inaugural article with id {$postId} and canonical slug {$slug}.\n");
-} catch (Throwable $error) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-    throw $error;
-} finally {
-    $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);
-}
+require_once dirname(__DIR__).'/app/professional_profile.php';
+$slug='impact-driven-inspiration';$lock='waithaka-inaugural-impact-driven-inspiration';$pdo=db();
+$q=$pdo->prepare('SELECT GET_LOCK(?,10)');$q->execute([$lock]);
+if((int)$q->fetchColumn()!==1)throw new RuntimeException('Professional introduction publishing is busy.');
+try{
+ $html=file_get_contents(dirname(__DIR__).'/app/content/impact-driven-inspiration.html');
+ if(!is_string($html))throw new RuntimeException('Professional introduction source missing.');
+ $body=sanitize_html($html);$fields=professional_intro_fields($body);
+ if(mb_strlen(plain_text($body))<2500||professional_retired_story_material($fields))throw new RuntimeException('Professional introduction source requires review.');
+ $pdo->beginTransaction();
+ $q=$pdo->prepare('SELECT * FROM posts WHERE slug=? FOR UPDATE');$q->execute([$slug]);$prior=$q->fetch(PDO::FETCH_ASSOC);
+ $tags=['Waithaka Ndegwa','Social Entrepreneurship','Agribusiness','Infrastructure','Innovation','Technology','Renewable Energy','Sustainability','Travel','Culture'];
+ $category=$pdo->prepare('SELECT id FROM categories WHERE slug=?');$category->execute(['social-entrepreneurship']);$categoryId=$category->fetchColumn();
+ if(!$categoryId)throw new RuntimeException('The Social Entrepreneurship topic is missing.');
+ if($prior){
+  $selected=array_intersect_key($prior,$fields);
+  if(!professional_retired_story_material($selected)){
+   $pdo->commit();fwrite(STDOUT,"Professional introduction already current or independently edited.\n");return;
+  }
+  $id=(int)$prior['id'];
+  $q=$pdo->prepare('SELECT version FROM post_drafts WHERE post_id=? FOR UPDATE');$q->execute([$id]);$draftVersion=$q->fetchColumn();
+  $set=implode(',',array_map(static fn($key)=>$key.'=?',array_keys($fields)));
+  $pdo->prepare('UPDATE posts SET '.$set.',category_id=?,updated_at=NOW() WHERE id=?')->execute([...array_values($fields),(int)$categoryId,$id]);
+  // Private work is not public content; keep it private and reject stale editors.
+  if($draftVersion!==false)$pdo->prepare('UPDATE post_drafts SET version=version+1,updated_at=NOW() WHERE post_id=?')->execute([$id]);
+  assign_tags($id,$tags);
+  $pdo->commit();if(function_exists('editorial_sync_discovery'))editorial_sync_discovery();
+  fwrite(STDOUT,"Replaced superseded public introduction; publication state and canonical URL retained.\n");
+ }else{
+  $owner=(int)(comm_config()['owner']??0);$writer=null;
+  if($owner>0){$q=$pdo->prepare('SELECT id FROM users WHERE id=? AND is_active=1');$q->execute([$owner]);$writer=$q->fetchColumn();}
+  else{$users=$pdo->query('SELECT id FROM users WHERE is_active=1 ORDER BY id LIMIT 2')->fetchAll(PDO::FETCH_COLUMN);if(count($users)===1)$writer=$users[0];}
+  if(!$writer)throw new RuntimeException('A unique active website owner must be configured.');
+  $groups=json_encode(['personal-experiences','ideas-perspectives'],JSON_THROW_ON_ERROR);
+  $cols=implode(',',array_keys($fields));$marks=implode(',',array_fill(0,count($fields),'?'));
+  $pdo->prepare("INSERT INTO posts (user_id,category_id,slug,$cols,series_name,status,is_selected,published_at,article_groups_json) VALUES (?,?,?,$marks,?,'published',1,NOW(),?)")->execute([(int)$writer,(int)$categoryId,$slug,...array_values($fields),'Purpose in Practice',$groups]);
+  $id=(int)$pdo->lastInsertId();assign_tags($id,$tags);$pdo->commit();if(function_exists('editorial_sync_discovery'))editorial_sync_discovery();
+  fwrite(STDOUT,"Published professional introduction at the canonical URL.\n");
+ }
+}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+finally{$pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);}
