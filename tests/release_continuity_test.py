@@ -24,6 +24,16 @@ def page(marker: str) -> bytes:
 
 
 class ContinuityTests(unittest.TestCase):
+    def test_retired_public_material_cannot_enter_runtime_bundle(self):
+        spec = importlib.util.spec_from_file_location('release_bundle', ROOT / 'bin/build-release.py')
+        assert spec and spec.loader
+        bundle = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bundle)
+        for path in ('assets/images/journey/early-learning.webp', 'assets/images/journey/early-learning-480w.webp', 'assets/images/journey/early-learning-960w.webp', 'views/editorial/resource.php', 'views/ubunifu_events.php', 'views/ubunifu_public_catalogue.php'):
+            self.assertFalse(bundle.runtime_file(path), path)
+        for path in ('assets/images/journey/speaking.webp', 'views/ubunifu_referral.php', 'views/editorial/collection.php', 'assets/images/social/threads.png'):
+            self.assertTrue(bundle.runtime_file(path), path)
+
     def test_complete_start_here_and_home_accepted(self):
         for title in ("Welcome to the journey.", "Start here: learn and take your next step"):
             start = page(title + ' Explore My Thoughts. Explore Startup Journeys. '
