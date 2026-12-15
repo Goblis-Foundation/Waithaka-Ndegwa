@@ -17,6 +17,7 @@
 </section>
 
 
+<?php include __DIR__.'/partials_professional_focus.php'; ?>
 <section class="section experience-explore"><div class="container"><span class="eyebrow">Start with what you need</span><h2>Find your next step</h2><div class="experience-grid">
 <?php foreach([['/my-thoughts','Read My Thoughts','Personal reflections on enterprise, work, places and the lessons that change a point of view.'],['/opportunities','Find an opportunity','Scholarships, fellowships, individual grants, training, competitions and other opportunities people can apply for directly.'],['/startup-journeys','Find inspiration in startup stories','Read personal experiences, setbacks, decisions and lessons behind real enterprise journeys.'],['/founders','Read founder stories','Discover personal accounts of courage, setbacks, resilience and enterprise.'],['/#goals-2030','Explore Goal 2030','Follow the independently reported incubation and market access commitments of Ubunifu Institute and AfriTrace.'],['/contact','Connect with me','Share an idea, ask a question or explore ways to collaborate on practical solutions and meaningful change.']] as $item):?><a class="experience-card" href="<?=url($item[0])?>"><h3><?=e($item[1])?> →</h3><p><?=e($item[2])?></p></a><?php endforeach;?></div></div></section>
 <section class="section home-opportunities" aria-labelledby="home-opportunities-title"><div class="container">
