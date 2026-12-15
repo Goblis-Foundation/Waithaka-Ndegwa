@@ -57,10 +57,6 @@ function analytics_campaign_url(string $path, string $source, string $medium, st
 
 function analytics_known_content_ids(): array {
     $ids=['weekly-updates','founder-stories'];
-    if(function_exists('editorial_templates'))foreach(editorial_templates()as$item){
-        $id='resource-'.(string)($item['id']??'');
-        if(preg_match('/^resource-template-[a-z0-9-]{1,100}$/D',$id))$ids[]=$id;
-    }
     return $ids;
 }
 
