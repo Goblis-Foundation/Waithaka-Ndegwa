@@ -22,12 +22,12 @@ discovery_check($roleDoc!==null&&$roleDoc['type']==='opportunity'&&$roleDoc['url
 discovery_check(discovery_role_document($role,300)===null,'Expired roles never appear in current search.');
 discovery_check(discovery_canonical_url(url('/opportunities/'.str_repeat('a',32)))===null,'Search-only addition does not extend the existing IndexNow URL allowlist.');
 
-foreach(['/my-thoughts/hello','/startup-journeys/season-1','/resources/checklist','/watch/lesson','/founders','/']as$path)discovery_check(discovery_canonical_url(url($path))===url($path),'Canonical public paths are accepted.');
+foreach(['/my-thoughts/hello','/startup-journeys/season-1','/watch/lesson','/founders','/']as$path)discovery_check(discovery_canonical_url(url($path))===url($path),'Canonical public paths are accepted.');
 foreach([
  'https://www.waithakandegwa.co.ke/my-thoughts/hello','https://evil.invalid/my-thoughts/hello','http://www.waithakandegwa.com/my-thoughts/hello',
  'https://user@www.waithakandegwa.com/my-thoughts/hello','https://www.waithakandegwa.com:444/my-thoughts/hello',
  url('/newsletter/confirm?token=private'),url('/newsletter/unsubscribe'),url('/write/discovery'),url('/search?q=private'),
- url('/my-thoughts/hello?preview=1'),url('/my-thoughts/hello#fragment'),url('/my-thoughts/%2e%2e'),url('/resources/private/download'),
+ url('/my-thoughts/hello?preview=1'),url('/my-thoughts/hello#fragment'),url('/my-thoughts/%2e%2e'),url('/resources'),url('/resources/checklist'),url('/resources/private/download'),
  url('/my-thoughts//hello'),url('/my-thoughts/hello')."\r\n",'//www.waithakandegwa.com/my-thoughts/hello'
 ]as$value)discovery_check(discovery_canonical_url($value)===null,'Foreign, private, capability and malformed URLs fail closed.');
 discovery_check(discovery_public_timestamp('2026-02-28 12:00:00'),'A real public timestamp is valid.');
