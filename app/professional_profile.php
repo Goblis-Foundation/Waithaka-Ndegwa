@@ -18,8 +18,10 @@ function professional_retired_story_material(mixed $value): bool {
  if(is_array($value)){foreach($value as$v)if(professional_retired_story_material($v))return true;return false;}
  if(!is_string($value)||$value==='')return false;
  $s=html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8');
- return preg_match('~\\b(?:Bosco Boys|Salesians of Don Bosco|Riara University|Gakanga Primary School|Morrisson Primary School|Muhuri Muchiri High School|Mjengo University|my educational journey|my full high school education|my entire high school education|studies in International Relations and Diplomacy)\\b~iu',$s)===1
-  ||preg_match('~(?:^|/)early-learning(?:-[0-9]+w)?\\.webp(?:[?#"\\x27\\s]|$)~i',$value)===1;
+ $raw=html_entity_decode($value,ENT_QUOTES|ENT_HTML5,'UTF-8');
+ return preg_match('~\\b(?:Bosco Boys|Salesians of Don Bosco|Riara University|Gakanga Primary School|Morrisson Primary School|Muhuri Muchiri High School|Christ the King High School|St\\. Pius X Seminary|Mjengo University|my educational journey|full high school education|entire high school education|My Journey, Purpose and an Invitation to Connect|studies in International Relations and Diplomacy)\\b~iu',$s)===1
+  ||preg_match('~(?:^|/)early-learning(?:-[0-9]+w)?\\.webp(?:[?#"\\x27\\s]|$)~i',$raw)===1
+  ||preg_match('~(?:^|[\\x22\\x27\\s=])(?:https?://(?:www\\.)?waithakandegwa\\.(?:com|co\\.ke))?/resources(?:[/#?\\x22\\x27\\s]|$)~i',$raw)===1;
 }
 function professional_intro_fields(string $body): array {
  return [
