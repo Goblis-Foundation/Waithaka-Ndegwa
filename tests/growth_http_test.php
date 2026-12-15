@@ -66,45 +66,12 @@ try{
     }
     // The public events page intentionally remains unindexed while the source cannot be confirmed.
     // Do not weaken the common noindex/analytics policy merely to make the new route pass.
-    $oldEvents=comm_get(UBI_EVENTS_STORAGE);
-    try{
-        comm_put(UBI_EVENTS_STORAGE,['state'=>'unavailable','attempted_at'=>time(),'success_at'=>null,'accepted'=>null]);
-        $r=growth_request('/events');
-        growth_check($r['status']===200&&str_contains($r['body'],'Event information is temporarily unavailable.'),'Unavailable event source renders the real public route with an honest notice');
-        growth_check(!str_contains($r['body'],'googletagmanager.com')&&str_contains($r['body'],'noindex,follow'),'Unconfirmed event page remains unindexed without analytics');
-        growth_check(str_contains($r['headers']['cache-control']??'','no-store'),'Event updates must not be served from stale HTML');
-        $now=time();$day=(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('Africa/Nairobi'))->modify('+1 day')->format('Y-m-d');
-        $row=['id'=>'field:HTTP-FIXTURE','title'=>'Public event fixture','date'=>$day,'starts_at'=>null,'ends_at'=>null,'timezone'=>'Africa/Nairobi','venue'=>'Fixture venue','county'=>'Kilifi','access'=>'free','status'=>'published','url'=>'https://www.ubunifuinstitute.com/network/events?event=field%3AHTTP-FIXTURE'];
-        $data=['schema'=>'ubunifu-public-events/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'events'=>[$row]];
-        comm_put(UBI_EVENTS_STORAGE,['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubie_validate($data,$now)]);
-        $r=growth_request('/events');
-        growth_check($r['status']===200&&str_contains($r['body'],'Public event fixture')&&str_contains($r['body'],'Time not specified'),'Confirmed source event renders without inventing a time');
-        growth_check(substr_count($r['body'],'src="https://www.googletagmanager.com/gtag/js?id=G-RN0YXC2WCH"')===1,'Available indexed event directory uses exactly the approved analytics tag');
-        growth_check(str_contains($r['body'],'https://www.ubunifuinstitute.com/network/events?event=field%3AHTTP-FIXTURE'),'Event destination stays with the original source');
-        $r=growth_request('/sitemap.xml');
-        growth_check($r['status']===200&&str_contains($r['body'],$base.'/events</loc>'),'Confirmed current event directory is discoverable');
-        $data['events']=[];
-        comm_put(UBI_EVENTS_STORAGE,['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubie_validate($data,$now)]);
-        $r=growth_request('/events');
-        growth_check($r['status']===200&&str_contains($r['body'],'No current published events.')&&!str_contains($r['body'],'Event information is temporarily unavailable.'),'Confirmed empty feed differs from unavailable feed');
-        growth_check(!str_contains($r['body'],'googletagmanager.com')&&str_contains($r['body'],'noindex,follow'),'Empty directory retains noindex analytics boundary');
-    }finally{comm_put(UBI_EVENTS_STORAGE,$oldEvents);}
-    // Disposable source fixtures only: no real public network fetch or enrolment.
-    $oldCatalogue=[];foreach(UBIP_NAMES as $kind=>$label)$oldCatalogue[$kind]=comm_get(ubip_storage($kind));
-    try{
-        foreach(UBIP_NAMES as $kind=>$label)comm_put(ubip_storage($kind),['state'=>'unavailable','attempted_at'=>time(),'accepted'=>null]);
-        $r=growth_request('/ubunifu');
-        growth_check($r['status']===200&&substr_count($r['body'],'Source information is temporarily unavailable.')===3,'Public catalogue has three explicit source-unavailable states');
-        growth_check(str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['body'],'noindex,follow')&&!str_contains($r['body'],'googletagmanager.com'),'Source mirror is non-indexed, untracked and uncached');
-        $now=time();
-        $fixture=['id'=>'foundation-course','title'=>'Foundation Course','url'=>UBIP_ORIGIN.'/courses/foundation'];
-        $feed=['schema'=>'ubunifu-public-programmes/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'count'=>1,'programmes'=>[$fixture]];
-        comm_put(ubip_storage('programmes'),['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubip_validate('programmes',$feed,$now)]);
-        $empty=['schema'=>'ubunifu-public-cohorts/v1','source'=>'ubunifu','complete'=>true,'generated_at'=>$now,'count'=>0,'cohorts'=>[]];
-        comm_put(ubip_storage('cohorts'),['state'=>'available','attempted_at'=>$now,'success_at'=>$now,'accepted'=>ubip_validate('cohorts',$empty,$now)]);
-        $r=growth_request('/ubunifu');
-        growth_check($r['status']===200&&str_contains($r['body'],UBIP_ORIGIN.'/courses/foundation')&&str_contains($r['body'],'No published cohorts returned by the source.')&&substr_count($r['body'],'Source information is temporarily unavailable.')===1,'Partial public source availability renders independently with canonical destination and confirmed empty distinction');
-    }finally{foreach($oldCatalogue as $kind=>$snapshot)comm_put(ubip_storage($kind),$snapshot);}
+    foreach(['/events'=>'https://www.ubunifuinstitute.com/network/events','/ubunifu/access'=>'https://www.ubunifuinstitute.com/'] as $route=>$destination){
+        $r=growth_request($route);growth_check($r['status']===301&&($r['headers']['location']??'')===$destination,'Retired institutional route refers directly to its source: '.$route);
+    }
+    $r=growth_request('/ubunifu');growth_check($r['status']===200&&str_contains($r['body'],'https://www.ubunifuinstitute.com/')&&str_contains($r['body'],'https://www.goblisfoundation.org/join-jikimu/'),'Institutional referral preserves official source and Jikimu handoff.');
+    growth_check(!str_contains($r['body'],'data-ubip-section')&&!str_contains($r['body'],'googletagmanager.com')&&str_contains($r['body'],'noindex,follow')&&str_contains($r['headers']['cache-control']??'','no-store'),'Referral is non-indexed and does not reproduce institutional catalogues.');
+    $r=growth_request('/resources');growth_check($r['status']===410&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Resource collection is permanently retired.');
     foreach(['/newsletter'=>200,'/contact'=>200,'/contribute'=>200,'/search?q=PRIVATE_SEARCH'=>200,'/newsletter/preferences?token=PRIVATE_TOKEN'=>410,'/founders/follow-up?token=PRIVATE_TOKEN'=>410,'/newsletter/confirm?token=PRIVATE_TOKEN'=>410,'/write/login'=>200]as$route=>$expectedStatus){
         $r=growth_request($route);growth_check($r['status']===$expectedStatus,'Sensitive route returns its expected response: '.$route);
         growth_check(!str_contains($r['body'],'googletagmanager.com'),'Sensitive routes do not load the tag: '.$route);
@@ -161,7 +128,7 @@ try{
 
     $sitemap=growth_request('/sitemap.xml');$xml=simplexml_load_string($sitemap['body']);growth_check($sitemap['status']===200&&$xml!==false,'The public sitemap is valid XML.');
     $locations=[];foreach($xml->url as$item)$locations[]=(string)$item->loc;growth_check(count($locations)===count(array_unique($locations)),'Sitemap canonical entries are not duplicated.');
-    growth_check(in_array($base.'/start-here',$locations,true)&&in_array($base.'/resources',$locations,true),'New public collections are discoverable in the sitemap.');
+    growth_check(in_array($base.'/start-here',$locations,true)&&!in_array($base.'/resources',$locations,true)&&!in_array($base.'/events',$locations,true),'Inspiration remains discoverable; institutional collections are retired.');
     foreach(['/opportunities','/opportunities/countries','/partner-stories','/explore']as$publicPath)growth_check(in_array($base.$publicPath,$locations,true),'Primary sitemap includes canonical public collection '.$publicPath);
     foreach($locations as$loc)growth_check(!str_contains($loc,'?')&&!str_starts_with($loc,$base.'/write/')&&$loc!==$base.'/promote','Sitemap excludes private and faceted destinations.');
     $publishedQuery=db()->prepare('SELECT published_at FROM posts WHERE id=?');$publishedQuery->execute([$post]);$publishedDate=(string)$publishedQuery->fetchColumn();
