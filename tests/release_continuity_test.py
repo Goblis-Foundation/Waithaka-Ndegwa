@@ -227,7 +227,7 @@ fail(){ echo "$*" >&2; exit 1; }
         audit = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(audit)
         destinations = ('/opportunities', '/my-thoughts', '/founders/submit',
-                        '/resources', '/promote', '/contact')
+                        '/startup-journeys', '/promote', '/contact')
         html = ('<link rel="canonical" href="' + audit.BASE + '/explore">'
                 '<meta name="robots" content="index,follow">'
                 '<link rel="stylesheet" href="/assets/css/unified-experience.css">'
@@ -245,7 +245,7 @@ fail(){ echo "$*" >&2; exit 1; }
             (html.replace('aria-label="Breadcrumb"', 'aria-label="Other"'), 'breadcrumb'),
             (html.replace('BreadcrumbList', 'WebPage'), 'breadcrumb'),
             (html.replace('href="/founders/submit"', 'href="/unrelated"'), 'directory destinations'),
-            (html.replace('href="/resources"', 'href="https://other.example/resources"'), 'directory destinations'),
+            (html.replace('href="/startup-journeys"', 'href="https://other.example/startup-journeys"'), 'directory destinations'),
             (html.replace('</main>', '<a href="/contribute">Support</a></main>'), 'global Support'),
             (html.replace('unified-experience.js', 'outdated.js'), 'assets missing'),
         ):
@@ -259,7 +259,7 @@ fail(){ echo "$*" >&2; exit 1; }
     def test_start_here_is_a_real_website_page_not_a_placeholder(self):
         page_source = (ROOT / "views/editorial/start.php").read_text()
         for marker in ("Start here: learn and take your next step", "Explore My Thoughts",
-                       "Explore Startup Journeys", "Choose a practical resource",
+                       "Explore Startup Journeys", "Visit Ubunifu Institute",
                        "Read Founder Stories"):
             self.assertIn(marker, page_source)
         live = (ROOT / "tests/live_site_sentinel.cjs").read_text()
