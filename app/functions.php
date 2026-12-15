@@ -677,7 +677,7 @@ function send_contact_email(array $m): bool {
     $body="New message from waithakandegwa.com\n\nReference: {$m['reference']}\nName: {$m['first_name']} {$m['last_name']}\nEmail: {$m['email']}\nPhone: {$m['phone_code']} {$m['phone']}\nLocation: {$m['city']}, {$m['country']}\n\nMessage:\n{$m['message']}\n";
     $from=trim((string)setting('mail.from','noreply@waithakandegwa.com')); if(!filter_var($from,FILTER_VALIDATE_EMAIL))$from='noreply@waithakandegwa.com';
     $safeReply=str_replace(["\r","\n"],'',$m['email']);
-    if(function_exists('enqueue_email')){try{enqueue_email($to,$subject,email_design('A new website enquiry','<p>A message has been saved in your reader desk.</p><p><strong>Reference:</strong> '.e($m['reference']).'</p><p><strong>From:</strong> '.e($m['first_name'].' '.$m['last_name']).' · '.e($m['email']).'</p><p>'.nl2br(e($m['message'])).'</p>'.email_design_button('Open the reader desk',url('/write/readers')),['name'=>'Waithaka']),'contact:'.$m['reference'],['Reply-To'=>$safeReply]);return true;}catch(Throwable $e){error_log('Contact email queue failed for '.$m['reference']);return false;}}
+    if(function_exists('enqueue_email')){try{enqueue_email($to,$subject,email_design('A new website enquiry','<p>Someone has taken the time to get in touch. Their enquiry is saved in your reader desk for review.</p><p><strong>Reference:</strong> '.e($m['reference']).'</p><p><strong>From:</strong> '.e($m['first_name'].' '.$m['last_name']).' · '.e($m['email']).'</p><p>'.nl2br(e($m['message'])).'</p>'.email_design_button('Open the reader desk',url('/write/readers')),['name'=>'Waithaka','kind'=>'internal']),'contact:'.$m['reference'],['Reply-To'=>$safeReply]);return true;}catch(Throwable $e){error_log('Contact email queue failed for '.$m['reference']);return false;}}
     $headers=['From: Waithaka Ndegwa Website <'.$from.'>','Reply-To: '.$safeReply,'Content-Type: text/plain; charset=UTF-8'];
     return @mail($to,$subject,$body,implode("\r\n",$headers));
 }
@@ -783,7 +783,7 @@ function release_consent_text(array $release): string {
 function notify_writer(string $subject,string $body): bool {
     $to=trim((string)setting('contact.recipient',''));if($to===''||!filter_var($to,FILTER_VALIDATE_EMAIL))return false;
     $from=trim((string)setting('mail.from','noreply@waithakandegwa.com'));if(!filter_var($from,FILTER_VALIDATE_EMAIL))$from='noreply@waithakandegwa.com';
-    if(function_exists('enqueue_email')){try{enqueue_email($to,$subject,email_design($subject,'<p style="white-space:pre-wrap">'.e($body).'</p>',['name'=>'Waithaka']),'notify:'.hash('sha256',$subject.'|'.$body));return true;}catch(Throwable $e){error_log('Writer notification queue failed.');return false;}}
+    if(function_exists('enqueue_email')){try{enqueue_email($to,$subject,email_design($subject,'<p style="white-space:pre-wrap">'.e($body).'</p>',['name'=>'Waithaka','kind'=>'internal']),'notify:'.hash('sha256',$subject.'|'.$body));return true;}catch(Throwable $e){error_log('Writer notification queue failed.');return false;}}
     $headers=['From: Waithaka Ndegwa Website <'.$from.'>','Content-Type: text/plain; charset=UTF-8'];
     return @mail($to,$subject,$body,implode("\r\n",$headers));
 }
