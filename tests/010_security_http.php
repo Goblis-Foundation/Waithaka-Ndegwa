@@ -49,18 +49,16 @@ try{
     $r=request_local('/contribute/recent-support',[],false);http_check($r['status']===405,'Public support feed rejects writes.');
     $r=request_local('/write/applications',null,false);http_check($r['status']===302,'Personal application records require sign-in.');
     $r=request_local('/write/foundation-access',null,false);http_check($r['status']===302,'Foundation handoff requires sign-in.');
-    $r=request_local('/ubunifu/access',[],false);http_check($r['status']===419,'Public access intake must reject missing CSRF.');
-    $r=request_local('/ubunifu/access');http_check($r['status']===200&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Access request form uses private no-store and noindex headers.');
-    http_check(!str_contains($r['body'],'googletagmanager.com')&&!str_contains($r['body'],'application/ld+json'),'Private access form excludes analytics and public structured data.');
-    $fixture=['csrf'=>response_csrf($r),'name'=>'Synthetic applicant','email'=>$email,'location'=>'Kenya','title'=>'Local fixture idea '.bin2hex(random_bytes(5)),'problem'=>'Private fixture problem','solution'=>'PRIVATE_INNOVATION_FIXTURE','evidence'=>'','learning'=>'Private fixture learning','privacy_ack'=>'1','website'=>''];
     $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'");$beforeKeys=$q->fetchAll(PDO::FETCH_COLUMN);$beforeMail=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
-    $r=request_local('/ubunifu/access',$fixture);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/ubunifu/access'),'Valid access request saves and redirects without an identity or token in the URL.');
-    $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'");$added=array_values(array_diff($q->fetchAll(PDO::FETCH_COLUMN),$beforeKeys));http_check(count($added)===1,'Exactly one private access request was stored.');$wfaFixtureKey=$added[0];
-    $q=db()->prepare('SELECT is_secret,setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$row=$q->fetch();http_check((int)$row['is_secret']===1&&!str_contains($row['setting_value'],'PRIVATE_INNOVATION_FIXTURE'),'Private innovation data is encrypted in the saved record.');
-    $r=request_local('/ubunifu/access');http_check($r['status']===200&&str_contains($r['body'],'Request recorded for private review.')&&!str_contains($r['body'],'PRIVATE_INNOVATION_FIXTURE'),'Receipt reveals only the private reference and no applicant content.');
-    $r=request_local('/ubunifu/access',$fixture);http_check($r['status']===302,'Exact form replay safely redirects.');
-    $q=db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'");http_check(count(array_diff($q->fetchAll(PDO::FETCH_COLUMN),$beforeKeys))===1,'Exact replay does not create a second saved record.');
-    http_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Access intake does not create email outbox entries.');
+    $r=request_local('/ubunifu/access',[],false);http_check($r['status']===405,'Retired public intake rejects submissions.');
+    $r=request_local('/ubunifu/access');http_check($r['status']===301&&($r['headers']['location']??'')==='https://www.ubunifuinstitute.com/','New applicants are referred to the institutional source.');
+    http_check(db()->query("SELECT setting_key FROM settings WHERE setting_key LIKE 'communication.foundation.intake.%'")->fetchAll(PDO::FETCH_COLUMN)===$beforeKeys,'Retired route stores no applicant data.');
+    // Retain the original private review authorization regression with a synthetic historical record.
+    $fixtureId=bin2hex(random_bytes(32));$wfaFixtureKey='communication.foundation.intake.'.$fixtureId;
+    $fixture=['id'=>$fixtureId,'created'=>time(),'version'=>1,'state'=>'submitted','funding'=>'','applicant'=>['name'=>'Synthetic applicant','email'=>$email,'location'=>'Kenya','title'=>'Historical fixture','problem'=>'Private fixture problem','solution'=>'PRIVATE_INNOVATION_FIXTURE','evidence'=>'','learning'=>'Private fixture learning'],'review_history'=>[],'consent'=>'private-review-v1'];
+    set_setting($wfaFixtureKey,json_encode($fixture,JSON_THROW_ON_ERROR),true);
+    $q=db()->prepare('SELECT is_secret,setting_value FROM settings WHERE setting_key=?');$q->execute([$wfaFixtureKey]);$row=$q->fetch();http_check((int)$row['is_secret']===1&&!str_contains($row['setting_value'],'PRIVATE_INNOVATION_FIXTURE'),'Historical applicant data remains encrypted.');
+    http_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$beforeMail,'Retired intake and private fixture do not create email outbox entries.');
     $r=request_local('/write/foundation-access',['id'=>substr($wfaFixtureKey,strlen('communication.foundation.intake.'))],false);http_check($r['status']===302,'Unauthenticated review POST cannot change a request.');
 
     $r=request_local('/write/preview/'.$postId,null,false);http_check($r['status']===302&&str_ends_with($r['headers']['location']??'','/write/login'),'Unauthenticated preview must redirect to login.');
