@@ -21,7 +21,7 @@ eu_check(editorial_toc('<p>No headings.</p>')['items']===[],'Short content does 
 eu_check(count(editorial_toc(str_repeat('<h2>Section</h2>',105))['items'])===100,'Contents navigation remains bounded on unusually long articles');
 
 // Only explicit legacy paragraph separators are repaired on the article's reading surface.
-$legacy='<p>First <strong>important</strong> thought.<br><br>Second <a href="https://example.org/source">source</a>.<br>Same paragraph.</p><p>&nbsp;<br></p><h2>Evidence</h2>Unwrapped prose.<br><br>Another thought.<blockquote><p>Quoted words.</p></blockquote><ul><li>Keep the list.</li></ul><figure><img src="/assets/images/journey/early-learning.webp" alt="A photograph"><figcaption>Keep the caption.</figcaption></figure>';
+$legacy='<p>First <strong>important</strong> thought.<br><br>Second <a href="https://example.org/source">source</a>.<br>Same paragraph.</p><p>&nbsp;<br></p><h2>Evidence</h2>Unwrapped prose.<br><br>Another thought.<blockquote><p>Quoted words.</p></blockquote><ul><li>Keep the list.</li></ul><figure><img src="/assets/images/journey/conversation.webp" alt="A photograph"><figcaption>Keep the caption.</figcaption></figure>';
 $reading=editorial_toc($legacy,true);
 eu_check(str_contains($reading['html'],'<p>First <strong>important</strong> thought.</p><p>Second <a href="https://example.org/source">source</a>.<br>Same paragraph.</p>'),'Explicit blank breaks become paragraphs; inline emphasis, links and single breaks remain.');
 eu_check(str_contains($reading['html'],'<p>Unwrapped prose.</p><p>Another thought.</p>'),'Legacy unwrapped prose gets real paragraph blocks.');
