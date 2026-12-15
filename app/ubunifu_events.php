@@ -93,10 +93,5 @@ function ubie_dispatch(string $path):bool {
     if($path!=='/events')return false;
     journeys_method(['GET','HEAD']);
     header('Cache-Control: private, no-store, max-age=0, must-revalidate');
-    $snapshot=ubie_public_state();$total=count($snapshot['events']);$pageSize=18;
-    $pageNumber=archive_page_number($_GET['page']??null);
-    if($pageNumber===null||$pageNumber>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}
-    $events=array_slice($snapshot['events'],($pageNumber-1)*$pageSize,$pageSize);
-    $canonical=url('/events').($pageNumber===1?'':'?page='.$pageNumber);
-    render('ubunifu_events',['page'=>'opportunities','events'=>$events,'snapshot'=>$snapshot,'pageNumber'=>$pageNumber,'pageSize'=>$pageSize,'total'=>$total,'seo'=>['title'=>'Ubunifu Institute events · Waithaka Ndegwa','description'=>'Current public Ubunifu Institute events, learning sessions and enterprise gatherings, synchronized from the official source.','canonical'=>$canonical,'robots'=>$total>0&&$pageNumber===1?'index,follow':'noindex,follow']]);return true;
+    header('Location: https://www.ubunifuinstitute.com/network/events',true,301);return true;
 }
