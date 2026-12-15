@@ -1152,6 +1152,54 @@ try{
   ph_check(orgguide_text_source('plain selected text',null)==='plain selected text'&&json_decode(orgguide_text_source('selected text',$letterGuide),true,16,JSON_THROW_ON_ERROR)['owner_organisation_guidance']===$letterGuide['parts'],'Opt-in textual requests preserve exact guidance while unselected requests remain unchanged');
 
 
+
+  // Guided meeting and retained-document program drafts preserve separate source and scheduling review.
+  $operationsPath='/write/instructions?entity=goblis-foundation&task=operations';
+  $operationsForm=ph_form(ph_request($operationsPath)['body'],'save-guidance')+['instructions'=>'FOUNDATION-OPERATIONS-FIXTURE','reason'=>'Synthetic program guidance','confirm'=>'1'];
+  ph_check(ph_request($operationsPath,$operationsForm)['status']===302,'Save organisation operations guidance for program preparation');
+  $operationsGuide=orgguide_bundle($actor,'goblis-foundation','operations');
+  $guidedNote=workspace_note_save($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic guided meeting','date'=>'2026-12-15','entity'=>'goblis-foundation','notes'=>'Agreed to review the source on 2027-01-12.','report'=>'']);
+  $guidedMeetingPath='/write/notes/meeting?id='.$guidedNote['id'];$guidedMeetingPage=ph_request($guidedMeetingPath);
+  ph_check(str_contains($guidedMeetingPage['body'],'FOUNDATION-SPEECH-GUIDANCE-FIXTURE')&&!str_contains($guidedMeetingPage['body'],'PERSONAL-SPEECH-GUIDANCE-FIXTURE'),'Meeting form offers the saved note organisation guidance only');
+  $guidedMeetingPost=['csrf'=>$guideDocForm['csrf'],'id'=>$guidedNote['id'],'revision'=>'0','source_digest'=>meeting_source_digest($guidedNote),'action'=>'generate','provider'=>'openai','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>orgguide_bundle($actor,'personal','meetings')['digest']];
+  ph_check(str_contains(ph_request($guidedMeetingPath,$guidedMeetingPost)['body'],'Organisation instructions changed')&&meeting_load($actor,$guidedNote)===[],'Foreign meeting guidance rejected before inference');
+  $guidedMeetingPost['organisation_guidance_digest']=$foundationSpeechGuide['digest'];$guidedMeetingPost['ai_consent']='0';
+  ph_check(str_contains(ph_request($guidedMeetingPath,$guidedMeetingPost)['body'],'Consent to sending')&&meeting_load($actor,$guidedNote)===[],'Meeting guidance does not waive source consent');
+  $guidedMeetingPost['ai_consent']='1';$guidedPlanBefore=planner_rows($actor);$guidedMailBefore=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();
+  $guidedMeeting=meeting_generate($actor,$guidedMeetingPost,true,static function(array $note,string $provider,?array $guide)use($foundationSpeechGuide,$guidedNote):array{
+   ph_check($note===$guidedNote&&$provider==='openai'&&$guide===$foundationSpeechGuide,'Mock meeting interpreter receives exact original note and selected guidance');
+   return array_replace(meeting_blank(),['summary'=>'Review the retained source.','actions'=>[['title'=>'Review the source','owner'=>'','due'=>'2027-01-12','classification'=>'agreed','evidence'=>'Agreed to review the source on 2027-01-12.']]]);
+  });
+  ph_check($guidedMeeting['state']==='draft'&&$guidedMeeting['organisation_guidance']===orgguide_metadata($foundationSpeechGuide)&&workspace_note_owned($actor,$guidedNote['id'])===$guidedNote,'Guided meeting retains draft provenance without rewriting source');
+  $guidedMeetingPage=ph_request($guidedMeetingPath);
+  ph_check(str_contains($guidedMeetingPage['body'],'Draft originated with selected')&&!str_contains($guidedMeetingPage['body'],'Add to daily program'),'Guided draft shows provenance and still needs review');
+  $guidedProgramDoc=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'goblis-foundation','title'=>'Synthetic guided program source','storage_consent'=>'1'],'2027-01-12 | 09:00 | 10:00 | Source review | Nairobi','fixture-guided-program.txt');
+  $guidedProgramPath='/write/documents?id='.$guidedProgramDoc['id'];$guidedProgramPage=ph_request($guidedProgramPath);$guidedProgramForm=ph_form($guidedProgramPage['body'],'program');
+  ph_check($guidedProgramForm['organisation_guidance_digest']===$operationsGuide['digest']&&str_contains($guidedProgramPage['body'],'FOUNDATION-OPERATIONS-FIXTURE'),'Program form binds operations guidance rather than document analysis guidance');
+  $guidedProgramPost=array_replace($guidedProgramForm,['provider'=>'openai','include_organisation_guidance'=>'1','program_ai_consent'=>'0']);
+  ph_check(str_contains(ph_request($guidedProgramPath,$guidedProgramPost)['body'],'requires explicit AI consent')&&docbox_program_existing($actor,$guidedProgramDoc)===null,'Local parser cannot silently include opted-in guidance');
+  $guidedProgramPost['program_ai_consent']='1';$guidedProgramPost['organisation_guidance_digest']=$foundationDocGuide['digest'];
+  ph_check(str_contains(ph_request($guidedProgramPath,$guidedProgramPost)['body'],'Organisation instructions changed')&&docbox_program_existing($actor,$guidedProgramDoc)===null,'Program cannot substitute another task guidance');
+  $guidedProgramPost['organisation_guidance_digest']=$operationsGuide['digest'];
+  $guidedStageId=docbox_prepare_program($actor,$guidedProgramDoc['id'],$guidedProgramPost,static function(array $r,array $source,string $bytes,string $zone,bool $ai,string $provider,?array $guide)use($operationsGuide,$guidedProgramDoc):array{
+   ph_check($r===$guidedProgramDoc&&$ai&&$provider==='openai'&&$guide===$operationsGuide&&$bytes==='2027-01-12 | 09:00 | 10:00 | Source review | Nairobi','Mock parser receives exact retained original and operations guidance');
+   return planner_parse($bytes,'text',$zone);
+  });
+  $guidedStage=comm_get('planner.import.'.$actor.'.'.$guidedStageId);
+  ph_check($guidedStage['organisation_guidance']===orgguide_metadata($operationsGuide)&&$guidedStage['entity']==='goblis-foundation'&&!$guidedStage['consumed']&&count($guidedStage['rows'])===1,'Guided program retains original context and unconsumed review preview');
+  $guidedPreviewPage=ph_request('/write/program?preview='.$guidedStageId);
+  ph_check(str_contains($guidedPreviewPage['body'],'guidance is not evidence for dates or activities')&&str_contains($guidedPreviewPage['body'],'Add selected entries'),'Guided preview still requires explicit selection and review');
+  ph_check(docbox_prepare_program($actor,$guidedProgramDoc['id'],$guidedProgramPost,static function(){throw new RuntimeException('Must reopen existing preview without inference');})===$guidedStageId,'Reopening existing guided program does not repeat inference');
+  ph_check(planner_rows($actor)===$guidedPlanBefore&&(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$guidedMailBefore&&docbox_owned($actor,$guidedProgramDoc['id'])===$guidedProgramDoc,'Guided preparation does not schedule, email or change original source');
+  $guidedImported=planner_import_commit($actor,$guidedStageId,[1]);
+  $guidedReceipt=comm_get('document.program.receipt.'.$actor.'.'.$guidedProgramDoc['id']);
+  $guidedActivityId=substr(hash('sha256',$actor.'|'.$guidedStage['digest'].'|0'),0,32);
+  $guidedActivity=comm_get('planner.item.'.$actor.'.'.$guidedActivityId);
+  ph_check($guidedImported===1&&$guidedReceipt['organisation_guidance']===orgguide_metadata($operationsGuide)&&$guidedActivity['history'][0]['organisation_guidance']===orgguide_metadata($operationsGuide)&&$guidedActivity['recipients']===[],'Explicit reviewed local import retains provenance and has no recipients');
+  // Isolate the added schedule fixture from the remaining historical assertions.
+  db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.item.'.$actor.'.'.$guidedActivityId]);
+  ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$guidedMailBefore,'Reviewed local program import sends no email');
+
   // Organisation content preparation is a private text suggestion, not a mailbox or publishing workflow.
   foreach([['goblis-foundation','email','FOUNDATION-OUTREACH-FIXTURE'],['goblis-foundation','social','FOUNDATION-SOCIAL-FIXTURE'],['ubunifu-institute','social','UBUNIFU-SOCIAL-FIXTURE']]as[$contentEntity,$contentTask,$contentText]){
    $contentGuidePath='/write/instructions?entity='.$contentEntity.'&task='.$contentTask;
