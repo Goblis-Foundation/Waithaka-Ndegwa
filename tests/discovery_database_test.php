@@ -44,11 +44,12 @@ discovery_db_check(!str_contains(json_encode($search,JSON_THROW_ON_ERROR),$priva
 $resourceInsert=db()->prepare('INSERT INTO editorial_items(item_type,slug,draft_json,public_json,publication_status,published_at,public_modified_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
 db()->beginTransaction();for($i=0;$i<1005;$i++){$snapshot=['title'=>$prefix.' resource '.$i,'summary'=>'A public resource summary.','content_html'=>'<p>A practical checklist.</p>','format'=>'Worksheet'];$resourceInsert->execute(['resource',$prefix.'-resource-'.$i,json_encode(['title'=>$private],JSON_THROW_ON_ERROR),json_encode($snapshot,JSON_THROW_ON_ERROR),'published','2000-01-04 00:00:00','2000-01-04 00:00:00',$actor,$actor,'2000-01-01 00:00:00','2000-01-01 00:00:00']);}db()->commit();
 foreach([['draft','2000-01-04 00:00:00'],['published','2099-01-01 00:00:00'],['published',null]]as$i=>[$status,$date])$resourceInsert->execute(['resource',$prefix.'-resource-hidden-'.$i,json_encode(['title'=>$private]),json_encode(['title'=>$private.' '.$prefix,'summary'=>$private,'content_html'=>$private]),$status,$date,$date,$actor,$actor,'2000-01-01 00:00:00','2000-01-01 00:00:00']);
-discovery_db_check(discovery_search($prefix,1,'resource')['pagination']['total']===1005,'Resource search uses uncapped actual public editorial snapshots.');
-discovery_db_check(count(discovery_search($prefix,11,'resource',100)['results'])===5,'The final resource page remains reachable after1000 items.');
+discovery_db_check(discovery_search($prefix,1,'resource')===null,'Retired resource filter is no longer public.');
+discovery_db_check(discovery_search($prefix.' resource')['pagination']['total']===0,'All 1005 historical resource snapshots stay out of public search.');
+$bulk='bulk-'.bin2hex(random_bytes(5));db()->beginTransaction();for($i=0;$i<1005;$i++)$insert->execute([$actor,$category,$bulk.' inspiration '.$i,$bulk.'-'.$i,'Historical inspiration.','<p>Editorial reflection.</p>',$private,$private,'published','1999-01-01 00:00:00']);db()->commit();
+discovery_db_check(discovery_search($bulk,1,'post',100)['pagination']['total']===1005&&count(discovery_search($bulk,11,'post',100)['results'])===5,'Public editorial search still supports over1000 actual results.');
 discovery_db_check(discovery_search($private)['pagination']['total']===0,'Resource working drafts, future dates and null dates remain private.');
-$templateSearch=discovery_search('Problem interview worksheet',1,'resource');
-discovery_db_check($templateSearch['pagination']['total']===1 && $templateSearch['results'][0]['published_at']==='','A genuine blank built-in tool is searchable without a fabricated publication date.');
+discovery_db_check(discovery_search('Problem interview worksheet')['pagination']['total']===0,'Built-in worksheets are retired from public search.');
 
 $sync=discovery_sync_public_urls();$queueCount=(int)db()->query('SELECT COUNT(*) FROM discovery_indexnow_queue')->fetchColumn();
 discovery_db_check($sync['added']>1000 && $queueCount===$sync['added'],'Every actually public URL gets one initial durable revision.');
@@ -72,9 +73,9 @@ db()->prepare('INSERT INTO editorial_items(item_type,slug,draft_json,public_json
     ->execute(['experiment',$prefix.'-experiment',json_encode(['question'=>$private]),json_encode($experiment),'published','2000-01-04 00:00:00','2000-01-04 00:00:00',$seasonIds[0],$actor,$actor,'2000-01-01 00:00:00','2000-01-01 00:00:00']);$experimentId=(int)db()->lastInsertId();discovery_sync_public_urls();
 discovery_db_check((int)discovery_db_queue($journeyUrl)['revision']===(int)$beforeExperiment['revision']+1 && discovery_search('Experiment question needle')['counts']['journey']===1,'Published experiments update their public journey fingerprint and search text.');
 db()->prepare("UPDATE editorial_items SET publication_status='archived' WHERE id=?")->execute([$experimentId]);discovery_sync_public_urls();discovery_db_check(discovery_search('Experiment question needle')['pagination']['total']===0,'Archived experiments are removed from public search.');
-$resourceUrl=url('/resources/'.$prefix.'-resource-0');$beforeResource=discovery_db_queue($resourceUrl);
+$resourceUrl=url('/resources/'.$prefix.'-resource-0');discovery_db_check(discovery_db_queue($resourceUrl)===[],'Retired resources cannot enter the public index.');
 db()->prepare('UPDATE editorial_items SET public_json=? WHERE item_type=\'resource\' AND slug=?')->execute([json_encode(['title'=>$prefix.' resource 0','summary'=>'A public resource summary.','content_html'=>'<p>A practical <strong>checklist.</strong></p>','format'=>'Worksheet']),$prefix.'-resource-0']);discovery_sync_public_urls();
-discovery_db_check((int)discovery_db_queue($resourceUrl)['revision']===(int)$beforeResource['revision']+1,'The whole public resource hash detects same-second HTML changes that leave plain text unchanged.');
+discovery_db_check(discovery_db_queue($resourceUrl)===[],'Historical resource changes cannot republish or queue a retired URL.');
 discovery_db_check(discovery_notify_public_url(url('/my-thoughts/'.$prefix.'-never-public'),'deleted')===null,'An arbitrary never-public deletion cannot enter the notification queue.');
 discovery_db_reject(fn()=>discovery_notify_public_url(url('/newsletter/confirm?token=secret')),'Private capability URLs are rejected at enqueue.');
 db()->beginTransaction();discovery_db_reject(fn()=>discovery_sync_public_urls(),'Inventory reconciliation cannot nest inside a publication transaction.');db()->rollBack();
