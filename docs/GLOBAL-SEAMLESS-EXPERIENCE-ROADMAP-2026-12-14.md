@@ -1,0 +1,33 @@
+# Global benchmark and seamless experience roadmap — 14 December 2026
+
+## Product boundary
+The public Waithaka Ndegwa website is the personal professional identity, writing, work, passions, verified organisations and progress, individual opportunities, travel/media and engagement. The private Portal is an entity-aware executive operating workspace. Ubunifu owns structured learning, enterprise training, worksheets, institutional learning and incubation resources. Keep original articles and individual opportunities; do not duplicate Ubunifu's resource library or restore the old education biography. Retain private historical records; reconcile any future cross-organisation material transfer explicitly. No automatic transfer, republication or mailbox action.
+
+## Research evidence and decisions
+This review supplements the existing GLOBAL-BENCHMARK-100-2026-10-23.md rather than replacing its history.
+- Personal professional identity and clearly distinct work: https://www.tonyelumelu.com/ ; https://ankurwarikoo.com/ ; https://www.naomisimson.com/about ; https://jamesclear.com/about ; https://sive.rs/
+- Current interests, project links, writing and direct engagement: https://sive.rs/now ; https://seths.blog/
+- Whole-problem service design: https://www.gov.uk/service-manual/service-standard/point-2-solve-a-whole-problem
+- Linked projects, dependencies, triage and milestones: https://www.notion.com/help/guides ; https://linear.app/docs/triage ; https://linear.app/docs/project-milestones
+- AI integration and limits: https://platform.openai.com/docs/guides/conversation-state ; https://help.openai.com/en/articles/10169521-projects-in-chatgpt ; https://help.openai.com/en/articles/7260999-how-do-i-export-my-chatgpt-history-and-data ; https://help.openai.com/en/articles/9039756-billing-settings-in-chatgpt-vs-platform
+- Provider sync: https://developers.google.com/workspace/calendar/api/guides/sync ; https://learn.microsoft.com/en-us/graph/delta-query-overview
+- Accessibility/security/measurement: https://www.w3.org/TR/WCAG22/ ; https://owasp.org/www-project-application-security-verification-standard/ ; https://web.dev/articles/vitals
+- Public identity and retirement: https://developers.google.com/search/docs/appearance/structured-data/profile-page ; https://developers.google.com/search/docs/crawling-indexing/http-network-errors
+- Institution boundary: https://www.ubunifuinstitute.com/
+
+## Priorities — retain earlier acceptance requirements
+P0: public information architecture (proposed Home, About, My Thoughts, My Work, Opportunities, Contact and distinct Portal access); consolidate actual work, dated current priorities, verified roles and affiliations, selected projects, media and Goal 2030; no invented claims. Retire personal learning library. Keep contextual article support, human email tone and existing social branding.
+P0: one task-led Portal dashboard with today, action inbox, project dependencies, deadlines, entity switch, search and quick capture. Reuse existing modules rather than parallel duplicate stores. Establish master person/organisation/project links, explicit entity ownership, status and source, deduplicated intake, task-to-document/calendar/finance traceability. Read-only protected mailbox processing; each write requires exact user approval; no automated replies or forwards. 
+P0: AI workspace with local project/thread/file context, provider registry, OpenAI as lead and Claude review, optional other providers; human approvals, provider-specific consent, version history and cost controls. ChatGPT UI projects and API conversations are distinct; no native sync or shared subscription assumption. Support approved imports/exports and links where available.
+P1: documents, meetings, travel, correspondence, quotes/invoices/receipts and finance linked to the same project record; recurrence and reminders, permissions, private identity/renewal vault, explicit delivery states and reconciliations. No new autonomous external writes.
+P1: provider incremental sync cursors, retry/backoff, conflict review, deduplication and source timestamps; error/reconnect status; mobile camera, dictation, accessibility, deliberate offline capture with encrypted private data and conflict handling.
+P1: public projects/case studies, verified media and travel experiences, editorial provenance, opportunities freshness, structured Person/ProfilePage metadata and canonical links. Preserve existing original articles and personal opportunity filtering.
+Quality gates: WCAG 2.2 AA target with keyboard, focus, screen-reader and real-device review; field p75 LCP <= 2.5s, INP <= 200ms, CLS <= 0.1; test actual user journeys, no duplicate external actions, entity isolation, auditability, disaster recovery and backups. Measure actual production outcomes before declaring completion. Use reviewed approval actions, idempotency, redacted logs and least privilege. 
+
+## Implementation checkpoint
+This candidate retires /resources and descendants with HTTP 410 and an institutional direction rather than a false equivalent redirect; removes resource promotions, public publishing, search type, discovery and sitemap listings, and public resource links while keeping historical records privately. Watch, enterprise journeys, ordinary articles and individual opportunities remain. Old resource links in stored content are unwrapped in public presentation, not destructively rewritten. Existing approved newsletter snapshots and queued messages remain frozen. The private editorial legacy records remain accessible to their authorized owner for future reconciliation. Tests cover HTTP retirement and no download disclosure, private edit/archive, search exclusion, sitemap, discovery deletion and legacy links. 
+Dependencies: #478 corrected contact receipt and draft checks; prior production rollout succeeded but artifact evidence finalization failed. This candidate requires its own full CI and production acceptance; this roadmap is not a claim that all recommended features have been built. No learning record deleted or transferred to Ubunifu. 
+
+
+## 15 December 2026 — reconciliation note
+The historical recommendations above are retained for traceability. The owner’s later instruction controls: no public enterprise resource catalogue, institutional mirror or operational learning/intake on the personal website; direct official referrals only. This candidate restores the individual opportunity taxonomy, exact historical transfer audit and reviewed-source hold without changing saved records, eligibility, source publication or the new #515 boundary. Remaining roadmap items and earlier PRs are tracked separately; implementation and actual production acceptance are distinct.
