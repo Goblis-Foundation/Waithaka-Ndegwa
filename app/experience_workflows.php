@@ -72,7 +72,7 @@ function ux_clean_sitemap_entries(array $entries):array {
   $loc=$entry['loc']??null;if(!is_string($loc)||strlen($loc)>2048)continue;$parts=parse_url($loc);
   if(!$parts||isset($parts['query'])||isset($parts['fragment'])||isset($parts['user'])||isset($parts['pass']))continue;
   $path=$parts['path']??'';if(!preg_match('~^/(?:[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)?$~D',$path)||$loc!==url($path))continue;
-  if(preg_match('~^/(?:portal|write|client|app|storage|install|payments|consent|webhooks)(?:/|$)~',$path)||in_array($path,['/promote','/search','/opportunities/suggest','/opportunities/submit'],true)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence))(?:/|$)~',$path))continue;
+  if(preg_match('~^/(?:portal|write|client|app|storage|install|payments|consent|webhooks|resources)(?:/|$)~',$path)||in_array($path,['/promote','/search','/opportunities/suggest','/opportunities/submit'],true)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence))(?:/|$)~',$path))continue;
   $row=['loc'=>$loc];$last=$entry['lastmod']??null;
   if(is_string($last)&&preg_match('/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?$/D',$last)){
    $stamp=strtotime($last);$date=DateTimeImmutable::createFromFormat('!Y-m-d',substr($last,0,10),new DateTimeZone('UTC'));
@@ -108,7 +108,7 @@ function ux_primary_sitemap_entries():array {
  $entries=array_merge($entries,editorial_article_sitemap_entries());
  if(function_exists('app_sitemap_entries'))$entries=array_merge($entries,app_sitemap_entries());
  $entries=array_merge($entries,enterprise_sitemap(),opportunity_sitemap(),ux_sitemap_entries());
- if(ubie_public_state()['events'])$entries[]=['loc'=>url('/events')];
+ // Ubunifu publishes its own event directory; no personal-site mirror in the sitemap.
  return ux_clean_sitemap_entries($entries);
 }
 /** Offline contextual link checks. Absence from the sitemap does not prove a
@@ -131,7 +131,7 @@ function ux_contextual_links(string $source,string $html,array $inventory):array
   if(isset($p['host'])&&strtolower($p['host'])!==$host)continue;
   if(!isset($p['host'])&&!str_starts_with($href,'/')){$result['noncanonical']++;continue;}
   $path=$p['path']??'/';
-  if(preg_match('~^/(?:portal|write|client|app|storage|install|payments|consent|webhooks)(?:/|$)~i',$path)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence|submit|suggest))(?:/|$)~i',$path)){$result['private']++;continue;}
+  if(preg_match('~^/(?:portal|write|client|app|storage|install|payments|consent|webhooks|resources)(?:/|$)~i',$path)||preg_match('~^/(?:newsletter/(?:confirm|unsubscribe|preferences)|founders/follow-up|opportunities/(?:review|evidence|submit|suggest))(?:/|$)~i',$path)){$result['private']++;continue;}
   $canonical=url($path);
   if(isset($p['query'])||isset($p['user'])||isset($p['pass'])||str_contains($path,'%')||str_contains($path,'..')||isset($p['host'])&&(($p['scheme']??'')!==($origin['scheme']??'')||($p['port']??null)!==($origin['port']??null))){$result['noncanonical']++;continue;}
   if($canonical===$source)continue;
