@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/editorial_visibility.php';
+require_once __DIR__.'/opportunity_categories.php';
 
 /** Public discovery, private search reports, and an explicitly enabled notification outbox. */
 final class DiscoveryValidationException extends RuntimeException {}
@@ -99,7 +100,7 @@ function discovery_opportunity_document(array $r,?int $now=null): ?array {
     return ['id'=>'opportunity:'.$slug,'type'=>'opportunity','title'=>$title,
         'summary'=>(string)($a['standfirst']??$f['summary']??''),
         'body'=>plain_text((string)($a['content_html']??'')).' '.implode(' ',$text),
-        'keywords'=>(string)($f['type']??''),
+        'keywords'=>(string)($f['type']??'').' '.opportunity_public_category_label($f['type']??null),
         'url'=>url('/opportunities/'.$slug),'published_at'=>date('Y-m-d H:i:s',$published),
         'updated_at'=>date('Y-m-d H:i:s',(int)($r['public']['at']??$published)),'image'=>'',
         'status'=>ol_status(ol_public_record($r),$now)];
