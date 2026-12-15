@@ -1111,6 +1111,43 @@ try{
   ph_check(ph_request('/write/instructions?entity=all')['status']===404,'All-organisation instruction writes are unavailable');
   ph_check(comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Guidance saving does not invoke AI');
 
+
+  // Specialised studios reuse the exact organisation/task revision, never another entity.
+  foreach([['personal','email','PERSONAL-LETTER-GUIDANCE-FIXTURE'],['personal','meetings','PERSONAL-SPEECH-GUIDANCE-FIXTURE'],['goblis-foundation','meetings','FOUNDATION-SPEECH-GUIDANCE-FIXTURE'],['goblis-foundation','documents','FOUNDATION-DOCUMENT-GUIDANCE-FIXTURE'],['ubunifu-institute','documents','UBUNIFU-DOCUMENT-GUIDANCE-FIXTURE']]as[$studioEntity,$studioTask,$studioText]){
+   $studioPath='/write/instructions?entity='.$studioEntity.'&task='.$studioTask;
+   $studioSave=ph_form(ph_request($studioPath)['body'],'save-guidance')+['instructions'=>$studioText,'reason'=>'Synthetic specialised guidance','confirm'=>'1'];
+   ph_check(ph_request($studioPath,$studioSave)['status']===302,'Retain specialised task guidance');
+  }
+  $letterGuide=orgguide_bundle($actor,'personal','email');$foundationSpeechGuide=orgguide_bundle($actor,'goblis-foundation','meetings');
+  $letterGuidePage=ph_request($letterPath);$letterGuideForm=ph_form($letterGuidePage['body'],'infer');
+  ph_check(str_contains($letterGuidePage['body'],'PERSONAL-LETTER-GUIDANCE-FIXTURE')&&!str_contains($letterGuidePage['body'],'FOUNDATION-SPEECH-GUIDANCE-FIXTURE')&&$letterGuideForm['organisation_guidance_digest']===$letterGuide['digest'],'Personal letter shows exact personal correspondence guidance');
+  $letterGuideBefore=letter_owned($actor,$fid);$letterReceiptsBefore=comm_get('letter.ai.receipts.'.$actor);
+  $letterGuidePost=array_replace($letterGuideForm,['mode'=>'draft','selected'=>'Synthetic correspondence source','confirm'=>'1','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>$foundationSpeechGuide['digest']]);
+  ph_check(str_contains(ph_request($letterPath,$letterGuidePost)['body'],'Organisation instructions changed')&&letter_owned($actor,$fid)===$letterGuideBefore&&comm_get('letter.ai.receipts.'.$actor)===$letterReceiptsBefore,'Foreign guidance cannot enter a letter request');
+  $letterGuidePost['organisation_guidance_digest']=$letterGuide['digest'];$letterGuidePost['ai_consent']='0';
+  ph_check(str_contains(ph_request($letterPath,$letterGuidePost)['body'],'Confirm exact selected text')&&comm_get('letter.ai.receipts.'.$actor)===$letterReceiptsBefore,'Saved guidance does not waive provider consent');
+  $studioSpeech=speech_create($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic foundation speech','entity'=>'goblis-foundation','occasion'=>'Synthetic event','audience'=>'Synthetic audience','language'=>'English','minutes'=>'5','ideas'=>'Synthetic speech idea','confirm'=>'1']);
+  $studioSpeechPath='/write/speeches?id='.$studioSpeech['id'];$studioSpeechPage=ph_request($studioSpeechPath);$studioSpeechForm=ph_form($studioSpeechPage['body'],'infer');
+  ph_check(str_contains($studioSpeechPage['body'],'FOUNDATION-SPEECH-GUIDANCE-FIXTURE')&&!str_contains($studioSpeechPage['body'],'PERSONAL-SPEECH-GUIDANCE-FIXTURE')&&$studioSpeechForm['organisation_guidance_digest']===$foundationSpeechGuide['digest'],'Speech follows the retained record organisation');
+  $speechGuideBefore=comm_get('speech.ai.receipts.'.$actor);
+  $studioSpeechPost=array_replace($studioSpeechForm,['mode'=>'draft','provider'=>'openai','selected'=>'Synthetic speech source','confirm'=>'1','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>orgguide_bundle($actor,'personal','meetings')['digest']]);
+  ph_check(str_contains(ph_request($studioSpeechPath,$studioSpeechPost)['body'],'Organisation instructions changed')&&speech_owned($actor,$studioSpeech['id'])===$studioSpeech&&comm_get('speech.ai.receipts.'.$actor)===$speechGuideBefore,'Speech rejects foreign entity guidance before inference');
+  $guideDoc=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'goblis-foundation','title'=>'Synthetic guidance analysis source','storage_consent'=>'1'],'Synthetic original retained source','fixture-guided-analysis.txt');
+  $guideDocPath='/write/documents?id='.$guideDoc['id'];$guideDocPage=ph_request($guideDocPath);$guideDocForm=ph_form($guideDocPage['body'],'generate');$foundationDocGuide=orgguide_bundle($actor,'goblis-foundation','documents');
+  ph_check(str_contains($guideDocPage['body'],'FOUNDATION-DOCUMENT-GUIDANCE-FIXTURE')&&!str_contains($guideDocPage['body'],'UBUNIFU-DOCUMENT-GUIDANCE-FIXTURE')&&$guideDocForm['organisation_guidance_digest']===$foundationDocGuide['digest'],'Document guidance follows the saved source context');
+  $guideDocPost=array_replace($guideDocForm,['provider'=>'openai','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>orgguide_bundle($actor,'ubunifu-institute','documents')['digest']]);
+  ph_check(str_contains(ph_request($guideDocPath,$guideDocPost)['body'],'Organisation instructions changed')&&docbox_owned($actor,$guideDoc['id'])===$guideDoc,'Document rejects mismatched guidance before analysis');
+  $guideDocPost['organisation_guidance_digest']=$foundationDocGuide['digest'];$guideDocPost['ai_consent']='0';
+  ph_check(str_contains(ph_request($guideDocPath,$guideDocPost)['body'],'Confirm sending')&&docbox_owned($actor,$guideDoc['id'])===$guideDoc,'Document guidance cannot bypass selected source consent');
+  $guideDocPost['ai_consent']='1';
+  $syntheticInterpret=static function(array $r,array $source,string $bytes,string $provider,?array $guide)use($foundationDocGuide):string{
+   ph_check($guide===$foundationDocGuide&&$bytes==='Synthetic original retained source'&&$provider==='openai'&&$r['entity']==='goblis-foundation','Mock interpreter receives exact selected guidance and original bytes');
+   return 'Synthetic interpreted report; no external provider called.';
+  };
+  $guidedReport=docbox_generate($actor,$guideDoc['id'],$guideDocPost,$syntheticInterpret);
+  ph_check($guidedReport['report_organisation_guidance']===orgguide_metadata($foundationDocGuide)&&$guidedReport['state']==='draft'&&$guidedReport['sha256']===$guideDoc['sha256'],'Guided analysis retains revision provenance without changing original bytes or approving output');
+  ph_check(orgguide_text_source('plain selected text',null)==='plain selected text'&&json_decode(orgguide_text_source('selected text',$letterGuide),true,16,JSON_THROW_ON_ERROR)['owner_organisation_guidance']===$letterGuide['parts'],'Opt-in textual requests preserve exact guidance while unselected requests remain unchanged');
+
   $articleFixtureTitle='Synthetic article production fixture';
   db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,source_notes,status) VALUES(?,?,?,?,?,?,'draft')")->execute([$actor,$articleFixtureTitle,'article-production-'.bin2hex(random_bytes(6)),'Original summary','<p>Original supplied idea.</p><h2>Evidence</h2><p>Original section.</p>','PRIVATE-SOURCE-NOTES-FIXTURE']);$articleFixtureId=(int)db()->lastInsertId();
   try{
