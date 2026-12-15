@@ -6,7 +6,7 @@ require_once __DIR__.'/editorial_visibility.php';
 final class DiscoveryValidationException extends RuntimeException {}
 
 function discovery_types(): array {
-    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','resource'=>'Resources','video'=>'Watch','opportunity'=>'Opportunities'];
+    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','video'=>'Watch','opportunity'=>'Opportunities'];
 }
 
 function discovery_query(mixed $value): string {
@@ -55,14 +55,11 @@ function discovery_public_documents(): Generator {
     }
     if(function_exists('editorial_search_documents')) {
         foreach(editorial_search_documents() as $row) {
-            if(!is_array($row) || !in_array($row['type']??'', ['resource','video'],true))continue;
+            if(!is_array($row) || ($row['type']??'')!=='video')continue;
             $canonical=discovery_canonical_url((string)($row['url']??''));
             // The editorial hook is responsible for frozen-public projection. Recheck time and URL boundary here.
             $published=(string)($row['published_at']??'');
-            $templateSlug=basename((string)parse_url((string)$canonical,PHP_URL_PATH));
-            $builtin=($row['builtin']??false)===true && $row['type']==='resource' && function_exists('editorial_templates') && isset(editorial_templates()[$templateSlug]) && $canonical===url('/resources/'.$templateSlug);
-            if($canonical===null || (!$builtin && (!discovery_public_timestamp($published) || $published>$now)))continue;
-            if($builtin)$published='';
+            if($canonical===null || !discovery_public_timestamp($published) || $published>$now)continue;
             yield ['id'=>(string)($row['id']??$canonical),'type'=>$row['type'],'title'=>(string)($row['title']??''),
                 'summary'=>(string)($row['summary']??''),'body'=>(string)($row['body']??''),'keywords'=>'',
                 'url'=>$canonical,'published_at'=>$published,'updated_at'=>(string)($row['updated_at']??$published),'image'=>'','_public_hash'=>(string)($row['public_hash']??'')];
