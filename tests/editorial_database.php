@@ -12,35 +12,32 @@ function ed_edit(int $id,array $changes=[]): array {$row=editorial_writer_item($
 function ed_visible(string $needle): bool {return str_contains(editorial_json(editorial_search_documents()),$needle);}
 try{
     db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Synthetic editorial writer',$prefix.'@example.invalid',password_hash(bin2hex(random_bytes(12)),PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
-    $input=['title'=>'Synthetic resource','slug'=>$prefix.'-resource','summary'=>'Synthetic checklist for an isolated test.','content_html'=>'<h2>Question</h2><p>Record the question and the evidence needed before drawing a conclusion.</p>','published_at'=>date('Y-m-d H:i:s',time()-3600),'source_notes'=>'PRIVATE_SOURCE_CANARY','writer_note'=>'PRIVATE_PLAN_CANARY'];
-    $id=editorial_save_item('resource',$input,null,$actor);$owned[]=$id;
-    ed_check(editorial_public_item('resource',$input['slug'])===null&&!ed_visible($input['slug']),'A private resource is absent from public lookup and unified search');
-    ed_check(!str_contains(editorial_json(editorial_sitemap_entries()),$input['slug']),'Private resources are absent from the sitemap');
-    ed_check(!str_contains(editorial_writer_item($id)['draft_json'],'PRIVATE_SOURCE_CANARY'),'Private article fields are not copied into resource data');
-    ed_reject(fn()=>editorial_save_item('resource',ed_edit($id),$id,$actor,'publish'),'Publishing requires explicit approval');
-    editorial_save_item('resource',ed_edit($id,['publish_ack'=>'1']),$id,$actor,'publish');$public=editorial_public_item('resource',$input['slug']);
-    ed_check($public!==null&&$public['title']==='Synthetic resource'&&ed_visible($input['slug']),'An explicitly published due snapshot becomes publicly discoverable');
-    $snapshot=editorial_writer_item($id)['public_json'];$modified=$public['updated_at'];$version=editorial_writer_item($id)['row_version'];
-    editorial_save_item('resource',ed_edit($id,['title'=>'PRIVATE_DRAFT_CANARY','content_html'=>'<p>Private rewrite with useful unapproved draft text.</p>']),$id,$actor);
-    ed_check(editorial_writer_item($id)['public_json']===$snapshot&&editorial_public_item('resource',$input['slug'])['updated_at']===$modified,'Saving a working copy changes neither the approved snapshot nor its public date');
-    ed_check(!ed_visible('PRIVATE_DRAFT_CANARY')&&!str_contains(editorial_download_text(editorial_public_item('resource',$input['slug'])),'PRIVATE_DRAFT_CANARY'),'Search and downloads use the approved public version');
-    ed_reject(fn()=>editorial_save_item('resource',array_merge($input,['row_version'=>$version,'publish_ack'=>'1']),$id,$actor,'publish'),'A stale review cannot overwrite a newer working copy',EditorialConflictException::class);
-    ed_reject(fn()=>editorial_save_item('resource',ed_edit($id,['slug'=>$prefix.'-moved']),$id,$actor),'Published URLs remain stable');
-    editorial_save_item('resource',ed_edit($id,['title'=>'Reviewed resource update','publish_ack'=>'1']),$id,$actor,'publish');
-    ed_check(editorial_public_item('resource',$input['slug'])['title']==='Reviewed resource update','A fresh explicit publication replaces the public snapshot');
+
+    $input=['title'=>'Synthetic historical resource','slug'=>$prefix.'-resource','summary'=>'Synthetic historical worksheet.','content_html'=>'<h2>Question</h2><p>Record the evidence needed before drawing a conclusion.</p>','published_at'=>date('Y-m-d H:i:s',time()-3600)];
+    ed_reject(fn()=>editorial_save_item('resource',$input,null,$actor),'New personal resources are retired');
+    $snapshot=editorial_normalize_item('resource',$input,true);
+    $insert=db()->prepare('INSERT INTO editorial_items(item_type,slug,draft_json,public_json,publication_status,published_at,public_modified_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+    $insert->execute(['resource',$input['slug'],editorial_json($snapshot),editorial_json($snapshot),'published',$input['published_at'],$input['published_at'],$actor,$actor,editorial_now(),editorial_now()]);$id=(int)db()->lastInsertId();$owned[]=$id;
+    $before=editorial_writer_item($id);$version=$before['row_version'];
+    ed_check(editorial_public_item('resource',$input['slug'])===null&&editorial_public_items('resource',0)===[]&&!ed_visible($input['slug']),'Previously published resources are hidden from all public projections');
+    ed_check(!str_contains(editorial_json(editorial_sitemap_entries()),$input['slug']),'Retired resources are absent from the sitemap');
+    ed_reject(fn()=>editorial_save_item('resource',ed_edit($id,['publish_ack'=>'1']),$id,$actor,'publish'),'Explicit approval cannot republish a retired resource');
+    ed_check(editorial_writer_item($id)===$before,'Rejected public release preserves historical record exactly');
+    editorial_save_item('resource',ed_edit($id,['title'=>'PRIVATE_DRAFT_CANARY','content_html'=>'<p>Private retained correction only.</p>']),$id,$actor);
+    ed_check(editorial_writer_item($id)['public_json']===$before['public_json']&&!ed_visible('PRIVATE_DRAFT_CANARY'),'Existing private edits preserve historical snapshot and cannot expose it');
+    ed_reject(fn()=>editorial_save_item('resource',array_merge($input,['row_version'=>$version]),$id,$actor,'draft'),'Stale private edit rejected',EditorialConflictException::class);
+    ed_reject(fn()=>editorial_save_item('resource',ed_edit($id,['slug'=>$prefix.'-moved']),$id,$actor),'Historical published identity stays stable');
     editorial_save_item('resource',['row_version'=>editorial_writer_item($id)['row_version']],$id,$actor,'archive');
-    ed_check(editorial_public_item('resource',$input['slug'])===null&&!ed_visible($input['slug']),'Archiving removes a public resource and search entry');
-    editorial_save_item('resource',ed_edit($id,['title'=>'Private after archive']),$id,$actor);
-    ed_check(editorial_writer_item($id)['publication_status']==='archived','A draft save does not republish an archived item');
-    $future=array_merge($input,['slug'=>$prefix.'-scheduled','title'=>'Scheduled approved resource','published_at'=>date('Y-m-d H:i:s',time()+86400),'publish_ack'=>'1']);
-    $scheduled=editorial_save_item('resource',$future,null,$actor,'publish');$owned[]=$scheduled;
-    ed_check(editorial_public_item('resource',$future['slug'])===null&&!ed_visible($future['slug']),'Future approved content is absent from all public collections');
-    editorial_save_item('resource',ed_edit($scheduled,['title'=>'SCHEDULED_PRIVATE_CANARY']),$scheduled,$actor);
+    ed_check(editorial_writer_item($id)['publication_status']==='archived'&&editorial_public_item('resource',$input['slug'])===null,'Historical record may be archived without erasure');
+    $future=$input;$future['slug']=$prefix.'-scheduled';$future['published_at']=date('Y-m-d H:i:s',time()+86400);
+    $futureSnapshot=editorial_normalize_item('resource',$future,true);
+    $insert->execute(['resource',$future['slug'],editorial_json($futureSnapshot),editorial_json($futureSnapshot),'published',$future['published_at'],$future['published_at'],$actor,$actor,editorial_now(),editorial_now()]);$scheduled=(int)db()->lastInsertId();$owned[]=$scheduled;
     db()->prepare('UPDATE editorial_items SET published_at=? WHERE id=?')->execute([date('Y-m-d H:i:s',time()-10),$scheduled]);
-    ed_check(editorial_public_item('resource',$future['slug'])['title']==='Scheduled approved resource','When scheduled time arrives, the approved snapshot appears, not later private edits');
+    ed_check(editorial_public_item('resource',$future['slug'])===null&&!ed_visible($future['slug']),'Previously scheduled resource remains retired when its date arrives');
 
     db()->prepare('INSERT INTO journey_seasons(slug,title,venture_name,summary,baseline,phase,publication_status,published_at,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')->execute([$prefix.'-journey','Synthetic journey','Synthetic fixture venture','Only a fixture','No actual venture asserted','planning','draft',editorial_now(),$actor,editorial_now(),editorial_now()]);$seasonId=(int)db()->lastInsertId();
     $experiment=['title'=>'Synthetic planned test','slug'=>$prefix.'-experiment','summary'=>'A planned experiment, not an actual result.','season_id'=>$seasonId,'experiment_state'=>'planned','question'=>'What should be measured?','method'=>'Record the starting observation and its limits.','published_at'=>date('Y-m-d H:i:s',time()-60),'publish_ack'=>'1'];
+    ed_reject(fn()=>editorial_save_item('experiment',array_replace($experiment,['publish_ack'=>'0']),null,$actor,'publish'),'Active editorial experiments still require separate publication approval');
     $experimentId=editorial_save_item('experiment',$experiment,null,$actor,'publish');$owned[]=$experimentId;
     ed_check(editorial_public_experiments($seasonId)===[],'A public experiment cannot expose a private journey');
     db()->prepare("UPDATE journey_seasons SET publication_status='published' WHERE id=?")->execute([$seasonId]);
