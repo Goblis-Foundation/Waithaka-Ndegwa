@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/text_editor.php';
 require_once __DIR__.'/executive_ai.php';
 require_once __DIR__.'/article_studio.php';
+require_once __DIR__.'/content_preparation.php';
 
 function studio_ai_provider(mixed $value): string {
     if(!is_string($value)||!in_array($value,['openai','gemini'],true))throw new InvalidArgumentException('Choose OpenAI or Google Gemini.');return $value;
@@ -26,7 +27,7 @@ function studio_capture_fields(string $title,string $idea): array {
     return ['id'=>0,'title'=>$title,'content_html'=>workspace_rich_text($idea),'writer_note'=>'Captured in Studio. Check evidence, permissions and sources before publishing.'];
 }
 function studio_dispatch(string $path): bool {
-    if(executive_ai_dispatch($path)||article_studio_dispatch($path))return true;
+    if(executive_ai_dispatch($path)||article_studio_dispatch($path)||contentprep_dispatch($path))return true;
     if($path==='/write/mail-test'){
         require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
         $result=null;

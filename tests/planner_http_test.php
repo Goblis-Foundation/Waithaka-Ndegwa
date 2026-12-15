@@ -28,6 +28,7 @@ require_once dirname(__DIR__).'/app/action_inbox.php';
 require_once dirname(__DIR__).'/app/custom_jobs.php';
 require_once dirname(__DIR__).'/app/financial_planning.php';
 require_once dirname(__DIR__).'/app/workspace_reports.php';
+require_once dirname(__DIR__).'/app/studio.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
@@ -45,6 +46,7 @@ try{
  $email='program-http-'.bin2hex(random_bytes(8)).'@example.invalid';$password=bin2hex(random_bytes(20));db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Program HTTP fixture',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
  ph_check(ph_request('/write/ai')['status']===302,'Anonymous AI Operations Centre is private');
  ph_check(ph_request('/write/instructions')['status']===302,'Anonymous instruction spaces are private');
+ ph_check(ph_request('/write/studio/content')['status']===302,'Anonymous organisation content preparation is private');
  ph_check(ph_request('/write/voice/live')['status']===302&&ph_request('/write/voice/live/session',['action'=>'start'])['status']===302,'Anonymous live voice page and handshake are private');
  ph_check(ph_request('/write/meetings/room')['status']===302&&ph_request('/write/meetings/room/signature',['confirm'=>'1'])['status']===302,'Anonymous embedded meeting room and signature are private');
  ph_check(ph_request('/write/meetings/room/webex-token',['confirm'=>'1'])['status']===302,'Anonymous Webex guest issuance is private');
@@ -154,6 +156,7 @@ try{
  // A provider-labelled meeting can be prepared entirely locally, with no provider or AI request.
  ph_check(ph_request('/write/meetings/artifacts')['status']===403,'Non-owner cannot read or manage provider artifacts');
  ph_check(ph_request('/write/instructions')['status']===403,'Collaborator cannot read owner instruction spaces');
+ ph_check(ph_request('/write/studio/content')['status']===403,'Collaborator cannot use owner-only organisation content preparation');
  foreach(['/write/travel','/write/travel/output','/write/live-studio','/write/live-studio/output','/write/speeches','/write/speeches/output','/write/speeches/rehearse','/write/jobs','/write/jobs/output','/write/letters','/write/letters/output','/write/letters/archive','/write/knowledge','/write/relationships','/write/agreements','/write/document-library','/write/action-inbox','/write/finance','/write/finance?version=1&export=cash','/write/finance?overview=1','/write/finance?overview=1&overview_export=forecast']as$path)ph_check(ph_request($path)['status']===403,'Collaborator cannot read private travel and production records');
  $bridge=ph_request('/write/meetings/workbench?provider=zoom');ph_check($bridge['status']===200&&str_contains($bridge['body'],'Connected meeting workbench')&&str_contains($bridge['headers']['cache-control']??'','no-store'),'Private provider meeting workbench renders');
  $capture=ph_form($bridge['body'],'capture-manual');$capture+=['provider'=>'zoom','entity'=>'labl-group','title'=>'HTTP meeting provider fixture','date'=>'2026-12-11','notes'=>'Synthetic discussion for local capture only.'];
@@ -1111,6 +1114,79 @@ try{
   ph_check(ph_request('/write/instructions?entity=all')['status']===404,'All-organisation instruction writes are unavailable');
   ph_check(comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Guidance saving does not invoke AI');
 
+
+  // Specialised studios reuse the exact organisation/task revision, never another entity.
+  foreach([['personal','email','PERSONAL-LETTER-GUIDANCE-FIXTURE'],['personal','meetings','PERSONAL-SPEECH-GUIDANCE-FIXTURE'],['goblis-foundation','meetings','FOUNDATION-SPEECH-GUIDANCE-FIXTURE'],['goblis-foundation','documents','FOUNDATION-DOCUMENT-GUIDANCE-FIXTURE'],['ubunifu-institute','documents','UBUNIFU-DOCUMENT-GUIDANCE-FIXTURE']]as[$studioEntity,$studioTask,$studioText]){
+   $studioPath='/write/instructions?entity='.$studioEntity.'&task='.$studioTask;
+   $studioSave=ph_form(ph_request($studioPath)['body'],'save-guidance')+['instructions'=>$studioText,'reason'=>'Synthetic specialised guidance','confirm'=>'1'];
+   ph_check(ph_request($studioPath,$studioSave)['status']===302,'Retain specialised task guidance');
+  }
+  $letterGuide=orgguide_bundle($actor,'personal','email');$foundationSpeechGuide=orgguide_bundle($actor,'goblis-foundation','meetings');
+  $letterGuidePage=ph_request($letterPath);$letterGuideForm=ph_form($letterGuidePage['body'],'infer');
+  ph_check(str_contains($letterGuidePage['body'],'PERSONAL-LETTER-GUIDANCE-FIXTURE')&&!str_contains($letterGuidePage['body'],'FOUNDATION-SPEECH-GUIDANCE-FIXTURE')&&$letterGuideForm['organisation_guidance_digest']===$letterGuide['digest'],'Personal letter shows exact personal correspondence guidance');
+  $letterGuideBefore=letter_owned($actor,$fid);$letterReceiptsBefore=comm_get('letter.ai.receipts.'.$actor);
+  $letterGuidePost=array_replace($letterGuideForm,['mode'=>'draft','selected'=>'Synthetic correspondence source','confirm'=>'1','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>$foundationSpeechGuide['digest']]);
+  ph_check(str_contains(ph_request($letterPath,$letterGuidePost)['body'],'Organisation instructions changed')&&letter_owned($actor,$fid)===$letterGuideBefore&&comm_get('letter.ai.receipts.'.$actor)===$letterReceiptsBefore,'Foreign guidance cannot enter a letter request');
+  $letterGuidePost['organisation_guidance_digest']=$letterGuide['digest'];$letterGuidePost['ai_consent']='0';
+  ph_check(str_contains(ph_request($letterPath,$letterGuidePost)['body'],'Confirm exact selected text')&&comm_get('letter.ai.receipts.'.$actor)===$letterReceiptsBefore,'Saved guidance does not waive provider consent');
+  $studioSpeech=speech_create($actor,['request_id'=>bin2hex(random_bytes(16)),'title'=>'Synthetic foundation speech','entity'=>'goblis-foundation','occasion'=>'Synthetic event','audience'=>'Synthetic audience','language'=>'English','minutes'=>'5','ideas'=>'Synthetic speech idea','confirm'=>'1']);
+  $studioSpeechPath='/write/speeches?id='.$studioSpeech['id'];$studioSpeechPage=ph_request($studioSpeechPath);$studioSpeechForm=ph_form($studioSpeechPage['body'],'infer');
+  ph_check(str_contains($studioSpeechPage['body'],'FOUNDATION-SPEECH-GUIDANCE-FIXTURE')&&!str_contains($studioSpeechPage['body'],'PERSONAL-SPEECH-GUIDANCE-FIXTURE')&&$studioSpeechForm['organisation_guidance_digest']===$foundationSpeechGuide['digest'],'Speech follows the retained record organisation');
+  $speechGuideBefore=comm_get('speech.ai.receipts.'.$actor);
+  $studioSpeechPost=array_replace($studioSpeechForm,['mode'=>'draft','provider'=>'openai','selected'=>'Synthetic speech source','confirm'=>'1','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>orgguide_bundle($actor,'personal','meetings')['digest']]);
+  ph_check(str_contains(ph_request($studioSpeechPath,$studioSpeechPost)['body'],'Organisation instructions changed')&&speech_owned($actor,$studioSpeech['id'])===$studioSpeech&&comm_get('speech.ai.receipts.'.$actor)===$speechGuideBefore,'Speech rejects foreign entity guidance before inference');
+  $guideDoc=docbox_store($actor,['request_id'=>bin2hex(random_bytes(16)),'entity'=>'goblis-foundation','title'=>'Synthetic guidance analysis source','storage_consent'=>'1'],'Synthetic original retained source','fixture-guided-analysis.txt');
+  $guideDocPath='/write/documents?id='.$guideDoc['id'];$guideDocPage=ph_request($guideDocPath);$guideDocForm=ph_form($guideDocPage['body'],'generate');$foundationDocGuide=orgguide_bundle($actor,'goblis-foundation','documents');
+  ph_check(str_contains($guideDocPage['body'],'FOUNDATION-DOCUMENT-GUIDANCE-FIXTURE')&&!str_contains($guideDocPage['body'],'UBUNIFU-DOCUMENT-GUIDANCE-FIXTURE')&&$guideDocForm['organisation_guidance_digest']===$foundationDocGuide['digest'],'Document guidance follows the saved source context');
+  $guideDocPost=array_replace($guideDocForm,['provider'=>'openai','ai_consent'=>'1','include_organisation_guidance'=>'1','organisation_guidance_digest'=>orgguide_bundle($actor,'ubunifu-institute','documents')['digest']]);
+  ph_check(str_contains(ph_request($guideDocPath,$guideDocPost)['body'],'Organisation instructions changed')&&docbox_owned($actor,$guideDoc['id'])===$guideDoc,'Document rejects mismatched guidance before analysis');
+  $guideDocPost['organisation_guidance_digest']=$foundationDocGuide['digest'];$guideDocPost['ai_consent']='0';
+  ph_check(str_contains(ph_request($guideDocPath,$guideDocPost)['body'],'Confirm sending')&&docbox_owned($actor,$guideDoc['id'])===$guideDoc,'Document guidance cannot bypass selected source consent');
+  $guideDocPost['ai_consent']='1';
+  $syntheticInterpret=static function(array $r,array $source,string $bytes,string $provider,?array $guide)use($foundationDocGuide):string{
+   ph_check($guide===$foundationDocGuide&&$bytes==='Synthetic original retained source'&&$provider==='openai'&&$r['entity']==='goblis-foundation','Mock interpreter receives exact selected guidance and original bytes');
+   return 'Synthetic interpreted report; no external provider called.';
+  };
+  $guidedReport=docbox_generate($actor,$guideDoc['id'],$guideDocPost,$syntheticInterpret);
+  ph_check($guidedReport['report_organisation_guidance']===orgguide_metadata($foundationDocGuide)&&$guidedReport['state']==='draft'&&$guidedReport['sha256']===$guideDoc['sha256'],'Guided analysis retains revision provenance without changing original bytes or approving output');
+  ph_check(orgguide_text_source('plain selected text',null)==='plain selected text'&&json_decode(orgguide_text_source('selected text',$letterGuide),true,16,JSON_THROW_ON_ERROR)['owner_organisation_guidance']===$letterGuide['parts'],'Opt-in textual requests preserve exact guidance while unselected requests remain unchanged');
+
+
+  // Organisation content preparation is a private text suggestion, not a mailbox or publishing workflow.
+  foreach([['goblis-foundation','email','FOUNDATION-OUTREACH-FIXTURE'],['goblis-foundation','social','FOUNDATION-SOCIAL-FIXTURE'],['ubunifu-institute','social','UBUNIFU-SOCIAL-FIXTURE']]as[$contentEntity,$contentTask,$contentText]){
+   $contentGuidePath='/write/instructions?entity='.$contentEntity.'&task='.$contentTask;
+   $contentSave=ph_form(ph_request($contentGuidePath)['body'],'save-guidance')+['instructions'=>$contentText,'reason'=>'Synthetic content guidance','confirm'=>'1'];
+   ph_check(ph_request($contentGuidePath,$contentSave)['status']===302,'Retain scoped content guidance');
+  }
+  $contentPath='/write/studio/content?entity=goblis-foundation&task=email';$contentPage=ph_request($contentPath);$contentForm=ph_form($contentPage['body'],'prepare-content');
+  $contentGuide=orgguide_bundle($actor,'goblis-foundation','email');
+  ph_check($contentPage['status']===200&&str_contains($contentPage['headers']['cache-control']??'','no-store')&&str_contains($contentPage['body'],'FOUNDATION-OUTREACH-FIXTURE')&&!str_contains($contentPage['body'],'UBUNIFU-SOCIAL-FIXTURE')&&$contentForm['organisation_guidance_digest']===$contentGuide['digest'],'Private Studio presents exact entity and task instructions');
+  $contentBefore=comm_get(contentprep_receipt_key($actor));$contentMail=(int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn();$contentPosts=(int)db()->query('SELECT COUNT(*) FROM posts')->fetchColumn();
+  $contentPost=array_replace($contentForm,['mode'=>'draft','selected_text'=>'Synthetic new outreach source','include_organisation_guidance'=>'1','new_outreach_only'=>'1','ai_consent'=>'1']);
+  ph_check(str_contains(ph_request($contentPath,array_replace($contentPost,['ai_consent'=>'0']))['body'],'Confirm sharing')&&comm_get(contentprep_receipt_key($actor))===$contentBefore,'Explicit AI consent required');
+  ph_check(str_contains(ph_request($contentPath,array_replace($contentPost,['new_outreach_only'=>'0']))['body'],'new outreach only')&&comm_get(contentprep_receipt_key($actor))===$contentBefore,'Incoming correspondence is not an eligible outreach request');
+  ph_check(str_contains(ph_request($contentPath,array_replace($contentPost,['entity'=>'ubunifu-institute']))['body'],'scope changed')&&comm_get(contentprep_receipt_key($actor))===$contentBefore,'Submitted entity must match the exact route');
+  ph_check(str_contains(ph_request($contentPath,array_replace($contentPost,['organisation_guidance_digest'=>orgguide_bundle($actor,'ubunifu-institute','social')['digest']]))['body'],'Organisation instructions changed')&&comm_get(contentprep_receipt_key($actor))===$contentBefore,'Reject another organisation or task guidance');
+  ph_check(ph_request($contentPath,array_replace($contentPost,['csrf'=>'bad']))['status']===419,'Content preparation requires CSRF');
+  $contentSocialPath='/write/studio/content?entity=ubunifu-institute&task=social';$contentSocial=ph_request($contentSocialPath);$contentSocialForm=ph_form($contentSocial['body'],'prepare-content');
+  ph_check(str_contains($contentSocial['body'],'UBUNIFU-SOCIAL-FIXTURE')&&!str_contains($contentSocial['body'],'FOUNDATION-SOCIAL-FIXTURE')&&str_contains($contentSocial['body'],'Threads'),'Social copy uses the selected organisation and includes Threads');
+  ph_check(str_contains(ph_request($contentPath,array_replace($contentPost,['request_token'=>$contentSocialForm['request_token']]))['body'],'another organisation or task'),'A form token cannot cross organisations or task types');
+  $contentPrepared=contentprep_prepare($actor,'goblis-foundation','email',$contentPost,time());
+  $contentSource=json_decode($contentPrepared['source'],true,32,JSON_THROW_ON_ERROR);
+  ph_check($contentPrepared['provider']==='openai'&&$contentSource['selected_source']==='Synthetic new outreach source'&&$contentSource['owner_organisation_guidance']===$contentGuide['parts']&&!str_contains($contentPrepared['source'],'UBUNIFU-SOCIAL-FIXTURE'),'Only exact selected text and current scoped guidance reach the prepared lead request');
+  $contentAudit=contentprep_prepare($actor,'goblis-foundation','email',array_replace($contentPost,['mode'=>'audit','include_organisation_guidance'=>'0']),time());
+  ph_check($contentAudit['provider']==='anthropic'&&$contentAudit['source']==='Synthetic new outreach source'&&$contentAudit['guidance']===null,'Claude independent review has no implicit guidance attachment');
+  $contentDisabled=ph_request($contentPath,$contentPost);
+  ph_check(str_contains($contentDisabled['body'],'not enabled for executive requests')&&comm_get(contentprep_receipt_key($actor))===$contentBefore,'Disabled runtime cannot reserve a billable content request');
+  contentprep_reserve($actor,$contentPrepared,time());$contentId=$contentPrepared['request']['id'];
+  $contentDuplicate=false;try{contentprep_reserve($actor,$contentPrepared,time());}catch(InvalidArgumentException){$contentDuplicate=true;}
+  ph_check($contentDuplicate,'Reserved content request cannot be attempted twice');
+  contentprep_finish($actor,$contentId,'unconfirmed',null);
+  $contentReceipt=comm_get(contentprep_receipt_key($actor))[$contentId];
+  ph_check($contentReceipt['state']==='unconfirmed'&&$contentReceipt['organisation_guidance']===orgguide_metadata($contentGuide)&&!isset($contentReceipt['source'],$contentReceipt['text'])&&$contentReceipt['source_hash']===hash('sha256',$contentPrepared['source']),'Synthetic receipt retains provenance and unconfirmed outcome without retaining content');
+  ph_check((int)db()->query('SELECT COUNT(*) FROM email_outbox')->fetchColumn()===$contentMail&&(int)db()->query('SELECT COUNT(*) FROM posts')->fetchColumn()===$contentPosts&&comm_get('executive.ai.receipts.'.$actor)===$beforeAi,'Content preparation fixtures never queue mail, write an article or invoke a provider');
+  db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.contentprep_receipt_key($actor)]);
+
   $articleFixtureTitle='Synthetic article production fixture';
   db()->prepare("INSERT INTO posts(user_id,title,slug,standfirst,content_html,source_notes,status) VALUES(?,?,?,?,?,?,'draft')")->execute([$actor,$articleFixtureTitle,'article-production-'.bin2hex(random_bytes(6)),'Original summary','<p>Original supplied idea.</p><h2>Evidence</h2><p>Original section.</p>','PRIVATE-SOURCE-NOTES-FIXTURE']);$articleFixtureId=(int)db()->lastInsertId();
   try{
@@ -1593,7 +1669,7 @@ try{
  echo 'Program and trusted-device HTTP checks: '.$checks.' passed.'.PHP_EOL;
 }finally{
  ph_expire_sessions();
- if($actor){foreach(['actionplan.preference.','letter.ai.receipts.','letter.profile.','speech.ai.receipts.','chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(array_merge(comm_records('document.inbox.'.$actor,200),comm_records('letter.copy.'.$actor,200))as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['organisation.guidance.','finance.period.','actionplan.record.','document.library.','agreement.record.','relationship.record.','letter.copy.','letter.folder.','letter.signature.','customjob.profile.','customjob.rate.','customjob.job.','customjob.identity.','speech.record.','field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
+ if($actor){foreach(['contentprep.receipts.','actionplan.preference.','letter.ai.receipts.','letter.profile.','speech.ai.receipts.','chatgpt.launchpad.','chatgpt.bridge.policy.','continuity.preview.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.$actor]);db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.planner.commitment.preview.'.$actor]);foreach(array_merge(comm_records('document.inbox.'.$actor,200),comm_records('letter.copy.'.$actor,200))as$d){if(($d['driver']??'')==='local'&&preg_match('~^release-proofs/executive-documents/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}-[a-f0-9]{64}\\.bin$~D',(string)($d['storage_key']??''))){$p=dirname(__DIR__).'/storage/'.$d['storage_key'];if(is_file($p))unlink($p);}}foreach(['organisation.guidance.','finance.period.','actionplan.record.','document.library.','agreement.record.','relationship.record.','letter.copy.','letter.folder.','letter.signature.','customjob.profile.','customjob.rate.','customjob.job.','customjob.identity.','speech.record.','field.trip.','field.session.','document.inbox.','document.program.receipt.','planner.import.','followup.commitment.','followup.briefing.','executive.project.','planner.series.','continuity.receipt.']as$prefix)db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.'.$prefix.$actor.'.%']);foreach(['trusted','session']as$prefix)foreach(comm_records($prefix,2000)as$r)if((int)($r['user']??0)===$actor)db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$prefix.'.'.$r['id']]);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.planner.item.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.notes.'.$actor.'.%']);db()->prepare('DELETE FROM settings WHERE setting_key LIKE ?')->execute(['communication.meeting.workbench.'.$actor.'.%']);db()->prepare('DELETE FROM users WHERE id=?')->execute([$actor]);}
  if(is_file($jar))unlink($jar);
 }
 
