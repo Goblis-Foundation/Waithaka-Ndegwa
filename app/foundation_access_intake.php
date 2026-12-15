@@ -65,19 +65,11 @@ function wfa_page(mixed $page):array {
 }
 function wfa_public_dispatch(string $path):bool {
     if($path!=='/ubunifu/access')return false;
-    journeys_method(['GET','HEAD','POST']);private_response_headers();
-    $error='';$values=[];$receipt=$_SESSION['wfa_receipt']??'';unset($_SESSION['wfa_receipt']);
-    if(is_post()){
-        journeys_verify_csrf();$values=array_intersect_key($_POST,array_flip(['name','email','location','title','problem','solution','evidence','learning','privacy_ack']));
-        try{
-            if(!journeys_rate_limit('foundation-intake-ip',ip_hash(),6))throw new InvalidArgumentException('Too many requests. Try again later.');
-            $v=wfa_values($_POST);
-            if(!journeys_rate_limit('foundation-intake-email',$v['email'],4,86400))throw new InvalidArgumentException('Too many requests. Try again later.');
-            $r=wfa_submit($_POST,(string)app_config('app_key'));$_SESSION['wfa_receipt']='WFA-'.strtoupper(substr($r['id'],0,20));redirect(url($path));
-        }catch(InvalidArgumentException $e){http_response_code(422);$error=$e->getMessage();}
-        catch(Throwable $e){http_response_code(503);error_log('Foundation intake unavailable: '.get_class($e));$error='The request could not be saved. Please try again later.';}
-    }
-    render('foundation_access_request',['page'=>'opportunities','privatePage'=>true,'suppressAnalytics'=>true,'values'=>$values,'error'=>$error,'receipt'=>is_string($receipt)?$receipt:'','seo'=>['title'=>'Request Foundation Course access · Waithaka Ndegwa','description'=>'Submit an innovation idea for private review.','canonical'=>url($path),'robots'=>'noindex,nofollow']]);return true;
+    private_response_headers();
+    journeys_method(['GET','HEAD']);
+    // Existing approved sponsorship records remain in the private owner queue.
+    // New enterprise applications belong to the official Institute platform.
+    header('Location: https://www.ubunifuinstitute.com/',true,301);return true;
 }
 function wfa_owner_dispatch(int $uid):bool {
     $error='';$page=$_GET['page']??1;
