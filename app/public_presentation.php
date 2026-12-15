@@ -26,9 +26,29 @@ function wn_navigation_external_href(string $href): bool {
     return !in_array($normalise($host),array_unique($internal),true);
 }
 
+/** Exact institutional routes retired from the personal site. Empty string
+ * means remove a legacy resource hyperlink without changing its historic words
+ * or pretending an equivalent worksheet exists elsewhere. */
+function wn_institutional_retired_href(string $href):?string {
+    $decoded=html_entity_decode(trim($href),ENT_QUOTES|ENT_HTML5,'UTF-8');
+    if($decoded===''||preg_match('/[\x00-\x20\x7f\\\\]/',$decoded))return null;
+    $parts=parse_url(str_starts_with($decoded,'//')?'https:'.$decoded:$decoded);
+    if(!is_array($parts)||isset($parts['user'])||isset($parts['pass']))return null;
+    if(isset($parts['host'])){
+        if(!in_array(strtolower((string)($parts['scheme']??'')),['http','https'],true)||wn_navigation_external_href($decoded))return null;
+    }elseif(!str_starts_with($decoded,'/')||str_starts_with($decoded,'//'))return null;
+    $path=$parts['path']??'';
+    if($path==='/resources'||str_starts_with($path,'/resources/'))return '';
+    if($path==='/ubunifu'&&($parts['fragment']??'')==='jikimu-access')return 'https://www.goblisfoundation.org/join-jikimu/';
+    if(in_array($path,['/ubunifu','/ubunifu/access'],true))return 'https://www.ubunifuinstitute.com/';
+    if($path==='/events')return 'https://www.ubunifuinstitute.com/network/events';
+    return null;
+}
+
 /** Resolve only an explicitly retired, already redirected public route.
  * Do not touch private paths, query strings, fragments or third-party URLs. */
 function wn_navigation_current_href(string $href):?string {
+    $institution=wn_institutional_retired_href($href);if($institution!==null)return $institution;
     $decoded=html_entity_decode(trim($href),ENT_QUOTES|ENT_HTML5,'UTF-8');
     if(str_starts_with($decoded,'/')&&!str_starts_with($decoded,'//'))return wn_retired_public_path($decoded);
     if(!preg_match('~^(?:https?://|//)~i',$decoded)||preg_match('/[\x00-\x20\x7f\\\\]/',$decoded))return null;
@@ -66,12 +86,12 @@ REGEX;
                 if($name==='rel'&&$value!==null)$rels[]=(string)$value;
             }
         }
-        $external=in_array($tag,['a','area'],true)&&$href!==null&&wn_navigation_external_href($href);
         $currentHref=in_array($tag,['a','area'],true)&&$href!==null?wn_navigation_current_href($href):null;
+        $external=in_array($tag,['a','area'],true)&&$href!==null&&wn_navigation_external_href($currentHref??$href);
         $rebuilt=preg_replace_callback($attributes,static function(array $attribute)use($external,$currentHref):string{
             $name=strtolower($attribute['name']??'');
             if($name==='target'||($external&&$name==='rel'))return '';
-            if($name==='href'&&$currentHref!==null)return ' href="'.htmlspecialchars($currentHref,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"';
+            if($name==='href'&&$currentHref!==null)return $currentHref===''?'':' href="'.htmlspecialchars($currentHref,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"';
             return $attribute[0];
         },$match[0]);
         if($rebuilt===null)return $match[0];
