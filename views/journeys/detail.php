@@ -1,7 +1,7 @@
 <section class="journey-hero journey-detail-hero"><div class="container">
   <a class="journey-back" href="<?=e(url('/startup-journeys'))?>">← All Startup Journeys</a>
   <div class="journey-meta"><span class="journey-badge"><?=e(journeys_phases()[$season['phase']]??$season['phase'])?></span><span><?=e($season['venture_name'])?></span><?php if($season['started_on']):?><span>Started <?=e(format_date($season['started_on']))?></span><?php endif;?></div>
-  <h1><?=e($season['title'])?></h1><p class="journey-lead"><?=e($season['summary'])?></p>
+  <h1><?=e($season['title'])?></h1><p class="journey-lead"><?=e($season['summary'])?></p><p>Shared as an inspirational editorial account, not an incubation or training service. For enterprise support, visit <a href="https://www.ubunifuinstitute.com/">Ubunifu Institute</a>.</p>
   <div class="journey-actions"><a class="button" href="#chapters">Read the chapters ↓</a><a class="text-link" href="<?=e(url('/newsletter'))?>">Follow this writing →</a></div>
 </div></section>
 <section class="section"><div class="container journey-detail-grid">
