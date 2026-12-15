@@ -15,7 +15,7 @@ function comm_mail_read(int $uid,string $id='',?callable $transport=null): array
 function comm_mail_mime(string $to,string $subject,string $body,string $name='',string $from=''): string {
     if(!filter_var($to,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$to.$subject)||mb_strlen($subject)>180||trim($subject)===''||mb_strlen($body)>12000||trim($body)==='')throw new InvalidArgumentException('Enter a valid recipient, subject and message.');
     if($from!==''&&(!filter_var($from,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$from)))throw new InvalidArgumentException('Confirm the sender mailbox again.');
-    $html=email_design($subject,'<p>'.nl2br(e($body)).'</p>',['name'=>$name]);$boundary='wn-'.bin2hex(random_bytes(16));$encoded='=?UTF-8?B?'.base64_encode($subject).'?=';
+    $html=email_design($subject,'<p>'.nl2br(e($body)).'</p>',['name'=>$name,'kind'=>'personal']);$boundary='wn-'.bin2hex(random_bytes(16));$encoded='=?UTF-8?B?'.base64_encode($subject).'?=';
     return ($from!==''?'From: '.$from."\r\n":'').'To: '.$to."\r\nSubject: ".$encoded."\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"".$boundary."\"\r\n\r\n--".$boundary."\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode(email_design_text($html)),76,"\r\n").'--'.$boundary."\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($html),76,"\r\n").'--'.$boundary."--\r\n";
 }
 function comm_mail_draft(int $uid,array $input): array {

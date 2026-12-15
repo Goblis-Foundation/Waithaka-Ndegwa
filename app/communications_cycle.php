@@ -120,8 +120,8 @@ function communications_cycle_email_values(string $date,array $posts): ?array {
  if(!$items)return null;
  $title='Weekly My Thoughts · '.$date;
  return ['title'=>$title,'subject'=>'This week in My Thoughts · '.$date,
-  'preheader'=>'Reviewed writing and practical lessons from Waithaka Ndegwa.',
-  'body_html'=>'<p>Here is this week’s published writing. Follow the links for the full context and original publication dates.</p>'
+  'preheader'=>'A few ideas and lessons from my writing this week.',
+  'body_html'=>'<p>I thought I would share a few things I have published this week. I hope you find an idea or perspective that is useful to you. The links take you to the full articles and their original publication dates.</p>'
      .'<ul>'.implode('',$items).'</ul>'
      .'<p><a href="'.htmlspecialchars(url('/newsletter/preferences/request'),ENT_QUOTES,'UTF-8').'">Manage email preferences</a></p>',
   'source_post_id'=>null];
