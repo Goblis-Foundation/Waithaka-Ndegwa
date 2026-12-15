@@ -159,6 +159,7 @@ function editorial_sync_discovery(): void {
 }
 function editorial_save_item(string $type,array $input,?int $id,int $actor,string $action='draft'): int {
     if(!in_array($action,['draft','publish','archive'],true))throw new EditorialValidationException('Choose a valid editorial action.');
+    if($type==='resource'&&(!$id||$action==='publish'))throw new EditorialValidationException('Resource creation and publication belong to Ubunifu Institute. Existing private records are retained.');
     $expected=editorial_row_version($input['row_version']??0);
     if($action==='publish'&&!editorial_checked($input['publish_ack']??false))throw new EditorialValidationException('Confirm that this exact content and its public evidence may be published.');
     if($action==='archive'&&!$id)throw new EditorialValidationException('Save the item before archiving it.');
@@ -202,18 +203,19 @@ function editorial_watch_valid(array $item): bool {
         &&is_array($item['thumbnail_asset']??null)&&editorial_asset_current($item['thumbnail_asset'],'image');
 }
 function editorial_public_projection(array $row): ?array {
+    if(($row['item_type']??null)==='resource')return null;
     $snapshot=editorial_decode($row['public_json']??null);if(empty($snapshot['title'])||empty($snapshot['summary']))return null;
     if($row['item_type']==='watch'&&!editorial_watch_valid($snapshot))return null;
     return array_merge($snapshot,['id'=>(int)$row['id'],'type'=>$row['item_type'],'slug'=>$row['slug'],'published_at'=>$row['published_at'],'updated_at'=>$row['public_modified_at'],'builtin'=>false]);
 }
 function editorial_public_items(string $type,int $limit=1000): array {
-    if(!in_array($type,['resource','watch'],true))throw new EditorialValidationException('Choose a public editorial collection.');
+    if($type==='resource')return [];
+    if($type!=='watch')throw new EditorialValidationException('Choose a public editorial collection.');
     $q=db()->prepare("SELECT id,item_type,slug,public_json,published_at,public_modified_at FROM editorial_items WHERE item_type=? AND publication_status='published' AND published_at IS NOT NULL AND published_at<=? ORDER BY published_at DESC,id DESC".($limit>0?' LIMIT '.min(10000,$limit):''));$q->execute([$type,editorial_now()]);
     $result=[];while($row=$q->fetch()){if($item=editorial_public_projection($row))$result[]=$item;}return $result;
 }
 function editorial_public_item(string $type,string $slug): ?array {
-    if($type==='resource'&&isset(editorial_templates()[$slug]))return editorial_templates()[$slug];
-    if(!in_array($type,['resource','watch'],true))return null;
+    if($type!=='watch')return null;
     $q=db()->prepare("SELECT id,item_type,slug,public_json,published_at,public_modified_at FROM editorial_items WHERE item_type=? AND slug=? AND publication_status='published' AND published_at IS NOT NULL AND published_at<=? LIMIT 1");$q->execute([$type,$slug,editorial_now()]);$row=$q->fetch();return $row?editorial_public_projection($row):null;
 }
 function editorial_public_experiments(int $seasonId): array {
@@ -227,12 +229,12 @@ function editorial_download_text(array $item): string {
 }
 /** Uncapped full public inventory for accurate unified search counts and pagination. */
 function editorial_search_documents(): array {
-    $documents=[];$resources=array_merge(array_values(editorial_templates()),editorial_public_items('resource',0));
-    foreach(array_merge($resources,editorial_public_items('watch',0)) as $item){$video=$item['type']==='watch';$documents[]=['id'=>($video?'watch:':'resource:').$item['id'],'type'=>$video?'video':'resource','title'=>$item['title'],'summary'=>$item['summary'],'body'=>$video?$item['transcript']:plain_text($item['content_html']),'url'=>url(($video?'/watch/':'/resources/').$item['slug']),'published_at'=>$item['published_at'],'updated_at'=>$item['updated_at'],'builtin'=>(bool)($item['builtin']??false),'public_hash'=>hash('sha256',editorial_json($item))];}
+    $documents=[];
+    foreach(editorial_public_items('watch',0) as $item){$documents[]=['id'=>'watch:'.$item['id'],'type'=>'video','title'=>$item['title'],'summary'=>$item['summary'],'body'=>$item['transcript'],'url'=>url('/watch/'.$item['slug']),'published_at'=>$item['published_at'],'updated_at'=>$item['updated_at'],'builtin'=>false,'public_hash'=>hash('sha256',editorial_json($item))];}
     return $documents;
 }
 function editorial_sitemap_entries(): array {
-    $entries=[['loc'=>url('/professional-information')],['loc'=>url('/start-here')],['loc'=>url('/resources')],['loc'=>url('/watch')]];
+    $entries=[['loc'=>url('/professional-information')],['loc'=>url('/start-here')],['loc'=>url('/watch')]];
     foreach(editorial_search_documents() as $document){$entry=['loc'=>$document['url']];if($document['updated_at'])$entry['lastmod']=date(DATE_ATOM,strtotime($document['updated_at']));$entries[]=$entry;}return $entries;
 }
 function editorial_watch_schema(array $item): array {
