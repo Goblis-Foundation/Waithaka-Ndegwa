@@ -22,5 +22,6 @@ ist_check(!professional_retired_story_material($intro)&&count(professional_focus
 ist_check(professional_retired_story_material('<p>Bosco Boys</p>')&&professional_retired_story_material('/assets/images/journey/early-learning-480w.webp'),'Stale schooling text and image reference are detected before republication.');
 foreach(['early-learning.webp','early-learning-480w.webp']as$image)ist_check(!is_file(dirname(__DIR__).'/assets/images/journey/'.$image),'Retired photo is absent from active source: '.$image);
 $home=file_get_contents(dirname(__DIR__).'/views/home.php');
+ist_check(str_contains($home,'partials_professional_focus.php')&&strpos($home,'partials_professional_focus.php')<strpos($home,'experience-explore'),'Home presents the shared professional focus areas before general discovery.');
 ist_check(!str_contains($home,'openingEssay')&&!str_contains($home,'featured-thought')&&!str_contains($home,'partials_post_card'),'Articles stay off the homepage.');
 echo 'PASS: '.$checks." inaugural article content-preservation and asset checks.\n";
