@@ -459,7 +459,7 @@ function writer_save_post(array $input, int $userId, bool $publish, ?string $ima
         $fields = writer_post_fields($input, $base, $image);
         if($publish&&($existing['slug']??'')==='impact-driven-inspiration'){
             require_once __DIR__.'/professional_profile.php';
-            if(professional_retired_story_material($fields))throw new InvalidArgumentException('The superseded personal introduction cannot be republished. Remove the retired schooling material before publishing.');
+            if(professional_retired_story_material($fields))throw new InvalidArgumentException('The superseded personal introduction cannot be republished. Remove retired schooling material and obsolete personal resource links before publishing.');
         }
         if ($publish && !$fields['category_id']) throw new InvalidArgumentException('Choose a topic before publishing.');
         if ($publish && plain_text($fields['content_html']) === '' && !str_contains($fields['content_html'], '<img')) throw new InvalidArgumentException('Add the article before publishing.');
