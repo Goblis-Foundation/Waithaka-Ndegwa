@@ -85,7 +85,7 @@ def verify():
         if marker not in home or marker not in about:raise RuntimeError('Personal-purpose enrichment missing')
     for marker in ['My faith in God','People and nature in harmony','Areas of focus','Social Entrepreneurship','Goal 2030','Why I write']:
         if marker not in about:raise RuntimeError('Required personal story/purpose marker missing')
-    media,_=read('/media-centre')
+    media,_=read('/professional-information')
     for marker in ['Bosco Boys','Salesians of Don Bosco','Riara University','full high school education']:
         if marker.lower() in (home+about+media).lower():raise RuntimeError('Retired public schooling material remains')
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
