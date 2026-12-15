@@ -41,8 +41,11 @@ for(const choice of ['necessary',null,'corrupt']){const page=browser(choice);che
 const returning=browser('analytics');check(returning.events().length===1&&returning.events()[0][1]==='page_view');
 check(returning.commands()[0][2].ad_storage==='denied'&&returning.commands()[0][2].ad_user_data==='denied'&&returning.commands()[0][2].ad_personalization==='denied');
 returning.wkAnalytics.track('resource_download','resource-template-problem-interview-worksheet');
-check(returning.events().filter(x=>x[1]==='resource_download').length===1);
+returning.wkAnalytics.track('resource_download','resource-5');
 returning.wkAnalytics.track('resource_download','resource-template-unpublished-private-title');
-check(returning.events().filter(x=>x[1]==='resource_download').length===1);
+check(returning.events().filter(x=>x[1]==='resource_download').length===0);
+returning.wkAnalytics.track('newsletter_signup_open','weekly-updates');
+returning.wkAnalytics.track('newsletter_signup_open','weekly-updates');
+check(returning.events().filter(x=>x[1]==='newsletter_signup_open').length===1);
 check(browser(null,true).events().length===0);
 console.log(`Analytics browser-state checks passed: ${checks}`);
