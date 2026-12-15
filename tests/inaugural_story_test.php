@@ -19,7 +19,9 @@ foreach(['conversation','farm-cassava','travel-open-bus','skydiving']as$image)is
 require_once dirname(__DIR__).'/app/professional_profile.php';
 $intro=file_get_contents(dirname(__DIR__).'/app/content/impact-driven-inspiration.html');
 ist_check(!professional_retired_story_material($intro)&&count(professional_focus_areas())===6,'Current introduction and all six focus areas follow the professional boundary.');
-ist_check(professional_retired_story_material('<p>Bosco Boys</p>')&&professional_retired_story_material('/assets/images/journey/early-learning-480w.webp'),'Stale schooling text and image reference are detected before republication.');
+ist_check(professional_retired_story_material('<p>Bosco Boys</p>')&&professional_retired_story_material('Christ the King High School')&&professional_retired_story_material('St. Pius X Seminary')&&professional_retired_story_material('/assets/images/journey/early-learning-480w.webp'),'Stale schooling text and image references are detected before republication.');
+foreach(['<a href="/resources">Old worksheet</a>','<a href="https://www.waithakandegwa.com/resources/old">Old guide</a>','/resources?old=1']as$legacy)ist_check(professional_retired_story_material($legacy),'Retired personal resource destination is detected.');
+ist_check(!professional_retired_story_material('<a href="https://www.ubunifuinstitute.com/resources">Official external provider</a>'),'Independent provider URLs are not treated as retired personal pages.');
 foreach(['early-learning.webp','early-learning-480w.webp']as$image)ist_check(!is_file(dirname(__DIR__).'/assets/images/journey/'.$image),'Retired photo is absent from active source: '.$image);
 $home=file_get_contents(dirname(__DIR__).'/views/home.php');
 ist_check(str_contains($home,'partials_professional_focus.php')&&strpos($home,'partials_professional_focus.php')<strpos($home,'experience-explore'),'Home presents the shared professional focus areas before general discovery.');
