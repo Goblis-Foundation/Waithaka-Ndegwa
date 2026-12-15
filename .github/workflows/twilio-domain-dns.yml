@@ -1,0 +1,52 @@
+name: Configure Twilio domain verification DNS
+on:
+  pull_request:
+    paths: ['deploy/aws/twilio_domain_dns.py', 'tests/twilio_domain_dns_test.py', '.github/workflows/twilio-domain-dns.yml', 'deploy/aws/microsoft_domain_dns.py']
+  push:
+    branches: [main]
+    paths: ['deploy/aws/twilio_domain_dns.py', 'tests/twilio_domain_dns_test.py', '.github/workflows/twilio-domain-dns.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: waithaka-twilio-domain-dns
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline additive DNS and authority tests
+        run: |
+          python3 tests/microsoft_domain_dns_test.py
+          python3 tests/twilio_domain_dns_test.py
+  configure:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::466401734428:role/WaithakaGitHubDeployRole
+          aws-region: af-south-1
+          allowed-account-ids: '466401734428'
+          role-session-name: waithaka-twilio-domain-dns
+      - name: Apply and read back the exact Twilio verification record
+        run: python3 deploy/aws/twilio_domain_dns.py --apply
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: twilio-domain-dns-evidence
+          path: twilio-dns-evidence/
+          if-no-files-found: ignore
+          retention-days: 30
