@@ -83,8 +83,11 @@ def verify():
     home,_=read('/');about,_=read('/about');verify_shared_asset(home)
     for marker in ['A meaningful life,','shared with others.']:
         if marker not in home or marker not in about:raise RuntimeError('Personal-purpose enrichment missing')
-    for marker in ['My faith in God','People and nature in harmony','full high school education','The Riara University','Goal 2030','Why I write']:
+    for marker in ['My faith in God','People and nature in harmony','Areas of focus','Social Entrepreneurship','Goal 2030','Why I write']:
         if marker not in about:raise RuntimeError('Required personal story/purpose marker missing')
+    media,_=read('/media-centre')
+    for marker in ['Bosco Boys','Salesians of Don Bosco','Riara University','full high school education']:
+        if marker.lower() in (home+about+media).lower():raise RuntimeError('Retired public schooling material remains')
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
     if not {BASE+'/explore',BASE+'/advertise',BASE+'/advertising-policy',BASE+'/monthly-roundup'}<=set(urls):raise RuntimeError('Public discovery routes absent from sitemap')
     if any(urlparse(u).path.startswith(('/promote','/client','/write','/portal')) or '?' in u for u in urls):raise RuntimeError('Private or parameterised URL in public sitemap')
