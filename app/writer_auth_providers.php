@@ -78,7 +78,40 @@ function wa_oauth_complete(string $provider,array $flow,string $code,?callable $
 
 /** Twilio Verify holds SMS codes. The application accepts only an exact approved verification. */
 function wa_sms_config(): array {return comm_get('auth.sms');}
-function wa_sms_ready(): bool {$s=wa_sms_config();return !empty($s['enabled'])&&preg_match('/^AC[a-f0-9]{32}$/Di',$s['account']??'')&&preg_match('/^VA[a-f0-9]{32}$/Di',$s['service']??'')&&!empty($s['token']);}
+function wa_sms_configured(array $s): bool {
+    return is_string($s['account']??null)&&preg_match('/^AC[a-f0-9]{32}$/Di',$s['account'])===1
+        &&is_string($s['service']??null)&&preg_match('/^VA[a-f0-9]{32}$/Di',$s['service'])===1
+        &&is_string($s['token']??null)&&$s['token']!==''&&!preg_match('/\s/',$s['token']);
+}
+function wa_sms_ready(): bool {$s=wa_sms_config();return !empty($s['enabled'])&&wa_sms_configured($s);}
+function wa_sms_connection_fingerprint(array $s): string {
+    return wa_mac('sms-service|'.publishing_json(['account'=>$s['account']??'','service'=>$s['service']??'','token'=>$s['token']??'']));
+}
+/** A saved service read-back is not DNS ownership, console approval or proof of SMS delivery. */
+function wa_sms_connection_status(): array {
+    $s=wa_sms_config();if(!wa_sms_configured($s))return ['state'=>'not_configured','checked_at'=>0];
+    $r=comm_get('auth.sms.connection_check');$at=(int)($r['checked_at']??0);
+    if(!is_string($r['fingerprint']??null)||!hash_equals($r['fingerprint'],wa_sms_connection_fingerprint($s))||$at<1||$at>time())return ['state'=>'not_checked','checked_at'=>0];
+    if($at<time()-86400)return ['state'=>'stale','checked_at'=>$at];
+    return ['state'=>($r['state']??'')==='verified'?'verified':'not_verified','checked_at'=>$at];
+}
+function wa_sms_connection_check(int $uid): array {
+    if($uid<1||$uid!==wa_owner_id()||(int)($_SESSION['user_id']??0)!==$uid||!wa_stepup($uid))throw new WriterAuthException('Verify your owner identity before checking the text service.');
+    if(!journeys_rate_limit('auth-sms-service-check',(string)$uid,5,900))throw new WriterAuthException('Wait before checking the text service again.');
+    $s=wa_sms_config();if(!wa_sms_configured($s))throw new WriterAuthException('Save valid Twilio account and Verify service credentials first.');
+    $fingerprint=wa_sms_connection_fingerprint($s);$state='not_verified';
+    try{
+        // Fixed, read-only Twilio Verify Service endpoint: no verification or message is created.
+        $reply=publishing_http('GET','https://verify.twilio.com/v2/Services/'.$s['service'],['Authorization: Basic '.base64_encode($s['account'].':'.$s['token'])]);
+        $d=$reply['data']??[];
+        if(($reply['status']??0)===200&&($d['sid']??'')===$s['service']&&($d['account_sid']??'')===$s['account'])$state='verified';
+    }catch(Throwable){/* Provider bodies, tokens and raw errors are not retained or displayed. */}
+    $receipt=comm_lock('wa-sms-config',static function()use($uid,$fingerprint,$state){
+        if((int)($_SESSION['user_id']??0)!==$uid||$uid!==wa_owner_id()||!wa_stepup($uid)||!hash_equals($fingerprint,wa_sms_connection_fingerprint(wa_sms_config())))throw new WriterAuthException('The owner session or service setup changed. Reload and check again.');
+        $r=['fingerprint'=>$fingerprint,'checked_at'=>time(),'state'=>$state];comm_put('auth.sms.connection_check',$r);return ['state'=>$state,'checked_at'=>$r['checked_at']];
+    });
+    return $receipt;
+}
 function wa_phone(string $value): string {if(!preg_match('/^\+[1-9][0-9]{7,14}$/D',$value))throw new WriterAuthException('Use your phone number in international format, for example +254…');return $value;}
 function wa_sms_request(string $action,array $body): array {
     if(!wa_sms_ready()||!in_array($action,['Verifications','VerificationCheck'],true))throw new WriterAuthException('Text verification is not configured.');$s=wa_sms_config();
