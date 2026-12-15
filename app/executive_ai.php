@@ -139,6 +139,7 @@ function executive_ai_usage_overview(int $uid,int $now):array{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))throw new ExecutiveAiException('Owner access required.');
  $rows=executive_ai_usage_empty();$unavailable=0;
  try{foreach(comm_get('executive.ai.receipts.'.$uid,[])as$r)if(is_array($r))executive_ai_usage_add($rows,$r,$now);}catch(Throwable){$unavailable++;}
+ try{foreach(comm_get('contentprep.receipts.'.$uid,[])as$r)if(is_array($r)&&($r['owner']??null)===$uid)executive_ai_usage_add($rows,$r,$now);}catch(Throwable){$unavailable++;}
  try{$projects=execproj_rows($uid);}catch(Throwable){$projects=[];$unavailable++;}
  foreach($projects as$p){
   try{
