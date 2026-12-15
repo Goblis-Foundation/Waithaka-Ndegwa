@@ -6,7 +6,7 @@ require_once __DIR__.'/publishing_networks.php';
 function analytics_measurement_id(array $seo = [], bool $private = false, ?string $path = null): string {
     $path ??= path_only();
     if ($private || str_contains((string)($seo['robots'] ?? ''), 'noindex')
-        || preg_match('~^/(?:portal|write|install|app|storage|consent|payments|webhooks|contact|contribute|search|newsletter)(?:/|$)~', $path)
+        || preg_match('~^/(?:portal|write|install|app|storage|consent|payments|webhooks|resources|contact|contribute|search|newsletter)(?:/|$)~', $path)
         || preg_match('~^/newsletter/(?:confirm|unsubscribe|one-click|preferences)(?:/|$)~', $path)
         || preg_match('~^/founders/(?:submit|follow-up|story-review)(?:/|$)~', $path)
         || isset($_GET['preview']) || (string)setting('google.analytics_enabled', '1') !== '1') return '';
@@ -47,7 +47,7 @@ function analytics_page_location(string $canonical, array $input = []): string {
 
 function analytics_campaign_url(string $path, string $source, string $medium, string $campaign, string $content = ''): string {
     if (!str_starts_with($path, '/') || str_starts_with($path, '//') || strpbrk($path, "?#\r\n") !== false
-        || !preg_match('~^/(?:my-thoughts|startup-journeys|resources|watch)(?:/[a-z0-9-]+)?$|^/(?:start-here|newsletter)$~D', $path)) {
+        || !preg_match('~^/(?:my-thoughts|startup-journeys|watch)(?:/[a-z0-9-]+)?$|^/(?:start-here|newsletter)$~D', $path)) {
         throw new InvalidArgumentException('Choose a public editorial destination.');
     }
     $params = analytics_campaign_parameters(['utm_source'=>$source,'utm_medium'=>$medium,'utm_campaign'=>$campaign,'utm_content'=>$content]);

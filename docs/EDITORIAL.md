@@ -1,3 +1,7 @@
+# Scope update — 15 December 2026
+
+Owner direction: Waithaka Ndegwa is a personal inspiration and thought-leadership platform. Startup Journeys and Founder Stories are editorial accounts, not incubation, training or enterprise support. Ubunifu Institute owns enterprise resources, structured learning, programme participation, institutional events and enterprise applications. Retire `/resources` and its descendants with HTTP 410, block new resource creation/publication, exclude them from navigation, sitemap, search and new roundup content, and retain existing historical private records. Public institutional catalogue and events are replaced by direct official referrals; new local enterprise intake is retired. Preserve the existing Jikimu source handoff, private historical sponsorship records, independent Goal 2030 source reporting, and individual-opportunity discovery. Historical descriptions below are not instructions to re-enable retired public functionality.
+
 # Learning resources, evidence and watch pages
 
 This release adds useful reading paths and author-controlled learning material. It does not seed a fictional venture, claim results, expose private research, authorize a social account or publish to an external platform.

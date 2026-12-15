@@ -66,7 +66,7 @@ def verify_public_page(path,html,marker):
             u=urlparse(link)
             if (not u.scheme and not u.netloc and u.path.startswith('/')) or (u.scheme=='https' and u.netloc==urlparse(BASE).netloc):
                 links.add(u.path)
-        if not {'/opportunities','/my-thoughts','/founders/submit','/resources','/promote','/contact'}<=links:
+        if not {'/opportunities','/my-thoughts','/founders/submit','/startup-journeys','/promote','/contact'}<=links:
             failures.append('missing directory destinations')
         if '/contribute' in links:failures.append('unexpected global Support link')
     if 'unified-experience.css' not in html or 'unified-experience.js' not in html:failures.append('shared experience assets missing')

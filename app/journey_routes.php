@@ -25,7 +25,7 @@ function journeys_dispatch(string $path): bool {
         journeys_method(['GET','HEAD']);redirect(url('/startup-journeys'.substr($path,19)),301);
     }
     if($path==='/startup-journeys'){
-        journeys_method(['GET','HEAD']);journeys_public_render('journeys/index',['seasons'=>journeys_public_seasons()],'Startup Journeys','Follow the starting points, decisions, experiments and lessons of ventures as they develop.','/startup-journeys');
+        journeys_method(['GET','HEAD']);journeys_public_render('journeys/index',['seasons'=>journeys_public_seasons()],'Startup Journeys','Read inspirational personal startup stories, setbacks, decisions and lessons. Enterprise learning and incubation belong to Ubunifu Institute.','/startup-journeys');
     }
     if(preg_match('~^/startup-journeys/([a-z0-9]+(?:-[a-z0-9]+)*)$~',$path,$m)){
         journeys_method(['GET','HEAD']);$season=journeys_public_season($m[1]);if(!$season)journeys_not_found();

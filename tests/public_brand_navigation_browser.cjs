@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright');const fs=require('node:fs');const path=require('node:path');
 const base='https://www.waithakandegwa.com',out=process.env.PUBLIC_BROWSER_OUT;
-const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/opportunities?browse=all&status=all','/opportunities/countries','/opportunities/country/kenya','/opportunities/country/malawi','/opportunities/suggest','/opportunities/jobs','/explore','/contact','/book','/newsletter','/partner-stories','/promote','/resources','/watch','/monthly-roundup','/search'];
+const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/opportunities?browse=all&status=all','/opportunities/countries','/opportunities/country/kenya','/opportunities/country/malawi','/opportunities/suggest','/opportunities/jobs','/explore','/contact','/book','/newsletter','/partner-stories','/promote','/watch','/monthly-roundup','/search'];
 (async()=>{
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});const ctx=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'});const page=await ctx.newPage();
  await ctx.route('**/*',r=>{const req=r.request();return new URL(req.url()).origin===base&&['GET','HEAD'].includes(req.method())?r.continue():r.abort()});

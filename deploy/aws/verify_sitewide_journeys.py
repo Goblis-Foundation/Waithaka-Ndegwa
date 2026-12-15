@@ -10,13 +10,14 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError
 import sys
 
 BASE="https://www.waithakandegwa.com"
 PAGES={
-    "/": ["/start-here","/my-thoughts","/opportunities","/about","/newsletter","/resources/problem-interview-worksheet"],
-    "/start-here": ["/my-thoughts","/opportunities","/startup-journeys","/founders","/resources","/contact"],
+    "/": ["/start-here","/my-thoughts","/opportunities","/about","/newsletter","/startup-journeys"],
+    "/start-here": ["/my-thoughts","/opportunities","/startup-journeys","/founders","/watch","/contact"],
     "/explore": ["/opportunities","/founders/submit","/promote"],
     "/my-thoughts": ["/my-thoughts/group/personal-experiences","/my-thoughts/group/my-enterprise-journey","/my-thoughts/group/ideas-perspectives","/founders"],
     "/my-thoughts/group/personal-experiences": ["/my-thoughts"],
@@ -25,8 +26,6 @@ PAGES={
     "/startup-journeys": ["/founders","/newsletter"],
     "/founders": ["/founders/submit"],
     "/founders/submit": [],
-    "/resources": ["/start-here"],
-    "/resources/problem-interview-worksheet": [],
     "/watch": ["/start-here"],
     "/enterprises": ["/about#goals-2030"],
     "/opportunities": ["/opportunities/countries","/opportunities/jobs","/opportunities/suggest","/opportunities/submit"],
@@ -138,6 +137,8 @@ def verify(path:str,page:Page,length:int)->list[str]:
     if page.invalid_links:failures.append("invalid empty or executable link")
     if page.images_without_alt:failures.append("image lacks alt: "+", ".join(page.images_without_alt[:3]))
     found={route_of(link) for link in page.links}
+    if any(link and (link=="/resources" or link.startswith("/resources/")) for link in found):
+        failures.append("retired resource hyperlink")
     for target in PAGES[path]:
         if target not in found:failures.append("missing next-step link to "+target)
     # Support is contextual to articles, not a destination in All sections.
@@ -168,6 +169,25 @@ def main()->None:
                 failures.extend(verify(path,doc,length))
             except Exception as exc:
                 failures.append(f"{path}: read-only audit could not complete: {type(exc).__name__}: {exc}")
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):
+            return None
+    opener=build_opener(NoRedirect())
+    for path,status,destination in [
+        ("/resources",410,None),
+        ("/resources/problem-interview-worksheet",410,None),
+        ("/resources/problem-interview-worksheet/download",410,None),
+        ("/events",301,"https://www.ubunifuinstitute.com/network/events"),
+        ("/ubunifu/access",301,"https://www.ubunifuinstitute.com/"),
+    ]:
+        try:
+            with opener.open(Request(BASE+path,method="GET"),timeout=35) as response:
+                failures.append(f"{path}: unexpectedly returned {response.status}")
+        except HTTPError as exc:
+            if exc.code!=status or (destination and exc.headers.get("Location")!=destination) or (status==410 and "noindex" not in exc.headers.get("X-Robots-Tag","")):
+                failures.append(f"{path}: retirement or source referral contract failed ({exc.code})")
+        except Exception as exc:
+            failures.append(f"{path}: retirement readback failed: {type(exc).__name__}")
     if failures:
         print("FAIL: live site inventory found "+str(len(failures))+" issues:",file=sys.stderr)
         for error in sorted(failures):print(" - "+error,file=sys.stderr)

@@ -147,6 +147,5 @@ function ubip_dispatch(string $path):bool {
     if($path!=='/ubunifu')return false;
     journeys_method(['GET','HEAD']);
     header('Cache-Control: private, no-store, max-age=0, must-revalidate');
-    $collections=[];foreach(UBIP_NAMES as $kind=>$name)$collections[$kind]=ubip_public_state($kind);
-    render('ubunifu_public_catalogue',['page'=>'opportunities','collections'=>$collections,'jikimuStatus'=>ubij_public_state(),'seo'=>['title'=>'Ubunifu Institute programmes, cohorts and partners · Waithaka Ndegwa','description'=>'Explore Ubunifu Institute programmes, cohorts, partners and the Goblis Foundation Jikimu learning pathway.','canonical'=>url('/ubunifu'),'robots'=>'noindex,follow']]);return true;
+    render('ubunifu_referral',['page'=>'opportunities','seo'=>['title'=>'Ubunifu Institute · Official source referral','description'=>'Visit Ubunifu Institute for its enterprise learning, events and support, or Goblis Foundation for Jikimu.','canonical'=>url('/ubunifu'),'robots'=>'noindex,follow']]);return true;
 }

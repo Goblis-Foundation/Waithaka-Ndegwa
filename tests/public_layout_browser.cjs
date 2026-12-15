@@ -49,7 +49,7 @@ const fs=require('node:fs');
  check(await page.locator('.public-explore-strip').count()===0,'No duplicate public discovery navigation');
  check(await page.locator('#main > nav.ux-page-outline').count()===0,'Homepage begins with content rather than another selector');
  check(await page.locator('#site-main-nav a[href$="/explore"]').count()===1,'Complete destination index is in the single menu');
- check(await page.locator('#site-main-nav a[href$="/resources"]').count()===1,'Resources has a direct primary destination');
+ check(await page.locator('#site-main-nav a[href$="/resources"]').count()===0,'Resources is absent from primary navigation');
  check(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count()===0,'Contribution page is not promoted in the global menu or footer');
  check(await page.locator('#site-main-nav a[href*="#goals-2030"]').count()===0,'Goal 2030 is not a standalone primary menu destination');
  check(await page.locator('.site-footer a[href*="#goals-2030"]').count()===1,'Goal 2030 remains discoverable as a content section from footer');
@@ -104,7 +104,7 @@ const fs=require('node:fs');
  check(await page.locator('.site-footer a').filter({hasText:'Weekly updates'}).count()===0,'Obsolete weekly footer promise is removed');
  check(await homeCards.count()===6,'Six home journey cards; no incomplete desktop or tablet row');
  const targets=await homeCards.evaluateAll(nodes=>nodes.map(a=>{const u=new URL(a.href);return u.pathname+u.hash;}));
- check(JSON.stringify(targets)===JSON.stringify(['/my-thoughts','/opportunities','/startup-journeys','/resources','/#goals-2030','/contact']),'All original and two new internal journey destinations retained in order');
+ check(JSON.stringify(targets)===JSON.stringify(['/my-thoughts','/opportunities','/startup-journeys','/founders','/#goals-2030','/contact']),'Six personal inspiration and contact destinations retained in order');
  check(await page.locator('#goals-2030').count()===1,'Goal 2030 card targets the existing home section');
  for(const width of sizes){
   await page.setViewportSize({width,height:900});

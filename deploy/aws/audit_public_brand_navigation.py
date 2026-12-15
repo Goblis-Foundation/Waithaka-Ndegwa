@@ -15,13 +15,13 @@ FIXED={
     "/my-thoughts", "/opportunities", "/opportunities/countries", "/opportunities/jobs",
     "/opportunities/suggest", "/opportunities/submit", "/opportunities/country/kenya",
     "/opportunities/country/malawi", "/partner-stories", "/promote", "/advertise",
-    "/explore", "/resources", "/watch", "/professional-information", "/founders",
+    "/explore", "/watch", "/professional-information", "/founders",
     "/startup-journeys", "/enterprises", "/newsletter", "/monthly-roundup",
     "/privacy", "/legal", "/cookies", "/editorial-independence", "/links", "/advertising-policy", "/newsletter/preferences/request",
 }
 SEEDS=FIXED|{"/opportunities?browse=all&status=all","/opportunities?status=upcoming","/opportunities?type=scholarship"}
 SLUG=r"[a-z0-9]+(?:-[a-z0-9]+)*"
-DETAIL=re.compile(r"^/(?:my-thoughts|topic|opportunities|partner-stories|resources|watch|founders|startup-journeys|enterprises|monthly-roundup)/"+SLUG+r"(?:/"+SLUG+r")?$")
+DETAIL=re.compile(r"^/(?:my-thoughts|topic|opportunities|partner-stories|watch|founders|startup-journeys|enterprises|monthly-roundup)/"+SLUG+r"(?:/"+SLUG+r")?$")
 SLOGAN=re.compile(r"\bpeople\s*[·•|.]\s*ideas\s*[·•|.]\s*impact\b|\bpractical ideas\.\s*honest learning\.\s*lasting value\.|\bmy thoughts\s*[·•|.]\s*ideas into impact\b",re.I)
 LEGACY_IMAGE=re.compile(r"(?:^|/)(?:logo\.png|old[-_]?logo|legacy[-_]?lockup|icon-source\.png|waithaka-wn-logo-proposal)(?:$|[?._-])",re.I)
 HEADER_LOGO=re.compile(r"logo|monogram|lockup|favicon|social-default",re.I)
@@ -49,7 +49,9 @@ def retired_public_route(value,base=BASE+"/"):
         if raw.scheme=="http":raw=raw._replace(scheme="https")
         u=local_url(raw.geturl())
     except ValueError:return None
-    if not u or u.query or u.fragment:return None
+    if not u:return None
+    if u.path=="/resources" or u.path.startswith("/resources/"):return u.path
+    if u.query or u.fragment:return None
     if u.path=="/media-centre" or re.fullmatch(r"/writing(?:/[a-z0-9-]+)?",u.path):
         return u.path
     return None
@@ -176,7 +178,9 @@ def document_findings(path,p):
         internal_hosts={"waithakandegwa.com","waithakandegwa.co.ke",(ROOT.hostname or "").lower().removeprefix("www.")}
         external=parsed.scheme.lower() in {"http","https"} and bool(host) and host not in internal_hosts
         if not external and (old:=retired_public_route(href,BASE+path)):
-            if old=="/media-centre":
+            if old=="/resources" or old.startswith("/resources/"):
+                findings.append("Retired public resource link: "+old)
+            elif old=="/media-centre":
                 findings.append("Retired public link should point to Contact: "+old)
             else:
                 findings.append("Retired public writing link should point to My Thoughts: "+old)
@@ -219,7 +223,7 @@ def inspect(path):
         row={"path":path,"http":code,"mime":mime,"findings":[],"targets":[],"links":[],"images":[]}
         if download_route(path):
             row["kind"]="download"
-            if code!=200 or not mime.lower().startswith("text/plain") or not raw.strip():row["findings"].append("Public worksheet download unavailable or wrong MIME/empty content")
+            if code!=410:row["findings"].append("Retired worksheet download must return HTTP 410")
             return row
         if code!=200 or not mime.startswith("text/html"):
             row["findings"].append("Public page unavailable or unexpectedly redirected (HTTP "+str(code)+", "+mime[:80]+")")

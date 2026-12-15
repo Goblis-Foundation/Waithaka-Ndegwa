@@ -47,18 +47,8 @@ jobs:
           UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
           UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
         run: php deploy/aws/observe_ubunifu_public_feeds.php
-      - name: Compare the original public event source with the current receiving page
-        env:
-          UBUNIFU_EVENT_READBACK_OUT: ${{ runner.temp }}/ubunifu-public-feed/event-readback.json
-          UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
-          UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
-        run: php deploy/aws/observe_ubunifu_event_readback.php
-      - name: Compare public programmes, cohorts and partners with the current receiving catalogue
-        env:
-          UBUNIFU_CATALOGUE_READBACK_OUT: ${{ runner.temp }}/ubunifu-public-feed/catalogue-readback.json
-          UBUNIFU_PUBLIC_OBSERVER_REVISION: ${{ github.sha }}
-          UBUNIFU_PUBLIC_TRIGGERING_RELEASE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
-        run: php deploy/aws/observe_ubunifu_catalogue_readback.php
+      # Receiving catalogue and event mirroring retired by owner on 15 December 2026.
+      # Historical parity validators remain covered above; source-only observation continues.
       - uses: actions/upload-artifact@v4
         if: always()
         with:

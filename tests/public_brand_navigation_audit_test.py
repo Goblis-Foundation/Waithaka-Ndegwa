@@ -85,12 +85,13 @@ class AuditTests(unittest.TestCase):
         self.assertIsNone(a.retired_public_route("/writing?token=private"))
         self.assertIsNone(a.retired_public_route("/write/media-centre"))
         self.assertIsNone(a.retired_public_route("https://other.example.org/writing/example"))
-    def test_public_download_contract(self):
+    def test_retired_download_contract(self):
         path="/resources/first-customer-checklist/download"
-        self.assertEqual(a.public_route(path),path)
-        with patch.object(a,"get",return_value=(200,b"Editable worksheet","text/plain; charset=utf-8","")):
+        self.assertIsNone(a.public_route(path))
+        self.assertEqual(a.retired_public_route(path),path)
+        with patch.object(a,"get",return_value=(410,b"Retired","text/plain; charset=utf-8","")):
             self.assertEqual(a.inspect(path)["findings"],[])
-        for response in [(404,b"","text/html",""),(200,b"","text/plain",""),(200,b"<html>Error</html>","text/html","")]:
+        for response in [(404,b"","text/html",""),(200,b"Worksheet","text/plain",""),(200,b"<html>Old content</html>","text/html","")]:
             with patch.object(a,"get",return_value=response):self.assertTrue(a.inspect(path)["findings"])
     def test_missing_image_and_logo(self):
         p=fixture('<figure data-article-banner><img src="/assets/images/logo.png"></figure>')

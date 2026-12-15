@@ -44,8 +44,9 @@ def verdict(path: str, status: int, body: bytes) -> str | None:
         # headings can be served. The substantive task markers remain required.
         titles = ("Welcome to the journey.", "Start here: learn and take your next step")
         required = ("Explore My Thoughts", "Explore Startup Journeys",
-                    "Choose a practical resource", "Read Founder Stories")
-        if not any(title in html for title in titles) or any(marker not in html for marker in required):
+                    "Read Founder Stories")
+        if (not any(title in html for title in titles) or any(marker not in html for marker in required)
+                or not any(marker in html for marker in ("Choose a practical resource", "Visit Ubunifu Institute"))):
             return "start_here_missing_required_content"
     elif "My Thoughts" not in html:
         return "home_missing_content"

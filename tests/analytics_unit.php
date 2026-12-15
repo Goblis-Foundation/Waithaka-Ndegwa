@@ -14,7 +14,8 @@ $settings=['google.ga4'=>'G-RN0YXC2WCH','google.analytics_enabled'=>'0'];analyti
 foreach(['bad','G-123<script>','G-ABC\n',[],null]as$id){$settings=['google.ga4'=>is_array($id)?'invalid':$id];analytics_check(analytics_measurement_id()==='','Invalid destinations never render a tag.');}
 $settings=[];
 foreach(['/write','/write/login','/consent/private','/payments/status','/contact','/contribute','/search','/newsletter','/newsletter/confirm','/newsletter/unsubscribe','/newsletter/one-click','/newsletter/preferences','/newsletter/preferences/request','/founders/submit','/founders/follow-up','/webhooks/ses']as$path)analytics_check(analytics_measurement_id([],false,$path)==='','Sensitive paths must never include the Google tag: '.$path);
-foreach(['/','/about','/my-thoughts','/my-thoughts/real-article','/startup-journeys','/founders','/resources','/watch','/start-here']as$path)analytics_check(analytics_measurement_id([],false,$path)==='G-RN0YXC2WCH','Public editorial pages share the supplied tag: '.$path);
+analytics_check(analytics_measurement_id([],false,'/resources')===''&&analytics_measurement_id([],false,'/resources/old/download')==='','Retired resource routes are never tracked.');
+foreach(['/','/about','/my-thoughts','/my-thoughts/real-article','/startup-journeys','/founders','/watch','/start-here']as$path)analytics_check(analytics_measurement_id([],false,$path)==='G-RN0YXC2WCH','Public editorial pages share the supplied tag: '.$path);
 analytics_check(analytics_measurement_id(['robots'=>'noindex,follow'])==='','Non-indexable content does not collect reader analytics.');
 analytics_check(analytics_measurement_id([],true)==='','Private views explicitly suppress measurement.');
 $_GET['preview']='1';analytics_check(analytics_measurement_id()==='','Preview query parameters suppress measurement.');$_GET=[];

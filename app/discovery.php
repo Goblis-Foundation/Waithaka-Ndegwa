@@ -6,7 +6,7 @@ require_once __DIR__.'/editorial_visibility.php';
 final class DiscoveryValidationException extends RuntimeException {}
 
 function discovery_types(): array {
-    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','resource'=>'Resources','video'=>'Watch','opportunity'=>'Opportunities'];
+    return ['all'=>'Everything','post'=>'My Thoughts','journey'=>'Startup Journeys','founder'=>'Founder stories','video'=>'Watch','opportunity'=>'Opportunities'];
 }
 
 function discovery_query(mixed $value): string {
@@ -55,14 +55,11 @@ function discovery_public_documents(): Generator {
     }
     if(function_exists('editorial_search_documents')) {
         foreach(editorial_search_documents() as $row) {
-            if(!is_array($row) || !in_array($row['type']??'', ['resource','video'],true))continue;
+            if(!is_array($row) || ($row['type']??'')!=='video')continue;
             $canonical=discovery_canonical_url((string)($row['url']??''));
             // The editorial hook is responsible for frozen-public projection. Recheck time and URL boundary here.
             $published=(string)($row['published_at']??'');
-            $templateSlug=basename((string)parse_url((string)$canonical,PHP_URL_PATH));
-            $builtin=($row['builtin']??false)===true && $row['type']==='resource' && function_exists('editorial_templates') && isset(editorial_templates()[$templateSlug]) && $canonical===url('/resources/'.$templateSlug);
-            if($canonical===null || (!$builtin && (!discovery_public_timestamp($published) || $published>$now)))continue;
-            if($builtin)$published='';
+            if($canonical===null || !discovery_public_timestamp($published) || $published>$now)continue;
             yield ['id'=>(string)($row['id']??$canonical),'type'=>$row['type'],'title'=>(string)($row['title']??''),
                 'summary'=>(string)($row['summary']??''),'body'=>(string)($row['body']??''),'keywords'=>'',
                 'url'=>$canonical,'published_at'=>$published,'updated_at'=>(string)($row['updated_at']??$published),'image'=>'','_public_hash'=>(string)($row['public_hash']??'')];
@@ -155,19 +152,19 @@ function discovery_search(string $query,int $page=1,string $type='all',int $perP
 }
 
 function discovery_public_path(string $path): bool {
-    return in_array($path,['/','/about','/my-thoughts','/startup-journeys','/founders','/start-here','/resources','/watch'],true)
-        || preg_match('~\A/(?:my-thoughts|startup-journeys|resources|watch)/[a-z0-9][a-z0-9_-]{0,259}\z~',$path)===1;
+    return in_array($path,['/','/about','/my-thoughts','/startup-journeys','/founders','/start-here','/watch'],true)
+        || preg_match('~\A/(?:my-thoughts|startup-journeys|watch)/[a-z0-9][a-z0-9_-]{0,259}\z~',$path)===1;
 }
 
 /** Only the site's canonical origin and public content paths; never query/capability URLs or alternate domains. */
-function discovery_canonical_url(string $value): ?string {
+function discovery_canonical_url(string $value,bool $retiredDeletion=false): ?string {
     if(strlen($value)>2048 || preg_match('/[\x00-\x20\x7f\\\\]/',$value))return null;
     $base=parse_url(base_url());$parts=parse_url($value);
     if(!$base || !$parts || !isset($base['host'],$parts['host']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment']))return null;
     if(strtolower($parts['host'])!==strtolower($base['host']) || ($parts['scheme']??'')!==($base['scheme']??'') || ($parts['port']??null)!==($base['port']??null))return null;
     if(!in_array($parts['scheme']??'',['https','http'],true) || (($parts['scheme']??'')!=='https' && app_config('app_env')!=='testing'))return null;
     if(!empty($base['path']) && $base['path']!=='/')return null;
-    $path=$parts['path']??'/';return discovery_public_path($path)?url($path):null;
+    $path=$parts['path']??'/';$oldResource=$retiredDeletion&&preg_match('~^/resources(?:/[a-z0-9][a-z0-9_-]{0,259})?$~D',$path);return (discovery_public_path($path)||$oldResource)?url($path):null;
 }
 
 function discovery_lock(int $timeout=5): bool {
@@ -192,16 +189,16 @@ function discovery_sync_public_urls_locked(): array {
             $seen[$canonical]=true;
             $hash=hash('sha256',json_encode($document,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE));
             discovery_reconcile_url($canonical,$document['id'],$hash,$run,$stats);
-            $collection=match($document['type']){'journey'=>'/startup-journeys','resource'=>'/resources','video'=>'/watch',default=>'/my-thoughts'};
+            $collection=match($document['type']){'journey'=>'/startup-journeys','video'=>'/watch',default=>'/my-thoughts'};
             $collectionHashes[$collection][$canonical]=$hash;
             $collectionHashes['/'][$canonical]=$hash;
             if($document['type']==='founder')$collectionHashes['/founders'][$canonical]=$hash;
         }
         $collections=['/','/about','/my-thoughts','/startup-journeys','/founders'];
-        if(function_exists('editorial_search_documents'))$collections=array_merge($collections,['/start-here','/resources','/watch']);
+        if(function_exists('editorial_search_documents'))$collections=array_merge($collections,['/start-here','/watch']);
         foreach($collections as $path) {
             $hashes=$collectionHashes[$path]??[];ksort($hashes,SORT_STRING);
-            $files=match($path){'/'=>['home.php'],'/about'=>['about.php'],'/my-thoughts'=>['writing.php'],'/founders'=>['founders/index.php'],'/startup-journeys'=>['journeys/index.php'],'/start-here'=>['editorial/start.php'],'/resources','/watch'=>['editorial/collection.php'],default=>[]};
+            $files=match($path){'/'=>['home.php'],'/about'=>['about.php'],'/my-thoughts'=>['writing.php'],'/founders'=>['founders/index.php'],'/startup-journeys'=>['journeys/index.php'],'/start-here'=>['editorial/start.php'],'/watch'=>['editorial/collection.php'],default=>[]};
             foreach($files as $file){$full=dirname(__DIR__).'/views/'.$file;if(is_file($full))$hashes['view:'.$file]=hash_file('sha256',$full);}
             discovery_reconcile_url(url($path),'collection:'.$path,hash('sha256',json_encode($hashes,JSON_THROW_ON_ERROR)),$run,$stats);
         }
@@ -240,7 +237,7 @@ function discovery_queue_revision(int $publicId,int $revision,string $event,stri
 
 /** A caller cannot use this helper to enqueue arbitrary or never-public URLs. */
 function discovery_notify_public_url(string $url,string $event='updated'): ?int {
-    if(!in_array($event,['added','updated','deleted'],true) || discovery_canonical_url($url)===null)throw new DiscoveryValidationException('Only a canonical public content URL can be reconciled.');
+    if(!in_array($event,['added','updated','deleted'],true) || discovery_canonical_url($url,$event==='deleted')===null)throw new DiscoveryValidationException('Only a canonical public content URL can be reconciled.');
     discovery_sync_public_urls();
     $st=db()->prepare('SELECT q.id FROM discovery_indexnow_queue q JOIN discovery_public_urls u ON u.id=q.public_url_id WHERE u.url_hash=? ORDER BY q.id DESC LIMIT 1');$st->execute([hash('sha256',$url)]);
     return ($id=$st->fetchColumn())!==false?(int)$id:null;
@@ -313,7 +310,7 @@ function discovery_work(int $limit=10,?callable $testTransport=null): array {
         db()->prepare("UPDATE discovery_indexnow_queue SET status='retry',error_code='interrupted_attempt',available_at=UTC_TIMESTAMP(),updated_at=UTC_TIMESTAMP() WHERE status='attempting' AND attempted_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 15 MINUTE)")->execute();
         $rows=db()->query("SELECT q.*,u.revision current_revision,u.is_public FROM discovery_indexnow_queue q JOIN discovery_public_urls u ON u.id=q.public_url_id WHERE q.status IN ('pending','retry') AND q.available_at<=UTC_TIMESTAMP() ORDER BY q.id LIMIT ".max(1,min(100,$limit)))->fetchAll();
         foreach($rows as $row) {
-            if((int)$row['revision']!==(int)$row['current_revision'] || (($row['event_type']==='deleted')===(bool)$row['is_public']) || discovery_canonical_url($row['canonical_url'])===null) {
+            if((int)$row['revision']!==(int)$row['current_revision'] || (($row['event_type']==='deleted')===(bool)$row['is_public']) || discovery_canonical_url($row['canonical_url'],$row['event_type']==='deleted'&&!(bool)$row['is_public'])===null) {
                 db()->prepare("UPDATE discovery_indexnow_queue SET status='cancelled',error_code='stale_or_noncanonical',updated_at=UTC_TIMESTAMP() WHERE id=?")->execute([$row['id']]);$stats['cancelled']++;continue;
             }
             $attempt=(int)$row['attempt_count']+1;
