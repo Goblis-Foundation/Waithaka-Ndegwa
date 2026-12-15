@@ -34,7 +34,7 @@ function not_found(): never {
 function person_schema(): array {
     return [
         '@context'=>'https://schema.org','@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about'),
-        'image'=>asset('images/journey/conversation.webp'),'birthPlace'=>['@type'=>'Place','name'=>'Nyeri Town, Kenya'],'alumniOf'=>[['@type'=>'CollegeOrUniversity','name'=>'The Riara University']],
+        'image'=>asset('images/journey/conversation.webp'),'birthPlace'=>['@type'=>'Place','name'=>'Nyeri Town, Kenya'],
         'description'=>'On the frontlines of social change in Africa, building practical solutions to some of the world’s most pressing social, economic, and environmental challenges.',
         'jobTitle'=>['Social entrepreneur','Innovation strategist','Ecosystem builder'],
         'sameAs'=>array_values(social_links()),
