@@ -22,39 +22,34 @@ try{
     db()->prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)')->execute(['Synthetic editorial HTTP writer',$email,password_hash($password,PASSWORD_DEFAULT)]);$actor=(int)db()->lastInsertId();
     eh_check(eh_redirect(eh_request('/write/editorial',null,false),'/write/login'),'The editorial centre requires Writer authentication');
     $r=eh_request('/start-here',null,false);eh_check($r['status']===200&&str_contains($r['body'],'One startup at a time.'),'Start Here offers actual public learning paths');
-    $r=eh_request('/resources',null,false);eh_check($r['status']===200&&str_contains($r['body'],'Problem interview worksheet'),'The public collection includes the original blank tools');
-    $r=eh_request('/resources/problem-interview-worksheet/download',null,false);eh_check($r['status']===200&&str_starts_with($r['headers']['content-type']??'','text/plain')&&str_contains($r['headers']['content-disposition']??'','attachment;'),'Blank resources offer a real plain-text attachment');
-    eh_check(str_contains($r['body'],'Who experiences the problem?')&&($r['headers']['x-robots-tag']??'')==='noindex','The download is useful and directs indexing to the main resource page');
+
+    foreach(['/resources','/resources?x=1','/resources/problem-interview-worksheet','/resources/problem-interview-worksheet/download','/resources/first-customer-checklist/download']as$oldPath){
+        $r=eh_request($oldPath,null,false);
+        eh_check($r['status']===410&&str_contains($r['headers']['x-robots-tag']??'','noindex')&&str_contains($r['headers']['cache-control']??'','no-store')&&!isset($r['headers']['content-disposition'])&&!str_contains($r['body'],'Who experiences the problem?'),'Retired resource page or attachment is unavailable and not indexed: '.$oldPath);
+    }
+    eh_check(eh_request('/resources',[],false)['status']===405,'Retired public route cannot receive POST');
     $r=eh_request('/watch',null,false);eh_check($r['status']===200&&!str_contains($r['body'],'"@type": "VideoObject"'),'An empty video collection does not invent a VideoObject');
     $login=eh_hidden(eh_request('/write/login'));eh_check(isset($login['csrf']),'The real login form supplies a CSRF token');
     eh_check(eh_redirect(eh_request('/write/login',$login+['email'=>$email,'password'=>$password]),'/write'),'The temporary Writer logs in through the actual HTTP route');
-    $r=eh_request('/write/editorial/items/new?type=resource');$fields=eh_hidden($r);eh_check($r['status']===200&&isset($fields['row_version']),'The real resource form exposes its review version');
-    $input=['type'=>'resource','title'=>'HTTP approved resource','slug'=>$prefix.'-resource','summary'=>'Synthetic HTTP fixture only.','content_html'=>'<h2>Question</h2><p>PUBLIC_RESOURCE_CANARY with a useful prompt for examining the next piece of evidence.</p>','published_at'=>date('Y-m-d\TH:i',time()-3600),'action'=>'draft'];
-    eh_check(eh_request('/write/editorial/items/new',$input)['status']===419,'An authenticated mutation still requires CSRF');
-    $r=eh_request('/write/editorial/items/new',$fields+$input);eh_check($r['status']===302&&preg_match('~/write/editorial/items/([1-9][0-9]*)$~',$r['headers']['location']??'',$m)===1,'A CSRF-protected draft save creates the item');$id=(int)$m[1];$owned[]=$id;$path='/write/editorial/items/'.$id;
-    eh_check(eh_request('/resources/'.$input['slug'],null,false)['status']===404&&eh_request('/resources/'.$input['slug'].'/download',null,false)['status']===404,'Neither page nor download reveals a private draft');
-    eh_check(eh_redirect(eh_request($path.'/preview',null,false),'/write/login'),'Private editorial previews require authentication');
-    $r=eh_request($path.'/preview');eh_check($r['status']===200&&str_contains($r['body'],'PUBLIC_RESOURCE_CANARY'),'The authenticated saved preview shows the working copy');
-    eh_check(str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'The saved preview is no-store and noindex');
-    eh_check(!str_contains($r['body'],'googletagmanager.com')&&!str_contains($r['body'],'application/ld+json'),'A private preview has neither analytics loader nor public schema');
-    $fields=eh_hidden(eh_request($path));$publish=array_merge($fields,$input,['action'=>'publish']);
-    eh_check(eh_request($path,$publish)['status']===422,'Publication requires the separate review acknowledgment');
-    $publish['publish_ack']='1';eh_check(eh_redirect(eh_request($path,$publish),$path),'Explicit approved publication succeeds');
-    $r=eh_request('/resources/'.$input['slug'],null,false);eh_check($r['status']===200&&str_contains($r['body'],'PUBLIC_RESOURCE_CANARY')&&str_contains($r['body'],'data-analytics-event="resource_download"'),'The released resource has real content and the consent-gated download action hook');
-    $r=eh_request('/resources/'.$input['slug'].'/download',null,false);eh_check($r['status']===200&&str_contains($r['body'],'PUBLIC_RESOURCE_CANARY')&&!str_contains($r['body'],'<h2>'),'The authored resource download uses its released plain text');
-    $fields=eh_hidden(eh_request($path));$draft=array_merge($fields,$input,['action'=>'draft','content_html'=>'<p>PRIVATE_RESOURCE_CANARY with enough text for an actual saved working copy.</p>']);
-    eh_check(eh_redirect(eh_request($path,$draft),$path),'A later draft save succeeds');
-    eh_check(eh_request($path,$publish)['status']===409,'A stale publication form cannot replace a newer draft');
-    foreach(['/resources/'.$input['slug'],'/resources/'.$input['slug'].'/download'] as $publicPath){$r=eh_request($publicPath,null,false);eh_check(str_contains($r['body'],'PUBLIC_RESOURCE_CANARY')&&!str_contains($r['body'],'PRIVATE_RESOURCE_CANARY'),'Public pages and downloads keep the previous approved version');}
-    $r=eh_request($path.'/preview');eh_check(str_contains($r['body'],'PRIVATE_RESOURCE_CANARY'),'The new working copy is available only in the authenticated preview');
-    $r=eh_request('/resources/'.$input['slug'],[],false);eh_check($r['status']===405&&str_contains($r['headers']['allow']??'','GET'),'Public resource paths do not accept mutation methods');
-    $fields=eh_hidden(eh_request($path));eh_check(eh_redirect(eh_request($path,['csrf'=>$fields['csrf'],'row_version'=>$fields['row_version'],'action'=>'archive']),$path),'Archiving works through its protected action');
-    eh_check(eh_request('/resources/'.$input['slug'],null,false)['status']===404&&eh_request('/resources/'.$input['slug'].'/download',null,false)['status']===404,'Archiving removes both page and downloadable attachment');
-
-    $fields=eh_hidden(eh_request('/write/editorial/items/new?type=resource'));$future=array_merge($input,['slug'=>$prefix.'-future','title'=>'FUTURE_RESOURCE_CANARY','published_at'=>date('Y-m-d\TH:i',time()+86400),'action'=>'publish','publish_ack'=>'1']);$r=eh_request('/write/editorial/items/new',$fields+$future);
-    eh_check($r['status']===302&&preg_match('~/write/editorial/items/([1-9][0-9]*)$~',$r['headers']['location']??'',$m)===1,'A reviewed future publication can be scheduled');$owned[]=(int)$m[1];
-    eh_check(eh_request('/resources/'.$future['slug'],null,false)['status']===404,'A future resource cannot be opened early');
-    $r=eh_request('/sitemap.xml',null,false);eh_check($r['status']===200&&!str_contains($r['body'],$future['slug'])&&!str_contains($r['body'],$input['slug']),'Sitemap excludes scheduled and archived editorial items');
+    eh_check(eh_request('/write/editorial/items/new?type=resource')['status']===410,'New resource editor has been retired');
+    $input=['type'=>'resource','title'=>'HTTP historical resource','slug'=>$prefix.'-resource','summary'=>'Synthetic historical fixture only.','content_html'=>'<h2>Question</h2><p>PUBLIC_RESOURCE_CANARY was a previously released resource.</p>','format'=>'Worksheet','published_at'=>date('Y-m-d H:i:s',time()-3600)];
+    $snapshot=json_encode($input,JSON_THROW_ON_ERROR);
+    db()->prepare('INSERT INTO editorial_items(item_type,slug,draft_json,public_json,publication_status,published_at,public_modified_at,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')->execute(['resource',$input['slug'],$snapshot,$snapshot,'published',$input['published_at'],$input['published_at'],$actor,$actor,date('Y-m-d H:i:s'),date('Y-m-d H:i:s')]);$id=(int)db()->lastInsertId();$owned[]=$id;$path='/write/editorial/items/'.$id;
+    foreach(['/resources/'.$input['slug'],'/resources/'.$input['slug'].'/download']as$oldPath){$r=eh_request($oldPath,null,false);eh_check($r['status']===410&&!str_contains($r['body'],'PUBLIC_RESOURCE_CANARY'),'Retired published record cannot leak through a page or attachment');}
+    eh_check(eh_redirect(eh_request($path.'/preview',null,false),'/write/login'),'Private saved preview still requires authentication');
+    $r=eh_request($path.'/preview');eh_check($r['status']===200&&str_contains($r['body'],'PUBLIC_RESOURCE_CANARY')&&str_contains($r['headers']['cache-control']??'','no-store')&&str_contains($r['headers']['x-robots-tag']??'','noindex'),'Historical working copy remains private');
+    eh_check(!str_contains($r['body'],'googletagmanager.com')&&!str_contains($r['body'],'application/ld+json'),'Private preview retains analytics and schema isolation');
+    $r=eh_request($path);$fields=eh_hidden($r);eh_check(str_contains($r['body'],'Retired resource record')&&!str_contains($r['body'],'value="publish"'),'Retained editor no longer offers publication');
+    $publish=array_merge($fields,$input,['action'=>'publish','publish_ack'=>'1']);
+    eh_check(eh_request($path,$publish)['status']===422,'Forged publish action cannot restore retired resource');
+    $draft=array_merge($fields,$input,['action'=>'draft','content_html'=>'<p>PRIVATE_RESOURCE_CANARY retained private correction.</p>']);
+    eh_check(eh_redirect(eh_request($path,$draft),$path),'Existing historical copy can be saved privately');
+    eh_check(eh_request($path,$draft)['status']===409,'Stale private version is rejected');
+    $r=eh_request($path.'/preview');eh_check(str_contains($r['body'],'PRIVATE_RESOURCE_CANARY'),'Private correction remains available only to the authenticated writer');
+    $fields=eh_hidden(eh_request($path));eh_check(eh_redirect(eh_request($path,['csrf'=>$fields['csrf'],'row_version'=>$fields['row_version'],'action'=>'archive']),$path),'Protected archive retains historical record');
+    $r=eh_request('/sitemap.xml',null,false);eh_check($r['status']===200&&!str_contains($r['body'],'/resources')&&!str_contains($r['body'],$input['slug']),'Sitemap excludes retired resource paths');
+    foreach(['/','/start-here','/about','/explore','/startup-journeys','/watch']as$publicPath){$r=eh_request($publicPath,null,false);eh_check($r['status']===200&&!preg_match('~href=["\x27][^"\x27]*?/resources(?:[/"\x27?#])~i',$r['body']),'Public navigation and content have no retired resource hyperlinks: '.$publicPath);}
+    $r=eh_request('/startup-journeys',null,false);eh_check(str_contains($r['body'],'for inspiration')&&str_contains($r['body'],'https://www.ubunifuinstitute.com/'),'Startup Journeys is explicitly inspiration with an official institution referral');
 
     db()->prepare('INSERT INTO posts(user_id,title,slug,standfirst,content_html,writer_note,source_notes,status,published_at) VALUES(?,?,?,?,?,?,?,?,?)')->execute([$actor,'Synthetic HTTP article',$prefix.'-article','Synthetic article test only.','<h2>First question</h2><p>Body.</p><h2>Second question</h2><p>More body.</p>','PRIVATE_ARTICLE_PLAN','PRIVATE_ARTICLE_SOURCES','published',date('Y-m-d H:i:s',time()-86400)]);$postId=(int)db()->lastInsertId();
     $articlePath='/write/editorial/posts/'.$postId;$fields=eh_hidden(eh_request($articlePath));
