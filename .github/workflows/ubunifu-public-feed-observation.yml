@@ -10,7 +10,7 @@ on:
       - 'tests/ubunifu_event_readback_unit.php'
       - 'deploy/aws/observe_ubunifu_catalogue_readback.php'
       - 'tests/ubunifu_catalogue_readback_unit.php'
-      - 'views/ubunifu_public_catalogue.php'
+      - 'views/ubunifu_referral.php'
       - '.github/workflows/ubunifu-public-feed-observation.yml'
   workflow_dispatch:
   workflow_run:
