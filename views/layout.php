@@ -12,11 +12,10 @@ $stablePageOutline=empty($privatePage)&&$publicPath==='/start-here';
 $allowPublicOutline=$stablePageOutline||$isArticle;
 // One shared site menu. Context-specific filters, breadcrumbs and long-form
 // article navigation remain in the content, not a second global rail.
-$primaryNav=['/'=>'Home','/my-thoughts'=>'My Thoughts','/opportunities'=>'Opportunities','/resources'=>'Resources','/about'=>'About','/contact'=>'Contact','/explore'=>'All sections'];
+$primaryNav=['/'=>'Home','/my-thoughts'=>'My Thoughts','/opportunities'=>'Opportunities','/about'=>'About','/contact'=>'Contact','/explore'=>'All sections'];
 $navDestination=static function(string $destination)use($publicPath):bool{
  if($destination==='/')return $publicPath==='/';
  if($destination==='/my-thoughts'&&str_starts_with($publicPath,'/topic/'))return true;
- if($destination==='/resources'&&$publicPath==='/start-here')return true;
  return $publicPath===$destination||str_starts_with($publicPath,$destination.'/');
 };
 ?>
@@ -65,7 +64,7 @@ $navDestination=static function(string $destination)use($publicPath):bool{
 <footer class="site-footer">
   <div class="container footer-main">
     <div class="footer-about"><a class="footer-brand brand-approved" href="<?=url('/')?>"><picture><source type="image/webp" srcset="<?=asset('images/brand-lockup.webp')?>"><img src="<?=asset('images/brand-lockup.png')?>" alt="Waithaka Ndegwa" width="720" height="160" loading="lazy"></picture></a><p>My experience and views on social entrepreneurship, agribusiness, infrastructure, innovation, and the world I encounter along the way.</p></div>
-    <div class="footer-nav"><span>Read &amp; learn</span><a href="<?=url('/my-thoughts')?>">My Thoughts</a><a href="<?=url('/opportunities')?>">Opportunities</a><a href="<?=url('/resources')?>">Resources</a><a href="<?=url('/startup-journeys')?>">Startup Journeys</a><a href="<?=url('/enterprises')?>">My Enterprise Journey</a><a href="<?=url('/founders')?>">Founder Stories</a><a href="<?=url('/watch')?>">Watch</a><a href="<?=url('/start-here')?>">Start here</a><a href="<?=url('/explore')?>">All sections</a></div>
+    <div class="footer-nav"><span>Read &amp; learn</span><a href="<?=url('/my-thoughts')?>">My Thoughts</a><a href="<?=url('/opportunities')?>">Opportunities</a><a href="<?=url('/startup-journeys')?>">Startup Journeys</a><a href="<?=url('/enterprises')?>">My Enterprise Journey</a><a href="<?=url('/founders')?>">Founder Stories</a><a href="<?=url('/watch')?>">Watch</a><a href="<?=url('/start-here')?>">Start here</a><a href="<?=url('/explore')?>">All sections</a></div>
     <div class="footer-nav"><span>About &amp; connect</span><a href="<?=url('/about')?>">About</a><a href="<?=url('/about#goals-2030')?>">Goal 2030</a><a href="<?=url('/contact')?>">Contact</a><a href="<?=url('/book')?>">Book time</a><a href="<?=url('/professional-information')?>">Professional information</a><a href="<?=url('/advertise')?>">Sponsored publishing</a><a href="<?=url('/partner-stories')?>">Partner stories</a><a href="<?=url('/newsletter')?>" data-analytics-event="newsletter_signup_open" data-content-id="weekly-updates">Email updates</a><a href="<?=url('/feed.xml')?>">RSS feed</a></div>
     <div class="footer-nav"><span>Follow</span><?php foreach(social_links() as $name=>$link):?><a href="<?=e($link)?>" rel="me noopener noreferrer"><?=e($name)?> ↗</a><?php endforeach;?></div>
   </div>
