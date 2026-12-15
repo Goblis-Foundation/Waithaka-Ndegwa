@@ -28,6 +28,7 @@ require_once dirname(__DIR__).'/app/action_inbox.php';
 require_once dirname(__DIR__).'/app/custom_jobs.php';
 require_once dirname(__DIR__).'/app/financial_planning.php';
 require_once dirname(__DIR__).'/app/workspace_reports.php';
+require_once dirname(__DIR__).'/app/studio.php';
 $jar=tempnam(sys_get_temp_dir(),'wk-program-http-');if($jar===false)throw new RuntimeException('Cannot allocate fixture jar.');$sessionIds=[];$actor=0;$checks=0;
 function ph_check(bool $ok,string $why):void{global $checks;if(!$ok)throw new RuntimeException($why);$checks++;}
 function ph_request(string $path,?array $fields=null):array{
