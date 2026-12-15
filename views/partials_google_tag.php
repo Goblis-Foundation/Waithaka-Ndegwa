@@ -15,7 +15,7 @@ function gtag(){window.dataLayer.push(arguments);}
   gtag('consent','default',{analytics_storage:choice==='analytics'?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
   gtag('js',new Date());
   gtag('config',id,{...page,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});
-  const events=new Set(['episode_continue','resource_download','newsletter_signup_open','founder_submission_open']);
+  const events=new Set(['episode_continue','newsletter_signup_open','founder_submission_open']);
   const identifiers=new Set(<?=json_encode(analytics_known_content_ids(), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>);
   const seen=new Set();
   window.wkAnalytics={
@@ -30,7 +30,7 @@ function gtag(){window.dataLayer.push(arguments);}
       lastPresence=Date.now();gtag('event','wn_live_presence',{...page,send_to:id});return true;
     },
     track(name,contentId){
-      if(choice!=='analytics'||!events.has(name)||/[\r\n]/.test(contentId||'')||(!identifiers.has(contentId)&&!/^(?:post|journey|resource|watch|episode)-[1-9][0-9]{0,8}$/.test(contentId||'')))return;
+      if(choice!=='analytics'||!events.has(name)||/[\r\n]/.test(contentId||'')||(!identifiers.has(contentId)&&!/^(?:post|journey|watch|episode)-[1-9][0-9]{0,8}$/.test(contentId||'')))return;
       const key=name+':'+contentId;if(seen.has(key))return;seen.add(key);
       gtag('event',name,{...page,send_to:id,content_id:contentId});
     }

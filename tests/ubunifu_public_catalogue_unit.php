@@ -78,23 +78,18 @@ chk($store[UBIJ_STORAGE]===['state'=>'unavailable','checked_at'=>$now+1800],'Tra
 function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function asset($v):string{return '/assets/'.$v;}
 function url($v):string{return $v;}
-$collections=['programmes'=>['state'=>'available','items'=>[$g],'checked_at'=>$now],'cohorts'=>['state'=>'available','items'=>[],'checked_at'=>$now],'partners'=>['state'=>'unavailable','items'=>[],'checked_at'=>$now]];
-ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$html=ob_get_clean();
-chk(substr_count($html,'data-ubip-section=')===3,'Existing catalogue source boundaries remain independent');
-chk(substr_count($html,'data-jikimu-access-handoff')===1,'One separate public Jikimu handoff');
-chk(str_contains($html,'https://www.goblisfoundation.org/join-jikimu/')&&str_contains($html,'no fixed numerical quota')&&!str_contains($html,'1,000'),'Public access uses canonical Foundation pathway with no fixed quota');
-chk(!str_contains($html,'/uims/foundation-access.php'),'Public visitor cannot be directed to the protected issuer workspace');
-chk(str_contains($html,'id="jikimu-access"')&&str_contains($html,'How to take part')&&str_contains($html,'do not register a second time')&&str_contains($html,'data-jikimu-state="unavailable"'),'Discoverable pathway remains honest without source status');
-$jikimuStatus=['state'=>'accepting','checked_at'=>$now];ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$positive=ob_get_clean();
-chk(str_contains($positive,'data-jikimu-state="accepting"')&&str_contains($positive,'Individual eligibility and admission still need review.')&&!str_contains($positive,'1,500'),'Source status never publishes progress counts or automatic eligibility');
-$jikimuStatus=['state'=>'legacy','checked_at'=>$now];ob_start();require dirname(__DIR__).'/views/ubunifu_public_catalogue.php';$pending=ob_get_clean();
-chk(str_contains($pending,'data-jikimu-state="legacy"')&&str_contains($pending,'still reports a fixed quota')&&!str_contains($pending,'1,000'),'Reconciliation is visible without advertising a numeric quota');
+ob_start();require dirname(__DIR__).'/views/ubunifu_referral.php';$html=ob_get_clean();
+chk(!is_file(dirname(__DIR__).'/views/ubunifu_public_catalogue.php')&&!is_file(dirname(__DIR__).'/views/ubunifu_events.php'),'Retired local event and catalogue rendering templates physically deleted');
+chk(!str_contains($html,'data-ubip-section=')&&!str_contains($html,'data-jikimu-state='),'Referral exposes no local institutional collection or unverified runtime status');
+chk(substr_count($html,'data-jikimu-access-handoff')===1,'One independent Jikimu referral retained');
+chk(str_contains($html,'https://www.ubunifuinstitute.com/')&&str_contains($html,'https://www.goblisfoundation.org/join-jikimu/')&&str_contains($html,'no fixed numerical quota')&&!str_contains($html,'1,000'),'Official source referrals preserve the supported learning policy');
+chk(!str_contains($html,'/uims/foundation-access.php')&&str_contains($html,'do not register a second time'),'No protected issuer exposure or duplicate registration');
 ob_start();require dirname(__DIR__).'/views/write/foundation_access.php';$private=ob_get_clean();
 chk(str_contains($private,'New Waithaka Ndegwa access uses an existing approved sponsorship allocation')&&str_contains($private,'Do not register the same learner twice')&&str_contains($private,'https://www.goblisfoundation.org/join-jikimu/'),'Separate personal and Jikimu authorities with single registration');
 chk(str_contains($private,'/uims/foundation-access.php')&&str_contains($private,'email-bound')&&str_contains($private,'seven days'),'Existing private issuer and secure pass rules remain intact');
 chk(!str_contains($private,'1,000')&&str_contains($private,'actual eligible learning expenditure'),'No fixed Jikimu cap or pre-purchased places in Writer handoff');
 chk(str_contains($private,'no invoice or sales order is addressed to Waithaka Ndegwa')&&str_contains($private,'direct waiver does not consume sponsored places')&&!str_contains($private,'remains payable later')&&str_contains($private,'exact number of approved places'),'Sponsor and waiver-only Waithaka route, no billing, exact approvals for other institutions');
-chk(str_contains($html,'/ubunifu/access')&&!str_contains($html,'/write/foundation-access'),'Discoverable private request form without issuer workspace exposure');
+chk(!str_contains($html,'/ubunifu/access')&&!str_contains($html,'/write/foundation-access'),'No retired personal intake or protected issuer route in public referral');
 $input=['name'=>'Test applicant','email'=>'applicant@example.invalid','location'=>'Kenya','title'=>'Test enterprise','problem'=>'Test problem','solution'=>'Test innovation','evidence'=>'','learning'=>'Test learning','privacy_ack'=>'1'];
 $record=wfa_submit($input,'fixture-secret');chk($record['state']==='submitted'&&$record['version']===1,'Request enters review, never activates access');
 chk(wfa_submit($input,'fixture-secret')===$record,'Exact repeat preserves single request');

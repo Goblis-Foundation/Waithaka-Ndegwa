@@ -46,70 +46,6 @@ function editorial_slug(mixed $value,string $title): string {
     return $value;
 }
 
-/** Original blank tools; these are prompts, not accounts of an actual venture or its results. */
-function editorial_templates(): array {
-    $definitions=[
-        'problem-interview-worksheet'=>[
-            'title'=>'Problem interview worksheet','summary'=>'Prepare a useful conversation, record what happened and separate observations from assumptions.',
-            'sections'=>[
-                'Before the conversation'=>"Who experiences the problem?\nWhat do I need to learn?\nHow will I ask permission to take notes?\nWhat will I avoid collecting or sharing?",
-                'Ask about a real occasion'=>"Tell me about the last time this happened.\nWhat were you trying to achieve?\nWhat did you do first, and then?\nWhat did the current approach cost in time, money or effort?\nWhat alternatives have you already tried?",
-                'Keep the record honest'=>"Observation or exact quote (with permission):\nMy interpretation:\nWhat contradicts my assumption?\nWhat remains unknown?\nPermission and anonymity requirements:",
-                'Choose the next question'=>"Pattern to investigate across more conversations:\nSmallest next step:\nWho will do it, and by when?"
-            ]
-        ],
-        'experiment-decision-sheet'=>[
-            'title'=>'Experiment and decision sheet','summary'=>'State the question, choose the evidence in advance and make the next decision visible.',
-            'sections'=>[
-                'Before testing'=>"Question:\nHypothesis:\nCurrent baseline and how it was measured:\nWho is included or excluded?\nWhat would change my mind?",
-                'Design the test'=>"Smallest test:\nMeasure and evidence source:\nDecision threshold chosen before testing:\nTime and spending limits:\nPermission, privacy or safety considerations:\nStart date and review date:",
-                'After testing'=>"What actually happened?\nObserved result and sample size:\nMissing data or limits:\nAlternative explanations:\nDid the test follow the original plan?",
-                'Record the decision'=>"Continue, change, stop or investigate:\nReason linked to the evidence:\nNext action, owner and review date:\nWhat can be shared publicly, and with whose permission?"
-            ]
-        ],
-        'first-customer-checklist'=>[
-            'title'=>'First customer checklist','summary'=>'Work through a small, clear offer and a responsible pilot without pretending demand has already been proven.',
-            'sections'=>[
-                'Understand the buyer'=>"[ ] A specific buyer and problem are described.\n[ ] Recent examples of the problem are recorded with permission.\n[ ] The current alternative and its cost are understood.\n[ ] Assumptions and evidence are recorded separately.",
-                'Make a bounded offer'=>"[ ] The promised outcome and exclusions are clear.\n[ ] Price, payment terms and delivery dates are written down.\n[ ] Costs and delivery capacity have been checked.\n[ ] Refunds, cancellations and customer questions have a clear route.",
-                'Run and review the pilot'=>"[ ] Customer permission and necessary data handling are agreed.\n[ ] A baseline and success measure are recorded before delivery.\n[ ] Feedback includes failures and unmet expectations.\n[ ] The next decision follows the results, not the original hope.",
-                'Working notes'=>"Unresolved question:\nEvidence needed:\nNext action:\nOwner:\nReview date:"
-            ]
-        ],
-        'pilot-cost-worksheet'=>[
-            'title'=>'Pilot cost worksheet','summary'=>'List the cash, time and assumptions behind a small test before treating revenue as profit.',
-            'sections'=>[
-                'Define the unit'=>"What is one unit of the offer?\nCurrency and date:\nExpected selling price per unit:\nSource of the price assumption:",
-                'List the costs'=>"Direct materials or inputs per unit:\nDelivery and transaction costs per unit:\nLabour time per unit and the rate used:\nFixed costs for the pilot period:\nSetup costs and contingencies:\nTaxes or regulatory costs to verify locally:",
-                'Make assumptions visible'=>"Expected units sold:\nCash collected and payment timing:\nRefunds, waste or non-payment allowance:\nContribution per unit = price less variable cost.\nPilot contribution = units sold × contribution per unit less fixed pilot costs.\nCosts excluded from this estimate:",
-                'Review after the pilot'=>"Actual units sold and cash collected:\nActual costs and unpaid commitments:\nDifference from the estimate and reason:\nWhat changes before another pilot?"
-            ]
-        ]
-    ];
-    $definitions['impact-definition-sheet']=[
-        'title'=>'Impact definition sheet','summary'=>'Define a result before counting it: who qualifies, which records support it and how overlap will be handled.',
-        'sections'=>[
-            'Define the claim'=>"Programme and reporting period:\nOutput, outcome or longer-term impact?\nMetric and unit (people, enterprises or transactions):\nEligibility and exclusions:\nTarget versus observed result:",
-            'Record the evidence'=>"Source owner and reporting date:\nCollection method and consent:\nUnique record or deduplication approach:\nMissing records and sampling limits:\nSelf-reported, checked or independently verified?",
-            'Prevent double counting'=>"Overlap with other programmes:\nDirect participants versus indirect beneficiaries:\nEvidence of the pathway of benefit:\nUncertainty and alternative explanations:\nWho reviews the report before publication?",
-            'Illustrative example — not a programme result'=>"A hypothetical workshop has 20 attendance records and 18 distinct participants. Report 18 participants, not 20 enterprises created. Attendance alone is not evidence of trading or job creation."
-        ]];
-    $definitions['market-access-readiness-checklist']=[
-        'title'=>'Market access readiness checklist','summary'=>'Check whether an enterprise can respond to a buyer, deliver its offer and document what a market connection achieves.',
-        'sections'=>[
-            'Describe the offer'=>"[ ] A named buyer segment and use case are clear.\n[ ] Product specification, quality and available volume are documented.\n[ ] Price, currency, payment terms and delivery limits are clear.\n[ ] Required local standards or approvals have been checked.",
-            'Prepare to deliver'=>"[ ] Production capacity and lead time are realistic.\n[ ] Packaging, logistics, traceability and returns are understood.\n[ ] Working capital needs and payment risks are recorded.\n[ ] A responsible contact can respond to buyer questions.",
-            'Follow the connection'=>"Introduction date and permission:\nBuyer meeting or accepted opportunity:\nOrder or transaction evidence, if any:\nDelivery and customer feedback:\nA listing or introduction must not be reported as a completed sale.",
-            'Illustrative example — not a real transaction'=>"A hypothetical producer receives a buyer introduction but no order. Record one introduction, zero verified sales, and the next follow-up date. Do not infer revenue or employment."
-        ]];
-    $result=[];
-    foreach($definitions as $slug=>$definition){
-        $html='<p>Version 23 October 2026. Allow 20–30 minutes for an initial draft; evidence collection takes longer.</p><p>This is a blank working tool. Replace the prompts with your own observations; do not treat an unanswered field as evidence.</p>';
-        foreach($definition['sections'] as $heading=>$prompts){$html.='<h2>'.htmlspecialchars($heading,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</h2><ul>';foreach(explode("\n",$prompts) as $prompt)$html.='<li>'.htmlspecialchars($prompt,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</li>';$html.='</ul>';}
-        $result[$slug]=['id'=>'template-'.$slug,'type'=>'resource','slug'=>$slug,'title'=>$definition['title'],'summary'=>$definition['summary'],'content_html'=>$html,'format'=>'Blank worksheet / checklist','builtin'=>true,'version'=>'2026-10-23','effort'=>'Allow 20–30 minutes for an initial draft; evidence collection takes longer.','published_at'=>null,'updated_at'=>null];
-    }
-    return $result;
-}
 function editorial_default_item(string $type): array {
     return ['title'=>'','slug'=>'','summary'=>'','content_html'=>'','format'=>'Worksheet','season_id'=>'','experiment_state'=>'planned','question'=>'','hypothesis'=>'','method'=>'','findings'=>'','decision'=>'','limitations'=>'','next_step'=>'','evidence_url'=>'','video_asset_id'=>'','thumbnail_asset_id'=>'','transcript'=>'','duration_seconds'=>'','upload_date'=>'','rights_confirmed'=>false,'published_at'=>editorial_now()];
 }
@@ -117,7 +53,6 @@ function editorial_normalize_item(string $type,array $input,bool $publishing=fal
     if(!isset(editorial_types()[$type]))throw new EditorialValidationException('Choose a valid editorial type.');
     $v=['title'=>editorial_text($input['title']??'','Title',180,true),'summary'=>editorial_text($input['summary']??'','Summary',600,$publishing)];
     $v['slug']=editorial_slug($input['slug']??'',$v['title']);
-    if($type==='resource'&&isset(editorial_templates()[$v['slug']]))throw new EditorialValidationException('That URL belongs to a built-in blank tool. Choose another slug for your own version.');
     if($type==='resource'){
         $v['format']=editorial_text($input['format']??'Worksheet','Resource type',80,true);
         $v['content_html']=sanitize_html(editorial_text($input['content_html']??'','Resource contents',100000));
@@ -221,11 +156,6 @@ function editorial_public_item(string $type,string $slug): ?array {
 function editorial_public_experiments(int $seasonId): array {
     $q=db()->prepare("SELECT i.id,i.item_type,i.slug,i.public_json,i.published_at,i.public_modified_at FROM editorial_items i JOIN journey_seasons s ON s.id=i.public_journey_id WHERE i.item_type='experiment' AND i.public_journey_id=? AND i.publication_status='published' AND i.published_at IS NOT NULL AND i.published_at<=? AND s.publication_status='published' AND s.published_at IS NOT NULL AND s.published_at<=? ORDER BY i.published_at DESC,i.id DESC");$q->execute([$seasonId,editorial_now(),editorial_now()]);$result=[];
     while($row=$q->fetch())if($item=editorial_public_projection($row))$result[]=$item;return $result;
-}
-function editorial_download_text(array $item): string {
-    $html=sanitize_html((string)($item['content_html']??''));$html=preg_replace('~<(?:br|hr)\s*/?>|</(?:p|h2|h3|h4|li|blockquote|pre|figure)>~i',"\n\n",$html)??$html;
-    $body=trim(html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8'));
-    return "Waithaka Ndegwa\nwww.waithakandegwa.com\n\n".$item['title']."\n".str_repeat('=',min(80,mb_strlen($item['title'])))."\n\n".$item['summary']."\n\n".$body."\n\nSource: ".url('/resources/'.$item['slug'])."\n";
 }
 /** Uncapped full public inventory for accurate unified search counts and pagination. */
 function editorial_search_documents(): array {

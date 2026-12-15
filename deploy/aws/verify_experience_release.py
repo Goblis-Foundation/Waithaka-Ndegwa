@@ -83,8 +83,16 @@ def verify():
     home,_=read('/');about,_=read('/about');verify_shared_asset(home)
     for marker in ['A meaningful life,','shared with others.']:
         if marker not in home or marker not in about:raise RuntimeError('Personal-purpose enrichment missing')
-    for marker in ['My faith in God','People and nature in harmony','full high school education','The Riara University','Goal 2030','Why I write']:
+    for marker in ['My faith in God','People and nature in harmony','Areas of focus','Social Entrepreneurship','Goal 2030','Why I write']:
         if marker not in about:raise RuntimeError('Required personal story/purpose marker missing')
+    media,_=read('/professional-information');intro,_=read('/my-thoughts/impact-driven-inspiration')
+    for marker in ['Bosco Boys','Salesians of Don Bosco','Riara University','Gakanga Primary School','Morrisson Primary School','Muhuri Muchiri High School','Christ the King High School','St. Pius X Seminary','Mjengo University','full high school education','entire high school education','early-learning.webp','early-learning-480w.webp']:
+        if marker.lower() in (home+about+media+intro).lower():raise RuntimeError('Retired public schooling material remains')
+    for path,html in [('/',home),('/about',about),('/professional-information',media),('/my-thoughts/impact-driven-inspiration',intro)]:
+        parsed=Page();parsed.feed(html)
+        if any(urlparse(link).path.split('/')[1:2]==['resources'] and urlparse(link).netloc in ('','www.waithakandegwa.com','waithakandegwa.com','www.waithakandegwa.co.ke','waithakandegwa.co.ke') for link in parsed.links):raise RuntimeError('Retired resource link on '+path)
+    for asset in ['early-learning.webp','early-learning-480w.webp']:
+        read('/assets/images/journey/'+asset,410)
     xml,_=read('/publishing-sitemap.xml');root=ET.fromstring(xml);urls=[n.text for n in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
     if not {BASE+'/explore',BASE+'/advertise',BASE+'/advertising-policy',BASE+'/monthly-roundup'}<=set(urls):raise RuntimeError('Public discovery routes absent from sitemap')
     if any(urlparse(u).path.startswith(('/promote','/client','/write','/portal')) or '?' in u for u in urls):raise RuntimeError('Private or parameterised URL in public sitemap')

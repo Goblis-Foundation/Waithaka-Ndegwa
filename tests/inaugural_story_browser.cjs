@@ -25,14 +25,14 @@ const {findArticleInArchive}=require('./editorial_archive_navigation.cjs');
    const consent=page.locator('.cookie.show [data-consent="necessary"]');if(await consent.count())await consent.click();
    assert.equal(await page.locator('[data-inaugural-story]').count(),1,'Actual redesigned article is present');
    assert.equal(await page.locator('main h1').count(),1,'Single article H1');
-   assert.equal((await page.locator('main h1').textContent()).replace(/\s+/g,' ').trim(),'Impact-Driven Inspiration: My Journey, Purpose and an Invitation to Connect','Original title preserved');
-   assert.equal(await page.locator('.story-chapter').count(),8,'All original chapters are present');
+   assert.equal((await page.locator('main h1').textContent()).replace(/\s+/g,' ').trim(),'Impact-Driven Inspiration: My Work, Passions and Purpose','Professional title replaces the retired biography');
+   assert.equal(await page.locator('.story-chapter').count(),8,'All eight professional chapters are present');
    assert.equal(await page.locator('[data-article-support]').count(),1,'Exactly one support invitation.');
    assert.equal(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count(),0,'No global contribution navigation');
    assert.ok(await page.locator('[data-article-support] a[href$="/contribute"]').count(),'Existing support route remains.');
    assert.ok(await page.locator('.story-chapter').last().evaluate(el=>el.nextElementSibling?.matches('[data-article-support]')),'Support follows the last story chapter before end navigation.');
    assert.equal(await page.locator('[data-page-outline]').count(),1,'No duplicate page navigation is injected');
-   assert.equal(await page.locator('.story-photo img').count(),5,'Five selected original photographs');
+   assert.equal(await page.locator('.story-photo img').count(),4,'Four selected work and travel photographs');
    const imageData=[];
    let photoNumber=0;
    for(const img of await page.locator('.story-photo img').all()){
@@ -96,7 +96,7 @@ const {findArticleInArchive}=require('./editorial_archive_navigation.cjs');
   }
   assert.deepEqual(errors,[],'No page JavaScript errors');
   fs.writeFileSync(path.join(out,'acceptance.json'),JSON.stringify({passed:true,live,checkedAt:new Date().toISOString(),archive,results},null,2));
-  console.log('PASS: eight original chapters, five visible uncropped original photos, desktop/mobile navigation, no-script reading and '+(live?'live homepage/archive preservation':'isolated production-template rendering')+'.');
+  console.log('PASS: eight professional chapters, four visible uncropped work and travel photos, desktop/mobile navigation, no-script reading and '+(live?'live homepage/archive preservation':'isolated production-template rendering')+'.');
  }catch(error){fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:String(error),results,errors},null,2));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true}).catch(()=>{});throw error;}
  finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1)});

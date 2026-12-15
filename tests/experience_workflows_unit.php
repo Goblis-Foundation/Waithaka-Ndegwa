@@ -70,9 +70,9 @@ $locationValues=[];$locationPrefix='unit-profile';ob_start();include dirname(__D
 uxcheck(str_contains($html,'value="Kenya" selected')&&str_contains($html,'value="+254"'),'Rendered profile defaults are correct.');
 foreach(['county','sub_county','city','region','district','phone']as$name)uxcheck(str_contains($html,'name="'.$name.'"'),'Shared profile control: '.$name);
 uxcheck(str_contains($html,'Town / Area'),'Consistent owner-requested Town / Area label.');
-$purpose=file_get_contents(dirname(__DIR__).'/views/personal_purpose.php');uxcheck(str_contains($purpose,'My faith in God')&&str_contains($purpose,'People and nature in harmony')&&str_contains($purpose,'Salesians of Don Bosco'),'User-supplied personal convictions and gratitude are included.');
+$purpose=file_get_contents(dirname(__DIR__).'/views/personal_purpose.php');uxcheck(str_contains($purpose,'My faith in God')&&str_contains($purpose,'People and nature in harmony')&&!str_contains($purpose,'Salesians of Don Bosco'),'Values and gratitude remain without retired school references.');
 uxcheck(!str_contains($purpose,'affordable rates')&&!str_contains($purpose,'Joel Osteen')&&!str_contains($purpose,'guarantee your success'),'No unsupported fees, borrowed quotation or guarantee is added.');
-$about=file_get_contents(dirname(__DIR__).'/views/about.php');uxcheck(str_contains($about,'Nyeri Town')&&str_contains($about,'The Riara University')&&str_contains($about,'“Mjengo University”')&&str_contains($about,'full high school education'),'Previously corrected biography remains.');
+$about=file_get_contents(dirname(__DIR__).'/views/about.php');uxcheck(str_contains($about,'Nyeri Town')&&str_contains($about,'partials_professional_focus.php')&&!preg_match('/Bosco Boys|Riara University|Mjengo University|id="education"/i',$about),'Personal roots and work remain while retired schooling is removed.');
 $js=file_get_contents(dirname(__DIR__).'/assets/js/unified-experience.js');uxcheck(!preg_match('/localStorage|sessionStorage|\bfetch\s*\(|XMLHttpRequest|\.submit\s*\(/',$js),'Shared enhancement performs no storage, provider call or implicit form submission.');
 uxcheck(!str_contains($js,'innerHTML')&&str_contains($js,'textContent'),'Review text cannot inject HTML.');
 echo 'PASS: '.$n." shared-profile, suitability, source-content, navigation and SEO checks.\n";

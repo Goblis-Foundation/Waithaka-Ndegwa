@@ -8,13 +8,10 @@ function inaugural_story_parts(array $post, array $toc): ?array {
     if (!preg_match_all('~<h2\b[^>]*>.*?</h2>~is', $html, $matches, PREG_OFFSET_CAPTURE)) return null;
     $chapters = [];
     $photos = [
-        'The people who opened doors' => [
-            ['file'=>'early-learning.webp', 'alt'=>'An early photograph of a student examining a piece of apparatus at a school desk.', 'caption'=>'An early moment of learning.']
-        ],
-        'Why social entrepreneurship matters to me' => [
+        'Agribusiness and food systems' => [
             ['file'=>'farm-cassava.webp', 'alt'=>'Holding freshly harvested cassava, with farm tools and green fields in the background.', 'caption'=>'Learning through practical work on the farm.']
         ],
-        'Why I am writing here' => [
+        'Travel, culture and exploration' => [
             ['file'=>'travel-open-bus.webp', 'alt'=>'Travelling on an open-top bus with a camera.', 'caption'=>'New places, different perspectives.'],
             ['file'=>'skydiving.webp', 'alt'=>'A tandem skydive above a patchwork of fields.', 'caption'=>'A moment of adventure.']
         ]
