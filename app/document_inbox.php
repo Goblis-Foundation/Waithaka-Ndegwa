@@ -238,9 +238,9 @@ function docbox_program_existing(int $uid,array $r):?string {
  }
  return null;
 }
-function docbox_parse_program(array $r,array $source,string $bytes,string $zone,bool $ai,string $provider):array {
- if($source['visual']){if(!$ai)throw new InvalidArgumentException('Allow the selected AI provider to interpret the PDF or image.');return planner_ai_document($bytes,$r['mime'],$zone,$provider);}
- if($ai)return planner_ai_document($source['text'],'text/plain',$zone,$provider,$source['sources'])+['source_text'=>$source['text'],'source_format'=>$r['format']];
+function docbox_parse_program(array $r,array $source,string $bytes,string $zone,bool $ai,string $provider,?array $guide=null):array {
+ if($source['visual']){if(!$ai)throw new InvalidArgumentException('Allow the selected AI provider to interpret the PDF or image.');return planner_ai_document($bytes,$r['mime'],$zone,$provider,[],$guide);}
+ if($ai)return planner_ai_document($source['text'],'text/plain',$zone,$provider,$source['sources'],$guide)+['source_text'=>$source['text'],'source_format'=>$r['format']];
  if($r['format']==='pptx')throw new InvalidArgumentException('PowerPoint program interpretation requires explicit AI consent.');
  if($r['format']==='xlsx')return planner_office_local_rows($source['office'],$zone)+['source_text'=>$source['text'],'source_format'=>'xlsx'];
  $text=$r['format']==='docx'?implode("\n",array_map(static fn($s)=>json_decode($s,true,4,JSON_THROW_ON_ERROR),$source['sources'])):$source['raw_text'];
@@ -249,14 +249,17 @@ function docbox_parse_program(array $r,array $source,string $bytes,string $zone,
 function docbox_prepare_program(int $uid,string $id,array $in,?callable $parse=null):string {
  $r=docbox_owned($uid,$id);docbox_version($r,$in);if($existing=docbox_program_existing($uid,$r))return $existing;
  if(!journeys_rate_limit('document-inbox-program',(string)$uid,8,3600))throw new RuntimeException('Document interpretation limit reached.');
- $ai=($in['program_ai_consent']??'')==='1';$provider=studio_ai_provider($in['provider']??'openai');$zone=planner_effective_preferences($uid)['timezone'];
- $bytes=docbox_bytes($r);$source=docbox_source($bytes,$r);$parse??='docbox_parse_program';$parsed=$parse($r,$source,$bytes,$zone,$ai,$provider);
+ $ai=($in['program_ai_consent']??'')==='1';
+ if(!$ai&&($in['include_organisation_guidance']??null)==='1')throw new InvalidArgumentException('Organisation guidance for program interpretation requires explicit AI consent; local parsing uses only the original.');
+ $guide=$ai?orgguide_selected($uid,portfolio_record_context($r),'operations',$in):null;$guidance=$guide===null?null:orgguide_metadata($guide);$provider=studio_ai_provider($in['provider']??'openai');$zone=planner_effective_preferences($uid)['timezone'];
+ $bytes=docbox_bytes($r);$source=docbox_source($bytes,$r);$parse??='docbox_parse_program';$parsed=$guide===null?$parse($r,$source,$bytes,$zone,$ai,$provider):$parse($r,$source,$bytes,$zone,$ai,$provider,$guide);
  $parsed['warnings']=array_values(array_unique(array_merge($source['warnings'],$parsed['warnings']??[])));
- return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in,$parsed,$ai){
+ return comm_lock('document.inbox.'.$uid,function()use($uid,$id,$in,$parsed,$ai,$guidance){
   $r=docbox_owned($uid,$id);docbox_version($r,$in);
-  return comm_lock('planner.'.$uid,function()use($uid,$r,$parsed,$ai){
+  return comm_lock('planner.'.$uid,function()use($uid,$r,$parsed,$ai,$guidance){
    if($existing=docbox_program_existing($uid,$r))return $existing;
    $keys=docbox_program_ids($r);$stage=$parsed+['id'=>$keys['stage'],'digest'=>$keys['digest'],'entity'=>$r['entity'],'source_document'=>$r['id'],'source_format'=>$r['format'],'expires'=>time()+86400,'consumed'=>false,'ai'=>$ai];
+   if($guidance!==null)$stage['organisation_guidance']=$guidance;
    comm_put('planner.import.'.$uid.'.'.$keys['stage'],$stage);return $keys['stage'];
   });
  });
@@ -293,5 +296,5 @@ function docbox_dispatch(string $path):bool {
  try{$selected=portfolio_select($_GET['entity']??null);}catch(InvalidArgumentException){$selected='all';}
  $showArchived=($_GET['archived']??'')==='1';$docs=array_values(array_filter(docbox_records($uid),static fn($d)=>portfolio_match($d,$selected)&&($showArchived||empty($d['archived']))));
  $linkedProject=null;$projectLinkUnavailable=false;if($r)try{$linkedProject=docbox_project_link($uid,$r);}catch(Throwable){$projectLinkUnavailable=true;}
- render_write('document_inbox',['linkedProject'=>$linkedProject,'projectLinkUnavailable'=>$projectLinkUnavailable,'writeTitle'=>'Private document inbox','document'=>$r,'documentGuidance'=>$r?orgguide_available($uid,portfolio_record_context($r),'documents'):null,'documents'=>$docs,'selected'=>$selected,'showArchived'=>$showArchived,'error'=>$error]);return true;
+ render_write('document_inbox',['linkedProject'=>$linkedProject,'projectLinkUnavailable'=>$projectLinkUnavailable,'writeTitle'=>'Private document inbox','document'=>$r,'documentGuidance'=>$r?orgguide_available($uid,portfolio_record_context($r),'documents'):null,'programGuidance'=>$r?orgguide_available($uid,portfolio_record_context($r),'operations'):null,'documents'=>$docs,'selected'=>$selected,'showArchived'=>$showArchived,'error'=>$error]);return true;
 }
