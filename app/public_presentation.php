@@ -68,12 +68,16 @@ function wn_retired_public_path(string $path):?string {
 /** Apply the external-link policy and exact retired-route replacements to rendered HTML only. */
 function wn_external_links_new_tab(string $html): string {
     $tokens=<<<'REGEX'
-~<!--.*?-->|<(?<raw>script|style|textarea|title)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>.*?</\k<raw>\s*>|<(?<tag>[a-z][a-z0-9:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>~is
+~<!--.*?-->|<(?<raw>script|style|textarea|title)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>.*?</\k<raw>\s*>|(?<closeanchor></a\s*>)|<(?<tag>[a-z][a-z0-9:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>~is
 REGEX;
     $attributes=<<<'REGEX'
 ~\s+(?<name>[^\s=/"'<>]+)(?:\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s>]+)))?~s
 REGEX;
-    $result=preg_replace_callback($tokens,static function(array $match)use($attributes):string{
+    // Match the closing tag of a retired anchor as well as its opening tag.
+    // Keep nested inline content intact, without leaving an empty actionable anchor.
+    $anchorStack=[];
+    $result=preg_replace_callback($tokens,static function(array $match)use($attributes,&$anchorStack):string{
+        if(!empty($match['closeanchor']))return array_pop($anchorStack)===true?'':$match[0];
         $tag=strtolower($match['tag']??'');
         if(!in_array($tag,['a','area','base'],true))return $match[0];
         $href=null;$rels=[];
@@ -87,6 +91,8 @@ REGEX;
             }
         }
         $currentHref=in_array($tag,['a','area'],true)&&$href!==null?wn_navigation_current_href($href):null;
+        if($tag==='a'&&!preg_match('~/\s*>$~D',$match[0]))$anchorStack[]=$currentHref==='';
+        if(in_array($tag,['a','area'],true)&&$currentHref==='')return '';
         $external=in_array($tag,['a','area'],true)&&$href!==null&&wn_navigation_external_href($currentHref??$href);
         $rebuilt=preg_replace_callback($attributes,static function(array $attribute)use($external,$currentHref):string{
             $name=strtolower($attribute['name']??'');

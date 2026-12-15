@@ -14,7 +14,7 @@ function opportunity_publish_due(string $id,?int $now=null): bool {
  $now??=time();return opportunity_atomic(static function()use($id,$now){$r=opportunity_record($id);if($r['state']!=='scheduled'||($r['schedule']['at']??PHP_INT_MAX)>$now)return false;
   $valid=($r['schedule']['owner']??0)===(int)(comm_config()['owner']??0)&&hash_equals((string)($r['schedule']['hash']??''),opportunity_digest($r['fields']))&&hash_equals((string)($r['approved_hash']??''),opportunity_digest($r['fields']));
   if(!$valid||($r['fields']['closes_at']??0)<=$now){$r['state']=($r['fields']['closes_at']??0)<=$now?'expired':'submitted';$r['public']=null;$r['approved_hash']=null;unset($r['schedule']);opportunity_audit($r,'schedule_blocked','worker','Approval, owner or deadline no longer valid.');$r['link']=null;opportunity_persist($r);return false;}
-  opportunity_publish_record($r);opportunity_audit($r,'scheduled_publication','worker');opportunity_link($r,'followup','Your founder-approved opportunity has been published at the scheduled time. This private link lets you view its status or withdraw it.');opportunity_persist($r);return true;
+  opportunity_publish_record($r);opportunity_audit($r,'scheduled_publication','worker');opportunity_link($r,'followup','Thank you for helping me share this opportunity. Your founder-approved listing has been published at the scheduled time. You can use your private link to view its status or withdraw it.');opportunity_persist($r);return true;
  });
 }
 function opportunity_evidence_metadata(string $name,string $mime,string $bytes): array {

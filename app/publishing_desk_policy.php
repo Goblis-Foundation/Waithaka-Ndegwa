@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/opportunity_lifecycle_policy.php';
+require_once __DIR__.'/opportunity_categories.php';
 /** Pure contracts for curated opportunities and commercial publishing. No provider calls. */
 function desk_types(): array {
     return ['grant'=>'Grants and non-dilutive funding','startup-capital'=>'Startup & SME capital','accelerator'=>'Accelerators and incubators','fellowship'=>'Fellowships','scholarship'=>'Scholarships','research'=>'Research funding & opportunities','conference'=>'Conferences and events','training'=>'Training','competition'=>'Competitions','call'=>'Calls for proposals'];
