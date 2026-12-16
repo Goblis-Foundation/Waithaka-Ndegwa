@@ -301,6 +301,7 @@ try {
                   'booking_notice_review_unit.php'=>'Personal handling of institutional booking notices',
                   'newsletter_inbox_unit.php'=>'Owner newsletter observations and provider evidence separation',
                   'social_grant_unit.php'=>'Personal profile, publication and renewal permissions',
+                  'desk_unavailable_unit.php'=>'Private and unavailable listing boundaries and public directory links',
                   'postdeploy_workflow_sha_unit.php'=>'Post-deployment workflow SHA pinning',
                   'runtime_config_test.php' => 'Pure runtime configuration',
                   'impact_unit.php' => '2030 reporting validation and source boundaries', 'goal_retirement_unit.php' => 'Retired Goal 2030 source, history and delivery safeguards',

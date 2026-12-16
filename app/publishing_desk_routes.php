@@ -172,7 +172,19 @@ function desk_dispatch(string $path): bool {
     }
     if(preg_match('~^/(opportunities|partner-stories)/([a-z0-9]+(?:-[a-z0-9]+)+)$~D',$path,$m)){
         journeys_method(['GET','HEAD']);$r=null;foreach(desk_all()as$candidate)if(desk_path($candidate)===$path){$r=$candidate;break;}
-        if(!$r||empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'||(($r['kind']??'')==='opportunity'&&!opportunity_person_visible_record($r))){http_response_code(404);desk_render('message',['heading'=>'This feature is unavailable.','message'=>'It may be private, withdrawn, outside the individual-applicant scope or not yet published.'],'Unavailable',$path,true);return true;}
+        if(!$r||empty($r['public'])||empty($r['public_visible'])||$r['state']==='withdrawn'||(($r['kind']??'')==='opportunity'&&!opportunity_person_visible_record($r))){
+            // Derive the way back solely from the public route, even for an unknown slug.
+            http_response_code(404);
+            $isOpportunity=$m[1]==='opportunities';
+            desk_render('message',[
+                'directory'=>$m[1],
+                'heading'=>$isOpportunity?'This opportunity is unavailable.':'This partner story is unavailable.',
+                'message'=>$isOpportunity
+                    ?'Browse current opportunities for individuals or find options by country.'
+                    :'Explore other published partner stories.',
+            ],'Unavailable',$path,true);
+            return true;
+        }
         $r['fields']=$r['public']['fields'];$post=$r['public']['article'];$schema=[['@context'=>'https://schema.org','@type'=>'Article','@id'=>url($path).'#article','headline'=>$post['title'],'description'=>$post['standfirst'],'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>url($path).'#webpage'],'inLanguage'=>'en','url'=>url($path),'datePublished'=>gmdate('c',$r['published_at']),'dateModified'=>gmdate('c',$r['public']['at']),'author'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')],'publisher'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')]]];
         if($r['fields']['sponsored'])$schema[0]['sponsor']=['@type'=>'Organization','name'=>$r['fields']['sponsor_name']];
         $nextOpportunity=null;
