@@ -10,7 +10,7 @@
   <div class="activation-summary" aria-label="Project recovery summary">
     <div><strong><?= $activationWorkAreas===null?'Not available':(int)$activationWorkAreas ?></strong><span>Preserved work areas</span></div>
     <div><strong><?=count($activationRows)?></strong><span>Tracked acceptance streams</span></div>
-    <div><strong><?=!empty($activationWorker)?'Enabled in config':'Paused in config'?></strong><span>Outbound worker setting — not delivery proof</span></div>
+    <div><strong><?=!empty($activationWorker)?'Enabled in config':'Paused in config'?></strong><span>General queue setting. Independent jobs have separate controls.</span></div>
   </div>
   <p class="activation-stamp">Local state read: <?=e((new DateTimeImmutable($activationObservedAt))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('j M Y H:i T'))?>. Stored connection status, credentials or API test results are not evidence of an actual inbox delivery, payment settlement or social publication.</p>
   <nav class="activation-links" aria-label="Activation support">

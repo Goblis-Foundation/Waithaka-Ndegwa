@@ -116,12 +116,17 @@ function comm_refresh_conference(array $b,array $cfg): void {
         if($b['conference_attempts']>=6&&$b['join']===''){$b['conference_status']='unavailable';comm_event('connections',$b['id']);}comm_put('booking.'.$b['id'],$b);
     });
 }
+/** Run under the reservation lock before any new hold, upload or provider action. */
+function comm_require_current_booking_config(array $expected):void {
+    if(comm_config()!==$expected)throw new RuntimeException('Booking availability changed. Reload and select a time again.');
+}
 function comm_make_booking(array $cfg,array $input,?array $scopedIdentity=null): array {
     $type=reader_choice($input['type']??'', $cfg['types'],'meeting');$date=comm_date($input['date']??null);$zone=comm_zone($input['timezone']??'UTC');
     $first=reader_text($input['first']??'','First name',80,true);$last=reader_text($input['last']??'','Last name',80,true);$email=reader_text($input['email']??'','Email',254,true);if(!filter_var($email,FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('Enter a valid email.');$agenda=reader_text($input['agenda']??'','Agenda',1500,true);$start=filter_var($input['slot']??null,FILTER_VALIDATE_INT);if(!$start)throw new InvalidArgumentException('Choose an available time.');
     if(empty($input['consent']))throw new InvalidArgumentException('Confirm the use of your details for this booking.');
     $host=booking_mailbox_snapshot($cfg,$input['host']??null);if($scopedIdentity!==null){booking_public_alias_check_host($scopedIdentity,$host['id']);$host['label']=$scopedIdentity['label'];}$method=booking_platform_input($input);$nonce=$input['request_id']??'';if(!is_string($nonce)||!preg_match('/^[a-f0-9]{32}$/D',$nonce))throw new InvalidArgumentException('Reload the booking form.');
     return comm_lock('reservations',function()use($cfg,$input,$type,$date,$zone,$first,$last,$email,$agenda,$start,$nonce,$method,$host){$id=substr(hash_hmac('sha256','request|'.$nonce,(string)app_config('app_key')),0,32);$prior=comm_get('booking.'.$id);if($prior){if(($prior['host_mailbox']['id']??'')!==$host['id'])throw new InvalidArgumentException('This request belongs to another booking identity. Reopen the intended booking link.');return $prior;}
+        comm_require_current_booking_config($cfg);
         if(!in_array($start,comm_slots($cfg,$type,$date),true))throw new RuntimeException('This time is no longer available. Choose another time.');
         $document=booking_document_upload($_FILES['booking_document']??[],false,booking_document_provider($cfg));
         $b=['id'=>$id,'nonce'=>bin2hex(random_bytes(24)),'type'=>$type,'first'=>$first,'last'=>$last,'email'=>$email,'agenda'=>$agenda,'timezone'=>$zone->getName(),'start'=>$start,'end'=>$start+(int)$cfg['types'][$type]['minutes']*60,'status'=>'requested','created'=>time(),'version'=>1,'join'=>'','event_id'=>'','document'=>$document,'host_mailbox'=>$host]+$method;$b+=booking_brief_initial($b);comm_put('booking.'.$id,$b);comm_event('bookings',$id);

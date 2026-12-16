@@ -26,6 +26,30 @@ function reader_opportunity_deadline(array $r, ?int $now=null): ?array {
     return null;
 }
 
+/** Public, person-eligible directory rows only. Never expose draft fields, titles or application URLs. */
+function reader_opportunity_index(array $records, ?int $now=null): array {
+    $now??=time();
+    $zone=new DateTimeZone('Africa/Nairobi');
+    $index=[];
+    foreach($records as $r){
+        if(($r['kind']??'')!=='opportunity'||empty($r['public_visible'])||empty($r['public']['fields'])
+            ||($r['state']??'')==='withdrawn'||!empty($r['public']['fields']['sponsored'])||!is_string($r['slug']??null))continue;
+        $path=reader_feedback_path('/opportunities/'.$r['slug'],'correction');
+        if($path==='')continue;
+        $public=ol_public_record($r);
+        $label=ol_status($public,$now);
+        $deadline=reader_opportunity_deadline($public,$now);
+        if(isset($deadline['at'])){
+            $local=(new DateTimeImmutable('@'.$deadline['at']))->setTimezone($zone);
+            $label.=' · Closes '.$local->format('j M Y, H:i').' EAT';
+        }elseif(isset($deadline['date'])){
+            $label.=' · Closes '.$deadline['date'].' (time unspecified)';
+        }
+        $index[$path]=['label'=>$label,'closed'=>ol_closed($public,$now)];
+    }
+    return $index;
+}
+
 function reader_job_deadline(array $public, ?int $now=null): ?array {
     $at=(int)($public['closes_at']??0);
     return $at>($now??time())?['at'=>$at]:null;

@@ -1,7 +1,87 @@
-<main class="write-main"><div class="writer-head"><div><span class="writer-kicker">One booking · one sender</span><h1>Booking email identities</h1><p>Booking records retain the mailbox attached when the visitor books. No automatic switch to another sender. Ubunifu Institute and Goblis Foundation booking emails are held for Isaac to handle personally.</p></div><a class="wbtn" href="<?=url('/write/communication?tab=availability')?>">Availability</a></div>
-<?php foreach(flashes()as$f):?><p class="notice" role="status"><?=e($f['message'])?></p><?php endforeach;?><?php if($error):?><p class="notice error" role="alert"><?=e($error)?></p><?php endif;?>
-<section class="program-card"><h2>Connect a sending mailbox</h2><p>Connect each Google Workspace or Gmail account separately, then confirm its identity and a public label. A calendar connection does not authorize email sending. Send-only access does not read the inbox or change calendar permissions.</p><p>Add this Authorized redirect URI to the existing Google Cloud web client:</p><code><?=e(publishing_callback_url('google_booking_mail'))?></code><form method="post" action="<?=url('/write/connections/google_booking_mail/start')?>"><?=csrf_field()?><button class="wbtn primary">Connect Google sending account</button></form><p>The standard website booking link currently uses the configured website sender. Use a mailbox-specific link below for an organisation booking. All links use the same verified availability and current calendar destination; changing email identity does not move the calendar organizer.</p></section>
-<section class="program-card"><h2>Organisation signature links</h2><p>These are the permanent URLs. The two exact known addresses resolve only if their unique verified sender is already connected. Goblis Group and Labl Group require the owner to assign their corresponding verified sender; no address is guessed.</p><?php foreach(booking_public_requested_links()as$slug=>$spec):$ready=false;try{$identity=booking_public_alias_resolve(comm_config(),$slug);$ready=true;}catch(Throwable){}?><p><strong><?=e($spec['label'])?></strong> · <?= $ready?'Verified sender assigned':'Sender assignment or reconnection required'?> · <a href="<?=url('/book/'.$slug)?>" target="_blank" rel="noopener noreferrer"><?=e(url('/book/'.$slug))?></a></p><?php endforeach;?><p>Personal: <a href="<?=url('/book')?>" target="_blank" rel="noopener noreferrer"><?=e(url('/book'))?></a></p></section>
-<?php foreach($mailboxes as$m):?><section class="program-card"><h2><?=e($m['email'])?></h2><p>Status: <?=e($m['status'])?></p><?php if($m['status']!=='disconnected'):?><form method="post"><?=csrf_field()?><input type="hidden" name="id" value="<?=e($m['id'])?>"><input type="hidden" name="action" value="confirm"><label>Public booking label<input name="label" maxlength="120" value="<?=e($m['label'])?>" required></label><label><input type="checkbox" name="sending_consent" value="1" required><?=booking_mailbox_manual_delivery(['host_mailbox'=>$m])?'Confirm this identity for booking context only; Isaac handles its email personally':'Allow booking receipts, confirmations, declines, changes and reminders from this exact mailbox'?></label><button class="wbtn">Confirm this sender</button></form><?php endif;?><?php if($m['status']==='connected'):?><p>Mailbox-specific booking link (existing links remain valid):</p><a href="<?=url('/book?host='.$m['id'])?>" target="_blank" rel="noopener noreferrer"><?=e(url('/book?host='.$m['id']))?></a>
-<?php if(!empty($m['booking_slug'])):?><p>Permanent organisation signature link:</p><a href="<?=url('/book/'.$m['booking_slug'])?>" target="_blank" rel="noopener noreferrer"><?=e(url('/book/'.$m['booking_slug']))?></a><p>Use this exact link in the corresponding organisation's signature. Visitors do not need to select an organisation.</p><?php else:?><form method="post"><?=csrf_field()?><input type="hidden" name="id" value="<?=e($m['id'])?>"><input type="hidden" name="action" value="booking_link"><label>Permanent organisation link name<input name="booking_slug" minlength="2" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="goblis-group or labl-group" required></label><p>This alias is permanent and reserved to this verified account. It does not grant additional email or calendar permissions.</p><button class="wbtn">Assign permanent link</button></form><?php endif;?>
-<p>Private email address is not part of the link; visitors see your public label.</p><?php endif;?><form method="post"><?=csrf_field()?><input type="hidden" name="id" value="<?=e($m['id'])?>"><input type="hidden" name="action" value="disconnect"><button class="wbtn">Disconnect local sending access</button></form></section><?php endforeach;?></main><link rel="stylesheet" href="<?=asset('css/program.css')?>">
+<?php
+$senderSteps=[
+ 'missing'=>'Connect the exact Google account shown here and confirm the returned identity.',
+ 'disconnected'=>'Disconnected. Reconnect this same account to keep its permanent link.',
+ 'revoked'=>'Permission unavailable. Reconnect the original Google account.',
+ 'incomplete'=>'Missing send-only permission or credentials. Reconnect and check the permission requested by Google.',
+ 'expired'=>'Access expired or expiring. Reconnect this account before continuing.',
+ 'renewal'=>'The account is assigned. Google access needs renewal before delivery. Reconnect to verify it now.',
+ 'review'=>'The saved identity is ambiguous or invalid. Review the original account records before continuing. The link cannot be reassigned.',
+ 'pending'=>'Google returned this identity. Review its public label and confirm the delivery policy.',
+ 'confirmed'=>'Sender confirmed locally.',
+ 'choose'=>'Choose the exact confirmed account for this organisation. This permanently reserves the link.',
+ 'unassigned'=>'No eligible sender is available. Connect a separate Google account or confirm its pending identity below. Return here to assign it.',
+];
+?>
+<main class="write-main">
+ <div class="writer-head"><div><span class="writer-kicker">One booking · one sender</span><h1>Booking email identities</h1>
+ <p>Existing bookings keep their original sender. Changing the sender leaves the calendar destination unchanged.</p></div>
+ <a class="wbtn" href="<?=url('/write/communication?tab=availability')?>">Availability</a></div>
+ <?php foreach(flashes()as$f):?><p class="notice" role="status"><?=e($f['message'])?></p><?php endforeach;?>
+ <?php if($error):?><p class="notice error" role="alert"><?=e($error)?></p><?php endif;?>
+ <?php if(!$bookingOwner):?>
+ <p class="notice">Open Availability to check the booking owner. Sign in as that owner to manage identities and links.</p>
+ <?php else:?>
+ <h2>Organisation signature links</h2>
+ <p>These checks use saved permissions. Opening this page never contacts Google or sends email. Ubunifu Institute and Goblis Foundation booking emails are held for Isaac to handle personally.</p>
+ <?php if(!$bookingEnabled):?><p class="notice">Public booking is paused for all links. <a href="<?=url('/write/communication?tab=availability')?>">Review availability and enable booking</a> before sharing them.</p><?php endif;?>
+ <?php foreach($links as$slug=>$link):$state=$link['state'];$public=url('/book/'.$slug);?>
+ <section class="program-card">
+  <h3><?=e($link['label'])?></h3>
+  <code><?=e($public)?></code>
+  <?php if($link['email']):?><p><strong><?=e($link['email'])?></strong></p><?php endif;?>
+  <p><?=e($senderSteps[$state])?></p>
+  <?php if($state==='choose'):?>
+  <form method="post"><?=csrf_field()?>
+   <input type="hidden" name="action" value="booking_link"><input type="hidden" name="booking_slug" value="<?=e($slug)?>">
+   <label>Sender for <?=e($link['label'])?><select name="selection" required>
+    <option value="" selected disabled>Choose an account</option>
+    <?php foreach($link['options']as$value=>$address):?><option value="<?=e($value)?>"><?=e($address)?></option><?php endforeach;?>
+   </select></label>
+   <label><input type="checkbox" name="permanent" value="1" required>I understand this link cannot be assigned to another account.</label>
+   <button class="wbtn">Assign <?=e($link['label'])?> link</button>
+  </form>
+  <?php elseif($state==='pending'):?><a class="wbtn" href="#sender-<?=e($link['id'])?>">Review this identity</a>
+  <?php elseif($state==='confirmed'):?>
+   <?php if($bookingEnabled):?><a class="wbtn" href="<?=e($public)?>" target="_blank" rel="noopener noreferrer">Check public availability</a><?php endif;?>
+  <?php elseif($state==='review'):?><a class="wbtn" href="#mailboxes">Review accounts</a>
+  <?php else:?><a class="wbtn" href="#connect">Connect Google account</a>
+  <?php endif;?>
+ </section>
+ <?php endforeach;?>
+ <p><a href="<?=url('/book')?>" target="_blank" rel="noopener noreferrer">Personal booking</a> uses the configured website sender.</p>
+ <section class="program-card" id="connect"><h2>Connect a sending mailbox</h2>
+  <p>Connect each Google account separately. Review the exact address Google returns here before confirming. Calendar access is separate. Send-only access does not read the inbox.</p>
+  <form method="post" action="<?=url('/write/connections/google_booking_mail/start')?>"><?=csrf_field()?><button class="wbtn primary">Connect Google sending account</button></form>
+  <details><summary>Google Cloud redirect setup</summary><p>Add this authorized redirect URI to the existing Google Cloud web client.</p><code><?=e(publishing_callback_url('google_booking_mail'))?></code></details>
+ </section>
+ <h2 id="mailboxes">Saved accounts</h2>
+ <?php if(!$mailboxes):?><p>No sending accounts connected.</p><?php endif;?>
+ <?php foreach($mailboxes as$m):$manual=booking_protected_sender($m['email']);?>
+ <section class="program-card" id="sender-<?=e($m['id'])?>">
+  <h3><?=e($m['email'])?></h3><p><?=e($senderSteps[$m['state']])?></p>
+  <?php if(in_array($m['state'],['pending','confirmed'],true)):?>
+  <form method="post"><?=csrf_field()?><input type="hidden" name="selection" value="<?=e($m['selection'])?>"><input type="hidden" name="action" value="confirm">
+   <label>Public booking label<input name="label" maxlength="120" value="<?=e($m['label'])?>" required></label>
+   <label><input type="checkbox" name="sending_consent" value="1" required><?=$manual?'Confirm the booking identity only. Isaac handles each email personally.':'Allow booking receipts, confirmations, declines, changes and reminders from this exact mailbox.'?></label>
+   <button class="wbtn">Confirm this sender</button>
+  </form>
+  <?php elseif($m['state']!=='review'):?><a href="#connect">Reconnect this account</a><?php endif;?>
+  <?php if($m['state']==='confirmed'):?>
+   <p>Mailbox-specific booking link</p><a href="<?=url('/book?host='.$m['id'])?>" target="_blank" rel="noopener noreferrer"><?=e(url('/book?host='.$m['id']))?></a>
+   <?php if($m['slug']!==''):?><p>Reserved link <code><?=e(url('/book/'.$m['slug']))?></code></p>
+   <?php elseif(!$manual):?>
+   <details><summary>Other permanent organisation link</summary>
+    <form method="post"><?=csrf_field()?><input type="hidden" name="selection" value="<?=e($m['selection'])?>"><input type="hidden" name="action" value="booking_link">
+     <label>Permanent organisation link name<input name="booking_slug" minlength="2" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></label>
+     <label><input type="checkbox" name="permanent" value="1" required>I understand this link cannot be assigned to another account.</label>
+     <button class="wbtn">Assign permanent link</button>
+    </form>
+   </details>
+   <?php endif;?>
+  <?php endif;?>
+  <?php if($m['state']!=='disconnected'):?><form method="post"><?=csrf_field()?><input type="hidden" name="selection" value="<?=e($m['selection'])?>"><input type="hidden" name="action" value="disconnect"><button class="wbtn">Disconnect local sending access</button></form><?php endif;?>
+ </section>
+ <?php endforeach;?>
+ <?php endif;?>
+</main><link rel="stylesheet" href="<?=asset('css/program.css')?>">

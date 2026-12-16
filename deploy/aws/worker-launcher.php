@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(1);
+require_once dirname(__DIR__,2).'/app/worker_invocation.php';
+worker_require_command($argv??[]);
 ini_set('display_errors','0');
 ini_set('zend.exception_ignore_args','1');
 try {
@@ -12,7 +14,7 @@ try {
     unset($env,$json);
     if(!wk_env_bool('APP_READY',false))exit(0);
     // An installed but paused worker still records its diagnostic heartbeat.
-    // bin/worker.php checks WORKER_ENABLED before dispatching any delivery work.
+    // WORKER_ENABLED controls only the general queue. Independent production jobs run first.
     foreach(['DB_HOST','DB_DATABASE']as$key) {
         $value=getenv($key);
         if(!is_string($value)||$value===''||preg_match('/[;\x00-\x20\x7f]/',$value))throw new RuntimeException('Worker database configuration is incomplete.');

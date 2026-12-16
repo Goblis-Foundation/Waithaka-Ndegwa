@@ -337,6 +337,7 @@ try {
                   'analytics_unit.php'=>'Analytics destination and campaign privacy',
                   'editorial_unit.php'=>'Editorial content and evidence privacy',
                   'reader_tools_unit.php'=>'Public calendar precision and reader feedback',
+                  'knowledge_sources_unit.php'=>'Private search scope, milestones and instruction labels',
                   'home_presentation_unit.php'=>'Home stylesheet source and transfer budget',
                   'public_content_flow_unit.php'=>'Public content and directory journeys',
                   'reader_unit.php'=>'Reader preferences and private-link policy',

@@ -6,6 +6,39 @@ $CONFIG=['app_env'=>'testing','base_url'=>'https://www.waithakandegwa.com','app_
 $APP_INSTALLED=true;
 require dirname(__DIR__).'/app/functions.php';require dirname(__DIR__).'/app/communication.php';require dirname(__DIR__).'/app/communication_notifications.php';
 function cd(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
+require_once dirname(__DIR__).'/app/field_operations.php';
+(static function():void {
+    $owner=71;
+    $id=bin2hex(random_bytes(16));
+    $legId=bin2hex(random_bytes(16));
+    $key=field_key($owner,'trip',$id);
+    $start=intdiv(time(),60)*60+86400;
+    $leg=['id'=>$legId,'start'=>$start,'end'=>$start+3600,'state'=>'operator_confirmed','operator'=>'PRIVATE_OPERATOR'];
+    $trip=['owner'=>$owner,'kind'=>'trip','id'=>$id,'version'=>1,'archived'=>false,'legs'=>[$legId=>$leg]];
+    $old=comm_get('config');
+    $cfg=['owner'=>$owner,'buffer'=>15,'timezone'=>'Africa/Nairobi','enabled'=>false];
+    try{
+        comm_put($key,$trip);
+        comm_put('config',$cfg);
+        $bookings=comm_records('booking');
+        $review=field_leg_block_review($owner,$trip,$legId,$cfg,$bookings,time());
+        $input=['leg'=>$legId,'version'=>'1','confirm'=>'1','acknowledge'=>'1','review'=>$review['review']];
+        field_leg_block_save($owner,$id,$input);
+        $saved=comm_config();
+        cd($saved===$cfg+['travel_blocks'=>[['start'=>$start,'end'=>$start+3600,'timezone'=>'UTC']]],'Save only exact times in the encrypted availability config');
+        cd(comm_get($key)===$trip&&comm_records('booking')===$bookings,'Import leaves itinerary and bookings untouched');
+        try{field_leg_block_save($owner,$id,$input);throw new LogicException('Duplicate block accepted');}catch(InvalidArgumentException){}
+        comm_lock('reservations',static function()use($saved,$cfg){
+            comm_require_current_booking_config($saved);
+            try{comm_require_current_booking_config($cfg);throw new LogicException('Pre-lock availability accepted');}catch(RuntimeException){}
+        });
+        cd(comm_config()===$saved,'Replaying the form cannot duplicate a block');
+    }finally{
+        db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.'.$key]);
+        if($old)comm_put('config',$old);
+        else db()->prepare('DELETE FROM settings WHERE setting_key=?')->execute(['communication.config']);
+    }
+})();
 $b=['id'=>str_repeat('a',32),'nonce'=>str_repeat('b',48),'email'=>'fixture@example.invalid','first'=>'Synthetic','last'=>'Person','status'=>'requested','end'=>time()+3600,'version'=>1];comm_put('booking.'.$b['id'],$b);
 $raw=db()->query("SELECT setting_value FROM settings WHERE setting_key LIKE 'communication.booking.%'")->fetchColumn();cd(!str_contains($raw,'fixture@example.invalid'),'PII encrypted at rest');cd(comm_records('booking')[0]['email']===$b['email'],'Record round trip');
 cd(comm_booking_by_cap($b['id'],comm_capability($b))['id']===$b['id'],'Valid private capability');try{comm_booking_by_cap($b['id'],str_repeat('0',64));throw new LogicException('Foreign capability accepted');}catch(InvalidArgumentException){}

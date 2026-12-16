@@ -97,3 +97,38 @@ $coverage=planner_coverage_intervals($intervals,0,200);pc($coverage['total']===1
 pc(planner_coverage_intervals([[0,10],[100,110]],10,100)===['blocks'=>[],'total'=>0],'Exclusive day boundaries do not create phantom busy blocks');
 $rejected=false;try{planner_coverage_intervals([[20,10]],0,100);}catch(RuntimeException){$rejected=true;}pc($rejected,'Invalid intervals cannot be shown as empty availability');
 echo "PASS: read-only calendar coverage clipping, coalescing, display bounds and invalid interval handling.\n";
+
+$reviewNow=strtotime('2026-12-16T21:00:00Z'); // Midnight in Nairobi, still 16 December in New York.
+$draft=['id'=>str_repeat('a',32),'owner'=>41,'state'=>'draft','title'=>'Review plan','entity'=>'personal','timezone'=>'Africa/Nairobi',
+ 'items'=>[['due'=>'2026-12-20'],['due'=>'2026-12-16','evidence'=>'private fixture'],['due'=>'2026-12-17'],['due'=>''],['due'=>'2026-12-21']],
+ 'ai_attempts'=>[['state'=>'attempting','at'=>$reviewNow-119],['state'=>'completed','result'=>['audit'=>'private fixture']]]];
+$ny=array_replace($draft,['id'=>str_repeat('b',32),'timezone'=>'America/New_York','items'=>[['due'=>'2026-12-16']]]);
+$unknown=array_replace($draft,['id'=>str_repeat('c',32),'items'=>[],'ai_attempts'=>[['state'=>'attempting','at'=>$reviewNow-120],['state'=>'unconfirmed']]]);
+$empty=array_replace($draft,['id'=>str_repeat('d',32),'items'=>[]]);
+$undated=array_replace($draft,['id'=>str_repeat('e',32),'items'=>[['due'=>'']]]);
+$reviewPlans=[$empty,$unknown,$undated,$ny,$draft,array_replace($draft,['owner'=>42]),array_replace($draft,['state'=>'cancelled']),array_replace($draft,['state'=>'committed'])];
+$reviewBefore=$reviewPlans;
+$queue=actionplan_review_queue(41,$reviewPlans,$reviewNow);
+pc(array_column($queue['rows'],'id')===[$draft['id'],$ny['id'],$unknown['id'],$undated['id'],$empty['id']],'Only owned drafts, with overdue, today, uncertain receipts and undated proposals before empty drafts');
+pc($queue['overdue']===1&&$queue['today']===2&&$queue['undated']===2,'Count individual actions by their saved timezone, excluding empty drafts');
+pc($queue['rows'][0]['counts']===['overdue'=>1,'today'=>1,'soon'=>1,'later'=>1,'undated'=>1],'Preserve mixed deadline categories in one plan');
+pc($queue['rows'][0]['due_sort']===$reviewNow&&$queue['rows'][1]['due_sort']===strtotime('2026-12-17T05:00:00Z'),'Order by end of the earliest proposed day in its own timezone');
+pc($queue['uncertain']===2&&$queue['rows'][2]['uncertain']===2&&$queue['rows'][0]['uncertain']===0,'Flag interrupted and unconfirmed receipts without treating current or completed attempts as failures');
+pc($reviewBefore===$reviewPlans&&!str_contains(json_encode($queue,JSON_THROW_ON_ERROR),'private fixture'),'Projection leaves plans intact and excludes evidence and AI results');
+pc(actionplan_review_queue(0,$reviewPlans,$reviewNow)['rows']===[],'No anonymous draft review');
+pr(static fn()=>actionplan_review_queue(41,[array_replace($draft,['id'=>'?action=commit'])],$reviewNow));
+pr(static fn()=>actionplan_review_summary(array_replace($draft,['items'=>[['due'=>'2026-02-31']]]),$reviewNow));
+echo "PASS: private draft deadlines, local boundaries, uncertain AI receipts and read-only projection.\n";
+$renderDrafts=static function(array $actionRows,int $now):string{
+ $actionPlan=$actionSource=null;$actionError='';$actionPreferences=['paused'=>true,'version'=>1];
+ $actionReview=actionplan_review_queue(41,$actionRows,$now);
+ ob_start();
+ try{require dirname(__DIR__).'/views/write/action_inbox.php';return (string)ob_get_contents();}
+ finally{ob_end_clean();}
+};
+$preview=$renderDrafts([$draft,$ny,$unknown,$empty,$undated,array_replace($empty,['id'=>str_repeat('f',32)]),array_replace($empty,['id'=>str_repeat('1',32),'title'=>'<b>Fixture</b>'])],$reviewNow);
+pc(str_contains($preview,'Drafts awaiting review (7)')&&str_contains($preview,'Show 1 more draft'),'Long lists retain every plan behind an expandable summary');
+pc(str_contains($preview,'?id='.$unknown['id'].'#ai-receipts')&&!str_contains($preview,'?id='.$draft['id'].'#ai-receipts'),'Direct receipt links target only plans with uncertain outcomes');
+pc(str_contains($preview,'&lt;b&gt;Fixture&lt;/b&gt;')&&!str_contains($preview,'<b>Fixture</b>')&&!str_contains($preview,'private fixture'),'Render escaped titles and withhold draft evidence and provider responses');
+pc(!str_contains($preview,'value="commit"')&&!str_contains($preview,'value="ai-infer"')&&!str_contains($renderDrafts([],$reviewNow),'Drafts awaiting review'),'No approval or provider form on queue and no empty summary');
+echo "PASS: draft review rendering, disclosure limits, context links and empty state.\n";
