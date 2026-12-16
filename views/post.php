@@ -22,6 +22,7 @@ $sewageStory=($post['slug']??'')==='the-gold-that-is-nairobis-sewage';
   <?php $journeyContexts=installed()&&function_exists('journeys_post_context')?journeys_post_context((int)$post['id']):[]; if($journeyContexts) include __DIR__.'/journeys/post_context.php'; ?>
   <?php if(isset($articleContext))include __DIR__.'/partials_article_context.php'; ?>
   <footer class="article-reading article-footer">
+    <?php $readerPath='/my-thoughts/'.$post['slug'];$readerTitle=$post['title'];include __DIR__.'/partials_reader_tools.php'; ?>
     <div class="article-closing" data-reveal><span class="eyebrow">A thought, not a verdict</span><h2>A note on my writing.</h2><p>I write to examine what I see, test what I think and leave room for experience or evidence to change my mind.</p></div>
 
     <aside class="editorial-newsletter"><span class="eyebrow">Keep following the work</span><h2>Receive the next chapter.</h2><p>Get new writing and Startup Journeys by email. Confirm your email to subscribe; you can unsubscribe at any time.</p><a class="button" href="<?=e(url('/newsletter'))?>" data-analytics-event="newsletter_signup_open" data-content-id="weekly-updates">Subscribe to updates →</a><p><a href="<?=e(url('/feed.xml'))?>">Prefer RSS? Follow the feed →</a></p></aside>

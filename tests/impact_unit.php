@@ -21,6 +21,15 @@ check($default===['url'=>'https://www.ubunifuinstitute.com/api/public/impact/wai
 check(impact_connection_resolve('ubunifu','','unused')['url']===''&&impact_connection_resolve('ubunifu','','unused')['token']==='','An explicitly disabled connection is respected');
 check(impact_connection_resolve('ubunifu','https://example.org/approved','owner-bound-token')===['url'=>'https://example.org/approved','token'=>'owner-bound-token','default_public'=>false],'Existing owner configuration is preserved');
 check(impact_connection_resolve('afritrace',null,'unused')===['url'=>'','token'=>'','default_public'=>false],'The separate AfriTrace connection is not silently reconfigured');
+$explicit=impact_connection_resolve('ubunifu','https://example.org/approved','fixture-only');
+check(impact_token_update($explicit,$explicit['url'],'',false)===null,'An unchanged explicit URL keeps its existing token');
+check(impact_token_update($default,$default['url'],'',false)==='','An implicit public URL cannot inherit any old token');
+foreach(['https://example.org/other','https://example.net/approved',''] as $destination){
+    check(impact_token_update($explicit,$destination,'',false)==='','A changed or disabled URL clears old credentials');
+}
+check(impact_token_update($explicit,'https://example.net/new','replacement',false)==='replacement','A newly supplied token follows the selected destination');
+check(impact_token_update($explicit,'','replacement',false)==='','A disabled feed retains no token');
+check(impact_token_update($explicit,$explicit['url'],'replacement',true)==='','Explicit removal overrides replacement');
 $sourceContracts=impact_source_exchange();
 check($sourceContracts['afritrace']['route']==='/api/public/impact/waithaka','AfriTrace candidate route matches the exact registered non-slash publisher route');
 check(array_keys($sourceContracts)===['ubunifu','afritrace']&&$sourceContracts['ubunifu']['metric_keys'][0]==='social_enterprises','Exactly two source-owned reporting contracts');
@@ -56,11 +65,21 @@ $late=$monthly;$late['published_at']='2026-11-17T09:00:00+03:00';$late['approved
 check(impact_display(impact_accept_report([],$lateClean),'social_enterprises',strtotime('2026-11-18T00:00:00Z'))['status']==='Last reported · monthly update overdue','Late publication cannot reset measurement freshness');
 foreach([['names'=>['private']],['metrics'=>['social_enterprises'=>1,'ubunifu_permanent_staff'=>2,'payroll'=>[]]],['publication_status'=>'draft'],['approved_for_publication'=>false],['measurement_period_end'=>'2026-09-29'],['measurement_period_start'=>'2026-09-02'],['measurement_period_start'=>'2026-02-01','measurement_period_end'=>'2026-02-30'],['approved_at'=>'2026-09-29T09:00:00Z'],['published_at'=>'2026-10-13T09:00:00Z'],['published_at'=>'2026-10-23T10:00:00+99:00'],['published_at'=>'2026-02-30T09:00:00Z'],['revision'=>0],['revision'=>'2'],['reporting_frequency'=>'daily']]as$patch){$bad=false;try{impact_validate(array_replace($monthly,$patch),'ubunifu',$now);}catch(InvalidArgumentException){$bad=true;}check($bad,'Reject malformed or non-aggregate monthly reports');}
 check(impact_accept_report($snapshot,impact_validate($monthly,'ubunifu',$now+60),$now+60)['data']['published_at']===$m['published_at'],'Polling does not republish a monthly report');
+$recheck=impact_accept_report($offlineMonthly,impact_validate($monthly,'ubunifu',$now+120),$now+120);
+check($recheck['data']['received_at']===$m['received_at'],'An identical revision keeps the original receipt after a failed connection');
+check($recheck['attempted_at']===gmdate('c',$now+120)&&$recheck['last_success_at']===$recheck['attempted_at'],'Connection and successful delivery times still advance');
+check(impact_display($recheck,'social_enterprises',$due+1)['status']==='Last reported · monthly update overdue','Polling leaves the measurement deadline unchanged');
 $correction=$monthly;$correction['metrics']['social_enterprises']=4;$bad=false;try{impact_accept_report($snapshot,impact_validate($correction,'ubunifu',$now));}catch(RuntimeException){$bad=true;}check($bad,'Changed same revision rejected');
 $correction['revision']=2;$correction['approved_at']='2026-10-16T08:00:00Z';$correction['published_at']='2026-10-16T09:00:00Z';$corrected=impact_accept_report($snapshot,impact_validate($correction,'ubunifu',$now),$now);check($corrected['data']['metrics']['social_enterprises']===4,'Approved higher revision correction accepted');
 foreach([$m,$clean]as$older){$bad=false;try{impact_accept_report($corrected,$older);}catch(RuntimeException){$bad=true;}check($bad,'Revision rollback and schema downgrade rejected');}
 $withdraw=$correction;$withdraw['revision']=3;$withdraw['approved_for_publication']=false;$withdraw['publication_status']='withdrawn';$withdraw['published_at']='2026-10-17T09:00:00Z';unset($withdraw['metrics'],$withdraw['approved_at']);
 $withheld=impact_accept_report($corrected,impact_validate($withdraw,'ubunifu',$now),$now);check($withheld['data']===null&&impact_display($withheld,'social_enterprises',$now)['value']===null,'Explicit withdrawal removes public figures');
+$laterCorrection=impact_accept_report($recheck,impact_validate($correction,'ubunifu',$now+180),$now+180);
+check($laterCorrection['data']['received_at']===gmdate('c',$now+180),'A higher revision gets its own receipt');
+$laterWithdrawal=impact_accept_report($laterCorrection,impact_validate($withdraw,'ubunifu',$now+240),$now+240);
+$repeatWithdrawal=impact_accept_report($laterWithdrawal,impact_validate($withdraw,'ubunifu',$now+300),$now+300);
+check($repeatWithdrawal['data']===null&&$repeatWithdrawal['withdrawn_report']['received_at']===gmdate('c',$now+240),'A repeated withdrawal keeps the first withdrawal receipt and no public values');
+check($repeatWithdrawal['attempted_at']===gmdate('c',$now+300),'Repeated withdrawals still update the connection check');
 $bad=false;try{impact_accept_report($withheld,$corrected['data']);}catch(RuntimeException){$bad=true;}check($bad,'Withdrawn figures cannot reappear from replay');
 $legacyCache=$clean;unset($legacyCache['approved_for_publication']);check(impact_display(['status'=>'available','data'=>$legacyCache],'social_enterprises',$now)['value']===null,'Unmarked cached approval is not inferred');
 $leap=$monthly;$leap['measurement_period_start']='2028-02-01';$leap['measurement_period_end']='2028-02-29';$leap['approved_at']='2028-03-10T09:00:00Z';$leap['published_at']='2028-03-11T09:00:00Z';$leapClean=impact_validate($leap,'ubunifu',strtotime('2028-03-12T00:00:00Z'));check(strtotime($leapClean['next_report_due_at'])===strtotime('2028-04-15T23:59:59+03:00'),'Leap month reporting deadline');

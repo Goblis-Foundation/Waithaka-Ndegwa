@@ -96,9 +96,9 @@ function ms_busy_rows(array $data): array {
   if(empty($event['start']['dateTime'])||empty($event['end']['dateTime'])||$e<=$s)throw new MicrosoftWorkspaceException('An Outlook interval was invalid.');$busy[]=[$s->getTimestamp(),$e->getTimestamp()];
  }return $busy;
 }
-function ms_booking_busy(int $uid,string $min,string $max): array {
+function ms_booking_busy(int $uid,string $min,string $max,?int $readDeadlineNs=null): array {
  $busy=[];foreach(ms_accounts()as$slot=>$email){$r=ms_record($slot,$uid);if(empty($r['booking_conflicts']))continue;$token=ms_token($slot,$uid);$r=ms_record($slot,$uid);if(!ms_has_scope($r['scopes']??[],'Calendars.Read'))throw new MicrosoftWorkspaceException('A required Microsoft calendar needs reconnection.');
-  $data=publishing_http('GET','https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$min,'endDateTime'=>$max,'$top'=>1000,'$select'=>'start,end,isCancelled,showAs'],'','&',PHP_QUERY_RFC3986),array_merge(publishing_bearer($token),['Prefer: outlook.timezone="UTC"']))['data'];array_push($busy,...ms_busy_rows($data));
+  $data=publishing_http('GET','https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$min,'endDateTime'=>$max,'$top'=>1000,'$select'=>'start,end,isCancelled,showAs'],'','&',PHP_QUERY_RFC3986),array_merge(publishing_bearer($token),['Prefer: outlook.timezone="UTC"']),null,false,false,$readDeadlineNs)['data'];array_push($busy,...ms_busy_rows($data));
  }return $busy;
 }
 function ms_dispatch(string $path): bool {

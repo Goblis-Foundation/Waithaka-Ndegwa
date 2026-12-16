@@ -106,7 +106,10 @@ function desk_dispatch(string $path): bool {
         if($kind==='opportunity')opportunity_sort_deadline($items);
         $landing=$kind==='opportunity'&&$filters['browse']!== 'all'&&$filters['q']===''&&$filters['type']===''&&$filters['country']===''&&$filters['sector']===''&&$filters['status']==='';
         $pageSize=ol_directory_page_size($kind,$landing);$total=count($items);$page=archive_page_number($_GET['page']??null);if($page===null||$page>max(1,(int)ceil($total/$pageSize))){http_response_code(404);return true;}$pageNumber=$page;$items=array_slice($items,($pageNumber-1)*$pageSize,$pageSize);
-        $jobs=$kind==='opportunity'&&!$landing&&in_array($filters['type'],['','jobs'],true)?opportunity_public_list():[];
+        // Employment has its own directory. Never mix unrelated roles into a filtered result.
+        $includeJobs=$kind==='opportunity'&&!$landing&&$pageNumber===1&&in_array($filters['type'],['','jobs'],true)
+            &&$filters['q']===''&&$filters['country']===''&&$filters['sector']===''&&$filters['status']==='';
+        $jobs=$includeJobs?opportunity_public_list():[];
         if($kind==='opportunity'){$seo=['title'=>'Scholarships, Fellowships & Individual Opportunities for Africans · Waithaka Ndegwa','description'=>'Find current scholarships, fellowships, individual research calls, person-eligible grants, training, competitions, founder programmes and jobs for Kenyan and African applicants.','canonical'=>url('/opportunities'),'robots'=>'index,follow'];}else $seo=[];
         if($kind==='opportunity'&&$pageNumber>1){$seo['title']='Page '.$pageNumber.' · '.$seo['title'];$seo['canonical']=url(archive_page_path('/opportunities',$pageNumber,array_filter($filters,static fn($v)=>$v!=='')));}
         desk_render('index',compact('kind','items','filters','pageNumber','pageSize','total','jobs','landing'),$kind==='opportunity'?'Opportunities':'Partner stories',$path,false,$seo);return true;
@@ -168,6 +171,8 @@ function desk_dispatch(string $path): bool {
         if($r['fields']['sponsored'])$schema[0]['sponsor']=['@type'=>'Organization','name'=>$r['fields']['sponsor_name']];
         $nextOpportunity=null;
         if($r['kind']==='opportunity'){
+            require_once __DIR__.'/reader_tools.php';
+            reader_deadline_download($path,$post['title'],reader_opportunity_deadline($r));
             $ordered=array_values(array_filter(desk_public_list('opportunity',true),'opportunity_person_visible_record'));
             opportunity_sort_deadline($ordered);
             foreach($ordered as$i=>$candidate)if(desk_path($candidate)===$path){$nextOpportunity=$ordered[$i+1]??null;break;}

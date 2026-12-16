@@ -58,10 +58,10 @@ rc(str_contains($rows['chatgpt-private-plugin-20261212']['detail'],'48945484348'
 rc(str_contains($rows['multi-provider-ai-20261212']['detail'],'OpenAI remains lead')&&str_contains($rows['multi-provider-ai-20261212']['detail'],'Claude independently audits')&&str_contains($rows['multi-provider-ai-20261212']['gate'],'Claude Code execution'),'Preserve the governing AI roles and independent runtime acceptance.');
 rc(str_contains($rows['ai-audit-remediation-20261212']['detail'],'48940516514')&&str_contains($rows['ai-audit-remediation-20261212']['detail'],'failed the Ready/Green')&&str_contains($rows['ai-audit-remediation-20261212']['gate'],'later exact combined production release'),'Failed deployment remains visible until independent successor acceptance.');
 rc(isset($rows['jikimu-open-access-20261207'])&&reconciliation_followup($rows['jikimu-open-access-20261207'])&&$rows['jikimu-open-access-20261207']['path']==='/write/foundation-access'&&str_contains($rows['jikimu-open-access-20261207']['gate'],'fixed-cap enforcement at source'),'Jikimu integration retains its independent source runtime acceptance gate.');
-rc(isset($rows['ubunifu-catalogue-20261206'])&&reconciliation_issue_links()['ubunifu-catalogue-20261206']===286&&reconciliation_followup($rows['ubunifu-catalogue-20261206']),'Historic catalogue stream remains independently tracked until referral-only retirement is accepted.');
-rc(isset($rows['ubunifu-events-20261206'])&&reconciliation_issue_links()['ubunifu-events-20261206']===286&&reconciliation_followup($rows['ubunifu-events-20261206']),'Historic event stream remains independently tracked until referral-only retirement is accepted.');
-rc(str_contains($rows['ubunifu-events-20261206']['detail'],'zero current public events on both')&&str_contains($rows['ubunifu-events-20261206']['detail'],'private authenticated worker receipt is still not established')&&str_contains($rows['ubunifu-events-20261206']['state'],'retirement deployment pending')&&str_contains($rows['ubunifu-events-20261206']['gate'],'no recurring mirror retrieval'),'Preserve dated event parity and unverified historical worker receipt while requiring referral-only retirement acceptance.');
-rc(str_contains($rows['ubunifu-catalogue-20261206']['detail'],'five public partners and four programmes')&&str_contains($rows['ubunifu-catalogue-20261206']['detail'],'private authenticated worker receipt is still not established')&&str_contains($rows['ubunifu-catalogue-20261206']['state'],'retirement deployment pending')&&str_contains($rows['ubunifu-catalogue-20261206']['gate'],'retirement of recurring mirror retrieval'),'Preserve dated catalogue parity and unverified historical worker receipt while requiring referral-only retirement acceptance.');
+rc(isset($rows['ubunifu-catalogue-20261206'])&&reconciliation_issue_links()['ubunifu-catalogue-20261206']===286&&reconciliation_followup($rows['ubunifu-catalogue-20261206']),'Historic catalogue stream remains independently tracked after deploying direct referrals.');
+rc(isset($rows['ubunifu-events-20261206'])&&reconciliation_issue_links()['ubunifu-events-20261206']===286&&reconciliation_followup($rows['ubunifu-events-20261206']),'Historic event stream remains independently tracked after deploying direct referrals.');
+rc(str_contains($rows['ubunifu-events-20261206']['detail'],'zero current public events on both')&&str_contains($rows['ubunifu-events-20261206']['detail'],'private authenticated worker receipt is still not established')&&str_contains($rows['ubunifu-events-20261206']['state'],'Direct referral deployed')&&str_contains($rows['ubunifu-events-20261206']['gate'],'no recurring mirror retrieval'),'Preserve dated event parity and unverified historical worker receipt after deploying direct referrals.');
+rc(str_contains($rows['ubunifu-catalogue-20261206']['detail'],'five public partners and four programmes')&&str_contains($rows['ubunifu-catalogue-20261206']['detail'],'private authenticated worker receipt is still not established')&&str_contains($rows['ubunifu-catalogue-20261206']['state'],'Direct referral deployed')&&str_contains($rows['ubunifu-catalogue-20261206']['gate'],'retirement of recurring mirror retrieval'),'Preserve dated catalogue parity and unverified historical worker receipt after deploying direct referrals.');
 rc(str_contains($rows['jikimu-open-access-20261207']['detail'],'legacy numerical quota')&&str_contains($rows['jikimu-open-access-20261207']['detail'],'source_scope_unavailable')&&str_contains($rows['jikimu-open-access-20261207']['gate'],'#959/#960')&&str_contains($rows['jikimu-open-access-20261207']['gate'],'full-source acceptance failed'),'Keep dated quota evidence, current unavailable scope and failed integrated source acceptance distinct.');
 rc(str_contains($rows['editorial-photographs-20261206']['detail'],'47765430253')&&str_contains($rows['editorial-photographs-20261206']['detail'],'16 opportunity headers still require review')&&reconciliation_followup($rows['editorial-photographs-20261206']),'Exact #334 coverage evidence does not close the remaining photographic work.');
 rc(str_contains($rows['editorial-photographs-20261206']['detail'],'47786250509')&&str_contains($rows['editorial-photographs-20261206']['detail'],'15 opportunity headers requiring review')&&str_contains($rows['editorial-photographs-20261206']['detail'],'candidate projection only'),'Keep exact #336 live photo counts distinct from proposed additions.');
@@ -114,8 +114,35 @@ rc(str_contains($rows['editorial-photographs-20261206']['gate'],'1200x630/640x33
 rc(str_contains($rows['additional-capabilities-20261206']['detail'],'47910131055')&&str_contains($rows['additional-capabilities-20261206']['detail'],'Automatic itinerary ingestion')&&reconciliation_followup($rows['additional-capabilities-20261206']),'Travel conflict deployment remains separate from automatic routing.');
 rc(str_contains($rows['impact']['detail'],'47914843847')&&str_contains($rows['jikimu-open-access-20261207']['detail'],'47914843655')&&reconciliation_followup($rows['impact'])&&reconciliation_followup($rows['jikimu-open-access-20261207']),'New dated unavailable source receipts preserve both separate gates.');
 $photo=$rows['editorial-photographs-20261206'];
-rc(str_contains($photo['state'],'80 of 80 verified')&&str_contains($photo['detail'],'48544790957')&&str_contains($photo['detail'],'78 source-reviewed plus 2 owner-approved')&&str_contains($photo['detail'],'zero photo-review-required')&&str_contains($photo['detail'],'Issue #280 closed as completed')&&str_contains($photo['gate'],'every subsequent article or opportunity'),'Exact dated backlog closure is separate from ongoing coverage review.');
+rc(str_contains($photo['detail'],'80 of 80 verified')&&str_contains($photo['detail'],'48544790957')&&str_contains($photo['detail'],'78 source-reviewed plus 2 owner-approved')&&str_contains($photo['detail'],'zero photo-review-required')&&str_contains($photo['detail'],'Issue #280 closed as completed')&&str_contains($photo['gate'],'every subsequent article or opportunity'),'Exact dated backlog closure is separate from ongoing coverage review.');
 rc(str_contains($rows['jikimu-open-access-20261207']['gate'],'48542862852')&&str_contains($rows['jikimu-open-access-20261207']['gate'],'48552529219')&&str_contains($rows['jikimu-open-access-20261207']['gate'],'authenticated runtime activation remain required'),'Successful access candidate and combined validation do not certify real activation.');
 $registerView=file_get_contents(dirname(__DIR__).'/views/write/reconciliation.php');
 rc(str_contains($registerView,'count(array_unique($issueLinks))')||str_contains($registerView,'count(array_unique('),'Register stream count follows the actual tracked issue inventory.');
+
+// Reconcile the dated release with the earlier evidence above. A deployed feature
+// must not be mistaken for a confirmed provider action or an approved applicant.
+$releaseRows = [
+    'brand' => ['49535058436', '49746087268', '8e08f167'],
+    'sitewide-flow' => ['421 selector checks', '21 pages', '49748676498', '768 pixels', 'physical-device testing open'],
+    'email' => ['#528', 'Isaac must confirm each protected mailbox change'],
+    'mail-dns-20261205' => ['49661289042', '49744219190', 'preserved the existing root TXT values'],
+    'opportunities' => ['49748676375', '66 opportunities and 15 articles'],
+    'editorial-photographs-20261206' => ['49748676375', '81 photographic headers', '8e08f167'],
+    'impact' => ['49681070365', '49748676473', 'HTTP 503', 'Both sources remain unavailable'],
+    'operational-recovery-20261206' => ['49746087269', '14 days of retention', 'access denials', 'recovery time remain unverified'],
+    'jikimu-open-access-20261207' => ['49748676414', 'Foundation handoff remained unverified', 'source_scope_unavailable'],
+    'personal-applications-20261208' => ['merged #357', '8e08f167', 'did not establish any individual submission'],
+    'whole-system-capability-acceptance-20261214' => ['#532', '49746087268', '#478 and #480 closed as superseded', '#308 remains on hold'],
+];
+foreach ($releaseRows as $id => $evidence) {
+    foreach ($evidence as $text) {
+        rc(str_contains($rows[$id]['detail'], $text), 'Missing 16 December release evidence for '.$id.': '.$text);
+    }
+    rc(reconciliation_followup($rows[$id]), 'Deployment keeps independent acceptance open for '.$id);
+}
+rc(str_contains($photo['state'], '81 of 81 verified'), 'The current catalogue count is independent of the dated 80-photo receipt.');
+foreach (['ubunifu-events-20261206', 'ubunifu-catalogue-20261206'] as $id) {
+    rc(str_contains($rows[$id]['detail'], '49748676397') && str_contains($rows[$id]['detail'], 'public source availability only'), 'Source observation cannot certify private worker delivery for '.$id);
+    rc(!str_contains($rows[$id]['state'], 'retirement deployment pending'), 'Retired mirror no longer awaits deployment for '.$id);
+}
 echo 'PASS: '.$n." email branding, invitation removal, shared forms, footer and reconciliation assertions.\n";

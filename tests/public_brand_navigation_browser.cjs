@@ -1,4 +1,5 @@
 'use strict';
+const {measureBooking} = require('./public_brand_navigation_booking.cjs');
 const {chromium}=require('playwright');const fs=require('node:fs');const path=require('node:path');
 const base='https://www.waithakandegwa.com',out=process.env.PUBLIC_BROWSER_OUT;
 const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/opportunities?browse=all&status=all','/opportunities/countries','/opportunities/country/kenya','/opportunities/country/malawi','/opportunities/suggest','/opportunities/jobs','/explore','/contact','/book','/newsletter','/partner-stories','/promote','/watch','/monthly-roundup','/search'];
@@ -12,7 +13,8 @@ const routes=['/','/start-here','/about','/my-thoughts','/opportunities','/oppor
    for(const route of routes){
     let result={route,width,findings:[]};
     try{
-     const response=await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:25000});
+     const navigate=()=>page.goto(base+route,{waitUntil:'domcontentloaded',timeout:25000});
+     const response=route==='/book'?await measureBooking(page,result,navigate):await navigate();
      if(!response||response.status()!==200)throw Error('HTTP '+(response?.status()??'none'));
      await page.waitForLoadState('load',{timeout:10000}).catch(()=>{});
      result={...result,...await page.evaluate(()=>{

@@ -19,7 +19,12 @@ function contact_draft_values(array $in): array {
 function contact_required_values(array $input): array {
  $values=[];foreach(['first_name'=>120,'last_name'=>120,'email'=>190,'message'=>10000]as$key=>$max)$values[$key]=reader_text($input[$key]??'',ucwords(str_replace('_',' ',$key)),$max,true);
  if(!filter_var($values['email'],FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$values['email']))throw new InvalidArgumentException('Enter a valid email address.');
- if(mb_strlen($values['message'])<20)throw new InvalidArgumentException('Please give at least 20 characters of context in your message.');
+ // A carried publication link provides context, but the reader must add their own message.
+ $personalNote=$values['message'];
+ if(in_array($input['enquiry_type']??null,['reader_question','correction'],true)){
+    $personalNote=trim((string)preg_replace('~^https?://[^\s]+(?:\s+|$)~iu','',$personalNote,1));
+ }
+ if(mb_strlen($personalNote)<20)throw new InvalidArgumentException('Please give at least 20 characters of context in your message.');
  $country=location_text($input['country']??'','Country');if($country===''||!in_array($country,country_options(),true))throw new InvalidArgumentException('Choose your country or territory.');
  if(location_text($input['phone_code']??'','Country calling code',4)==='')throw new InvalidArgumentException('Enter your country calling code.');
  $phone=location_phone($input);if($phone['phone']==='')throw new InvalidArgumentException('Enter your phone number.');if(!str_starts_with($phone['phone'],$phone['phone_code']))throw new InvalidArgumentException('The phone number must match the calling code. Change the calling code if this number belongs to another country.');

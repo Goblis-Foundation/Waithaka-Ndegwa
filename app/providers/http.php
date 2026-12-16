@@ -8,8 +8,16 @@ final class PublishingRemoteException extends RuntimeException {
     }
 }
 
+/** A read spanning multiple provider requests shares one monotonic deadline.
+ * cURL treats a zero timeout as unlimited, so reject sub-millisecond budgets. */
+function publishing_read_timeout_ms(int $deadlineNs, int $nowNs): int {
+    $remaining = intdiv($deadlineNs - $nowNs, 1_000_000);
+    if ($remaining < 1) throw new PublishingRemoteException('The provider read deadline expired.');
+    return min(45_000, $remaining);
+}
+
 /** Provider URLs are fixed in adapters. Never forward credentials to arbitrary media URLs. */
-function publishing_http(string $method, string $url, array $headers = [], ?array $body = null, bool $form = false, bool $publishingMutation = false): array {
+function publishing_http(string $method, string $url, array $headers = [], ?array $body = null, bool $form = false, bool $publishingMutation = false, ?int $readDeadlineNs = null): array {
     $allowed = ['graph.threads.net','meet.googleapis.com','verify.twilio.com','gmail.googleapis.com','tasks.googleapis.com','sheets.googleapis.com','zoom.us','api.zoom.us','login.microsoftonline.com','graph.microsoft.com','webexapis.com','api.buffer.com','accounts.google.com','oauth2.googleapis.com','openidconnect.googleapis.com','www.googleapis.com','analyticsadmin.googleapis.com','analyticsdata.googleapis.com','youtube.googleapis.com','youtubeanalytics.googleapis.com','searchconsole.googleapis.com','calendar.googleapis.com','gmailpostmastertools.googleapis.com','pagespeedonline.googleapis.com','chromeuxreport.googleapis.com','generativelanguage.googleapis.com','www.linkedin.com','api.linkedin.com','api.x.com','api.instagram.com','graph.instagram.com','graph.facebook.com','open.tiktokapis.com','business-api.tiktok.com'];
     $parts = parse_url($url);
     if (($parts['scheme'] ?? '') !== 'https' || !in_array(strtolower($parts['host'] ?? ''), $allowed, true) || isset($parts['user']) || isset($parts['port'])) {
@@ -37,6 +45,12 @@ function publishing_http(string $method, string $url, array $headers = [], ?arra
         $options[CURLOPT_POSTFIELDS] = $form ? http_build_query($body, '', '&', PHP_QUERY_RFC3986) : json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
     $options[CURLOPT_HTTPHEADER] = $headers;
+    if ($readDeadlineNs !== null && !$publishingMutation) {
+        $remaining = publishing_read_timeout_ms($readDeadlineNs, hrtime(true));
+        unset($options[CURLOPT_CONNECTTIMEOUT], $options[CURLOPT_TIMEOUT]);
+        $options[CURLOPT_CONNECTTIMEOUT_MS] = min(10_000, $remaining);
+        $options[CURLOPT_TIMEOUT_MS] = $remaining;
+    }
     curl_setopt_array($ch, $options);
     $received = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);

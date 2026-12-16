@@ -1,4 +1,5 @@
 'use strict';
+const {measureBooking} = require('./public_brand_navigation_booking.cjs');
 
 /**
  * Read-only synthetic acceptance for the public Waithaka Ndegwa site.
@@ -104,9 +105,10 @@ async function inspect(browser, target, screen) {
     page.on('pageerror', error => {
       if (result.pageErrors.length < 5) result.pageErrors.push(limited(error.message));
     });
-    const response = await page.goto(ORIGIN + target.path, {
+    const navigate = () => page.goto(ORIGIN + target.path, {
       waitUntil: 'domcontentloaded', timeout: 30000
     });
+    const response = target.path === '/book' ? await measureBooking(page, result, navigate) : await navigate();
     result.status = response ? response.status() : null;
     const release = response ? (response.headers()['x-waithaka-release'] || '') : '';
     result.release = /^[a-f0-9]{40}$/.test(release) ? release : null;
