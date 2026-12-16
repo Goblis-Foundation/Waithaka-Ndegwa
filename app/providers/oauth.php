@@ -6,6 +6,7 @@ require_once __DIR__.'/../meetings.php';
 require_once __DIR__.'/tiktok.php';
 require_once __DIR__.'/instagram_engagement.php';
 require_once __DIR__.'/tiktok_business.php';
+require_once __DIR__.'/social_grants.php';
 
 /** Official endpoint references, checked 2026-10-21:
  * https://developers.google.com/identity/protocols/oauth2/web-server
@@ -439,9 +440,20 @@ function publishing_access_token(array $connection): string {
             if(!is_string($updated['scope']))throw new RuntimeException('Invalid Meet host refresh scope.');
             meet_host_scopes(preg_split('/[ ,]+/',trim($updated['scope'])));
         }
+        if ($provider === 'x' && !publishing_x_refresh_matches($connection,$updated)) {
+            throw new PublishingRemoteException('X account permissions changed. Reconnect and review them before publishing.',401);
+        }
         $credentials = array_merge($credentials,$updated);
         $credentials['expires_at'] = time() + (int)($updated['expires_in'] ?? 3600);
-        db()->prepare('UPDATE publishing_connections SET credentials_encrypted=? WHERE id=? AND external_id=?')->execute([encrypt_secret(publishing_json($credentials)),$connection['id'],$connection['external_id']]);
+        if ($provider === 'x') {
+            // A disconnect or new authorization during renewal supersedes the old credentials.
+            $save = db()->prepare("UPDATE publishing_connections SET credentials_encrypted=? WHERE id=? AND status='connected' AND service=? AND BINARY external_id=BINARY ? AND BINARY selected_resource=BINARY ? AND BINARY credentials_encrypted=BINARY ?");
+            $save->execute([encrypt_secret(publishing_json($credentials)),$connection['id'],$connection['service'],
+                $connection['external_id'],$connection['selected_resource'],$connection['credentials_encrypted']]);
+            if ($save->rowCount() !== 1) throw new PublishingRemoteException('The X connection changed during renewal. Review it before retrying.',409);
+        } else {
+            db()->prepare('UPDATE publishing_connections SET credentials_encrypted=? WHERE id=? AND external_id=?')->execute([encrypt_secret(publishing_json($credentials)),$connection['id'],$connection['external_id']]);
+        }
     }
     if ($connection['service'] === 'facebook_pages') {
         $pageToken = $credentials['page_tokens'][$connection['selected_resource']] ?? '';

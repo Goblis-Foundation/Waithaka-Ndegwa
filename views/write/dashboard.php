@@ -96,7 +96,23 @@ if($dashboard['is_owner']){
       <?php if($dashCanCommunicate):?><a class="dashboard-task" href="<?=url('/write/communication?tab=inbox')?>"><span><strong>Open conversations</strong><small><?=$dashOverdue===null?'Saved count unavailable':($dashOverdue?intval($dashOverdue).' overdue follow-ups':'Review messages and next steps.')?></small></span><b><?=$dashOpen===null?'—':intval($dashOpen)?></b></a><?php endif;?>
       <a class="dashboard-task" href="<?=url('/write/program#planning-preferences')?>"><span><strong>Activity reminders</strong><small><?=($dashboard['reminder_sequence']??'paired')==='paired'?'20 and 10 minutes before · individual overrides retained':'Custom reminder sequence · review preferences'?></small></span><span class="dashboard-chip"><?=!empty($dashboard['reminder_enabled'])&&!empty($dashboard['worker_enabled'])&&!empty($dashboard['devices'])?'Configured':'Check setup'?></span></a>
       <a class="dashboard-task" href="<?=url('/write/app')?>"><span><strong>Device notifications</strong><small><?=$dashDevices===null?'Device inventory could not be loaded.':($dashDevices?'Review your devices and reminder preferences.':'Connect your phone or computer to receive reminders.')?></small></span><span class="dashboard-chip"><?=$dashDevices===null?'Unknown':($dashDevices?intval($dashDevices).' connected':'Set up')?></span></a>
-      <?php if(!empty($dashboard['is_owner'])):$spend=$dashboard['ai_spend_attention']??null;?>
+      <?php if(!empty($dashboard['is_owner'])):
+          $notices=$dashboard['booking_notices']??null;
+          $senders=$dashboard['booking_senders']??null;
+          $spend=$dashboard['ai_spend_attention']??null;?>
+      <a class="dashboard-task" href="<?=url('/write/communication?tab=notices')?>">
+        <span><strong>Booking notices</strong><small><?php if(!empty($dashboard['booking_unmatched'])):?>
+          <?=intval($dashboard['booking_unmatched'])?> additional held records need a booking or sender check.
+        <?php else:?><?= $notices===null?'Saved count unavailable. Open the review queue.':($notices===0?'No current notices waiting for you.':'Review held notices and record your decision.') ?><?php endif;?></small></span>
+        <b><?= $notices===null?'—':number_format($notices) ?></b>
+      </a>
+      <?php if(!$senders||!$senders['enabled']||$senders['confirmed']<$senders['total']):?>
+      <a class="dashboard-task" href="<?=url('/write/booking-mailboxes')?>">
+        <span><strong>Organisation booking links</strong><small><?php if(!$senders):?>Saved sender checks unavailable.<?php else:?>
+          <?=empty($senders['enabled'])?'Public booking is paused. ':''?><?=intval($senders['confirmed'])?> of <?=intval($senders['total'])?> senders confirmed locally. Review access before sharing links.
+        <?php endif;?></small></span><span aria-hidden="true">→</span>
+      </a>
+      <?php endif;?>
       <a class="dashboard-task" href="<?=url('/write/ai?usage=1#ai-spending')?>"><span><strong>AI budget review</strong><small><?php if(!is_array($spend)):?>Saved budget observations unavailable.<?php elseif(!$spend['current_budgets']):?>No local budgets configured for the current UTC month.<?php elseif(!$spend['current_attention']):?>No warnings in retained current-month observations; actual provider spend is not verified.<?php else:?><?=intval($spend['reached'])?> at target · <?=intval($spend['warning'])?> warnings · <?=intval($spend['unknown'])?> unobserved · <?=intval($spend['stale'])?> stale (may overlap).<?php endif;?></small></span><b><?=!is_array($spend)?'—':(!$spend['current_budgets']?'—':intval($spend['current_attention']))?></b></a>
       <?php if(is_array($spend)&&($spend['previous_incomplete']+($spend['previous_invoice_attention']??0))>0):?><a class="dashboard-task" href="<?=url('/write/ai?usage=1&spend_month='.$spend['previous_month'].'#ai-spending')?>"><span><strong>Previous AI budget month</strong><small><?=e($spend['previous_month'])?> UTC · <?=intval($spend['previous_incomplete'])?> missing final observations · <?=intval($spend['previous_invoice_attention']??0)?> invoice comparisons needing review; not provider reconciliation.</small></span><b><?=intval($spend['previous_incomplete']+($spend['previous_invoice_attention']??0))?></b></a><?php endif;?>
       <?php endif;?>

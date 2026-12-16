@@ -296,6 +296,11 @@ try {
         $suiteCount = 0;
         $passedCount = 0;
         foreach (['010_security_unit.php' => 'Pure security', 'publishing_test.php' => 'Pure publishing', 'linkedin_cm_dev_unit.php' => 'Disabled LinkedIn CM development foundation', 'publishing_automation_test.php'=>'Weekly publishing slots and media boundaries','social_operations_unit.php'=>'Native social operations planning, analytics and safety', 'communications_cycle_unit.php'=>'Source-governed daily/weekly communications cycle',
+                  'field_leg_calendar_unit.php'=>'Journey availability save, lock order and refreshed conflicts',
+                  'booking_calendar_grants_unit.php'=>'Booking calendar scopes, destinations and account ownership',
+                  'booking_notice_review_unit.php'=>'Personal handling of institutional booking notices',
+                  'newsletter_inbox_unit.php'=>'Owner newsletter observations and provider evidence separation',
+                  'social_grant_unit.php'=>'Personal profile, publication and renewal permissions',
                   'postdeploy_workflow_sha_unit.php'=>'Post-deployment workflow SHA pinning',
                   'runtime_config_test.php' => 'Pure runtime configuration',
                   'impact_unit.php' => '2030 reporting validation and source boundaries', 'goal_retirement_unit.php' => 'Retired Goal 2030 source, history and delivery safeguards',
