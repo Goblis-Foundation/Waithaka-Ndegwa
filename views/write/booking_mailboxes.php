@@ -22,6 +22,45 @@ $senderSteps=[
  <?php if(!$bookingOwner):?>
  <p class="notice">Open Availability to check the booking owner. Sign in as that owner to manage identities and links.</p>
  <?php else:?>
+ <?php
+ require_once __DIR__.'/../../app/booking_calendar_grants.php';
+ $calendarRoutes=[
+  'destination'=>['Google destination','/write/connections#google_booking','Review the owned calendar'],
+  'conflicts'=>['Google conflict check','/write/google#calendars','Review selected calendars'],
+  'choose'=>['Google conflict check','/write/communication?tab=availability','Select required accounts'],
+  'outlook'=>['Outlook conflict check','/write/meetings#microsoft','Review Microsoft account'],
+  'workspace'=>['Microsoft 365 conflict check','/write/microsoft#','Review Microsoft 365 account'],
+ ];
+ $calendarSteps=[
+  'choose'=>'Select at least one Google account for conflict checks.',
+  'missing'=>'No matching connection for the booking owner. Check the account and reconnect if needed.',
+  'pending'=>'Review the identity and confirm the selection.',
+  'scope'=>'The saved permissions do not cover this calendar check. Reconnect the same account.',
+  'selection'=>'Review the selection against the calendars or identity returned by the provider.',
+  'reconnect'=>'Access is missing, expired or revoked. Reconnect this account.',
+  'renewal'=>'Access needs renewal. The next live check will try to renew it.',
+  'saved'=>'Selection and permissions present in the saved account.',
+  'unavailable'=>'Could not inspect this connection. Review the account and try again.',
+ ];
+ $calendarGrants=booking_calendar_grants();
+ $calendarReview=count(array_filter($calendarGrants,static fn($g)=>!in_array($g['state'],['saved','renewal'],true)));
+ $calendarRenewal=count(array_filter($calendarGrants,static fn($g)=>$g['state']==='renewal'));
+ ?>
+ <section class="program-card" aria-labelledby="booking-calendars">
+  <h2 id="booking-calendars">Shared booking calendars</h2>
+  <p>All links share one calendar destination and the same conflict checks. These permissions are separate from sending email.</p>
+  <details>
+  <summary>Review saved permissions · <?=$calendarReview?> requiring attention · <?=$calendarRenewal?> awaiting renewal</summary>
+  <p>These checks use saved information only. Live availability still depends on each provider.</p>
+  <ul>
+   <?php foreach($calendarGrants as$grant):[$role,$grantPath,$action]=$calendarRoutes[$grant['kind']];$grantPath.=$grant['slot']??'';?>
+   <li><strong><?=e($role)?></strong><?php if($grant['name']!==''):?> · <?=e($grant['name'])?><?php endif;?>
+    <p><?=e($calendarSteps[$grant['state']])?> <a href="<?=e(url($grantPath))?>"><?=e($action)?></a></p>
+   </li>
+   <?php endforeach;?>
+  </ul>
+  </details>
+ </section>
  <h2>Organisation signature links</h2>
  <p>These checks use saved permissions. Opening this page never contacts Google or sends email. Ubunifu Institute and Goblis Foundation booking emails are held for Isaac to handle personally.</p>
  <?php if(!$bookingEnabled):?><p class="notice">Public booking is paused for all links. <a href="<?=url('/write/communication?tab=availability')?>">Review availability and enable booking</a> before sharing them.</p><?php endif;?>

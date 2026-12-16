@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/newsletter_inbox_check.php';
 
 function newsletter_route_error(Throwable $error): string {
     if($error instanceof NewsletterValidationException||$error instanceof NewsletterConflictException){http_response_code($error instanceof NewsletterConflictException?409:422);return $error->getMessage();}
@@ -80,11 +81,23 @@ function newsletter_dispatch(string $path): bool {
         }catch(Throwable $exception){$error=newsletter_route_error($exception);}
         render_write('newsletter_editor',newsletter_editor_data(null,$values,$error));return true;
     }
-    if(preg_match('~^/write/newsletter/([1-9][0-9]*)(?:/(preview|report|approve|schedule|pause|resume|cancel|duplicate))?$~',$path,$match)){
+    if(preg_match('~^/write/newsletter/([1-9][0-9]*)(?:/(preview|report|inbox-check|approve|schedule|pause|resume|cancel|duplicate))?$~',$path,$match)){
         $id=(int)$match[1];$action=$match[2]??'';$campaign=newsletter_campaign($id);if(!$campaign){not_found();return true;}
-        if($action==='report'){
-            journeys_method(['GET','HEAD']);$page=max(1,min(100000,(int)($_GET['page']??1)));$q=db()->prepare('SELECT d.*,s.email,s.name FROM newsletter_deliveries d LEFT JOIN newsletter_subscribers s ON s.id=d.subscriber_id WHERE d.campaign_id=? ORDER BY d.id LIMIT 50 OFFSET '.(($page-1)*50));$q->execute([$id]);$deliveries=$q->fetchAll();
-            $q=db()->prepare('SELECT * FROM newsletter_events WHERE campaign_id=? ORDER BY id DESC LIMIT 100');$q->execute([$id]);render_write('newsletter_report',['writeTitle'=>'Newsletter report','campaign'=>$campaign,'counts'=>newsletter_report($id),'deliveries'=>$deliveries,'events'=>$q->fetchAll(),'pageNumber'=>$page]);return true;
+        if($action==='report'||$action==='inbox-check'){
+            journeys_method($action==='report'?['GET','HEAD']:['POST']);
+            $page=max(1,min(100000,(int)($_GET['page']??1)));
+            $inboxOwner=newsletter_inbox_owner($actor);
+            if($action==='inbox-check'){
+                if(!$inboxOwner){http_response_code(403);echo 'Only the owner can record a mailbox check.';return true;}
+                try{
+                    newsletter_inbox_save($id,$actor,$_POST);
+                    flash('success','Mailbox check recorded privately. Provider feedback and sending permissions are unchanged.');
+                    redirect(url('/write/newsletter/'.$id.'/report?page='.$page).'#controlled-check');
+                }catch(Throwable $exception){$error=newsletter_route_error($exception);}
+            }
+            $inboxHistory=$inboxOwner?newsletter_inbox_history($id,$actor):[];
+            $q=db()->prepare('SELECT d.*,s.email,s.name FROM newsletter_deliveries d LEFT JOIN newsletter_subscribers s ON s.id=d.subscriber_id WHERE d.campaign_id=? ORDER BY d.id LIMIT 50 OFFSET '.(($page-1)*50));$q->execute([$id]);$deliveries=$q->fetchAll();
+            $q=db()->prepare('SELECT * FROM newsletter_events WHERE campaign_id=? ORDER BY id DESC LIMIT 100');$q->execute([$id]);render_write('newsletter_report',['inboxOwner'=>$inboxOwner,'inboxHistory'=>$inboxHistory,'error'=>$error,'writeTitle'=>'Newsletter report','campaign'=>$campaign,'counts'=>newsletter_report($id),'deliveries'=>$deliveries,'events'=>$q->fetchAll(),'pageNumber'=>$page]);return true;
         }
         if($action==='preview'){
             journeys_method(['GET','HEAD']);$data=newsletter_editor_data($campaign);render_write('newsletter_preview',$data);return true;

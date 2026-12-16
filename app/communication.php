@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/booking_mailboxes.php';
+require_once __DIR__.'/booking_notice_review.php';
 require_once __DIR__.'/booking_blocks.php';
 require_once __DIR__.'/booking_availability.php';
 
@@ -217,6 +218,11 @@ function communication_dispatch(string $path): bool {
         if($path==='/write/communication/notification'){$signal=comm_get('signal');if(($signal['category']??'')==='planner')comm_json(['url'=>wn_portal_preferred_href(($signal['record']??'')==='followups-daily'?'/write/followups':'/write/communication?tab=program'),'category'=>'planner']);$target=($signal['category']??'')==='bookings'?'/write/communication?tab=bookings':'/write/communication?tab=inbox';comm_json(['url'=>wn_portal_preferred_href($target)]);}
         if($path==='/write/communication/poll'){$signal=comm_get('signal');$summary=reader_operations_summary();comm_json(['signal'=>$signal['id']??'','category'=>$signal['category']??'bookings','open'=>(int)($summary['enquiries_open']??0),'overdue'=>(int)($summary['enquiries_overdue']??0),'at'=>time()]);}
         if(is_post()){verify_csrf();try{$action=$_POST['action']??'';
+            if($path==='/write/communication'&&$action==='notice_handled'){
+                $recorded=booking_notice_mark_handled($uid,$_POST);
+                flash('success',$recorded?'Personal review recorded. No message was sent.':'This review was already recorded.');
+                redirect(url('/write/communication?tab=notices'));
+            }
             if($action==='editorial_cycle_config'){
                 comm_lock('editorial.cycle.config',static function(){comm_put('editorial.cycle.config',communications_cycle_input($_POST));});
                 flash('success','Editorial cadence saved. Only private briefs and eligible email drafts are prepared automatically. No post or email was sent.');
@@ -231,11 +237,18 @@ function communication_dispatch(string $path): bool {
         }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The update could not be completed.';}}
         if($path==='/write/app'){comm_vapid();render_write('app',['writeTitle'=>'App & notifications','error'=>$error,'prefs'=>comm_get('preferences.'.$uid,comm_preferences([])),'devices'=>comm_user_devices($uid),'publicKey'=>comm_get('vapid')['public']??'']);return true;}
         if(($_GET['tab']??'')==='program')redirect(url('/write/program'));
-        $tab=is_string($_GET['tab']??null)?$_GET['tab']:'today';if(!in_array($tab,['today','inbox','trash','bookings','people','availability','insights','content'],true))$tab='today';
+        $tab=is_string($_GET['tab']??null)?$_GET['tab']:'today';if(!in_array($tab,['today','inbox','trash','bookings','people','availability','insights','content','notices'],true))$tab='today';
+        $noticeOwner=booking_notice_owner($cfg,$uid);
+        if($tab==='notices'&&!$noticeOwner){http_response_code(403);echo 'Booking owner access required.';return true;}
         $bookings=comm_records('booking');usort($bookings,static fn($a,$b)=>$a['start']<=>$b['start']);$summary=reader_operations_summary();
+        $notices=null;
+        if($tab==='notices'){
+            try{$notices=booking_notice_queue($uid,$bookings,$_GET);}
+            catch(Throwable){$error='Booking notices could not be verified. Refresh before recording a review.';}
+        }
         $trashSql=$tab==='trash'?'EXISTS':'NOT EXISTS';
         $search=reader_text($_GET['q']??'','Search',100);$enquiries=[];if(in_array($tab,['today','inbox','trash','people'],true)){$q=db()->prepare('SELECT e.*,c.first_name,c.last_name,c.email,c.message,c.reference FROM reader_enquiries e JOIN contact_messages c ON c.id=e.contact_id WHERE '.$trashSql.'(SELECT 1 FROM reader_enquiry_trash t WHERE t.enquiry_id=e.id) AND CONCAT(c.first_name," ",c.last_name," ",c.email," ",c.message) LIKE ? ORDER BY e.updated_at DESC LIMIT 60');$q->execute(['%'.$search.'%']);$enquiries=$q->fetchAll();}
-        render_write('communication',['writeTitle'=>'Communication Centre','tab'=>$tab,'cfg'=>$cfg,'error'=>$error,'bookings'=>$bookings,'summary'=>$summary,'enquiries'=>$enquiries,'search'=>$search,'accounts'=>google_calendar_accounts($uid),'editorialCycle'=>communications_cycle_snapshot(time()),'editorialCycleConfig'=>communications_cycle_config(),'editorialCycleStored'=>communications_cycle_current_history(comm_get('editorial.cycle.latest')),'publishingOverview'=>$tab==='content'?publishing_weekly_overview():[]]);return true;
+        render_write('communication',['writeTitle'=>'Communication Centre','noticeOwner'=>$noticeOwner,'notices'=>$notices,'tab'=>$tab,'cfg'=>$cfg,'error'=>$error,'bookings'=>$bookings,'summary'=>$summary,'enquiries'=>$enquiries,'search'=>$search,'accounts'=>google_calendar_accounts($uid),'editorialCycle'=>communications_cycle_snapshot(time()),'editorialCycleConfig'=>communications_cycle_config(),'editorialCycleStored'=>communications_cycle_current_history(comm_get('editorial.cycle.latest')),'publishingOverview'=>$tab==='content'?publishing_weekly_overview():[]]);return true;
     }
     $nextBookingDate=null;$manage=null;$slots=[];$bookingPath=$scoped?'/book/'.$scopeMatch[1]:'/book';$scopedUnavailable=$scoped;$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
     try{

@@ -1,6 +1,18 @@
 <?php
 declare(strict_types=1);
 function comm_config():array{return ['owner'=>7];}
+function booking_notice_open_count(int $uid,int &$unmatched=0):int{
+ $GLOBALS['notice_reads'][]=$uid;
+ $unmatched=1;
+ if(!empty($GLOBALS['fail']))throw new RuntimeException('Held notices unavailable');
+ return $GLOBALS['notice_count']??2;
+}
+function booking_mailboxes(int $uid):array{
+ $GLOBALS['sender_reads'][]=$uid;
+ if(!empty($GLOBALS['sender_unavailable']))throw new RuntimeException('Sender inventory unavailable');
+ return [['state'=>'confirmed','label'=>'Private sender'],['state'=>'renewal'],['state'=>'disconnected'],['state'=>'pending']];
+}
+function booking_sender_links(array $records,int $uid):array{return $records;}
 function comm_records(string $prefix,int $limit):array{
  $GLOBALS['spend_reads']=($GLOBALS['spend_reads']??0)+1;
  if($prefix!=='ai.spend.7'||$limit!==300)throw new LogicException('Owner budget scope expected');
@@ -38,8 +50,16 @@ $GLOBALS['reads']=0;$GLOBALS['spend_reads']=0;$a=workspace_home_snapshot(7);home
 home_check($GLOBALS['spend_reads']===1&&$a['ai_spend_attention']['current_budgets']===1&&$a['ai_spend_attention']['unknown']===1&&!str_contains(json_encode($a['ai_spend_attention']),'private budget scope'),'Dashboard shows owner aggregate without exposing billing labels.');
 $b=workspace_home_snapshot(8);home_check(!$b['is_owner']&&!$b['can_communicate']&&$b['open']===null&&$GLOBALS['reads']===1,'Collaborators do not read owner inbox');
 home_check($GLOBALS['spend_reads']===1&&$b['ai_spend_attention']===null,'Other writers never read owner budget register.');
+home_check($a['booking_notices']===2&&$a['booking_senders']===['confirmed'=>1,'total'=>4,'enabled'=>false],'Only exact confirmed senders count, separately from the availability switch.');
+home_check(!str_contains(json_encode($a),'Private sender'),'Sender details stay in the dedicated owner review.');
+home_check(workspace_home_booking(7,['owner'=>0])===['booking_notices'=>null,'booking_unmatched'=>null,'booking_senders'=>null],'An unassigned workspace has no booking summary.');
+home_check($b['booking_notices']===null&&$b['booking_senders']===null&&$GLOBALS['sender_reads']===[7]&&$GLOBALS['notice_reads']===[7],'Only the assigned owner reads either booking inventory.');
+$GLOBALS['notice_count']=0;$GLOBALS['sender_unavailable']=true;
+home_check(workspace_home_booking(7,comm_config())===['booking_notices'=>0,'booking_unmatched'=>1,'booking_senders'=>null],'An unmatched hold stays visible even with no verified current notices or sender store.');
+$GLOBALS['sender_unavailable']=false;
 $GLOBALS['fail']=true;$c=workspace_home_snapshot(7);home_check($c['open']===null&&$c['devices']===null&&$c['activities']===null,'Unavailable inventories stay unknown');
 home_check($GLOBALS['spend_reads']===2&&$c['ai_spend_attention']===null,'Unavailable budget register is unknown, not a false zero.');
+home_check($c['booking_notices']===null&&$c['booking_senders']['confirmed']===1,'An unreadable queue stays unknown, and sender checks still work.');
 $now=10000;$many=[];foreach(range(1,35)as$i)$many[]=['id'=>(string)$i,'title'=>'Item '.$i,'status'=>'planned','start'=>$now+$i,'end'=>$now+$i+300];$many[]=['title'=>'In progress','status'=>'confirmed','start'=>$now-1,'end'=>$now+100];$d=workspace_home_agenda(array_reverse($many),$now);home_check(count($d['activities'])===30&&$d['active_total']===36&&$d['activities'][0]['phase']==='now'&&$d['agenda_counts']['upcoming']===35,'Agenda count includes every activity, bounded display and chronology');
 $paths=[];foreach(workspace_home_journeys()as[$name,$public,$private,$flow]){home_check(str_starts_with($public,'/')&&!str_starts_with($public,'/write')&&str_starts_with($private,'/write'),'Public/private routes are separate');$paths[]=$public;}home_check(count(array_unique($paths))===8,'Eight distinct shared visitor journeys');
 $ownerJourneys=workspace_home_journeys(true);home_check(count($ownerJourneys)===9&&$ownerJourneys[8][1]==='/opportunities'&&$ownerJourneys[8][2]==='/write/desk/reviews','Restored individual opportunities are manageable from the owner dashboard without exposing the owner-only destination to other users.');

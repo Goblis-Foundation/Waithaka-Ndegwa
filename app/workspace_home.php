@@ -61,6 +61,25 @@ function workspace_home_work(int $uid,int $now):array {
  return $out;
 }
 
+/** Only counts cross into the dashboard. Sender checks and held notices can fail independently. */
+function workspace_home_booking(int $uid, array $cfg): array {
+    $out=['booking_notices'=>null,'booking_unmatched'=>null,'booking_senders'=>null];
+    if($uid<1||(int)($cfg['owner']??0)!==$uid)return $out;
+    try {
+        $unmatched=0;
+        $out['booking_notices']=booking_notice_open_count($uid,$unmatched);
+        $out['booking_unmatched']=$unmatched;
+    } catch(Throwable) { /* A missing inventory is not an empty queue. */ }
+    try {
+        $links=booking_sender_links(booking_mailboxes($uid),$uid);
+        if($links){
+            $confirmed=count(array_filter($links,static fn(array $link):bool=>($link['state']??null)==='confirmed'));
+            $out['booking_senders']=['confirmed'=>$confirmed,'total'=>count($links),'enabled'=>!empty($cfg['enabled'])];
+        }
+    } catch(Throwable) { /* Keep the notice count when the sender store is unavailable. */ }
+    return $out;
+}
+
 /** Dashboard reads saved local records only; it never refreshes or activates a provider. */
 function workspace_home_snapshot(int $uid): array {
     $cfg=comm_config();$owner=(int)($cfg['owner']??0);
@@ -80,7 +99,7 @@ function workspace_home_snapshot(int $uid): array {
         if($out['is_owner']){$out['worker_heartbeat']=comm_get('planner.worker',[])['heartbeat']??null;$f=comm_get('followup.worker.'.$uid);$out['followup_critical']=$f['critical']??null;$out['followup_checked']=$f['heartbeat']??null;$out['followup_state']=$f['state']??null;}
     }catch(Throwable){/* Unavailable is not an empty day. */}
     if($out['is_owner'])try{$out['ai_spend_attention']=ai_spend_attention($uid,$out['observed_at']);}catch(Throwable){/* Unavailable is not zero or a safe spending status. */}
-    return array_replace($out,workspace_home_work($uid,$out['observed_at']),workspace_home_projects($uid));
+    return array_replace($out,workspace_home_booking($uid,$cfg),workspace_home_work($uid,$out['observed_at']),workspace_home_projects($uid));
 }
 
 /** Public-to-private journey pairs contain routes only, never reader or provider data. */
