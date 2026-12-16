@@ -44,3 +44,22 @@ desk_render('message',['heading'=>'Private workspace','message'=>'Request a new 
 $private=ob_get_clean();
 desk_expect(!str_contains($private,'Browse')&&str_contains($private,'href="/contact"'));
 echo "PASS: unavailable listing routes and private client separation.\n";
+
+require __DIR__.'/../app/opportunity_round_notes.php';
+$base=['kind'=>'opportunity','public_visible'=>true,'state'=>'closed'];
+$alu=$base+['slug'=>'mastercard-foundation-scholars-alu-open','fields'=>['verified_on'=>'2026-11-06',
+    'deadline_mode'=>'unknown','deadline_label'=>"Admissions currently open; confirm ALU's current application deadline"]];
+$graduate=$base+['slug'=>'mbzuai-graduate-scholarships-2027','fields'=>['verified_on'=>'2026-11-05',
+    'deadline_mode'=>'fixed','deadline'=>strtotime('2026-12-15 16:00:00 Africa/Nairobi')]];
+foreach([$alu,$graduate]as$entry){
+    $note=opportunity_round_note($entry,true,false);
+    desk_expect(count($note['sources'])===2);
+    desk_expect(opportunity_round_note($entry,false,false)===null);
+    desk_expect(opportunity_round_note($entry,true,true)===null);
+    foreach([['slug'=>'another-round'],['state'=>'withdrawn'],['public_visible'=>false],['lifecycle'=>['revisions'=>[['at'=>1]]]],
+        ['fields'=>['sponsored'=>true]+$entry['fields']],['fields'=>['verified_on'=>'2026-12-17']+$entry['fields']],
+        ['fields'=>['deadline'=>1]+$entry['fields']]]as$change){
+        desk_expect(opportunity_round_note($change+$entry,true,false)===null);
+    }
+}
+echo "PASS: closed-round updates stay separate from revised, paid and unpublished records.\n";
