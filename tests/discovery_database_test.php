@@ -76,6 +76,16 @@ db()->prepare("UPDATE editorial_items SET publication_status='archived' WHERE id
 $resourceUrl=url('/resources/'.$prefix.'-resource-0');discovery_db_check(discovery_db_queue($resourceUrl)===[],'Retired resources cannot enter the public index.');
 db()->prepare('UPDATE editorial_items SET public_json=? WHERE item_type=\'resource\' AND slug=?')->execute([json_encode(['title'=>$prefix.' resource 0','summary'=>'A public resource summary.','content_html'=>'<p>A practical <strong>checklist.</strong></p>','format'=>'Worksheet']),$prefix.'-resource-0']);discovery_sync_public_urls();
 discovery_db_check(discovery_db_queue($resourceUrl)===[],'Historical resource changes cannot republish or queue a retired URL.');
+// Simulate an actual inventory entry left over from before retirement.
+$legacyStats=['added'=>0,'updated'=>0,'deleted'=>0,'unchanged'=>0];
+db()->beginTransaction();
+discovery_reconcile_url($resourceUrl,'resource:legacy',hash('sha256','legacy'),bin2hex(random_bytes(16)),$legacyStats);
+db()->commit();
+$historical=discovery_db_queue($resourceUrl);
+discovery_sync_public_urls();$retirement=discovery_db_queue($resourceUrl);
+discovery_db_check($retirement['event_type']==='deleted'&&(int)$retirement['revision']===(int)$historical['revision']+1,'Previously indexed resources generate a deletion event.');
+discovery_sync_public_urls();
+discovery_db_check(discovery_db_queue($resourceUrl)['id']===$retirement['id'],'Reconciliation creates no second deletion for the same resource.');
 discovery_db_check(discovery_notify_public_url(url('/my-thoughts/'.$prefix.'-never-public'),'deleted')===null,'An arbitrary never-public deletion cannot enter the notification queue.');
 discovery_db_reject(fn()=>discovery_notify_public_url(url('/newsletter/confirm?token=secret')),'Private capability URLs are rejected at enqueue.');
 db()->beginTransaction();discovery_db_reject(fn()=>discovery_sync_public_urls(),'Inventory reconciliation cannot nest inside a publication transaction.');db()->rollBack();
@@ -92,6 +102,9 @@ discovery_db_check(discovery_work(1)['enabled']===false && $calls===0,'Testing w
 discovery_db_only_due((int)$new['id']);$worked=discovery_work(1,$ok);$receipt=discovery_db_queue($target);
 discovery_db_check($worked['accepted']===1 && $calls===1 && $receipt['status']==='accepted' && $receipt['accepted_at']!==null && (int)$receipt['last_http_status']===200,'HTTP200 becomes a real accepted receipt with completion time.');
 discovery_work(1,$ok);discovery_db_check($calls===1,'An accepted unchanged revision is never sent again.');
+discovery_db_only_due((int)$retirement['id']);$retiredPayload=null;
+discovery_work(1,static function($payload)use(&$retiredPayload){$retiredPayload=$payload;return ['status'=>200];});
+discovery_db_check($retiredPayload['urlList']===[$resourceUrl]&&discovery_db_queue($resourceUrl)['status']==='accepted','The synthetic worker accepts a deletion for a previously indexed resource.');
 
 $secondTarget=url('/my-thoughts/'.$prefix.'-001');$job=discovery_db_queue($secondTarget);discovery_db_only_due((int)$job['id']);
 discovery_work(1,fn()=>['status'=>202]);$job=discovery_db_queue($secondTarget);discovery_db_check($job['status']==='verification_pending' && (int)$job['last_http_status']===202,'HTTP202 is pending key verification, not indexed or published.');

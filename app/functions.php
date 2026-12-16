@@ -457,10 +457,6 @@ function writer_save_post(array $input, int $userId, bool $publish, ?string $ima
         $base['status'] = $existing['status'];
         if (writer_is_public($existing)) $base['published_at'] = $existing['published_at'];
         $fields = writer_post_fields($input, $base, $image);
-        if($publish&&($existing['slug']??'')==='impact-driven-inspiration'){
-            require_once __DIR__.'/professional_profile.php';
-            if(professional_retired_story_material($fields))throw new InvalidArgumentException('The superseded personal introduction cannot be republished. Remove the retired schooling material before publishing.');
-        }
         if ($publish && !$fields['category_id']) throw new InvalidArgumentException('Choose a topic before publishing.');
         if ($publish && plain_text($fields['content_html']) === '' && !str_contains($fields['content_html'], '<img')) throw new InvalidArgumentException('Add the article before publishing.');
         if (!$id) {
@@ -483,6 +479,13 @@ function writer_save_post(array $input, int $userId, bool $publish, ?string $ima
             }
             if ($fields['seo_title'] === '') $fields['seo_title'] = is_string($preparedMetadata['seo_title']??null) && trim($preparedMetadata['seo_title'])!=='' ? mb_substr(trim($preparedMetadata['seo_title']),0,255) : $fields['title'];
             if ($fields['seo_description'] === '') $fields['seo_description'] = is_string($preparedMetadata['seo_description']??null) && trim($preparedMetadata['seo_description'])!=='' ? mb_substr(trim($preparedMetadata['seo_description']),0,320) : excerpt($fields['standfirst'] ?: $fields['content_html'], 155);
+            // Check the final URL and public metadata after generated fields have been resolved.
+            if (($existing['slug'] ?? $slug ?? '') === 'impact-driven-inspiration') {
+                require_once __DIR__.'/professional_profile.php';
+                if (professional_intro_publication_blocked($fields, $tags)) {
+                    throw new InvalidArgumentException('Remove retired schooling material and obsolete personal resource links from the introduction, its search details and its tags before publishing.');
+                }
+            }
             if (function_exists('founder_story_guard_publish')) $founderApprovalHash = founder_story_guard_publish($id, $fields);
             if (!empty($existing['id'])) $pdo->prepare('INSERT INTO post_revisions(post_id,title,standfirst,content_html) VALUES(?,?,?,?)')->execute([$id,$existing['title'],$existing['standfirst'],$existing['content_html']]);
             $status = strtotime($fields['published_at']) > time() ? 'scheduled' : 'published';
@@ -590,7 +593,7 @@ function wn_social_default_url(): string {
 function seo_defaults(): array {
     return [
         'title'=>'Waithaka Ndegwa',
-        'description'=>'Waithaka Ndegwa shares personal experience and views from Africa on social entrepreneurship, agribusiness, infrastructure, innovation and travel, connecting East African realities with global ideas.',
+        'description'=>'Waithaka Ndegwa writes from Kenya about social entrepreneurship, agribusiness, infrastructure, technology, clean energy, the environment, travel and culture.',
         'canonical'=>url('/'),
         'image'=>wn_social_default_url(),
         'type'=>'website',

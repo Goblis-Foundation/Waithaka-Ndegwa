@@ -40,6 +40,19 @@ class IdentityTests(unittest.TestCase):
         self.assertIn('X-Waithaka-Release', (ROOT/"app/bootstrap.php").read_text())
         self.assertIn('app|storage|bin|tests|deploy|docs', (ROOT/".htaccess").read_text())
 
+    def test_checks_run_before_deployment_and_aws_access_is_scoped(self):
+        workflow = (ROOT / ".github/workflows/deploy-production.yml").read_text()
+        validation, delivery = workflow.split("\n  deploy:\n", 1)
+        deploy, browser = delivery.split("\n  live-outline-acceptance:\n", 1)
+        self.assertNotIn("id-token: write", validation + browser)
+        self.assertIn("id-token: write", deploy)
+        for section in (validation, deploy):
+            self.assertIn("if: github.ref == 'refs/heads/main'", section)
+        self.assertIn("python3 -B tests/live_editorial_catalogue_test.py", validation)
+        self.assertIn("python3 -B tests/release_continuity_test.py", validation)
+        self.assertIn("needs: validate", deploy)
+        self.assertIn("verify_opportunity_pages()", deploy)
+
     def test_evidence_transport_cannot_preempt_or_waive_live_checks(self):
         workflow = (ROOT / ".github/workflows/deploy-production.yml").read_text()
         deployment, outline = workflow.split("\n  live-outline-acceptance:\n", 1)

@@ -2,7 +2,7 @@ name: Restore recovered Git history
 on:
   push:
     branches: [main]
-    paths: ['history/r22-complete.bundle', '.github/workflows/restore-history.yml']
+    paths: ['history/r22-complete.bundle']
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,6 +11,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   restore:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

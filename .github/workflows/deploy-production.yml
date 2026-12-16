@@ -13,7 +13,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: waithaka-production
@@ -21,6 +20,7 @@ concurrency:
 
 jobs:
   validate:
+    if: github.ref == 'refs/heads/main'
     name: Validate application
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -63,6 +63,10 @@ jobs:
       - run: php tests/run.php --lint
       - name: Test immutable release identity contracts
         run: python3 -B tests/release_identity_test.py
+      - name: Test editorial evidence and public navigation before rollout
+        run: |
+          python3 -B tests/live_editorial_catalogue_test.py
+          python3 -B tests/release_continuity_test.py
       - name: Test bounded brand cache reconciliation contracts
         run: python3 -B tests/brand_cache_reconciliation_test.py
       - name: Test retired asset cache reconciliation contracts
@@ -73,6 +77,10 @@ jobs:
         run: composer test
 
   deploy:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
     name: Deploy to AWS account 466401734428
     needs: validate
     runs-on: ubuntu-24.04
@@ -204,6 +212,9 @@ jobs:
 
       - name: Verify public search and Kenya-first journeys
         run: python3 -B deploy/aws/verify_public_journeys.py
+
+      - name: Verify all individual opportunity categories and official referrals
+        run: python3 -B -c 'from deploy.aws.verify_experience_release import verify_opportunity_pages; verify_opportunity_pages()'
 
       - name: Audit site-wide public navigation and entry-point journeys
         run: python3 -B deploy/aws/verify_sitewide_journeys.py

@@ -230,6 +230,46 @@ fail(){ echo "$*" >&2; exit 1; }
         self.assertIn("/contribute", audit.PAGES)
         self.assertIn("contribution_acknowledgement", audit.REQUIRED_FIELDS["/contribute"])
 
+    def test_individual_opportunities_and_official_referrals_stay_separate(self):
+        spec = importlib.util.spec_from_file_location(
+            "verify_experience_release", ROOT / "deploy/aws/verify_experience_release.py")
+        assert spec and spec.loader
+        audit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(audit)
+
+        def fixture(path, selected=''):
+            links = []
+            for key, label in audit.OPPORTUNITY_LABELS:
+                target = path + ('?type=' + key if key else '')
+                current = ' aria-current="page"' if selected == key else ''
+                links.append(f'<a href="{audit.BASE}{target}"{current}>{label}</a>')
+            return ('<nav aria-label="Opportunity categories">' + ''.join(links) + '</nav>'
+                    '<nav aria-label="Employment and official referrals">'
+                    '<a href="/opportunities/jobs">Jobs &amp; volunteering</a>'
+                    '<a href="https://www.ubunifuinstitute.com/">Visit Ubunifu Institute</a>'
+                    '<a href="https://www.goblisfoundation.org/join-jikimu/">Jikimu supported learning</a></nav>')
+
+        root = '/opportunities'
+        kenya = root + '/country/kenya'
+        audit.verify_opportunity_navigation(fixture(root), root)
+        audit.verify_opportunity_navigation(fixture(root, 'scholarship'), root, 'scholarship')
+        html = fixture(kenya)
+        audit.verify_opportunity_navigation(html, kenya)
+        for changed in (
+            html.replace('Research opportunities', 'Research'),
+            html.replace('?type=research', '?type=grant'),
+            html.replace(kenya, root, 1),
+            html.replace('aria-current="page"', ''),
+            html.replace(audit.BASE, 'https://other.example', 1),
+            html.replace('/opportunities/jobs', '/jobs'),
+            html.replace('https://www.ubunifuinstitute.com/', '/ubunifu'),
+            html.replace('https://www.goblisfoundation.org/join-jikimu/', '/ubunifu#jikimu-access'),
+            html.replace('</nav>', '<a href="/resources">Resources</a></nav>', 1),
+            html + html,
+        ):
+            with self.assertRaises(RuntimeError):
+                audit.verify_opportunity_navigation(changed, kenya)
+
     def test_experience_release_validates_current_explore_and_preserves_seo(self):
         spec = importlib.util.spec_from_file_location(
             "verify_experience_release", ROOT / "deploy/aws/verify_experience_release.py")

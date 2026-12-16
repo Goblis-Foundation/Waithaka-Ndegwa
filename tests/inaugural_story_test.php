@@ -22,6 +22,28 @@ ist_check(!professional_retired_story_material($intro)&&count(professional_focus
 ist_check(professional_retired_story_material('<p>Bosco Boys</p>')&&professional_retired_story_material('Christ the King High School')&&professional_retired_story_material('St. Pius X Seminary')&&professional_retired_story_material('/assets/images/journey/early-learning-480w.webp'),'Stale schooling text and image references are detected before republication.');
 foreach(['<a href="/resources">Old worksheet</a>','<a href="https://www.waithakandegwa.com/resources/old">Old guide</a>','/resources?old=1']as$legacy)ist_check(professional_retired_story_material($legacy),'Retired personal resource destination is detected.');
 ist_check(!professional_retired_story_material('<a href="https://www.ubunifuinstitute.com/resources">Official external provider</a>'),'Independent provider URLs are not treated as retired personal pages.');
+
+foreach([
+ '<a href="//www.waithakandegwa.com/resources/">Old protocol-relative worksheet</a>',
+ '<a href="//waithakandegwa.co.ke/resources/guide?source=archive#old">Old vanity alias</a>',
+ '<a href="https://www.waithakandegwa.com./resources">Old fully qualified alias</a>',
+ '<a href="https://waithakandegwa.com:443/resources">Old explicit HTTPS port</a>',
+ '<a href=/resources>Old unquoted root</a>',
+ '<a href="&#47;&#47;www.waithakandegwa.com&#47;resources">Old encoded link</a>',
+]as$legacy)ist_check(professional_retired_story_material($legacy),'Retired resource aliases cannot bypass the introduction publication guard.');
+foreach([
+ '<a href="//www.ubunifuinstitute.com/resources">Official external resources</a>',
+ '<a href="https://waithakandegwa.com.example.org/resources">Unrelated host</a>',
+ '<a href="/portal/resources">Private route</a>',
+ '<a href="/resources-for-readers">Different route</a>',
+ '<p>Education is an important social issue.</p>',
+]as$allowed)ist_check(!professional_retired_story_material($allowed),'Current independent content and unrelated destinations remain allowed.');
+ist_check(professional_retired_story_material(['content_html'=>['body'=>'<a href="//waithakandegwa.co.ke/resources">Old guide</a>']]),'Nested saved introduction fields receive the same check.');
+
+$privateNotes=['source_notes'=>'An old link to /resources/ for comparison','writer_note'=>'Retired Bosco Boys chapter'];
+ist_check(!professional_intro_publication_blocked($privateNotes+['title'=>'My work'],['Technology']),'Private research and planning notes remain private and do not block publishing.');
+ist_check(professional_intro_publication_blocked($privateNotes+['seo_description'=>'See /resources/guide'],[]),'Final search metadata must pass the same check.');
+ist_check(professional_intro_publication_blocked(['content_html'=>'Current article'],['Bosco Boys']),'Generated public tags cannot restore retired content.');
 foreach(['early-learning.webp','early-learning-480w.webp']as$image)ist_check(!is_file(dirname(__DIR__).'/assets/images/journey/'.$image),'Retired photo is absent from active source: '.$image);
 $home=file_get_contents(dirname(__DIR__).'/views/home.php');
 ist_check(str_contains($home,'partials_professional_focus.php')&&strpos($home,'partials_professional_focus.php')<strpos($home,'experience-explore'),'Home presents the shared professional focus areas before general discovery.');

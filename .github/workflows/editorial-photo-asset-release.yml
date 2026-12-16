@@ -27,6 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare-review-pr:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -56,10 +57,11 @@ jobs:
           run-id: ${{ github.event.inputs.source_review_run_id || '47998129815' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Package only visually accepted exact image bytes
+        env:
+          RUN_ID: ${{ github.event.inputs.source_review_run_id || '47998129815' }}
+          ARTIFACT_ID: ${{ github.event.inputs.source_review_artifact_id || '16139942102' }}
+          ARTIFACT_SHA256: ${{ github.event.inputs.source_review_artifact_sha256 || '99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8' }}
         run: |
-          RUN_ID="${{ github.event.inputs.source_review_run_id || '47998129815' }}"
-          ARTIFACT_ID="${{ github.event.inputs.source_review_artifact_id || '16139942102' }}"
-          ARTIFACT_SHA256="${{ github.event.inputs.source_review_artifact_sha256 || '99f538b9ef3b65d4869334ddf36edec15834c37bea70f4fb251e15c0352ef5f8' }}"
           python3 -B bin/package-editorial-photo-journalism-innovation.py \
             --artifact-dir "$RUNNER_TEMP/journalism-innovation-source-review" \
             --output-dir "$RUNNER_TEMP/journalism-innovation-release" \

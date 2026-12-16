@@ -91,8 +91,13 @@ REGEX;
                 if($name==='rel'&&$value!==null)$rels[]=(string)$value;
             }
         }
+        // HTML includes the final slash in an unquoted value such as href=/resources/.
+        // Detect real closing markers before replacing or removing any attributes.
+        $tail=$found?end($found):null;
+        $selfClosing=preg_match('~/\s*>$~D',$match[0])===1
+            && !(isset($tail['bare'])&&str_ends_with(rtrim(substr($match[0],0,-1)),$tail[0]));
         $currentHref=in_array($tag,['a','area'],true)&&$href!==null?wn_navigation_current_href($href):null;
-        if($tag==='a'&&!preg_match('~/\s*>$~D',$match[0]))$anchorStack[]=$currentHref==='';
+        if($tag==='a'&&!$selfClosing)$anchorStack[]=$currentHref==='';
         if(in_array($tag,['a','area'],true)&&$currentHref==='')return '';
         $external=in_array($tag,['a','area'],true)&&$href!==null&&wn_navigation_external_href($currentHref??$href);
         $rebuilt=preg_replace_callback($attributes,static function(array $attribute)use($external,$currentHref):string{
@@ -113,8 +118,7 @@ REGEX;
         $position=strrpos($rebuilt,'>');
         if($position===false)return $rebuilt;
         $before=substr($rebuilt,0,$position);$after=substr($rebuilt,$position);
-        $selfClosing=preg_match('/\/\s*$/',$before)===1;
-        if($selfClosing)$before=preg_replace('/\/\s*$/','',$before)??$before;
+        if($selfClosing)$before=rtrim(preg_replace('/\/\s*$/','',$before)??$before);
         $rel=htmlspecialchars(implode(' ',$tokens),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         return $before.' target="_blank" rel="'.$rel.'"'.($selfClosing?' /':'').$after;
     },$html);

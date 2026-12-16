@@ -348,6 +348,21 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(report["custom_images_requiring_classification"],[custom["path"]])
         self.assertEqual(report["photographs_still_required"],[missing["path"]])
         self.assertFalse(audit.photographic_coverage([dict(verified,failures=["wrong digest"])])["photographic_coverage_complete"])
+    def test_intro_requires_the_actual_profile_selection(self):
+        publisher=(ROOT/"bin/publish-inaugural-article.php").read_text()
+        asset="assets/images/journey/speaking.webp"
+        self.assertTrue(audit.intro_photo_selected(ROOT,publisher,asset))
+        self.assertFalse(audit.intro_photo_selected(ROOT,publisher,"assets/images/journey/conversation.webp"))
+        self.assertFalse(audit.intro_photo_selected(ROOT,publisher.replace("professional_intro_fields","unused_fields"),asset))
+        self.assertFalse(audit.intro_photo_selected(ROOT,publisher.replace("professional_profile.php","other.php"),asset))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"app").mkdir()
+            self.assertFalse(audit.intro_photo_selected(root,publisher,asset))
+            source=(ROOT/"app/professional_profile.php").read_text().replace("speaking.webp","other.webp")
+            (root/"app/professional_profile.php").write_text(source+"\n// speaking.webp\n")
+            self.assertFalse(audit.intro_photo_selected(root,publisher,asset))
+
     def test_retained_owner_photo_requires_exact_reviewed_asset(self):
         expected=audit.retained_owner_photos(ROOT)
         self.assertEqual(set(expected),{"/my-thoughts/impact-driven-inspiration","/my-thoughts/from-impact-evidence-to-economic-demand"})
