@@ -146,6 +146,17 @@
   save?.addEventListener('click',()=>change(current,items.some(item=>item.path===current)?null:save.dataset.readerTitle));
   addEventListener('storage',event=>{if(event.key===key||event.key===null){status.textContent='';render();}});
   addEventListener('pageshow',event=>{if(event.persisted){status.textContent='';render();}});
-  render();
-  if(location.hash==='#saved-reading'&&items.length)panel.open=true;
+  function openSavedReading(){
+    if(location.hash!=='#saved-reading')return;
+    status.textContent='';
+    filter.value='all';
+    render();
+    if(items.length){
+      panel.open=true;
+      panel.scrollIntoView({block:'start'});
+    }
+  }
+  addEventListener('hashchange',openSavedReading);
+  if(location.hash==='#saved-reading')openSavedReading();
+  else render();
 })();

@@ -57,7 +57,10 @@ module.exports=async function readerChecks(browser,check){
       {path:'/opportunities/unlisted-call',title:'Missing from directory'}];
     await page.evaluate(([k,list])=>localStorage.setItem(k,JSON.stringify(list)),[key,mixed]);
     await page.goto('http://127.0.0.1:8125/opportunities#saved-reading');
-    check(await page.locator('li').first().isVisible(),'Review shortcut opens the saved list');
+    await page.locator('li').first().waitFor({state:'visible',timeout:5000});
+    check(await page.locator('[data-reader-list]').evaluate(el=>el.open),'Same-page shortcut opens the saved list');
+    await page.reload();
+    check(await page.locator('li').first().isVisible(),'Review shortcut also opens the saved list on fresh navigation');
     check((await page.locator('li small').allTextContents()).join(' ').includes('17:30 EAT'),'Public deadlines shown in Nairobi time');
     check((await page.locator('li small').last().textContent()).includes('check dates'),'Missing entry has no inferred status');
     const filter=page.getByLabel('Filter saved links');
