@@ -59,6 +59,13 @@ ac_check(!str_contains(json_encode($oauthRows,JSON_THROW_ON_ERROR),'PRIVATE_MEMB
 $connectionRows=activation_connection_rows(['threads'=>'connected','signal'=>'assisted','google_health'=>'connected','samsung_health'=>'imported','unsafe'=>'SECRET_MUST_NOT_RENDER']);
 ac_check(count($connectionRows)===10&&!str_contains(json_encode($connectionRows),'SECRET_MUST_NOT_RENDER'),'Ten exact services expose only allowlisted labels and next steps.');
 $empty=activation_assess([]);
+ac_check($empty[7]['issue']===209 && $empty[7]['acceptance']==='SPF verified. Delivery checks pending'
+    && str_contains($empty[7]['observed'],'49756299227') && str_contains($empty[7]['observed'],'four authoritative nameservers')
+    && str_contains($empty[7]['next'],'separately approved delivery test')
+    && !str_contains($empty[7]['next'],'Confirm every authorized outbound sender'),
+    'The recorded DNS change is distinct from ongoing monitoring and inbox delivery.');
+ac_check(str_contains($empty[8]['observed'],'49748676375') && str_contains($empty[8]['observed'],'81 of 81'),
+    'The later catalogue review and the original dated acceptance remain visible together.');
 $releaseEvidence=activation_release_receipts();ac_check(array_keys($releaseEvidence)===[287,288,393,438,446]&&count(array_merge(...array_values($releaseEvidence)))===11,'Only independently checked dated release evidence is listed.');
 $gateEvidence=array_column($empty,null,'issue');ac_check(str_contains($gateEvidence[438]['observed'],'do not establish an actual KRA sandbox call')&&str_contains($gateEvidence[446]['observed'],'not verification of every original checklist group'),'Recovered streams preserve independent provider and full-scope acceptance gates.');ac_check($gateEvidence[287]['release_receipts'][0]['state']==='Failed precondition'&&$gateEvidence[287]['release_receipts'][1]['run']===48944955924,'Historical failure and successor evidence remain distinct.');
 foreach([287,288,393,438,446]as$issue)ac_check($gateEvidence[$issue]['acceptance']==='Open until independently evidenced','Release receipts never close runtime acceptance.');

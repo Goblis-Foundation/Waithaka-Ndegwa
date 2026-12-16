@@ -26,6 +26,28 @@ function flow_dom(string $body): DOMXPath {
 }
 
 $home=flow_render('home',['homeOpportunities'=>[]]);
+// WebKit can measure the unstyled footer before the brand stylesheet loads.
+// Keep the original aspect ratio even on a narrow 320px screen.
+$layout=file_get_contents(dirname(__DIR__).'/views/layout.php');
+flow_check(preg_match('~class="footer-brand brand-approved".*?<img .*?width="([0-9]+)" height="([0-9]+)"~', $layout, $brand)===1,
+    'The footer needs explicit image dimensions before CSS loads.');
+flow_check((int)$brand[1]>0 && (int)$brand[1]<=288 && (int)$brand[1]*2===(int)$brand[2]*9,
+    'The footer must fit the narrowest viewport and preserve the original 9 to 2 aspect ratio.');
+
+// A failed identity lookup must not offer a personal booking, copy guest
+// parameters into Contact, disclose the host, or prompt for a nonexistent slot.
+foreach (['ubunifu-institute','goblis-foundation','goblis-group','labl-group'] as $slug) {
+    $unavailable=flow_render('booking',[
+        'scopedUnavailable'=>true, 'bookingPath'=>'/book/'.$slug, 'manage'=>null, 'cfg'=>['enabled'=>true],
+        'error'=>'INTERNAL_LOOKUP_FAILURE', 'hostIdentity'=>['id'=>'','label'=>'REDACTED_HOST']
+    ]);
+    $doc=flow_dom($unavailable);
+    flow_check($doc->query('//form|//input')->length===0 && $doc->query('//a')->length===1
+        && $doc->evaluate('string(//a/@href)')===url('/contact'),'An unavailable identity offers only general contact.');
+    foreach (['Choose a meeting type','REDACTED_HOST','INTERNAL_LOOKUP_FAILURE','booking-steps'] as $forbidden) {
+        flow_check(!str_contains($unavailable,$forbidden),'No inactive booking or private error details.');
+    }
+}
 $about=flow_render('about');
 $media=flow_render('media_centre');
 $intro=plain_text((string)file_get_contents(dirname(__DIR__).'/app/content/impact-driven-inspiration.html'));

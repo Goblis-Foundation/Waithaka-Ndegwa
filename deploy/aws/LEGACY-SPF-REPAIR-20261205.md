@@ -1,5 +1,15 @@
 # Personal-domain legacy SPF repair — issue #209
 
+## Verified on 16 December 2026
+
+The owner confirmed that Google Workspace sends all outbound mail for the domain, including website notifications and newsletters. [Run 49756299227](https://github.com/Goblis-Foundation/Waithaka-Ndegwa/actions/runs/49756299227) checked the deployed Google relay, applied the exact change and verified `v=spf1 include:_spf.google.com ~all` at all four authoritative nameservers. The four unrelated TXT values, including Anthropic verification, the 3,600-second TTL and Google MX stayed intact. Issue #209 closed.
+
+Scheduled and main-branch checks use `--expect-google-only`. They fail if the legacy policy reappears or the Google relay cannot be confirmed. They never write DNS or send mail. Investigate a changed sender before considering a new policy. A manual plan remains available for diagnosis. A manual repair still needs an explicit confirmation and all the original checks. The monitoring flag and apply mode are mutually exclusive.
+
+The DNS operation sent no email. Inbox placement, message authentication and the Claude organisation dashboard require separate evidence.
+
+## Original migration review
+
 The existing Google mail-DNS setup preserved the legacy HostGator include and added Google Workspace. The website's configured SMTP route is Google Workspace relay; Microsoft domain verification is additive and does not itself establish Microsoft mail delivery. Neither source-code inspection nor Google MX proves that every other service or mailbox owner has stopped using the legacy outbound sender.
 
 This release prepares an exact, **read-only by default** repair for the recorded legacy SPF:
