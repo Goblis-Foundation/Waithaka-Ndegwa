@@ -15,6 +15,16 @@ function gtag(){window.dataLayer.push(arguments);}
   gtag('consent','default',{analytics_storage:choice==='analytics'?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
   gtag('js',new Date());
   gtag('config',id,{...page,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});
+  let loaded=false;
+  function loadAnalytics(){
+    if(loaded || choice!=='analytics')return;
+    const tag=document.createElement('script');
+    tag.async=true;
+    tag.src="https://www.googletagmanager.com/gtag/js?id=<?=e($ga4)?>";
+    tag.referrerPolicy='no-referrer';
+    loaded=true;
+    document.head.appendChild(tag);
+  }
   const events=new Set(['episode_continue','newsletter_signup_open','founder_submission_open']);
   const identifiers=new Set(<?=json_encode(analytics_known_content_ids(), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>);
   const seen=new Set();
@@ -23,6 +33,7 @@ function gtag(){window.dataLayer.push(arguments);}
       choice=value==='analytics'?'analytics':'necessary';
       window['ga-disable-'+id]=choice!=='analytics';
       gtag('consent','update',{analytics_storage:choice==='analytics'?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      loadAnalytics();
       if(choice==='analytics'&&!viewSent){viewSent=true;gtag('event','page_view',{...page,send_to:id});}
     },
     presence(){
@@ -38,5 +49,4 @@ function gtag(){window.dataLayer.push(arguments);}
   if(choice==='analytics')window.wkAnalytics.setConsent(choice);
 })();
 </script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=<?=e($ga4)?>"></script>
 <?php endif; ?>

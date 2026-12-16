@@ -165,7 +165,25 @@ function publishing_capability(array $channel, ?array $connection = null, ?array
         ? ['usable'=>true,'mode'=>'direct','reason'=>'Native Accounts API video publishing is available for this confirmed TikTok account. Each revision needs an owned public video, explicit settings and a verified media URL property.']
         : ['usable'=>false,'mode'=>'direct','reason'=>'Authorize the separate TikTok Accounts API app and confirm its returned account and publishing permissions. TikTok read access does not authorize posting.'];
     if ($method==='direct'&&$slug==='instagram') return publishing_instagram_native_ready($connection)?['usable'=>true,'mode'=>'direct','reason'=>'Confirmed Instagram Login can deliver JPEG posts and reviewed owned-video Reels. Other formats remain assisted.']:['usable'=>false,'mode'=>'direct','reason'=>'Confirm the actual Instagram account and its basic/content-publish scopes first.'];
-    if ($method==='direct'&&in_array($slug,['linkedin','x','instagram','facebook'],true)) return ['usable'=>true,'mode'=>'direct','reason'=>in_array($slug,['x','linkedin','facebook'],true)?'Direct text/link publishing is available for this confirmed account.':'Direct single-image publishing is available for this professional account.'];
+    if ($method==='direct'&&in_array($slug,['linkedin','x'],true)) {
+        $service=$slug==='x'&&($connection['service']??'')==='x_media'?'x_media':$slug;
+        if(!publishing_personal_post_ready($service,$connection))return ['usable'=>false,'mode'=>'direct','reason'=>'Confirm the same personal account with its posting permissions. Sign-in or analytics alone cannot publish.'];
+        return ['usable'=>true,'mode'=>'direct','reason'=>$service==='x_media'?'Reviewed video publishing is available for this confirmed X account.':'Direct text/link publishing is available for this confirmed account.'];
+    }
+    if ($method==='direct'&&$slug==='facebook') {
+        try {
+            $page=(string)$connection['selected_resource'];
+            if($page==='*') {
+                // A confirmed set can configure a route. A post still requires an explicit Page.
+                if(($connection['service']??'')!=='facebook_pages'||!publishing_decode($connection['resources_json']??null))throw new RuntimeException('Confirm the available Pages first.');
+                $scopes=publishing_decode($connection['scopes_json']??null);
+                foreach(['pages_show_list','pages_read_engagement','pages_manage_posts'] as $scope)if(!in_array($scope,$scopes,true))throw new RuntimeException('Reconnect Facebook with the required Page permissions.');
+            }else publishing_facebook_page_connection($connection,$page);
+        } catch(RuntimeException $e) {
+            return ['usable'=>false,'mode'=>'direct','reason'=>$e->getMessage()];
+        }
+        return ['usable'=>true,'mode'=>'direct','reason'=>'Choose a confirmed Page for each direct Facebook post.'];
+    }
     return ['usable'=>false,'mode'=>$method,'reason'=>'Use Buffer or assisted publishing for this channel and format.'];
 }
 

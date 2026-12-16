@@ -74,6 +74,14 @@ class Readback(unittest.TestCase):
         self.assertEqual(m.page_result("personal_handoff", W.replace(b"No fixed numerical quota",b"1,000 places")), "legacy_quota_copy_observed")
         self.assertEqual(m.page_result("personal_handoff", W.replace(b"data-jikimu-access-handoff",b"other")), "handoff_not_verified")
 
+    def test_entry_link_must_reach_foundation_from_its_actual_origin(self):
+        canonical = b"https://www.goblisfoundation.org/join-jikimu/"
+        self.assertEqual(m.page_result("foundation_programme", F.replace(b"/join-jikimu/", canonical)), "handoff_verified")
+        for destination in (b"/join-jikimu/", b"https://www.waithakandegwa.com/join-jikimu/",
+                            b"//www.goblisfoundation.org/join-jikimu/", canonical + b"?source=other"):
+            with self.subTest(destination=destination):
+                self.assertEqual(m.page_result("personal_handoff", W.replace(canonical, destination)), "handoff_not_verified")
+
     def test_independent_checks_without_private_readiness_claim(self):
         records = {"source_capacity": response(fixture()), "foundation_programme": (200,"text/html",F),
                    "foundation_entry": (200,"text/html",b"<h1>Join Jikimu</h1>"),
@@ -82,6 +90,12 @@ class Readback(unittest.TestCase):
         self.assertTrue(r["public_policy_handoff_verified"])
         for field in ("authenticated_partner_connection_verified","learner_activation_verified","actual_cost_settlement_verified","private_data_retained","mutations_performed"):
             self.assertFalse(r[field])
+        relative = W.replace(b"https://www.goblisfoundation.org", b"")
+        broken = dict(records, personal_handoff=(200,"text/html",relative))
+        rejected = m.observe(broken.__getitem__)
+        self.assertFalse(rejected["public_policy_handoff_verified"])
+        self.assertEqual(rejected["checks"]["personal_handoff"]["state"],"handoff_not_verified")
+        self.assertEqual(rejected["checks"]["foundation_programme"]["state"],"handoff_verified")
         records["source_capacity"] = (503,"text/html",b"PRIVATE_FIXTURE")
         r = m.observe(records.__getitem__)
         self.assertFalse(r["public_policy_handoff_verified"])

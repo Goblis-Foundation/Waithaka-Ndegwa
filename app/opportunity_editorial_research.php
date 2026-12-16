@@ -158,7 +158,7 @@ function opportunity_editorial_research_prefill(array $selection): array {
     // Historical research stays private. Do not treat a saved status, headline
     // deadline, or a host institution's award as verified direct eligibility.
     $notes=['Research source: '.$selection['file'],'Source review date: '.$selection['checked'],'Verify original call, applicant route, award and country eligibility before approval. Check exact round and duplicates; never treat research notes as official evidence.'];
-    foreach(['type','status','open_date','opening_date','open_time','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_eat','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice','eligible_region','indexed_source_rechecked_at','indexed_source_readback']as$key){
+    foreach(['type','status','application_route_checked_on','application_route_review','open_date','opening_date','open_time','deadline_label','deadline','deadline_date','deadline_at_utc','deadline_time','deadline_eat','deadline_note','date_note','source_conflict','canonical_handling','verification_hold','next_action','notice','eligible_region','indexed_source_rechecked_at','indexed_source_readback']as$key){
         $value=opportunity_editorial_research_text($item[$key]??'');if($value!=='')$notes[]=$key.': '.$value;
     }
     $fields['verification_notes']=mb_substr(implode("\n",$notes),0,5000);
@@ -206,12 +206,32 @@ function opportunity_editorial_research_review_date(array $item): ?string {
     foreach(['deadline','deadline_date']as$key){
         $value=$item[$key]??null;
         if($value===null||$value==='')continue;
-        if(!is_string($value)||preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$value)!==1)continue;
+        if(!is_string($value)||preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$value)!==1)return null;
         [$year,$month,$day]=array_map('intval',explode('-',$value));
         if(!checkdate($month,$day,$year))return null;
         $dates[$value]=true;
     }
     return count($dates)===1?(string)array_key_first($dates):null;
+}
+/** Use an explicit UTC instant only for the private review calendar. The source
+ * date and the exact selection snapshot remain intact. Do not parse prose or
+ * invent a time for date-only records. Keep conflicting facts in the ledger.
+ */
+function opportunity_editorial_research_nairobi_hint(array $item): ?array {
+    $date=opportunity_editorial_research_review_date($item);
+    if($date===null)return null;
+    $utc=$item['deadline_at_utc']??null;
+    if($utc===null||$utc==='')return ['date'=>$date,'time'=>''];
+    if(!is_string($utc)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D',$utc))return null;
+    $format='Y-m-d\TH:i:s\Z';
+    $at=DateTimeImmutable::createFromFormat('!'.$format,$utc,new DateTimeZone('UTC'));
+    if(!$at||$at->format($format)!==$utc)return null;
+    // No source calendar date outside the world's UTC offsets can describe this instant.
+    if($date<$at->modify('-12 hours')->format('Y-m-d')||$date>$at->modify('+14 hours')->format('Y-m-d'))return null;
+    $local=$at->setTimezone(new DateTimeZone('Africa/Nairobi'));
+    $eat=$item['deadline_eat']??'';
+    if($eat!==''&&$eat!==$local->format('Y-m-d H:i').' EAT')return null;
+    return ['date'=>$local->format('Y-m-d'),'time'=>$local->format($local->format('s')==='00'?'H:i':'H:i:s').' EAT'];
 }
 /** A read-only calendar of dates requiring editorial checks, including conditional and held calls.
  * Does not change existing source data, deduplicate potentially distinct award routes, or infer an open status.
@@ -223,11 +243,11 @@ function opportunity_editorial_research_deadline_queue(array $batches,?DateTimeI
     $rows=[];
     foreach($batches as$b)foreach($b['items']as$item){
         if(($item['africa_benefit_verified']??false)!==true)continue;
-        $date=opportunity_editorial_research_review_date($item);
-        if($date===null||$date<$first||$date>$last)continue;
-        $rows[]=['date'=>$date,'title'=>opportunity_editorial_research_title($item),'batch'=>$b['name'],'status'=>opportunity_editorial_research_text($item['status']??''),'ref'=>opportunity_editorial_research_ref($b['file'],$item)];
+        $hint=opportunity_editorial_research_nairobi_hint($item);
+        if($hint===null||$hint['date']<$first||$hint['date']>$last)continue;
+        $rows[]=$hint+['title'=>opportunity_editorial_research_title($item),'batch'=>$b['name'],'status'=>opportunity_editorial_research_text($item['status']??''),'ref'=>opportunity_editorial_research_ref($b['file'],$item)];
     }
-    usort($rows,static fn($a,$b)=>[$a['date'],$a['title'],$a['ref']]<=>[$b['date'],$b['title'],$b['ref']]);
+    usort($rows,static fn($a,$b)=>[$a['date'],$a['time'],$a['title'],$a['ref']]<=>[$b['date'],$b['time'],$b['title'],$b['ref']]);
     return $rows;
 }
 

@@ -142,14 +142,28 @@ function mail_feedback_apply(array $message): array {
             if (!$latest || ($latest['provider_id']!==null && $latest['provider_id']!=='' && !hash_equals($latest['provider_id'],$providerId))) throw new RuntimeException('Delivery acknowledgement changed.');
             $feedback=['Delivery'=>'delivered','Bounce'=>'bounced','Complaint'=>'complained'][$type];
             $priority=['delivered'=>1,'bounced'=>2,'complained'=>3];
-            $effective=($priority[$latest['feedback_status']??'']??0)>$priority[$feedback]?$latest['feedback_status']:$feedback;
-            db()->prepare("UPDATE email_outbox SET status='sent',provider_id=?,sent_at=COALESCE(sent_at,NOW()),error_code=NULL,feedback_status=?,feedback_at=UTC_TIMESTAMP() WHERE id=?")->execute([$providerId,$effective,$row['id']]);
+            // A new notification ID can describe the same event, or a late delivery
+            // after a complaint. Keep every signed event but date the strongest outcome once.
+            $advances=$priority[$feedback]>($priority[$latest['feedback_status']??'']??0);
+            $effective=$advances?$feedback:$latest['feedback_status'];
+            db()->prepare("UPDATE email_outbox SET status='sent',provider_id=?,sent_at=COALESCE(sent_at,NOW()),error_code=NULL,feedback_status=?,feedback_at=IF(?=1,UTC_TIMESTAMP(),COALESCE(feedback_at,UTC_TIMESTAMP())) WHERE id=?")->execute([$providerId,$effective,(int)$advances,$row['id']]);
             if (function_exists('email_acknowledgement_dependents')) email_acknowledgement_dependents((int)$row['id'],$providerId,$payload);
-            if (function_exists('newsletter_delivery_feedback')) newsletter_delivery_feedback((int)$row['id'],$feedback,$providerId);
+            if (function_exists('newsletter_delivery_feedback')) newsletter_delivery_feedback((int)$row['id'],$effective,$providerId);
             $reason=$type==='Complaint'?'complaint':($type==='Bounce' && ($event['bounce']['bounceType']??'')==='Permanent'?'hard_bounce':null);
             if ($reason) {
-                db()->prepare("INSERT INTO mail_suppressions(email_hash,email_encrypted,reason,outbox_id,active,created_at,updated_at) VALUES(?,?,?,?,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE reason=IF(reason='complaint',reason,VALUES(reason)),outbox_id=VALUES(outbox_id),active=1,updated_at=UTC_TIMESTAMP()")->execute([email_address_hash($email),encrypt_secret($email),$reason,$row['id']]);
-                if ($subscriberId) db()->prepare("UPDATE newsletter_subscribers SET status='suppressed',suppressed_at=COALESCE(suppressed_at,UTC_TIMESTAMP()),suppression_reason=IF(suppression_reason='complaint',suppression_reason,?),suppression_note='Authenticated provider feedback',consent_revision=consent_revision+1,updated_at=NOW() WHERE id=?")->execute([$reason,$subscriberId]);
+                // A permanent bounce after a transient one still needs suppression.
+                // Preserve the original evidence when an active suppression already covers it.
+                $hash=email_address_hash($email);
+                $q=db()->prepare('SELECT reason,active FROM mail_suppressions WHERE email_hash=? FOR UPDATE');
+                $q->execute([$hash]);$prior=$q->fetch();
+                if (!$prior || !(int)$prior['active'] || !in_array($prior['reason'],['complaint',$reason],true)) {
+                    db()->prepare("INSERT INTO mail_suppressions(email_hash,email_encrypted,reason,outbox_id,active,created_at,updated_at) VALUES(?,?,?,?,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE outbox_id=IF(reason='complaint',outbox_id,VALUES(outbox_id)),reason=IF(reason='complaint',reason,VALUES(reason)),active=1,updated_at=UTC_TIMESTAMP()")->execute([$hash,encrypt_secret($email),$reason,$row['id']]);
+                }
+                if ($subscriberId) {
+                    $cause=($prior && $prior['reason']==='complaint')?'complaint':$reason;
+                    db()->prepare("UPDATE newsletter_subscribers SET status='suppressed',suppressed_at=COALESCE(suppressed_at,UTC_TIMESTAMP()),suppression_reason=IF(suppression_reason='complaint',suppression_reason,?),suppression_note='Authenticated provider feedback',consent_revision=consent_revision+1,updated_at=NOW()
+                                   WHERE id=? AND (status<>'suppressed' OR suppressed_at IS NULL OR suppression_reason IS NULL OR suppression_reason NOT IN ('complaint',?))")->execute([$cause,$subscriberId,$cause]);
+                }
             }
             db()->commit();return ['action'=>'recorded','feedback'=>$effective,'suppressed'=>$reason!==null];
         } catch(Throwable $e) { if(db()->inTransaction())db()->rollBack();throw $e; }

@@ -80,6 +80,30 @@ rejects(fn()=>publishing_facebook_discover_pages(fn($cursor)=>['error'=>['messag
 $pageSet=['service'=>'facebook_pages','status'=>'connected','selected_resource'=>'*','scopes_json'=>'["pages_show_list","pages_read_engagement","pages_manage_posts"]','resources_json'=>'[{"id":"123","name":"Page A","type":"page"},{"id":"456","name":"Page B","type":"page"}]'];
 check(publishing_facebook_page_connection($pageSet,'456')['selected_resource']==='456','An optional Page is selected without mutating the saved set');
 check($pageSet['selected_resource']==='*','Selection is local to the approved destination');
+$pageRoute=['slug'=>'facebook','account_type'=>'page','delivery_method'=>'direct'];
+$connectedPages=$pageSet+['external_id'=>'owner'];
+check(publishing_capability($pageRoute,$connectedPages)['usable'],'Confirmed Page sets remain available for explicit selection');
+check(!publishing_capability($pageRoute,array_replace($connectedPages,['service'=>'facebook_profile']))['usable'],'Profile sign-in cannot substitute for Page access');
+foreach(['linkedin'=>['w_member_social'],'x'=>['users.read','tweet.write','tweet.read']] as $slug=>$permissions){
+    $route=['slug'=>$slug,'delivery_method'=>'direct'];
+    $grant=['service'=>$slug,'id'=>7,'status'=>'connected','external_id'=>'123','selected_resource'=>'123','scopes_json'=>publishing_json($permissions)];
+    $dest=['slug'=>$slug,'method'=>'direct','service'=>$slug,'connection_id'=>7,'connection_external_id'=>'123','resource'=>'123'];
+    $approved=['destinations'=>[$slug=>$dest]];
+    check(publishing_capability($route,$grant)['usable'],'Confirmed personal posting is available');
+    publishing_require_text_destination($dest,$approved,$grant);
+    foreach([['service'=>'linkedin_analytics'],['status'=>'reconnect'],['selected_resource'=>'456'],['scopes_json'=>'["openid","profile","tweet.read","users.read"]']] as $change){
+        $stale=array_replace($grant,$change);
+        check(!publishing_capability($route,$stale)['usable'],'No publishing with a stale, read-only or mismatched grant');
+        rejects(fn()=>publishing_require_text_destination($dest,$approved,$stale),'Queued text posts recheck the grant before provider access');
+    }
+    rejects(fn()=>publishing_require_text_destination($dest,['destinations'=>[$slug=>array_replace($dest,['resource'=>'456'])]],$grant),'Frozen approval destination is required');
+}
+check(publishing_text_post_receipt('x','123',['status'=>201,'data'=>['data'=>['id'=>'123456789']]])['remote_id']==='123456789','Valid X text receipt');
+check(publishing_text_post_receipt('facebook','123',['status'=>200,'data'=>['id'=>'123_456']])['remote_id']==='123_456','Confirmed Page receipt');
+foreach([['facebook',['id'=>'456_789']],['facebook',['id'=>['invalid']]],['x',['data'=>['id'=>'not-a-post']]],['x',['data'=>['id'=>'123'],'errors'=>[['message'=>'partial']]]]] as [$platform,$body]){
+    try{publishing_text_post_receipt($platform,'123',['status'=>200,'data'=>$body]);check(false,'Invalid receipt accepted');}
+    catch(PublishingRemoteException $e){check($e->ambiguous,'Unconfirmed text posts require reconciliation without automatic replay');}
+}
 rejects(fn()=>publishing_facebook_page_connection($pageSet,'789'),'Unknown Pages cannot be substituted');
 rejects(fn()=>publishing_facebook_page_connection($pageSet,'*'),'A set is never a publishing destination');
 rejects(fn()=>publishing_facebook_page_connection(array_replace($pageSet,['status'=>'pending_confirmation']),'123'),'Unconfirmed grants cannot publish');

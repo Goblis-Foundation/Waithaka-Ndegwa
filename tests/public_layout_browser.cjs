@@ -53,7 +53,9 @@ const fs=require('node:fs');
  check(await page.locator('.site-header a[href$="/contribute"],.site-footer a[href$="/contribute"]').count()===0,'Contribution page is not promoted in the global menu or footer');
  check(await page.locator('#site-main-nav a[href*="#goals-2030"]').count()===0,'Goal 2030 is not a standalone primary menu destination');
  check(await page.locator('.site-footer a[href*="#goals-2030"]').count()===1,'Goal 2030 remains discoverable as a content section from footer');
- check((await page.locator('link[href*="layout-refinement.css"]').count())===1,'Shared refinement stylesheet loads once');
+ check((await page.locator('style[data-source="layout-refinement.css"]').count())===1,'Shared refinement stylesheet applied inline once');
+ check((await page.locator('link[rel="stylesheet"]').count())===0,'The homepage needs no blocking stylesheet requests');
+ check(await page.evaluate(()=>[...document.querySelectorAll('style[data-source]')].every(el=>el.sheet && el.sheet.cssRules.length>0)),'Each inline sheet has parsed CSS rules');
  for(const width of sizes){
   await page.setViewportSize({width,height:900});
   await page.evaluate(()=>window.scrollTo(0,0));

@@ -47,7 +47,7 @@ PY
    bash "$SOURCE_DIR/deploy/aws/google_workspace.sh" status
    echo
    echo "HOSTING AUTOMATION COMPLETE THROUGH CLOUDFRONT EDGE."
-   echo "Mail and workers remain disabled until their separate acceptance steps."
+   echo "Mail delivery and worker execution require separate verification."
    ;;
  --workspace-status)
    bash "$SOURCE_DIR/deploy/aws/google_workspace.sh" status

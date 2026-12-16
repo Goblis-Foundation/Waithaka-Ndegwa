@@ -396,6 +396,19 @@ $reviewQueue=opportunity_editorial_research_deadline_queue($reviewFixtures,new D
 check(array_column($reviewQueue,'title')===['Today conditional','Later'],'Nairobi today and 30-day inclusive boundary; sorted with excluded and undated records omitted.');
 check($reviewQueue[0]['status']==='verification_hold','Research hold retained, not promoted to open.');
 check($reviewQueue[0]['ref']===opportunity_editorial_research_ref('fixture.json',$reviewFixtures[0]['items'][1]),'Review queue points at exact private source record.');
+$clockExample=['name'=>'Example deadline','deadline'=>'2026-12-17','deadline_at_utc'=>'2026-12-18T07:59:00Z','deadline_eat'=>'2026-12-18 10:59 EAT','africa_benefit_verified'=>true,'application_route_review'=>'Synthetic check'];
+$dateOnlyExample=['name'=>'Example date','deadline'=>'2026-12-17','africa_benefit_verified'=>true];
+$nextYearExample=['deadline'=>'2027-01-06','deadline_at_utc'=>'2027-01-07T07:59:00Z'];
+$pacificRollover=opportunity_editorial_research_deadline_queue([['file'=>'pacific.json','name'=>'Time zones','items'=>[$clockExample,$dateOnlyExample]]],new DateTimeImmutable('2026-12-17T21:01:00Z'));
+check(count($pacificRollover)===1&&$pacificRollover[0]['title']===$clockExample['name']&&$pacificRollover[0]['date']==='2026-12-18'&&$pacificRollover[0]['time']==='10:59 EAT','Pacific deadline remains visible in the private queue on its Nairobi closing date.');
+check(opportunity_editorial_research_nairobi_hint($nextYearExample)===['date'=>'2027-01-07','time'=>'10:59 EAT'],'January Pacific rollover uses the recorded instant.');
+check(opportunity_editorial_research_nairobi_hint($dateOnlyExample)===['date'=>'2026-12-17','time'=>''],'No hour guessed for a date-only fellowship.');
+check(opportunity_editorial_research_nairobi_hint(['deadline'=>'2026-12-16','deadline_date'=>'bad'])===null,'Malformed aliases cannot create a queue entry.');
+foreach(['2026-12-17T25:00:00Z','2026-12-16T14:00:00+03:00','2026-12-13T18:00:00Z','2026-12-17T07:59:00Z']as$invalidTime){
+    check(opportunity_editorial_research_nairobi_hint(array_replace($clockExample,['deadline_at_utc'=>$invalidTime]))===null,'Malformed and conflicting timestamps stay in the ledger only.');
+}
+$privateSourceFields=opportunity_editorial_research_prefill(['item'=>$clockExample,'file'=>'pacific.json','checked'=>'2026-12-16']);
+check($privateSourceFields['deadline_mode']==='unknown'&&$privateSourceFields['verified_on']===''&&$privateSourceFields['deadline']===''&&str_contains($privateSourceFields['verification_notes'],'application_route_review'),'Form checks and timing stay private until editorial verification.');
 $usQueue=opportunity_editorial_research_deadline_queue($batches,new DateTimeImmutable('2026-12-06T00:00:00+03:00'));
 check(in_array('2026-12-15',array_column($usQueue,'date'),true),'Near-term US priority dates surfaced for source verification.');
 

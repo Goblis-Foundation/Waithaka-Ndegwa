@@ -9,20 +9,21 @@ ACTION="${1:-status}"
 case "$ACTION" in
  status)
    cat <<EOF
-Google Workspace application-mail handoff
+Google Workspace relay setup reference
 Domain: $DOMAIN
 Application sender: $FROM
 SMTP relay: smtp-relay.gmail.com:587 (STARTTLS)
 AWS egress IP to authorize in Google Admin SMTP relay: $NAT_IP
 
-Google Admin action required before enabling mail:
+For initial setup, verify these Google Admin settings before enabling mail.
 - Apps > Google Workspace > Gmail > Routing > SMTP relay service
 - Allowed senders: only registered users in your domains
 - Authentication: only accept mail from the specified IP address: $NAT_IP
 - Require TLS
-- Generate/enable 2048-bit DKIM for $DOMAIN; add the supplied TXT record to Route 53.
+- Check that 2048-bit DKIM is enabled for $DOMAIN and the matching TXT record is in Route 53.
 
-The application remains MAIL_TRANSPORT=disabled until you run --enable after completing the Google Admin relay setup.
+This reference does not check live relay settings. Use the read-only SPF and relay review to verify them.
+Use --enable only for an approved configuration change after Google Admin setup.
 EOF
    ;;
  --enable)
@@ -47,8 +48,8 @@ else:
     print('Workspace application mail configuration already matches.')
 # Deliberately leave WORKER_ENABLED unchanged: transport configuration is not permission to drain queues.
 PYMAIL
-   echo "Google Workspace SMTP relay configuration applied to Elastic Beanstalk. NAT egress IP: $NAT_IP"
-   echo "Newsletter approval remains blocked until a real postal address is configured; no address has been invented."
+   echo "The relay configuration step did not send email or change worker settings."
+   echo "Verify the sender and postal address separately before approving any newsletter."
    ;;
  *) echo "Usage: $0 [status|--enable]" >&2; exit 2;;
 esac

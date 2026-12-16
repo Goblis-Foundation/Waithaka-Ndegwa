@@ -1,4 +1,5 @@
-<?php require_once __DIR__.'/../app/opportunity_categories.php'; ?>
+<?php require_once __DIR__.'/../app/home_presentation.php';
+require_once __DIR__.'/../app/opportunity_categories.php'; ?>
 <section class="home-hero">
   <div class="container home-hero-grid">
     <div class="home-hero-copy" data-reveal>
@@ -10,7 +11,7 @@
       <p><a class="text-link" href="#goals-2030">Explore Goal 2030 →</a></p>
     </div>
     <div class="home-hero-media" data-reveal>
-      <figure class="hero-main-image"><img <?=responsive_image_attrs(asset('images/journey/speaking.webp'),'(max-width: 380px) calc(100vw - 67px), (max-width: 560px) calc(100vw - 82px), (max-width: 820px) calc(100vw - 122px), (max-width: 1050px) 330px, 480px')?> alt="Waithaka Ndegwa speaking at an event" fetchpriority="high" decoding="async"></figure>
+      <figure class="hero-main-image"><img <?=responsive_image_attrs(asset('images/journey/speaking.webp'),WN_HOME_HERO_SIZES)?> alt="Waithaka Ndegwa speaking at an event" fetchpriority="high" decoding="async"></figure>
       <figure class="hero-secondary-image"><img <?=responsive_image_attrs(asset('images/journey/farm-cassava.webp'),'(max-width: 560px) calc(43vw - 20px), (max-width: 820px) calc(42vw - 28px), 250px')?> alt="Working with harvested cassava on a farm" loading="lazy" fetchpriority="low" decoding="async"></figure>
       <div class="hero-location"><span>Purpose in practice</span><strong>Enterprise · Innovation · Sustainability</strong><small>Rooted in Kenya, connected to the world.</small></div>
     </div>

@@ -188,15 +188,28 @@ function payment_next_status(string $current, string $incoming, bool $verifiedRe
     return $incoming;
 }
 
-function payment_apply_verified(array $row, array $decision, array $response, string $source): void {
+// This exact reason already identifies the dedicated review hold on older rows.
+// A new order lookup cannot independently resolve a signed refund notification.
+const PAYMENT_PAYPAL_REFUND_REVIEW = 'Verified PayPal refund/reversal notification. Check current provider refund records before deciding the financial status.';
+
+function payment_apply_verified(array $row, array $decision, array $response, string $source): bool {
     $pdo = db(); $pdo->beginTransaction();
     try {
         $st = $pdo->prepare('SELECT * FROM contributions WHERE id=? FOR UPDATE'); $st->execute([$row['id']]); $current = $st->fetch();
         payment_assert($current && $current['method'] === $row['method'], 'Contribution provider changed.');
         payment_assert($current['reference']===$row['reference'] && $current['currency']===$row['currency'] && payment_equal($current['amount'],$row['amount']), 'Contribution details changed during verification.');
-        $st = $pdo->prepare('SELECT state FROM payment_reconciliation WHERE contribution_id=? FOR UPDATE');$st->execute([$row['id']]);$priorState=$st->fetchColumn();
-        if($priorState==='reversed'&&empty($decision['reversed'])){
-            payment_event($current,$source,'ignored_after_reversal',$response);$pdo->commit();return;
+        $st = $pdo->prepare('SELECT state,detail FROM payment_reconciliation WHERE contribution_id=? FOR UPDATE');
+        $st->execute([$row['id']]);
+        $prior = $st->fetch();
+        if (($prior['state'] ?? null) === 'reversed' && empty($decision['reversed'])) {
+            payment_event($current,$source,'ignored_after_reversal',$response);$pdo->commit();return true;
+        }
+        // Check under the same row lock as settlement, before claiming capture IDs.
+        if ($current['method'] === 'paypal' && ($prior['state'] ?? null) === 'review'
+            && $prior['detail'] === PAYMENT_PAYPAL_REFUND_REVIEW) {
+            payment_event($current,$source,'held_for_refund_review',$response);
+            $pdo->commit();
+            return false;
         }
         foreach ($decision['ids'] ?? [] as $type=>$id) {
             if (is_array($id)) payment_claim_id($current,$id[0],$id[1]); else payment_claim_id($current,(string)$type,(string)$id);
@@ -210,13 +223,21 @@ function payment_apply_verified(array $row, array $decision, array $response, st
             $pdo->prepare('INSERT INTO payment_reconciliation(contribution_id,state,verification_level,detail,last_checked_at,verified_at,next_attempt_at) VALUES(?,?,?,?,NOW(),IF(?=\'pending\',NULL,NOW()),IF(?=\'pending\',DATE_ADD(NOW(),INTERVAL 5 MINUTE),NULL)) ON DUPLICATE KEY UPDATE state=VALUES(state),verification_level=VALUES(verification_level),detail=VALUES(detail),last_checked_at=NOW(),verified_at=VALUES(verified_at),next_attempt_at=VALUES(next_attempt_at)')->execute([$row['id'],$state,$decision['level'],$decision['detail'],$status,$status]);
         }
         $pdo->commit();
+        return true;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
 function payment_needs_review(array $row, string $message, string $state = 'review'): void {
-    // Preserve the financial status. An operator can still see an unresolved
-    // refund/mismatch even when the original capture was previously verified.
-    db()->prepare("INSERT INTO payment_reconciliation(contribution_id,state,detail,next_attempt_at) VALUES(?,?,?,IF(?='retry',DATE_ADD(NOW(),INTERVAL 5 MINUTE),NULL)) ON DUPLICATE KEY UPDATE state=IF(state='reversed',state,VALUES(state)),detail=IF(state='reversed',detail,VALUES(detail)),next_attempt_at=IF(state='reversed',NULL,VALUES(next_attempt_at))")->execute([$row['id'],$state,mb_substr($message,0,500),$state]);
+    // A failed in-flight lookup must not replace a later refund hold with retry.
+    // Evaluate the guard atomically in the upsert, including for existing rows.
+    $hold = ($row['method'] ?? null) === 'paypal' ? PAYMENT_PAYPAL_REFUND_REVIEW : null;
+    db()->prepare("INSERT INTO payment_reconciliation(contribution_id,state,detail,next_attempt_at)
+        VALUES(?,?,?,IF(?='retry',DATE_ADD(NOW(),INTERVAL 5 MINUTE),NULL))
+        ON DUPLICATE KEY UPDATE
+          next_attempt_at=IF(state='reversed' OR (state='review' AND detail=?),NULL,VALUES(next_attempt_at)),
+          state=IF(state='reversed' OR (state='review' AND detail=?),state,VALUES(state)),
+          detail=IF(state='reversed' OR (state='review' AND detail=?),detail,VALUES(detail))")
+        ->execute([$row['id'],$state,mb_substr($message,0,500),$state,$hold,$hold,$hold]);
 }
 
 /** Read-only provider queries; safe for a bounded reconciliation worker. This
@@ -247,7 +268,7 @@ function payment_reconcile(int $id, bool $force = false): bool {
             $callback = json_decode((string)($reconciliation['callback_payload'] ?? ''),true);
             $decision = payment_evaluate_mpesa($row,$response,is_array($callback) ? $callback : null);
         }
-        payment_apply_verified($row,$decision,$response,'provider_query');
+        return payment_apply_verified($row,$decision,$response,'provider_query');
     } catch (Throwable $e) {
         payment_needs_review($row,$e->getMessage(),$e instanceof PaymentValidationException || $e instanceof InvalidArgumentException ? 'review' : 'retry');
         payment_event($row,'provider_query','unconfirmed',['reason'=>$e->getMessage(),'response'=>$response]);
@@ -255,7 +276,6 @@ function payment_reconcile(int $id, bool $force = false): bool {
     } finally {
         db()->prepare('UPDATE payment_reconciliation SET lease_token=NULL,lease_until=NULL WHERE contribution_id=? AND lease_token=?')->execute([$id,$lease]);
     }
-    return true;
 }
 
 function payment_record_mpesa_callback(array $payload, string $reference = '', string $state = ''): ?array {

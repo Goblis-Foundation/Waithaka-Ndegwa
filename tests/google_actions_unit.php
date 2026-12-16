@@ -46,6 +46,21 @@ denied(fn()=>gwa_owned($id,8),'Owner isolation');denied(fn()=>gwa_execute($id,7,
 gwa_review($id,7,1);$r=gwa_owned($id,7);$done=gwa_execute($id,7,$r['version'],'transport',$token);check($done['state']==='done'&&str_contains($done['url'],'docs.google.com/document'),'Document independently read back');
 $before=$writes;denied(fn()=>gwa_execute($id,7,$done['version'],'transport',$token),'Completed action cannot replay');check($writes===$before,'No duplicate request');
 $check=gwa_recheck($id,7,$done['version'],'transport',$token);check($check['state']==='done'&&$writes===$before,'Recheck is read only');
+$noRead=static function(){throw new RuntimeException('Read attempted after grant revocation');};
+$revokeToken=static function(){$GLOBALS['connections']['google_drive']['status']='reconnect';return 'fixture-token';};
+denied(fn()=>gwa_recheck($id,7,$check['version'],$noRead,$revokeToken),'Revocation during token acquisition stops read-back');setup();
+$calls=[];
+$revokeAfterMetadata=static function(...$args)use(&$calls){
+    $calls[]=$args[0];$result=transport(...$args);
+    if($args[0]==='GET')$GLOBALS['connections']['google_drive']['status']='reconnect';
+    return $result;
+};
+$id=gwa_prepare($base,7);gwa_review($id,7,1);
+$pending=gwa_execute($id,7,2,$revokeAfterMetadata,$token);
+check($calls===['POST','GET']&&$pending['state']==='unknown'&&!empty($pending['remote_id']),'A revoked grant stops export and preserves the creation receipt');
+setup();$before=$writes;
+$verified=gwa_recheck($id,7,$pending['version'],'transport',$token);
+check($verified['state']==='done'&&$writes===$before,'Independent review uses the existing receipt without repeating creation');
 foreach(['timeout'=>'unknown','denied'=>'failed','read-fails'=>'unknown','mismatch'=>'unknown','shared'=>'unknown']as$testMode=>$expected){
     $mode=$testMode;$id=gwa_prepare($base,7);gwa_review($id,7,1);$r=gwa_owned($id,7);$r=gwa_execute($id,7,$r['version'],'transport',$token);check($r['state']===$expected,$testMode.' preserves truthful outcome');$before=$writes;denied(fn()=>gwa_execute($id,7,$r['version'],'transport',$token),'No automatic retry after '.$testMode);check($writes===$before,'No extra mutation');
     if($testMode==='read-fails'){$mode='ok';$r=gwa_recheck($id,7,$r['version'],'transport',$token);check($r['state']==='done'&&$writes===$before,'Unknown result recoverable with independent read');}

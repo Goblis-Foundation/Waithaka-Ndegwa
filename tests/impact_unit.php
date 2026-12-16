@@ -50,6 +50,12 @@ $ubunifu['metrics']['ubunifu_permanent_staff']=10150;check(impact_validate($ubun
 check(impact_metrics()['ubunifu_permanent_staff']['target']===2030*5,'Ubunifu employment target uses five permanent staff per enterprise.');
 $indirect=$valid;$indirect['metrics']['indirect_beneficiaries']=0;$indirect['beneficiary_basis']='Approved sampled household survey, direct participants excluded.';$indirect['beneficiary_deduplicated']=true;
 check(impact_validate($indirect,'ubunifu',$now)['metrics']['indirect_beneficiaries']===0,'A verified indirect zero is valid.');
+foreach(['<br>',"<span>\u{00a0}\u{200b}</span>"] as $blankBasis){
+    $rejected=false;
+    try{impact_validate(array_replace($indirect,['beneficiary_basis'=>$blankBasis]),'ubunifu',$now);}
+    catch(InvalidArgumentException){$rejected=true;}
+    check($rejected,'Markup and invisible characters do not describe a public methodology.');
+}
 unset($indirect['beneficiary_basis']);$rejected=false;try{impact_validate($indirect,'ubunifu',$now);}catch(InvalidArgumentException){$rejected=true;}check($rejected,'Indirect counts require a public methodology.');
 
 $monthly=['schema_version'=>2,'source'=>'ubunifu','period_start'=>'2026-07-01','period_end'=>'2030-06-30','definition_version'=>'2030-v1','approved_for_publication'=>true,'publication_status'=>'approved','report_id'=>'ubunifu-2026-09','revision'=>1,'reporting_frequency'=>'monthly','measurement_period_start'=>'2026-09-01','measurement_period_end'=>'2026-09-30','measurement_timezone'=>'Africa/Nairobi','approved_at'=>'2026-10-14T09:00:00+03:00','published_at'=>'2026-10-15T09:00:00+03:00','metrics'=>['social_enterprises'=>3,'ubunifu_permanent_staff'=>20]];
@@ -80,6 +86,17 @@ $laterWithdrawal=impact_accept_report($laterCorrection,impact_validate($withdraw
 $repeatWithdrawal=impact_accept_report($laterWithdrawal,impact_validate($withdraw,'ubunifu',$now+300),$now+300);
 check($repeatWithdrawal['data']===null&&$repeatWithdrawal['withdrawn_report']['received_at']===gmdate('c',$now+240),'A repeated withdrawal keeps the first withdrawal receipt and no public values');
 check($repeatWithdrawal['attempted_at']===gmdate('c',$now+300),'Repeated withdrawals still update the connection check');
+$withdrawnDisplay=impact_display($repeatWithdrawal,'social_enterprises',$now+300);
+check($withdrawnDisplay['value']===null&&$withdrawnDisplay['status']==='Source withdrew the report · 17 Oct 2026 UTC'&&$withdrawnDisplay['connection_status']==='Source reachable','Show the original withdrawal date independently of a successful recheck');
+$offlineWithdrawal=array_replace($repeatWithdrawal,['status'=>'unavailable','data'=>$corrected['data']]);
+$offlineDisplay=impact_display($offlineWithdrawal,'social_enterprises',$now+360);
+check($offlineDisplay['value']===null&&$offlineDisplay['status']===$withdrawnDisplay['status']&&$offlineDisplay['connection_status']==='Source check pending','An outage cannot revive cached figures or change the withdrawal date');
+check(impact_display($offlineWithdrawal,'market_access',$now)['status']==='Awaiting source data','A withdrawal cannot be attributed to a different source');
+check(impact_source_readiness('ubunifu','https://example.org/approved',array_replace($offlineWithdrawal,['status'=>'available']))['label']==='Source withdrew publication','Conflicting cache evidence must not claim approval');
+$bad=false;try{impact_accept_report($offlineWithdrawal,$corrected['data']);}catch(RuntimeException){$bad=true;}check($bad,'The withdrawal revision still blocks an older cached approval');
+$republished=array_replace($correction,['revision'=>4,'approved_at'=>'2026-10-18T09:00:00Z','published_at'=>'2026-10-18T10:00:00Z']);
+$restored=impact_accept_report($offlineWithdrawal,impact_validate($republished,'ubunifu',$now+420),$now+420);
+check($restored['withdrawn_report']===null&&impact_display($restored,'social_enterprises',$now+420)['value']===4,'A later approved revision can restore reporting');
 $bad=false;try{impact_accept_report($withheld,$corrected['data']);}catch(RuntimeException){$bad=true;}check($bad,'Withdrawn figures cannot reappear from replay');
 $legacyCache=$clean;unset($legacyCache['approved_for_publication']);check(impact_display(['status'=>'available','data'=>$legacyCache],'social_enterprises',$now)['value']===null,'Unmarked cached approval is not inferred');
 $leap=$monthly;$leap['measurement_period_start']='2028-02-01';$leap['measurement_period_end']='2028-02-29';$leap['approved_at']='2028-03-10T09:00:00Z';$leap['published_at']='2028-03-11T09:00:00Z';$leapClean=impact_validate($leap,'ubunifu',strtotime('2028-03-12T00:00:00Z'));check(strtotime($leapClean['next_report_due_at'])===strtotime('2028-04-15T23:59:59+03:00'),'Leap month reporting deadline');

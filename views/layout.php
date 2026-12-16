@@ -36,9 +36,21 @@ $navDestination=static function(string $destination)use($publicPath):bool{
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="<?=e($seo['title'])?>"><meta name="twitter:description" content="<?=e($seo['description'])?>"><meta name="twitter:image" content="<?=e($seo['image'])?>"><meta name="twitter:creator" content="@iwaithakaw"><meta name="twitter:image:alt" content="<?=e($seo['image_alt'] ?? 'Waithaka Ndegwa')?>">
 <?php if($isArticle && !empty($post['published_at'])):?><meta property="article:published_time" content="<?=e(date(DATE_ATOM,strtotime($post['published_at'])))?>"><meta property="article:modified_time" content="<?=e(date(DATE_ATOM,strtotime((function_exists('editorial_article_modified')?editorial_article_modified($post):null)?:$post['published_at'])))?>"><meta property="article:author" content="Waithaka Ndegwa"><?php endif;?>
 <link rel="icon" href="<?=asset('images/favicon.ico?v=20261029c')?>"><link rel="icon" type="image/svg+xml" href="<?=asset('images/favicon.svg?v=20261029c')?>"><link rel="icon" type="image/png" sizes="32x32" href="<?=asset('images/favicon-32.png?v=20261029c')?>"><link rel="apple-touch-icon" href="<?=asset('images/apple-touch-icon.png?v=20261029c')?>"><link rel="manifest" href="<?=url('/manifest.webmanifest')?>"><link rel="alternate" type="application/rss+xml" title="Waithaka Ndegwa — My Thoughts" href="<?=url('/feed.xml')?>">
+<?php
+$homeStyles = '';
+if (empty($privatePage) && ($page ?? '') === 'home' && $publicPath === '/') {
+    require_once __DIR__.'/../app/home_presentation.php';
+    echo wn_home_preload();
+    $homeStyles = wn_home_styles(strlen($content));
+}
+if ($homeStyles !== ''):
+    echo $homeStyles;
+else:
+?>
 <link rel="stylesheet" href="<?=asset('css/site.css')?>"><link rel="stylesheet" href="<?=asset('css/experience.css')?>"><link rel="stylesheet" href="<?=asset('css/impact.css')?>"><link rel="stylesheet" href="<?=asset('css/journeys.css')?>">
 <?php foreach(['editorial','reader','discovery','article-groups','inaugural-essay']as$style)if(is_file(__DIR__.'/../assets/css/'.$style.'.css')):?><link rel="stylesheet" href="<?=asset('css/'.$style.'.css')?>"><?php endif;?>
 <link rel="stylesheet" href="<?=asset('css/personal-refresh.css')?>"><link rel="stylesheet" href="<?=asset('css/brand-refresh.css')?>"><link rel="stylesheet" href="<?=asset('css/unified-experience.css')?>"><link rel="stylesheet" href="<?=asset('css/layout-refinement.css')?>">
+<?php endif;?>
 <?php if($stablePageOutline):?><noscript><style>[data-page-outline-pending]{display:none!important}</style></noscript><?php endif;?>
 <?php foreach((array)$schema as $s):?><script type="application/ld+json"><?=json_encode($s,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script><?php endforeach;?>
 <?php if($recaptchaSite && in_array($page,['contact','booking'],true)):?><script src="https://www.google.com/recaptcha/api.js" async defer></script><?php endif;?>
