@@ -61,7 +61,9 @@ module.exports=async function portalPickerChecks(browser,check){
   await page.keyboard.press('Escape');
   await page.locator('dialog').first().waitFor({state:'hidden'});
   await page.keyboard.press('Control+k');
-  check(await input.inputValue()===''&&await scope.inputValue()==='personal','Closing clears query and scope');
+  check(await input.inputValue()===''&&await page.locator('.ux-record-search').count()===0,'Closed search leaves no extra form on the underlying page');
+  await input.fill('another review');
+  check(await scope.inputValue()==='personal','Opening again resets the search scope');
   await page.goto(origin+'/write');
   await page.keyboard.press('Control+k');await input.fill(query);
   check(await page.locator('.ux-record-search').count()===0&&posts.length===1&&!errors.length,'Users without an owner search link only see menu entries');

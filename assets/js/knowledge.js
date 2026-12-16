@@ -26,7 +26,7 @@
  if(!input||!results)return;
  const form=document.createElement('form');
  form.method='post';form.action=destination.href;form.target='_blank';form.rel='noopener';
- form.dataset.noFormAssist='';form.autocomplete='off';form.className='ux-record-search';
+ form.autocomplete='off';form.className='ux-record-search';
  function hidden(name,value){
   const field=document.createElement('input');
   field.type='hidden';field.name=name;field.value=value;
@@ -42,10 +42,13 @@
  const submit=document.createElement('button');
  submit.type='submit';submit.textContent='Search private records in a new tab';submit.className='ux-button';
  form.append(scope,submit);
- form.hidden=true;
- input.insertAdjacentElement('afterend',form);
  input.setAttribute('aria-label','Find a workspace or search private records');
- input.addEventListener('input',()=>{form.hidden=!input.value.trim();});
+ input.addEventListener('input',()=>{
+  if(!panel.open||!input.value.trim()){
+   query.value='';form.remove();return;
+  }
+  if(!form.isConnected)input.insertAdjacentElement('afterend',form);
+ });
  form.addEventListener('submit',event=>{
   const value=input.value.trim();
   if(!value||value.length>160){event.preventDefault();input.focus();return;}
@@ -53,7 +56,7 @@
  });
  // Keep the active document and any unsaved work in place. Never store a query in a URL.
  function clear(){
-  input.value='';query.value='';scope.value='personal';form.hidden=true;
+  input.value='';query.value='';scope.value='personal';form.remove();
  }
  panel.addEventListener('close',clear);
  window.addEventListener('pagehide',()=>{if(panel.open)panel.close();clear();});
