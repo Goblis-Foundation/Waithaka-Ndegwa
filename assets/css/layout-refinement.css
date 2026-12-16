@@ -465,7 +465,7 @@ body #main .catalogue-category-links a{display:flex;align-items:center;min-heigh
 body #main .catalogue-category-links a:hover{background:#edf5f0;color:#153d2a}
 body #main .catalogue-category-links a[aria-current="page"]{background:#194e3a;color:#fff}
 body #main .catalogue-secondary-links{border-top:1px solid #d5e1db;margin-top:14px;padding-top:12px}
-body #main .catalogue-secondary-links h3{margin:0 8px 4px;font:700 .78rem/1.5 Inter,system-ui,sans-serif;color:#47665d}
+body #main .catalogue-secondary-links h2{margin:0 8px 4px;font:700 .78rem/1.5 Inter,system-ui,sans-serif;color:#47665d}
 body #main .archive-hero-grid.catalogue-archive-intro{grid-template-columns:minmax(0,1fr)}
 body #main .archive-hero-grid.catalogue-archive-intro p{max-width:78ch}
 body #main .thought-catalogue-layout .post-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
