@@ -2,7 +2,7 @@ name: Configure Microsoft domain verification DNS
 on:
   push:
     branches: [main]
-    paths: ['deploy/aws/microsoft_domain_dns.py', '.github/workflows/microsoft-domain-dns.yml']
+    paths: ['deploy/aws/microsoft_domain_dns.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,10 +12,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   configure:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Test additive DNS plan
         run: python3 tests/microsoft_domain_dns_test.py
       - uses: aws-actions/configure-aws-credentials@v6.3.0

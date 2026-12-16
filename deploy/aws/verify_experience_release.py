@@ -38,6 +38,71 @@ class Page(HTMLParser):
     def handle_data(self,data):
         if self.in_heading:self.heading_text.append(data)
 
+# Keep the production check independent of the PHP catalogue and its data.
+OPPORTUNITY_LABELS = (
+    ('', 'All categories'), ('scholarship', 'Scholarships'),
+    ('fellowship', 'Fellowships'), ('research', 'Research opportunities'),
+    ('grant', 'Individual grants'), ('training', 'Courses and training'),
+    ('competition', 'Competitions and awards'), ('accelerator', 'Founder programmes'),
+    ('startup-capital', 'Founder funding'), ('conference', 'Conferences and events'),
+    ('call', 'Other calls'),
+)
+REFERRALS = (
+    ('/opportunities/jobs', 'Jobs & volunteering'),
+    ('https://www.ubunifuinstitute.com/', 'Visit Ubunifu Institute'),
+    ('https://www.goblisfoundation.org/join-jikimu/', 'Jikimu supported learning'),
+)
+
+
+class OpportunityNavigation(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.groups = {}
+        self.group = self.link = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'nav' and attrs.get('aria-label') in ('Opportunity categories', 'Employment and official referrals'):
+            self.group = attrs['aria-label']
+            if self.group in self.groups:
+                raise RuntimeError('Duplicate opportunity navigation group')
+            self.groups[self.group] = []
+        if tag == 'a' and self.group:
+            self.link = (attrs.get('href'), attrs.get('aria-current'), [])
+
+    def handle_data(self, data):
+        if self.link:
+            self.link[2].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'a' and self.link:
+            href, current, text = self.link
+            self.groups[self.group].append((href, current, ' '.join(''.join(text).split())))
+            self.link = None
+        if tag == 'nav':
+            self.group = self.link = None
+
+
+def verify_opportunity_navigation(html, path, selected=''):
+    page = OpportunityNavigation()
+    page.feed(html)
+    page.close()
+    categories = page.groups.get('Opportunity categories', [])
+    referrals = page.groups.get('Employment and official referrals', [])
+    if len(categories) != len(OPPORTUNITY_LABELS) or len(referrals) != len(REFERRALS):
+        raise RuntimeError('Missing or extra opportunity categories or referrals on ' + path)
+    for (href, current, label), (key, expected) in zip(categories, OPPORTUNITY_LABELS):
+        target = path + ('?type=' + key if key else '')
+        if href not in (target, BASE + target) or label != expected:
+            raise RuntimeError('Incorrect label or destination for ' + expected + ' on ' + path)
+        if current != ('page' if key == selected else None):
+            raise RuntimeError('Incorrect selected category on ' + path)
+    for (href, _, label), (target, expected) in zip(referrals, REFERRALS):
+        allowed = (target, BASE + target) if target.startswith('/') else (target,)
+        if href not in allowed or label != expected:
+            raise RuntimeError('Incorrect official referral for ' + expected + ' on ' + path)
+
+
 def verify_shared_asset(html):
     page=Page();page.feed(html)
     candidates=[u for u in page.scripts if urlparse(u).path=='/assets/js/unified-experience.js']
@@ -72,7 +137,14 @@ def verify_public_page(path,html,marker):
     if 'unified-experience.css' not in html or 'unified-experience.js' not in html:failures.append('shared experience assets missing')
     if failures:raise RuntimeError('Public page/SEO acceptance failed: '+path+': '+', '.join(failures))
 
+def verify_opportunity_pages():
+    for path, selected in [('/opportunities', ''), ('/opportunities', 'scholarship'), ('/opportunities/country/kenya', '')]:
+        html, _ = read(path + ('?type=' + selected if selected else ''))
+        verify_opportunity_navigation(html, path, selected)
+    print('PASS: individual categories, selected filters, country destinations and official referrals.')
+
 def verify():
+    verify_opportunity_pages()
     for path,marker in [('/explore','All sections'),('/advertise','Suitability comes before payment.'),('/advertising-policy','Advertising with care.')]:
         html,_=read(path)
         verify_public_page(path,html,marker)

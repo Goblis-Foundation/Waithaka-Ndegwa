@@ -359,6 +359,18 @@ def photo_assignments(root):
             expected[route]=by_id[row["photo_id"]]
     return expected
 
+def intro_photo_selected(root, publisher, asset):
+    """Verify the exact publisher to profile selection chain without executing PHP."""
+    profile = root / "app/professional_profile.php"
+    if profile.is_symlink() or not profile.is_file():
+        return False
+    if not re.search(r"(?m)^require_once\s+dirname\(__DIR__\)\s*\.\s*'/app/professional_profile\.php'\s*;", publisher):
+        return False
+    if not re.search(r"\$fields\s*=\s*professional_intro_fields\(\$body\)\s*;", publisher):
+        return False
+    fields = re.search(r"function\s+professional_intro_fields\(string\s+\$body\)\s*:\s*array\s*\{\s*return\s*\[(.*?)\]\s*;\s*\}", profile.read_text(), re.S)
+    return bool(fields and re.findall(r"(?m)^\s*'featured_image'\s*=>\s*'([^']+)'\s*,", fields[1]) == ["/" + asset])
+
 def retained_owner_photos(root):
     """Only documented, exact repository-owned journey photos, not arbitrary uploads."""
     manifest=root/"app/content/editorial-owner-photographs-20261206.json"
@@ -377,7 +389,13 @@ def retained_owner_photos(root):
             path=record[field]
             if not path.startswith(prefix) or not re.fullmatch(r"[a-zA-Z0-9_./-]+",path) or ".." in Path(path).parts or not (root/path).is_file():
                 raise ValueError("Missing owner photo source documentation")
-            if Path(asset).name not in (root/path).read_text():
+            if (root/path).is_symlink():
+                raise ValueError("Unexpected owner photo source link")
+            source=(root/path).read_text()
+            if field=="selection" and slug=="impact-driven-inspiration":
+                if path!="bin/publish-inaugural-article.php" or not intro_photo_selected(root,source,asset):
+                    raise ValueError("Professional introduction photo selection differs from reviewed original")
+            elif Path(asset).name not in source:
                 raise ValueError("Source documentation does not identify owner photo")
         file=root/asset
         if file.is_symlink() or not file.is_file() or file.stat().st_size>2_000_000:

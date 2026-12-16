@@ -113,6 +113,8 @@ try{
     $about=growth_request('/about');preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s',$about['body'],$schemas);
     $profilePages=[];foreach($schemas[1]as$json){$value=json_decode($json,true,512,JSON_THROW_ON_ERROR);if(($value['@type']??'')==='ProfilePage')$profilePages[]=$value;}
     growth_check(count($profilePages)===1,'About includes exactly one ProfilePage schema.');
+    $topics=['Social Entrepreneurship','Agribusiness','Infrastructure','Innovation & Technology','Energy & Environmental Sustainability','Travel & Culture'];
+    growth_check(!array_diff($topics,$profilePages[0]['mainEntity']['knowsAbout']??[]),'About metadata includes all six public areas of focus.');
     growth_check(!array_key_exists('dateModified',$profilePages[0]),'About does not invent a modification timestamp.');
     growth_check($profilePages[0]['@id']===$base.'/about#webpage'&&$profilePages[0]['mainEntity']['@id']===$base.'/about#person'&&!str_contains($about['body'],'"@type": "WebPage"'),'ProfilePage owns one stable page identity without a competing generic page entity.');
     $article=growth_request('/my-thoughts/'.$prefix);preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s',$article['body'],$articleSchemas);
@@ -223,6 +225,10 @@ try{
     $r=growth_request('/write/assist',['csrf'=>$studioCsrf,'selected_text'=>'Test notes','mode'=>'outline','ai_consent'=>'1']);growth_check($r['status']===200&&str_contains($r['body'],'AI is not configured'),'Missing API configuration produces honest recoverable feedback.');
     db()->prepare('DELETE FROM posts WHERE id=?')->execute([$capturedId]);
     $professional=growth_request('/professional-information');growth_check($professional['status']===200&&str_contains($professional['body'],'Professional profile')&&!preg_match('/Bosco Boys|Riara University|full high school education/i',$professional['body'])&&!str_contains($professional['body'],'PRIVATE_METRIC_ACCOUNT'),'Professional information is public without exposing private Media Centre reports.');
+    foreach($topics as$topic)growth_check(str_contains($professional['body'],htmlspecialchars($topic,ENT_QUOTES,'UTF-8')),'Interview topics include '.$topic);
+    $start=growth_request('/start-here');
+    growth_check(str_contains($start['body'],'/about#focus-areas')&&str_contains($start['body'],'/professional-information')&&str_contains($start['body'],'https://www.ubunifuinstitute.com/'),'Start Here links to the work, interview topics and institutional learning.');
+    growth_check(!preg_match('/short biography|full biography/i',$start['body'].$professional['body']),'Profile links describe the current professional content.');
     $r=growth_request('/write/mail-test',['csrf'=>'invalid']);growth_check($r['status']===419,'Owner mail acceptance requires CSRF before any delivery.');
     $r=growth_request('/write/mail-test');growth_check($r['status']===200&&str_contains($r['body'],'does not process the outbox'),'Mail acceptance is owner-scoped and separate from outbox processing.');
     $r=growth_request('/write/newsletter/sender');growth_check($r['status']===403&&!str_contains($r['body'],'Approved mailing address'),'Non-owner cannot read sender configuration.');

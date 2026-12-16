@@ -7,7 +7,7 @@ function ux_journeys(): array {
   ['key'=>'participate','title'=>'Share a story or correction','intro'=>'Contribute a founder story or suggest a correction for review.','links'=>['/founders/submit'=>'Submit a founder story','/contact?type=correction'=>'Suggest a factual correction','/contact?type=reader_question'=>'Continue a conversation']],
   ['key'=>'promote','title'=>'Sponsored publishing','intro'=>'Check suitability, build a brief, agree the scope and follow verified delivery.','links'=>['/advertise'=>'Explore the publishing service','/advertising-policy'=>'Check advertising suitability','/promote'=>'Build an interactive brief','/partner-stories'=>'Read published partner stories']],
   ['key'=>'connect','title'=>'Contact & subscribe','intro'=>'Choose a purposeful conversation or subscribe with control over your preferences.','links'=>['/book'=>'Request a meeting','/contact'=>'Send an enquiry','/professional-information'=>'Media and professional information','/newsletter'=>'Subscribe to My Thoughts','/newsletter/preferences/request'=>'Manage email preferences']],
-  ['key'=>'about','title'=>'About & Goal 2030','intro'=>'Read about my background, values, enterprise commitments and progress.','links'=>['/about'=>'Read my story and values','/about#goals-2030'=>'Goal 2030 commitments and progress','/editorial-independence'=>'Editorial independence']]
+  ['key'=>'about','title'=>'About & Goal 2030','intro'=>'Explore my work and passions, the values behind my decisions and my progress towards Goal 2030.','links'=>['/about'=>'Explore my work and values','/about#goals-2030'=>'Goal 2030 commitments and progress','/editorial-independence'=>'Editorial independence']]
  ];
 }
 function ux_workspace_groups(): array {

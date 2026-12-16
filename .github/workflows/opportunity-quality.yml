@@ -1,10 +1,18 @@
 name: Opportunity content quality
 on:
   workflow_dispatch:
+    inputs:
+      check_live:
+        description: 'Also run the historical read-only browser checks against this exact live main revision'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   quality:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     services:
@@ -24,7 +32,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -47,24 +54,30 @@ jobs:
           WK_TEST_DB_USER: root
           WK_TEST_DB_PASS: wk-ci-fixture-only
         run: php tests/opportunity_guides_database.php
+      - name: Confirm the selected main revision is live
+        if: inputs.check_live
+        run: python3 -B deploy/aws/verify_release_identity.py --expected "$GITHUB_SHA"
       - uses: actions/setup-node@v7
-        if: github.event_name == 'workflow_run'
+        if: inputs.check_live
         with:
           node-version: '24'
           package-manager-cache: false
       - name: Install isolated read-only browser
-        if: github.event_name == 'workflow_run'
+        if: inputs.check_live
         run: |
           npm install --prefix "$RUNNER_TEMP/guide-browser" --no-package-lock --no-save --ignore-scripts playwright@1.56.1
           "$RUNNER_TEMP/guide-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Check the sixteen actual public pages and support links
-        if: github.event_name == 'workflow_run'
+        if: inputs.check_live
         env:
           NODE_PATH: ${{ runner.temp }}/guide-browser/node_modules
           ARTICLE_EVIDENCE_DIR: ${{ runner.temp }}/opportunity-guides-evidence
         run: node tests/opportunity_guides_browser.cjs
+      - name: Confirm the revision stayed live during the browser checks
+        if: inputs.check_live
+        run: python3 -B deploy/aws/verify_release_identity.py --expected "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'workflow_run'
+        if: always() && inputs.check_live
         with:
           name: opportunity-guides-live-evidence
           path: ${{ runner.temp }}/opportunity-guides-evidence

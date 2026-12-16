@@ -122,6 +122,86 @@ def snapshot_metadata(data, resource_id, checked):
             "latest_available_age_seconds":int((checked-max(available)).total_seconds()) if available else None,
             "restore_tested":False}
 
+# The 24-hour review threshold matches the existing migration backup guard.
+# These are diagnostic thresholds, not an approved contractual RPO or RTO.
+RECOVERY_REVIEW_MAX_AGE_SECONDS = 86400
+RECOVERY_READ_SKEW_SECONDS = 900
+
+def recovery_evidence_assessment(sections):
+    """Reconcile independently observed recovery metadata without asserting a restore."""
+    point = sections.get("database_recovery_point", {})
+    window = sections.get("database_restore_window", {})
+    auto = sections.get("database_automated_snapshots", {})
+    manual = sections.get("database_manual_snapshots", {})
+    blockers, review, unavailable = [], [], []
+
+    def check_age(record, key, label):
+        age = record.get(key)
+        if type(age) is not int or age < 0:
+            unavailable.append(label + "_age_unavailable")
+            return None
+        if age > RECOVERY_REVIEW_MAX_AGE_SECONDS:
+            blockers.append(label + "_older_than_review_threshold")
+        return age
+
+    if point.get("status") == "disabled":
+        blockers.append("automated_backups_disabled")
+    elif point.get("status") != "reported":
+        unavailable.append("recovery_point_unavailable")
+    if point.get("encrypted") is False:
+        blockers.append("database_not_encrypted")
+    elif point.get("encrypted") is not True:
+        unavailable.append("database_encryption_unconfirmed")
+    if point.get("deletion_protection") is False:
+        review.append("database_deletion_protection_disabled")
+    elif point.get("deletion_protection") is not True:
+        unavailable.append("deletion_protection_unconfirmed")
+    retention = point.get("backup_retention_days")
+    if type(retention) is int and 0 <= retention <= 35:
+        if retention == 0 and "automated_backups_disabled" not in blockers:
+            blockers.append("automated_backups_disabled")
+    else:
+        unavailable.append("retention_unconfirmed")
+
+    point_age = check_age(point, "reported_recovery_point_age_seconds", "recovery_point") if point.get("status") == "reported" else None
+    window_age = None
+    if window.get("status") != "reported":
+        unavailable.append("restore_window_unavailable")
+    else:
+        window_age = check_age(window, "latest_age_seconds", "restore_window")
+        span = window.get("window_seconds")
+        if type(span) is not int or span < 0:
+            unavailable.append("restore_window_span_unavailable")
+        elif span == 0:
+            review.append("restore_window_has_no_observed_span")
+        # Sequential reads are not expected to be identical, but materially
+        # inconsistent observations must not be treated as confirmed coverage.
+        if point_age is not None and window_age is not None and abs(point_age-window_age) > RECOVERY_READ_SKEW_SECONDS:
+            review.append("independent_recovery_points_disagree")
+
+    for label, record in (("automated_snapshots", auto), ("manual_snapshots", manual)):
+        count = record.get("available_count")
+        total = record.get("snapshot_count")
+        if record.get("status") != "observed" or type(count) is not int or type(total) is not int or not 0 <= count <= total:
+            unavailable.append(label + "_inventory_unavailable")
+        elif count == 0:
+            # A manual snapshot is not a prerequisite for point-in-time restore.
+            review.append(label + "_none_observed")
+        else:
+            age = record.get("latest_available_age_seconds")
+            if type(age) is not int or age < 0:
+                unavailable.append(label + "_age_unavailable")
+            elif label == "automated_snapshots" and age > RECOVERY_REVIEW_MAX_AGE_SECONDS:
+                review.append(label + "_older_than_review_threshold")
+
+    status = "blocked" if blockers else "review_required" if review or unavailable else "metadata_consistent"
+    return {"status": status, "blocking_findings": blockers, "review_findings": review,
+            "unavailable_evidence": unavailable,
+            "review_max_age_seconds": RECOVERY_REVIEW_MAX_AGE_SECONDS,
+            "read_skew_tolerance_seconds": RECOVERY_READ_SKEW_SECONDS,
+            "restore_rehearsal": "not_performed", "rpo_verified": False, "rto_verified": False,
+            "metadata_only": True}
+
 def inventory(call=aws, checked=None):
     checked = checked if checked is not None else datetime.datetime.now(datetime.timezone.utc)
     identity, error = call("sts", "get-caller-identity")
@@ -250,7 +330,7 @@ def inventory(call=aws, checked=None):
                                     ["enabled","price_class","status"]))
     return {"schema_version":1,"checked_at":checked.isoformat(),
             "account":ACCOUNT,"region":REGION,"target_monthly_usd":40,
-            "sections":sections,"observations_complete":all(v["status"]=="observed" or (k in ("database_recovery_point","database_restore_window") and v["status"]=="reported") for k,v in sections.items()),
+            "sections":sections,"recovery_evidence":recovery_evidence_assessment(sections),"observations_complete":all(v["status"]=="observed" or (k in ("database_recovery_point","database_restore_window") and v["status"]=="reported") for k,v in sections.items()),
             "billing_actuals":"not_read","forecast":"not_read","cost_explorer_called":False,
             "mutations_performed":False,
             "limitations":["This is a point-in-time inventory, not actual billing.",
@@ -292,6 +372,29 @@ def self_test():
     assert result["sections"]["database_restore_window"]["restore_tested"] is False
     assert result["sections"]["database_automated_snapshots"]["available_count"]==1
     assert result["sections"]["database_manual_snapshots"]["latest_available_age_seconds"]==86400
+    assessment=result["recovery_evidence"]
+    assert assessment["status"]=="metadata_consistent" and not assessment["blocking_findings"]
+    assert assessment["metadata_only"] and assessment["restore_rehearsal"]=="not_performed"
+    assert not assessment["rpo_verified"] and not assessment["rto_verified"]
+    evidence=result["sections"]
+    def assessment_with(section, **changes):
+        return recovery_evidence_assessment(dict(evidence, **{section: dict(evidence[section], **changes)}))
+    stale=assessment_with("database_recovery_point",reported_recovery_point_age_seconds=86401)
+    assert stale["status"]=="blocked" and "recovery_point_older_than_review_threshold" in stale["blocking_findings"]
+    disabled=assessment_with("database_recovery_point",status="disabled",backup_retention_days=0)
+    assert disabled["status"]=="blocked" and "automated_backups_disabled" in disabled["blocking_findings"]
+    assert assessment_with("database_recovery_point",encrypted=False)["status"]=="blocked"
+    assert "database_encryption_unconfirmed" in assessment_with("database_recovery_point",encrypted=None)["unavailable_evidence"]
+    assert "database_deletion_protection_disabled" in assessment_with("database_recovery_point",deletion_protection=False)["review_findings"]
+    skew=assessment_with("database_restore_window",latest_age_seconds=1201)
+    assert skew["status"]=="review_required" and "independent_recovery_points_disagree" in skew["review_findings"]
+    missing=assessment_with("database_restore_window",status="unavailable")
+    assert missing["status"]=="review_required" and "restore_window_unavailable" in missing["unavailable_evidence"]
+    absent=assessment_with("database_manual_snapshots",snapshot_count=0,available_count=0,latest_available_age_seconds=None)
+    assert absent["status"]=="review_required" and not absent["blocking_findings"]
+    assert "manual_snapshots_inventory_unavailable" in assessment_with("database_manual_snapshots",available_count=True)["unavailable_evidence"]
+    assert "automated_snapshots_older_than_review_threshold" in assessment_with("database_automated_snapshots",latest_available_age_seconds=90000)["review_findings"]
+
     assert snapshot_metadata({"DBSnapshots":[],"Marker":"private-fixture"},"db-TEST123456",clock)["status"]=="unavailable"
     assert snapshot_metadata({"DBSnapshots":[],"NextToken":"private-fixture"},"db-TEST123456",clock)["status"]=="unavailable"
     assert snapshot_metadata({"DBSnapshots":[]},"db-TEST123456",clock)["available_count"]==0

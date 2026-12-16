@@ -1,7 +1,16 @@
 name: Live editorial catalogue acceptance
 on:
   pull_request:
-    paths: ['deploy/aws/audit_live_editorial_catalogue.py', 'tests/live_editorial_catalogue_test.py', '.github/workflows/live-editorial-catalogue.yml']
+    paths:
+      - 'deploy/aws/audit_live_editorial_catalogue.py'
+      - 'tests/live_editorial_catalogue_test.py'
+      - '.github/workflows/live-editorial-catalogue.yml'
+      - 'app/professional_profile.php'
+      - 'app/content/editorial-owner-photographs-*.json'
+      - 'bin/publish-inaugural-article.php'
+      - 'bin/publish-social-enterprise-weekly-20261106.php'
+      - 'assets/images/journey/**'
+      - 'docs/INAUGURAL-*.md'
   workflow_dispatch:
   workflow_run:
     workflows: ['Deploy production']

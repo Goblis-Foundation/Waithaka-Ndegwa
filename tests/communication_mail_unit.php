@@ -20,3 +20,21 @@ if(is_file(dirname(__DIR__).'/vendor/autoload.php'))require_once dirname(__DIR__
 $bound=booking_mailbox_mime(['to'=>'visitor@example.invalid','subject'=>'Booking fixture','html'=>'<p>Fixture</p>'],'isaac@afrisoltech.com',str_repeat('a',64));
 mc(str_contains($bound,'isaac@afrisoltech.com')&&!str_contains($bound,'Bcc:'),'Verified sender is used in branded MIME without hidden recipients');
 echo "PASS: exact sender MIME and header-injection boundaries.\n";
+
+require_once dirname(__DIR__).'/app/reader.php';
+$CONFIG['app_key']='synthetic-test-key-only';
+$now=1797332400;$nonce=str_repeat('a',32);$connection=['selected_resource'=>'fixture','display_name'=>'Fixture','id'=>7];$sender='isaac@ubunifuinstitute.com';
+$fields=comm_mail_draft_fields(['to'=>'recipient@example.invalid','subject'=>'New introduction','body'=>"Hello\nA reviewed draft.",'name'=>'Amina'],$sender);
+$approved=['request_id'=>$nonce,'review_token'=>comm_mail_review_token(1,$connection,$fields,$nonce,$now+600),'review_ack'=>'1','new_outreach_ack'=>'1'];
+comm_mail_review_confirm(1,$connection,$fields,$approved,$now);
+foreach(['to'=>'different@example.invalid','subject'=>'Other subject','body'=>'Changed text','name'=>'Different','from'=>'isaac@goblisfoundation.org','html'=>'Changed template']as$key=>$value)mr(fn()=>comm_mail_review_confirm(1,$connection,array_replace($fields,[$key=>$value]),$approved,$now));
+mr(fn()=>comm_mail_review_confirm(2,$connection,$fields,$approved,$now));
+mr(fn()=>comm_mail_review_confirm(1,array_replace($connection,['selected_resource'=>'other']),$fields,$approved,$now));
+mr(fn()=>comm_mail_review_confirm(1,$connection,$fields,array_replace($approved,['review_ack'=>'0']),$now));
+mr(fn()=>comm_mail_review_confirm(1,$connection,$fields,array_replace($approved,['new_outreach_ack'=>'0']),$now));
+mr(fn()=>comm_mail_review_confirm(1,$connection,$fields,array_replace($approved,['request_id'=>str_repeat('b',32)]),$now));
+mr(fn()=>comm_mail_review_confirm(1,$connection,$fields,$approved,$now+600));
+mr(fn()=>comm_mail_draft_fields(['to'=>'recipient@example.invalid','subject'=>'Re: Previous email','body'=>'Draft','name'=>'Amina'],$sender));
+mc(comm_mail_protected_sender('ISAAC@GOBLISFOUNDATION.ORG')&&!comm_mail_protected_sender('personal@example.invalid'),'Protected accounts are matched by exact case-normalized sender');
+$personal=comm_mail_draft_fields(['to'=>'recipient@example.invalid','subject'=>'Personal draft','body'=>'Text','name'=>'Amina'],'personal@example.invalid');$personalApproval=['request_id'=>$nonce,'review_token'=>comm_mail_review_token(1,$connection,$personal,$nonce,$now+600),'review_ack'=>'1'];comm_mail_review_confirm(1,$connection,$personal,$personalApproval,$now);
+echo "PASS: explicit exact draft review, expiry, sender and message binding, protected fresh-outreach declaration; no provider call.\n";

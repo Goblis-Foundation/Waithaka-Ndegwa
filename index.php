@@ -32,13 +32,16 @@ function not_found(): never {
 }
 
 function person_schema(): array {
+    require_once __DIR__.'/app/professional_profile.php';
     return [
         '@context'=>'https://schema.org','@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about'),
         'image'=>asset('images/journey/conversation.webp'),'birthPlace'=>['@type'=>'Place','name'=>'Nyeri Town, Kenya'],
-        'description'=>'On the frontlines of social change in Africa, building practical solutions to some of the world’s most pressing social, economic, and environmental challenges.',
+        'description'=>professional_profile_summary(),
         'jobTitle'=>['Social entrepreneur','Innovation strategist','Ecosystem builder'],
         'sameAs'=>array_values(social_links()),
-        'knowsAbout'=>['Social entrepreneurship','Agribusiness','National infrastructure','Innovation','Travel','Renewable energy','Regenerative agriculture','Circular economy','Impact investment','Inclusive economic growth'],
+        'knowsAbout'=>array_merge(array_column(professional_focus_areas(),'label'),[
+            'Renewable energy','Regenerative agriculture','Circular economy','Impact investment','Inclusive economic growth',
+        ]),
     ];
 }
 
@@ -49,11 +52,11 @@ if ($path === '/') {
         'publisher'=>['@type'=>'Person','@id'=>url('/about#person'),'name'=>'Waithaka Ndegwa','url'=>url('/about')],
         'potentialAction'=>['@type'=>'SearchAction','target'=>url('/search?q={search_term_string}'),'query-input'=>'required name=search_term_string'],
         'inLanguage'=>'en',
-        'audience'=>['@type'=>'Audience','audienceType'=>'Readers worldwide interested in African development, social entrepreneurship, agribusiness, infrastructure, innovation and travel']
+        'audience'=>['@type'=>'Audience','audienceType'=>'Readers interested in social entrepreneurship, agribusiness, infrastructure, technology, energy, environmental sustainability, travel and culture in Africa and beyond']
     ]];
     $homeOpportunities=array_values(array_filter(desk_public_list('opportunity'),static fn($r)=>opportunity_person_visible_record($r)&&ol_directory_match(ol_public_record($r),'') ));
     opportunity_sort_deadline($homeOpportunities);$homeOpportunities=array_slice($homeOpportunities,0,4);
-    render('home',['page'=>'home','schema'=>$schema,'homeOpportunities'=>$homeOpportunities,'seo'=>['title'=>'Waithaka Ndegwa · Social Entrepreneur, Innovation Strategist & Ecosystem Builder','description'=>'Social entrepreneur, innovation strategist and ecosystem builder advancing sustainable enterprises, inclusive growth and practical solutions across Africa.','canonical'=>url('/')]]);
+    render('home',['page'=>'home','schema'=>$schema,'homeOpportunities'=>$homeOpportunities,'seo'=>['title'=>'Waithaka Ndegwa · Social Entrepreneur, Innovation Strategist & Ecosystem Builder','description'=>seo_defaults()['description'],'canonical'=>url('/')]]);
     exit;
 }
 
@@ -64,7 +67,7 @@ if ($path === '/my-thoughts') {
     $pagination=archive_pagination(archive_page_number($_GET['page']??null),public_post_count(),12,'/my-thoughts');if($pagination===null)not_found();
     render('writing',[
         'page'=>'thoughts','posts'=>latest_posts($pagination['per_page'],null,$pagination['offset']),'categories'=>categories(),'activeCategory'=>null,'pagination'=>$pagination,
-        'seo'=>['title'=>'My Thoughts'.($pagination['page']>1?' · Page '.$pagination['page']:'').' · Africa, Development & a Global View · Waithaka Ndegwa','description'=>'Long-form personal views from Kenya and East Africa on social entrepreneurship, agribusiness, infrastructure, innovation and travel, written for readers across Africa and the wider world.','canonical'=>url($pagination['path'])]
+        'seo'=>['title'=>'My Thoughts'.($pagination['page']>1?' · Page '.$pagination['page']:'').' · Africa, Development & a Global View · Waithaka Ndegwa','description'=>'I write about building social enterprises in Kenya, farming, infrastructure, technology, clean energy and the lessons I bring home from other cultures.','canonical'=>url($pagination['path'])]
     ]);
     exit;
 }
@@ -111,7 +114,7 @@ if (preg_match('~^/my-thoughts/([a-z0-9-]+)$~',$path,$m)) {
 
 if ($path === '/about') {
     $profile=['@context'=>'https://schema.org','@type'=>'ProfilePage','mainEntity'=>person_schema(),'url'=>url('/about'),'name'=>'About Waithaka Ndegwa'];
-    render('about',['page'=>'about','schema'=>[$profile],'seo'=>['title'=>'About Waithaka Ndegwa · My Story & Goal 2030','description'=>'Explore Waithaka Ndegwa’s work and passions in social entrepreneurship, agribusiness, infrastructure, innovation, sustainability and travel.','canonical'=>url('/about')]]);
+    render('about',['page'=>'about','schema'=>[$profile],'seo'=>['title'=>'About Waithaka Ndegwa · My Work & Goal 2030','description'=>'Explore my work in social entrepreneurship, agribusiness, infrastructure, technology and clean energy, my interest in travel and culture, and my goals for 2030.','canonical'=>url('/about')]]);
     exit;
 }
 
