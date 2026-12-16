@@ -56,10 +56,15 @@
    }
    status.textContent=found.length?found.length+(found.length===1?' destination.':' destinations.')+' Use the arrow keys to move and Enter to open.':'No matching workspace.';
   }
-  function open(){input.value='';draw();d.showModal();input.focus();}
+  // A close event can arrive after a rapid reopen. Reset before every new session.
+  function resetPicker(){
+   input.value='';results.replaceChildren();
+   d.dispatchEvent(new Event('workspace-reset'));
+  }
+  function open(){resetPicker();draw();d.showModal();input.focus();}
   launcher.addEventListener('click',open);
   input.addEventListener('input',draw);
-  d.addEventListener('close',()=>{input.value='';results.replaceChildren();});
+  d.addEventListener('close',()=>{if(!d.open)resetPicker();});
   d.addEventListener('keydown',e=>{
    if(e.isComposing||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
    const options=Array.from(results.querySelectorAll('a')),i=options.indexOf(e.target);

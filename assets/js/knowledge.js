@@ -58,6 +58,6 @@
  function clear(){
   input.value='';query.value='';scope.value='personal';form.remove();
  }
- panel.addEventListener('close',clear);
+ panel.addEventListener('workspace-reset',clear);
  window.addEventListener('pagehide',()=>{if(panel.open)panel.close();clear();});
 })();
