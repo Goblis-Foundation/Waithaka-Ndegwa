@@ -89,7 +89,13 @@ function gwa_http(string $method,string $url,array $headers=[],?array $body=null
     return $mode==='document'?gwa_drive_bytes($method,$url,$headers,$body):publishing_http($method,$url,$headers,$body,false,$method!=='GET');
 }
 function gwa_remote_id(mixed $id,bool $task=false): string {if(!is_string($id)||!preg_match($task?'/^[A-Za-z0-9_=\-]{1,1024}$/D':'/^[A-Za-z0-9_-]{1,200}$/D',$id))throw new GoogleActionException('Google did not return a valid record identifier.');return $id;}
+/** Grant changes during token refresh or read-back must stop the next request. */
+function gwa_assert_current_grant(array $r): void {
+    $current=gwa_ready($r['kind'],(int)$r['owner']);
+    if(!hash_equals($r['grant_fingerprint'],gwa_fingerprint($current)))throw new GoogleActionException('This permission changed. Check the selected Google account and review the action.');
+}
 function gwa_verify(array $r,array $h,callable $http): array {
+    gwa_assert_current_grant($r);
     $id=gwa_remote_id($r['remote_id'],$r['kind']==='task');
     if($r['kind']==='task'){
         $d=$http('GET','https://tasks.googleapis.com/tasks/v1/lists/'.rawurlencode($r['destination']).'/tasks/'.rawurlencode($id),$h)['data'];
@@ -99,12 +105,14 @@ function gwa_verify(array $r,array $h,callable $http): array {
     if($r['kind']==='document'){
         $d=$http('GET','https://www.googleapis.com/drive/v3/files/'.$id.'?fields=id,name,mimeType,trashed,ownedByMe,shared,appProperties',$h)['data'];
         if(($d['id']??'')!==$id||($d['name']??'')!==$r['title']||($d['mimeType']??'')!=='application/vnd.google-apps.document'||empty($d['ownedByMe'])||!empty($d['shared'])||!empty($d['trashed'])||($d['appProperties']['waithakaAction']??'')!==$r['id'])throw new GoogleActionException('The private document identity could not be verified.');
+        gwa_assert_current_grant($r);
         $text=$http('GET','https://www.googleapis.com/drive/v3/files/'.$id.'/export?mimeType=text%2Fplain',$h,null,'document')['data']['text']??null;
         if(!is_string($text)||rtrim(str_replace("\r\n","\n",$text),"\n")!==rtrim($r['text'],"\n"))throw new GoogleActionException('The document content could not be verified.');
         return ['url'=>'https://docs.google.com/document/d/'.$id.'/edit'];
     }
     $meta=$http('GET','https://www.googleapis.com/drive/v3/files/'.$id.'?fields=id,name,mimeType,trashed,ownedByMe,shared',$h)['data'];
     if(($meta['id']??'')!==$id||($meta['name']??'')!==$r['title']||($meta['mimeType']??'')!=='application/vnd.google-apps.spreadsheet'||empty($meta['ownedByMe'])||!empty($meta['shared'])||!empty($meta['trashed']))throw new GoogleActionException('The private spreadsheet identity could not be verified.');
+    gwa_assert_current_grant($r);
     $d=$http('GET','https://sheets.googleapis.com/v4/spreadsheets/'.$id.'?includeGridData=true&fields=spreadsheetId,properties(title),sheets(properties(title),data(rowData(values(userEnteredValue))))',$h)['data'];
     if(($d['spreadsheetId']??'')!==$id||($d['properties']['title']??'')!==$r['title']||count($d['sheets']??[])!==1||($d['sheets'][0]['properties']['title']??'')!=='Report')throw new GoogleActionException('The spreadsheet structure changed.');
     $blocks=$d['sheets'][0]['data']??[];if(count($blocks)>1)throw new GoogleActionException('The spreadsheet contains unexpected data blocks.');$actual=$blocks[0]['rowData']??[];$expected=gwa_rows($r['text']);foreach($actual as$row)if(count($row['values']??[])>count($expected[0]))throw new GoogleActionException('The spreadsheet contains unexpected columns.');
@@ -119,8 +127,8 @@ function gwa_execute(string $id,int $uid,int $version,?callable $http=null,?call
         $c=gwa_ready($r['kind'],$uid);if(!hash_equals($r['grant_fingerprint'],gwa_fingerprint($c)))throw new GoogleActionException('The account or destination changed. Prepare again.');
         $h=publishing_bearer($tokenProvider?$tokenProvider($c):publishing_access_token($c));$http??='gwa_http';
         // Verify the selected task list still exists before creating a task.
-        if($r['kind']==='task'){$list=$http('GET','https://tasks.googleapis.com/tasks/v1/users/@me/lists/'.rawurlencode($r['destination']),$h)['data'];if(($list['id']??'')!==$r['destination'])throw new GoogleActionException('The selected task list changed.');}
-        $fresh=gwa_ready($r['kind'],$uid);if(!hash_equals($r['grant_fingerprint'],gwa_fingerprint($fresh)))throw new GoogleActionException('The connection changed during preparation.');
+        if($r['kind']==='task'){gwa_assert_current_grant($r);$list=$http('GET','https://tasks.googleapis.com/tasks/v1/users/@me/lists/'.rawurlencode($r['destination']),$h)['data'];if(($list['id']??'')!==$r['destination'])throw new GoogleActionException('The selected task list changed.');}
+        gwa_assert_current_grant($r);
         $r=gwa_save($r,'executing');$returned=false;
         try{
             $endpoint=match($r['kind']){'document'=>'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id','sheet'=>'https://sheets.googleapis.com/v4/spreadsheets',default=>'https://tasks.googleapis.com/tasks/v1/lists/'.rawurlencode($r['destination']).'/tasks'};

@@ -37,6 +37,26 @@ try{
         'item_type'=>['group'=>'I1','code'=>'IT'],'quantity_unit'=>['group'=>'Q1','code'=>'QU'],'package_unit'=>['group'=>'P1','code'=>'PK'],'tax_type'=>['group'=>'T1','code'=>'T1']];
     $m=wn_oscu_review_mapping($cache,$scope,$selection);
     kdc_check($m['state']==='reviewed_sandbox_mapping_only'&&wn_oscu_mapping_current($cache,$scope,$selection,$m)&&!isset($m['vat_rate']),'Exact mapping remains sandbox-only; no inferred rate');
+    // The accepted review cannot survive missing classification data or changed evidence.
+    $missing=$cache;
+    unset($missing['streams']['classifications']['rows']['k:00000100']);
+    kdc_reject(fn()=>wn_oscu_review_mapping($missing,$scope,$selection),'Missing official classification cannot be reviewed');
+    kdc_check(!wn_oscu_mapping_current($missing,$scope,$selection,$m),'Missing classification invalidates previous review');
+    foreach(['active'=>'N','tax_code'=>'T2','level'=>5,'label'=>'Renamed service'] as $field=>$value){
+        $revised=$cache;
+        $revised['streams']['classifications']['rows']['k:00000100'][$field]=$value;
+        kdc_check(!wn_oscu_mapping_current($revised,$scope,$selection,$m),'Changed classification invalidates review for '.$field);
+    }
+    foreach(['item_type','quantity_unit','package_unit','tax_type'] as $field){
+        $incomplete=$selection;
+        unset($incomplete[$field]);
+        kdc_reject(fn()=>wn_oscu_review_mapping($cache,$scope,$incomplete),'Missing official group accepted for '.$field);
+    }
+    $wrongScope=hash('sha256','unrelated fixture scope');
+    kdc_check(!wn_oscu_mapping_current($cache,$wrongScope,$selection,$m),'A mapping cannot transfer between scopes');
+    $missingCursor=$cache;
+    unset($missingCursor['streams']['classifications']['cursor']);
+    kdc_check(!wn_oscu_mapping_current($missingCursor,$scope,$selection,$m),'Incomplete reference history invalidates review');
     foreach([['review_confirmed'=>'0'],['confirmed_level'=>3],['classification'=>'OTHER'],['tax_type'=>['group'=>'Q1','code'=>'QU']]]as$bad)
         kdc_reject(fn()=>wn_oscu_review_mapping($cache,$scope,array_replace($selection,$bad)),'Unreviewed or incompatible selection rejected');
     $changed=$cache;$changed['streams']['codes']['rows']['k:Q1']['details']['k:QU']['active']='N';

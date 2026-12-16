@@ -472,11 +472,27 @@ aws iam put-role-policy --role-name "$INSTANCE_ROLE" --policy-name WaithakaRunti
 rm -f "$POLICY_FILE"
 
 cat <<EOF
-Fresh application deployment complete.
+Application deployment complete.
 Account: $ACCOUNT
 Environment: $ENV_NAME
 Origin: https://$ORIGIN
-Initial Writer credential file (CloudShell private file): $CRED_FILE
-Mail transport: disabled pending Google Workspace SMTP relay configuration.
-Workers: disabled pending production acceptance.
 EOF
+if [[ "$ROUTINE_RELEASE" == 1 ]]; then
+  # Only report allowlisted values from the earlier, compared configuration reads.
+  case "$MAIL_AFTER" in
+    smtp) echo "Application mail transport is configured for SMTP." ;;
+    disabled) echo "Application mail transport is disabled." ;;
+    *) echo "Application mail transport needs review." ;;
+  esac
+  case "$WORKER_AFTER" in
+    1) echo "The worker setting is enabled." ;;
+    0) echo "The worker setting is disabled." ;;
+    *) echo "The worker setting needs review." ;;
+  esac
+else
+  if [[ "$BOOTSTRAP_REQUIRED" == 1 && -f "$CRED_FILE" ]]; then
+    echo "Initial Writer credential file (CloudShell private file): $CRED_FILE"
+  fi
+  echo "Review mail and worker settings after initial setup or migration."
+fi
+echo "This deployment step does not test email delivery or worker execution."

@@ -94,3 +94,69 @@ foreach(['creating','rescheduling','cancelling','review','requested','confirmed'
 try{booking_block_conflicts($reviewCfg,[array_replace($rows[1],['start'=>'invalid'])],5000);throw new LogicException('Malformed active reservation accepted');}catch(RuntimeException){}
 try{booking_block_conflicts(array_replace($reviewCfg,['buffer'=>-1]),$rows,5000);throw new LogicException('Invalid saved buffer accepted');}catch(RuntimeException){}
 echo "PASS: private read-only travel conflict review, buffered boundaries and terminal status exclusion.\\n";
+
+// No HTTP, provider credentials or calendar writes. Simulate independent calendars
+// completing out of sequence, pagination, partial data and a shared deadline.
+(static function(): void {
+    $writer = ['kind'=>'destination','id'=>'writer'];
+    $source = ['kind'=>'events','id'=>'source','zone'=>'Africa/Nairobi'];
+    $reads = [$writer,$source,$source,$source,$source];
+    $destination = ['calendars'=>['writer'=>['busy'=>[['start'=>'2026-10-26T10:00:00Z','end'=>'2026-10-26T11:00:00Z']]]]];
+    $allDay = ['start'=>['date'=>'2026-10-26'],'end'=>['date'=>'2026-10-27']];
+    $appointment = ['start'=>['dateTime'=>'2026-10-26T09:30:00+03:00'],'end'=>['dateTime'=>'2026-10-26T10:00:00+03:00']];
+    $until = hrtime(true)+12_000_000_000;
+    $widths = [];
+    $busy = booking_preview_collect($reads, $until,
+        static function(array $batch, int $deadline) use ($destination,$allDay,$appointment,$until,&$widths): array {
+            cc($deadline===$until,'Every parallel group must share the original monotonic deadline.');
+            $widths[] = count($batch);
+            if (count($widths)===1) {
+                return [
+                    3=>['items'=>[['status'=>'cancelled'],['transparency'=>'transparent'],
+                        ['attendees'=>[['self'=>true,'responseStatus'=>'declined']]]]],
+                    2=>['items'=>[$allDay]],
+                    1=>['items'=>[],'nextPageToken'=>'page-two'],
+                    0=>$destination
+                ];
+            }
+            cc(count($widths)===2 && $batch[1]['page']==='page-two' && $batch[1]['id']==='source','Only a calendar with more pages should be read again.');
+            return [1=>['items'=>[$appointment]],0=>['items'=>[]]];
+        });
+    cc($widths===[4,2],'Bound concurrency while combining independent calendar reads.');
+    cc($busy===[
+        [strtotime('2026-10-26T10:00:00Z'),strtotime('2026-10-26T11:00:00Z')],
+        [strtotime('2026-10-25T21:00:00Z'),strtotime('2026-10-26T21:00:00Z')],
+        [strtotime('2026-10-26T06:30:00Z'),strtotime('2026-10-26T07:00:00Z')]
+    ],'Preserve writer conflicts, local all-day dates and later pages, excluding declined, cancelled and transparent events.');
+    foreach ([
+        [$destination],
+        [['calendars'=>['writer'=>['errors'=>[['reason'=>'notFound']],'busy'=>[]]]],['items'=>[]]],
+        [$destination,[]],
+        [$destination,['items'=>[['start'=>['date'=>'2026-10-26']]]]],
+        [$destination,['items'=>[['start'=>['date'=>'2026-02-30'],'end'=>['date'=>'2026-03-03']]]]],
+        [$destination,['items'=>[['start'=>['date'=>'2026-10-26'],'end'=>['date'=>'2026-10-26']]]]],
+        [$destination,['error'=>['code'=>403],'items'=>[]]]
+    ] as $partial) {
+        try {
+            booking_preview_collect([$writer,$source],$until,static fn()=>$partial);
+            throw new LogicException('Incomplete calendar responses must not open slots.');
+        } catch (RuntimeException) {}
+    }
+    foreach ([true,false] as $repeat) {
+        $count = 0;
+        try {
+            booking_preview_collect([$source],$until,static function() use ($repeat,&$count): array {
+                if (++$count>10) throw new LogicException('More than ten calendar pages were fetched.');
+                return [['items'=>[],'nextPageToken'=>$repeat?'again':(string)$count]];
+            });
+            throw new LogicException('Calendar paging cannot silently truncate.');
+        } catch (RuntimeException) {
+            cc($count===($repeat?2:10),'Reject repeated cursors and overlong calendar lists.');
+        }
+    }
+    try {
+        booking_preview_collect([$source],hrtime(true)-1,static function(): array {throw new LogicException('Started an expired calendar read.');});
+        throw new LogicException('An exhausted preview budget must reject the read.');
+    } catch (PublishingRemoteException) {}
+})();
+echo "PASS: parallel booking previews preserve all required calendars, page order, time limits and availability rules.\n";

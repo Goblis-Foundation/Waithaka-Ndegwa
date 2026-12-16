@@ -64,7 +64,7 @@ function paypal_notifications_record(array $event): bool {
   $safe=['event_id'=>$event['id'],'event_type'=>$event['event_type'],'locator'=>$loc];
   // Existing unique event keys suppress duplicate delivery. Refund/reversal stays private for authoritative review.
   payment_event($row,'paypal_webhook','verified_notification',$safe);
-  if($loc['review'])payment_needs_review($row,'Verified PayPal refund/reversal notification. Check current provider refund records before deciding the financial status.','review');
+  if($loc['review'])payment_needs_review($row,PAYMENT_PAYPAL_REFUND_REVIEW,'review');
   else db()->prepare("UPDATE payment_reconciliation SET next_attempt_at=NOW(),state=IF(state IN ('verified','reversed','review'),state,'pending') WHERE contribution_id=?")->execute([$row['id']]);
   comm_put('paypal.notification.last',['at'=>time(),'event_type'=>$event['event_type']]);
   return true;

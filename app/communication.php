@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/booking_mailboxes.php';
 require_once __DIR__.'/booking_blocks.php';
+require_once __DIR__.'/booking_availability.php';
 
 /** Single-host communication records use the existing encrypted settings store.
  * Each record has its own key. Advisory locks serialize reservation and provider mutations.
@@ -45,16 +46,22 @@ function comm_writer_connection(array $cfg): array {
 function comm_busy(array $cfg,string $date,?int $readDeadlineNs=null): array {
     $z=comm_zone($cfg['timezone']);$day=new DateTimeImmutable(comm_date($date).' 00:00:00',$z);$min=$day->modify('-1 day')->format(DATE_ATOM);$max=$day->modify('+2 days')->format(DATE_ATOM);$busy=[];
     $required=$cfg['required_accounts'];if(!$required)throw new RuntimeException('Select calendars to check before enabling bookings.');
-    foreach($required as$id){$a=google_calendar_owned((int)$id,(int)$cfg['owner']);$selected=publishing_decode($a['selected_json']);if($a['status']!=='connected'||!$selected)throw new RuntimeException('A required calendar needs reconnection.');$token=google_calendar_token($a);
-        foreach($selected as$cal){$page='';for($n=0;$n<10;$n++){$r=publishing_http('GET','https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($cal).'/events?'.http_build_query(['timeMin'=>$min,'timeMax'=>$max,'singleEvents'=>'true','maxResults'=>2500,'timeZone'=>'UTC','pageToken'=>$page]),['Authorization: Bearer '.$token],null,false,false,$readDeadlineNs)['data'];
-            foreach($r['items']??[]as$e){if(($e['status']??'')==='cancelled'||($e['transparency']??'')==='transparent')continue;$selfDeclined=false;foreach($e['attendees']??[]as$at)if(!empty($at['self'])&&($at['responseStatus']??'')==='declined')$selfDeclined=true;if($selfDeclined)continue;
-                $s=$e['start']['dateTime']??null;$t=$e['end']['dateTime']??null;$ez=new DateTimeZone($e['start']['timeZone']??'UTC');if(!$s){$s=($e['start']['date']??'').'T00:00:00';$t=($e['end']['date']??'').'T00:00:00';foreach(publishing_decode($a['calendars_json'])as$meta)if($meta['id']===$cal)$ez=new DateTimeZone($meta['timezone']??'UTC');}
-                if(!$s||!$t)throw new RuntimeException('A calendar interval could not be checked.');$busy[]=[(new DateTimeImmutable($s,$ez))->getTimestamp(),(new DateTimeImmutable($t,$ez))->getTimestamp()];}
-            $page=(string)($r['nextPageToken']??'');if($page==='')break;if($n===9)throw new RuntimeException('Calendar is too busy to verify safely.');}}
+    // Only the anonymous preview has a deadline. Reservations, rescheduling
+    // and approvals always run their existing independent checks under lock.
+    if($readDeadlineNs!==null&&function_exists('curl_multi_init')){
+        $busy=booking_preview_google($cfg,$min,$max,$readDeadlineNs);
+    }else{
+        foreach($required as$id){$a=google_calendar_owned((int)$id,(int)$cfg['owner']);$selected=publishing_decode($a['selected_json']);if($a['status']!=='connected'||!$selected)throw new RuntimeException('A required calendar needs reconnection.');$token=google_calendar_token($a);
+            foreach($selected as$cal){$page='';for($n=0;$n<10;$n++){$r=publishing_http('GET','https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($cal).'/events?'.http_build_query(['timeMin'=>$min,'timeMax'=>$max,'singleEvents'=>'true','maxResults'=>2500,'timeZone'=>'UTC','pageToken'=>$page]),['Authorization: Bearer '.$token],null,false,false,$readDeadlineNs)['data'];
+                foreach($r['items']??[]as$e){if(($e['status']??'')==='cancelled'||($e['transparency']??'')==='transparent')continue;$selfDeclined=false;foreach($e['attendees']??[]as$at)if(!empty($at['self'])&&($at['responseStatus']??'')==='declined')$selfDeclined=true;if($selfDeclined)continue;
+                    $s=$e['start']['dateTime']??null;$t=$e['end']['dateTime']??null;$ez=new DateTimeZone($e['start']['timeZone']??'UTC');if(!$s){$s=($e['start']['date']??'').'T00:00:00';$t=($e['end']['date']??'').'T00:00:00';foreach(publishing_decode($a['calendars_json'])as$meta)if($meta['id']===$cal)$ez=new DateTimeZone($meta['timezone']??'UTC');}
+                    if(!$s||!$t)throw new RuntimeException('A calendar interval could not be checked.');$busy[]=[(new DateTimeImmutable($s,$ez))->getTimestamp(),(new DateTimeImmutable($t,$ez))->getTimestamp()];}
+                $page=(string)($r['nextPageToken']??'');if($page==='')break;if($n===9)throw new RuntimeException('Calendar is too busy to verify safely.');}}
+        }
+        // Include destination calendar, even when the owner selected different conflict accounts.
+        $c=comm_writer_connection($cfg);$r=publishing_http('POST','https://www.googleapis.com/calendar/v3/freeBusy',['Authorization: Bearer '.publishing_access_token($c)],['timeMin'=>$min,'timeMax'=>$max,'items'=>[['id'=>$c['selected_resource']]]],false,false,$readDeadlineNs)['data'];
+        $result=$r['calendars'][$c['selected_resource']]??null;if(!$result||!empty($result['errors']))throw new RuntimeException('Destination calendar is unavailable.');foreach($result['busy']??[]as$b)$busy[]=[strtotime($b['start']),strtotime($b['end'])];
     }
-    // Include destination calendar, even when the owner selected different conflict accounts.
-    $c=comm_writer_connection($cfg);$r=publishing_http('POST','https://www.googleapis.com/calendar/v3/freeBusy',['Authorization: Bearer '.publishing_access_token($c)],['timeMin'=>$min,'timeMax'=>$max,'items'=>[['id'=>$c['selected_resource']]]],false,false,$readDeadlineNs)['data'];
-    $result=$r['calendars'][$c['selected_resource']]??null;if(!$result||!empty($result['errors']))throw new RuntimeException('Destination calendar is unavailable.');foreach($result['busy']??[]as$b)$busy[]=[strtotime($b['start']),strtotime($b['end'])];
     if(!empty($cfg['microsoft_required'])){$r=publishing_http('GET','https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$min,'endDateTime'=>$max,'$top'=>1000,'$select'=>'start,end,isCancelled,showAs']),['Authorization: Bearer '.meetings_access_token('microsoft',(int)$cfg['owner']),'Prefer: outlook.timezone="UTC"'],null,false,false,$readDeadlineNs)['data'];if(!empty($r['@odata.nextLink']))throw new RuntimeException('Outlook availability is incomplete.');foreach($r['value']??[]as$e)if(empty($e['isCancelled'])&&($e['showAs']??'busy')!=='free')$busy[]=[(new DateTimeImmutable($e['start']['dateTime'],new DateTimeZone('UTC')))->getTimestamp(),(new DateTimeImmutable($e['end']['dateTime'],new DateTimeZone('UTC')))->getTimestamp()];}
     if(function_exists('ms_booking_busy'))array_push($busy,...ms_booking_busy((int)$cfg['owner'],$min,$max,$readDeadlineNs));
     return $busy;

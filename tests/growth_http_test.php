@@ -58,7 +58,13 @@ try{
     db()->exec("UPDATE settings SET setting_value='G-RN0YXC2WCH' WHERE setting_key='google.ga4'");db()->exec("UPDATE settings SET setting_value='1' WHERE setting_key='google.analytics_enabled'");
     foreach(['/','/about','/my-thoughts','/my-thoughts/'.$prefix,'/startup-journeys','/founders','/start-here','/watch','/privacy','/cookies','/legal','/photo-credits']as$route){
         $r=growth_request($route);growth_check($r['status']===200,'Public route renders: '.$route);
-        growth_check(substr_count($r['body'],'src="https://www.googletagmanager.com/gtag/js?id=G-RN0YXC2WCH"')===1,'Exactly one supplied tag is rendered: '.$route);
+        growth_check(substr_count($r['body'],'src="https://www.googletagmanager.com/gtag/js?id=G-RN0YXC2WCH"')===1,'Exactly one consent-controlled destination is configured: '.$route);
+        growth_check(!preg_match('~<script[^>]+src="https://www\.googletagmanager\.com/~i',$r['body']),'No analytics download before visitor consent: '.$route);
+        if($route==='/'){
+            growth_check(strlen($r['body']) < 200000,'Home stays within live availability monitor byte limit');
+            growth_check(substr_count($r['body'],'<style data-source=')===7,'Home styles load without extra requests');
+            growth_check(preg_match('~imagesrcset="([^"]+)" imagesizes="([^"]+)"~',$r['body'],$hint)===1 && str_contains($r['body'],' srcset="'.$hint[1].'"') && str_contains($r['body'],' sizes="'.$hint[2].'"'),'Home requests the same responsive photo in the preload and image');
+        }
         growth_check(preg_match('~<head>\s*<!-- Google tag \(gtag\.js\)~',$r['body'])===1,'The shared tag starts immediately after head: '.$route);
         growth_check(!str_contains($r['body'],'G-WCKVHN823V'),'The old property does not appear: '.$route);
         growth_check(!str_contains($r['body'],'PRIVATE_WRITER_NOTE')&&!str_contains($r['body'],'PRIVATE_SOURCE_NOTES'),'Private editorial notes are excluded: '.$route);

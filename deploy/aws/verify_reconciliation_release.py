@@ -2,6 +2,7 @@
 """Read-only acceptance of monthly archive, contact rules and uniform footer."""
 from __future__ import annotations
 import re
+from pathlib import Path
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +27,25 @@ def read(path: str, expected: int = 200):
             raise RuntimeError('Unexpected response for ' + path + ': ' + str(response.code))
         return response.read(2 * 1024 * 1024).decode('utf-8'), response.headers
 
+def home_brand_styles(home: str, fetch=read) -> str:
+    """Check the exact inline bytes or a single versioned first-party fallback."""
+    inline = re.findall(r'<style data-source="brand-refresh\.css">(.*?)</style>', home, re.S)
+    links = re.findall(r'<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]*assets/css/brand-refresh\.css[^"]*)"', home, re.I)
+    if len(inline) + len(links) != 1:
+        raise RuntimeError('Expected one active brand stylesheet')
+    if inline:
+        css = inline[0]
+    else:
+        url = urllib.parse.urlsplit(links[0])
+        if (url.scheme != 'https' or url.netloc != urllib.parse.urlsplit(BASE).netloc
+                or url.path != '/assets/css/brand-refresh.css' or url.fragment
+                or not re.fullmatch(r'v=[0-9]{1,16}', url.query)):
+            raise RuntimeError('Unexpected brand stylesheet URL')
+        css, _ = fetch(url.path + '?' + url.query)
+    if css.encode('utf-8') != (Path(__file__).resolve().parents[2] / 'assets/css/brand-refresh.css').read_bytes():
+        raise RuntimeError('Brand styles differ from the reviewed release')
+    return css
+
 def verify() -> None:
     home, _ = read('/')
     archive, _ = read('/monthly-roundup')
@@ -42,13 +62,7 @@ def verify() -> None:
         raise RuntimeError('Current contact purposes or shared location fields differ')
     if contact.count('<option value="Nyeri"') != 1 or 'name="phone_code"' not in contact:
         raise RuntimeError('County/phone controls are missing')
-    match = re.search(r'href="([^"]*assets/css/brand-refresh\.css[^\"]*)"', home)
-    if not match:
-        raise RuntimeError('Current brand stylesheet is not referenced')
-    url = urllib.parse.urlparse(match.group(1).replace('&amp;', '&'))
-    if url.netloc and url.netloc != urllib.parse.urlparse(BASE).netloc:
-        raise RuntimeError('Unexpected stylesheet origin')
-    css, _ = read(url.path + ('?' + url.query if url.query else ''))
+    css = home_brand_styles(home)
     if 'grid-template-columns:repeat(3,minmax(0,1fr))' not in css or 'body .site-footer .footer-note' not in css or 'font-variant-numeric:tabular-nums' not in css:
         raise RuntimeError('Uniform views/counter styles are not deployed')
     for path in ['/portal/monthly-roundup','/portal/correspondence','/portal/reconciliation']:

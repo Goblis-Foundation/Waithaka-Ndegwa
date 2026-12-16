@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import importlib.util,json,pathlib,re,tempfile,unittest
+import importlib.util,json,pathlib,re,subprocess,tempfile,unittest
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('fresh_dns',ROOT/'deploy/aws/fresh_dns.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class FreshHostingTests(unittest.TestCase):
@@ -37,6 +37,28 @@ class FreshHostingTests(unittest.TestCase):
  def test_scripts_are_account_pinned(self):
   for name in ['fresh_application.sh','fresh_edge.sh','google_workspace.sh']:
    text=(ROOT/'deploy/aws'/name).read_text();self.assertIn('466401734428',text);self.assertIn('get-caller-identity',text)
+ def test_release_summary_reports_only_observed_configuration(self):
+  source=(ROOT/'deploy/aws/fresh_application.sh').read_text()
+  # Execute only the final reporting block, never the deployment commands.
+  report=source.split('Origin: https://$ORIGIN\nEOF\n',1)[1]
+  self.assertNotIn('aws ',report)
+  def summary(routine,mail,worker):
+   args=['/bin/bash','-eu','-c','ROUTINE_RELEASE=$1; MAIL_AFTER=$2; WORKER_AFTER=$3; BOOTSTRAP_REQUIRED=0; CRED_FILE=""\n'+report,'report',routine,mail,worker]
+   return subprocess.check_output(args,text=True,env={'PATH':'/nonexistent'})
+  live=summary('1','smtp','0')
+  self.assertIn('configured for SMTP',live)
+  self.assertIn('worker setting is disabled',live)
+  self.assertNotIn('credential file',live)
+  self.assertIn('mail transport is disabled',summary('1','disabled','1'))
+  self.assertIn('worker setting is enabled',summary('1','disabled','1'))
+  unknown=summary('1','private-fixture','private-fixture')
+  self.assertNotIn('private-fixture',unknown)
+  self.assertEqual(unknown.count('needs review'),2)
+  self.assertIn('Review mail and worker settings',summary('0','',''))
+  for name in ['fresh_hosting.sh','google_workspace.sh']:
+   source=(ROOT/'deploy/aws'/name).read_text()
+   self.assertNotIn('remain disabled',source)
+   self.assertNotIn('remains MAIL_TRANSPORT=disabled',source)
  def test_application_bootstrap_is_packaged(self):
   text=(ROOT/'bin/build-release.py').read_text();self.assertIn('bin/fresh-bootstrap.php',text);self.assertIn('25_fresh_bootstrap.sh',text)
  def test_beans_environment_resume_uses_valid_boolean_switch(self):

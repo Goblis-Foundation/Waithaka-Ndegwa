@@ -76,6 +76,27 @@ rejects(fn()=>payment_evaluate_pesapal($pesapal+['x'=>1],'TRACK-1',array_diff_ke
 $paypal=['method'=>'paypal','_primary'=>'ORDER1','reference'=>'CON-TEST','amount'=>'10.25','currency'=>'USD'];
 $order=['id'=>'ORDER1','intent'=>'CAPTURE','status'=>'COMPLETED','purchase_units'=>[['reference_id'=>'CON-TEST','custom_id'=>'CON-TEST','amount'=>['value'=>'10.25','currency_code'=>'USD'],'payee'=>['merchant_id'=>'MERCHANT1'],'payments'=>['captures'=>[['id'=>'CAPTURE1','status'=>'COMPLETED','amount'=>['value'=>'10.25','currency_code'=>'USD']]]]]]];
 check(payment_evaluate_paypal($paypal,'ORDER1',$order,'MERCHANT1')['status']==='completed','Matching PayPal capture should settle.');
+// A matching total cannot compensate for duplicated, refunded or conflicting evidence.
+$split=$order;
+$split['purchase_units'][0]['payments']['captures']=[
+    ['id'=>'CAPTURE1','status'=>'COMPLETED','amount'=>['value'=>'6.00','currency_code'=>'USD']],
+    ['id'=>'CAPTURE2','status'=>'COMPLETED','amount'=>['value'=>'4.25','currency_code'=>'USD']],
+];
+$verified=payment_evaluate_paypal($paypal,'ORDER1',$split,'MERCHANT1');
+check($verified['status']==='completed'&&$verified['ids']===[['capture','CAPTURE1'],['capture','CAPTURE2']],'Distinct matching captures must retain both identifiers.');
+$bad=$split;
+$bad['purchase_units'][0]['payments']['captures'][1]['id']='CAPTURE1';
+rejects(fn()=>payment_evaluate_paypal($paypal,'ORDER1',$bad,'MERCHANT1'),'Duplicated capture ID accepted despite an exact total.');
+foreach(['REFUNDED','PARTIALLY_REFUNDED','REVERSED'] as $captureState){
+    $bad=$split;
+    $bad['purchase_units'][0]['payments']['captures'][0]['status']=$captureState;
+    rejects(fn()=>payment_evaluate_paypal($paypal,'ORDER1',$bad,'MERCHANT1'),'Reversed or refunded capture accepted as current.');
+}
+foreach(['PENDING','COMPLETED'] as $refundState){
+    $bad=$split;
+    $bad['purchase_units'][0]['payments']['refunds']=[['id'=>'REFUND1','status'=>$refundState,'amount'=>['value'=>'0.01','currency_code'=>'USD']]];
+    rejects(fn()=>payment_evaluate_paypal($paypal,'ORDER1',$bad,'MERCHANT1'),'Existing refund did not require review.');
+}
 $bad=$order;$bad['purchase_units'][0]['payments']['captures'][0]['amount']['value']='0.25';rejects(fn()=>payment_evaluate_paypal($paypal,'ORDER1',$bad,'MERCHANT1'),'Wrong captured amount accepted.');
 $bad=$order;$bad['purchase_units'][0]['payments']['captures'][0]['status']='PENDING';rejects(fn()=>payment_evaluate_paypal($paypal,'ORDER1',$bad,'MERCHANT1'),'Pending capture accepted as completed.');
 $bad=$order;$bad['purchase_units'][0]['custom_id']='CON-OTHER';rejects(fn()=>payment_evaluate_paypal($paypal,'ORDER1',$bad,'MERCHANT1'),'Wrong custom reference accepted.');
@@ -90,6 +111,11 @@ $query=['CheckoutRequestID'=>'ws_CO_123','MerchantRequestID'=>'MERCHANT-1','Resp
 $callback=['Body'=>['stkCallback'=>['CheckoutRequestID'=>'ws_CO_123','MerchantRequestID'=>'MERCHANT-1','ResultCode'=>0,'CallbackMetadata'=>['Item'=>[['Name'=>'Amount','Value'=>100],['Name'=>'MpesaReceiptNumber','Value'=>'TESTRECEIPT1'],['Name'=>'PhoneNumber','Value'=>254700000000]]]]]];
 $decision=payment_evaluate_mpesa($mpesa,$query,$callback);
 check($decision['status']==='completed'&&$decision['level']==='status_only','M-Pesa must distinguish authenticated status from unsigned receipt metadata.');
+foreach (['Amount'=>100,'MpesaReceiptNumber'=>'OTHERRECEIPT'] as $name=>$value) {
+    $bad=$callback;
+    $bad['Body']['stkCallback']['CallbackMetadata']['Item'][]=['Name'=>$name,'Value'=>$value];
+    rejects(fn()=>payment_evaluate_mpesa($mpesa,$query,$bad),'Repeated M-Pesa field accepted. '.$name);
+}
 rejects(fn()=>payment_evaluate_mpesa($mpesa,$query,null),'Missing M-Pesa metadata should stay for review.');
 $bad=$callback;$bad['Body']['stkCallback']['CallbackMetadata']['Item'][0]['Value']=1;rejects(fn()=>payment_evaluate_mpesa($mpesa,$query,$bad),'M-Pesa amount mismatch accepted.');
 $bad=$query;$bad['CheckoutRequestID']='ws_CO_FOREIGN';rejects(fn()=>payment_evaluate_mpesa($mpesa,$bad,$callback),'Wrong M-Pesa checkout accepted.');

@@ -62,11 +62,11 @@ function impact_save_connections(array $pending): void {
 function impact_source_readiness(string $source,string $url,array $snapshot): array {
  if(!isset(impact_source_exchange()[$source]))throw new InvalidArgumentException('Unknown reporting source.');
  if($url==='')return ['label'=>'Endpoint not configured','detail'=>'Source approval, route and receiving URL remain unverified. No impact value is inferred.'];
+ if(($snapshot['status']??'')==='withheld'||is_array($snapshot['withdrawn_report']??null))
+  return ['label'=>'Source withdrew publication','detail'=>'The source revision withholds metrics. This is not a measured zero.'];
  if(($snapshot['status']??'')==='available'&&is_array($snapshot['data']??null)
     &&($snapshot['data']['approved_for_publication']??null)===true)
   return ['label'=>'Approved report accepted','detail'=>'Read the exact measurement and publication dates below. This is not a guarantee of continued source availability.'];
- if(($snapshot['status']??'')==='withheld'||is_array($snapshot['withdrawn_report']??null))
-  return ['label'=>'Source withdrew publication','detail'=>'The source revision withholds metrics. This is not a measured zero.'];
  if(($snapshot['status']??'')==='unavailable')
   return ['label'=>'Connection check unavailable','detail'=>'The last accepted report, if any, is preserved separately. Recheck source route and approval; never replace with invented counts.'];
  return ['label'=>'Configured · verification pending','detail'=>'A saved endpoint is not proof of authorized or approved data.'];
@@ -120,7 +120,7 @@ function impact_report_dates(array $data,int $now): array {
 }
 /** Repeated checks cannot change measurement age, publication time or an accepted revision. */
 function impact_accept_report(array $old,array $fresh,?int $now=null): array {
-    $now??=time();$prior=$old['data']??$old['withdrawn_report']??null;
+    $now??=time();$prior=$old['withdrawn_report']??$old['data']??null;
     if(is_array($prior)){
         if(($prior['schema_version']??1)===2&&($fresh['schema_version']??1)!==2)throw new RuntimeException('A monthly source cannot downgrade to the legacy reporting contract.');
         $before=($prior['schema_version']??1)===2?$prior['measurement_period_end']:strtotime((string)($prior['as_of']??''));$after=($prior['schema_version']??1)===2?$fresh['measurement_period_end']:strtotime($fresh['as_of']);if($after<$before)throw new RuntimeException('An older measurement cannot replace a newer report.');
@@ -152,7 +152,9 @@ function impact_validate(array $data,string $source,?int $now=null): array {
     if(array_key_exists('indirect_beneficiaries',$values)){
         $value=$values['indirect_beneficiaries'];$basis=$data['beneficiary_basis']??null;
         if(!is_int($value)||$value<0||$value>1000000000||!is_string($basis)||trim($basis)===''||mb_strlen($basis)>1500||($data['beneficiary_deduplicated']??false)!==true)throw new InvalidArgumentException('Indirect beneficiary counts require a public methodology and deduplication confirmation.');
-        $metrics['indirect_beneficiaries']=$value;$basis=trim(strip_tags($basis));
+        $basis=trim(strip_tags($basis));
+        if(preg_match('/[^\s\p{Z}\p{C}]/u',$basis)!==1)throw new InvalidArgumentException('The public methodology needs visible text.');
+        $metrics['indirect_beneficiaries']=$value;
     }
     // Deliberately discard every unrecognised field, including names, contacts and raw records.
     return ['source'=>$source]+$meta+['metrics'=>$metrics,'received_at'=>gmdate('c',$now),'beneficiary_basis'=>$basis];
@@ -199,6 +201,17 @@ function impact_sync(bool $force=false): array {
 }
 function impact_display(array $snapshot,string $key,?int $now=null): array {
     $now??=time();$data=$snapshot['data']??null;$base=['value'=>null,'status'=>'Awaiting source data','as_of'=>null,'published_at'=>null,'measurement_period_start'=>null,'measurement_period_end'=>null,'measurement_timezone'=>null,'next_report_due_at'=>null,'connection_status'=>($snapshot['status']??'')==='available'?'Source reachable':'Source check pending','checked_at'=>$snapshot['attempted_at']??null];
+    // A withdrawal survives failed checks and takes precedence over any stale cached figures.
+    $withdrawal=$snapshot['withdrawn_report']??null;
+    if(($snapshot['status']??'')==='withheld'||is_array($withdrawal)){
+        $source=$withdrawal['source']??null;
+        if(!is_string($source)||!isset(impact_sources()[$source])||($key!=='indirect_beneficiaries'&&(impact_metrics()[$key]['source']??null)!==$source))return $base;
+        $base['status']='Source withdrew the report';
+        $stamp=$withdrawal['published_at']??null;
+        if(is_string($stamp)&&($time=strtotime($stamp))!==false)$base['status'].=' · '.gmdate('j M Y',$time).' UTC';
+        if(($snapshot['status']??'')==='withheld')$base['connection_status']='Source reachable';
+        return $base;
+    }
     if(!is_array($data)||!isset(impact_sources()[$data['source']??''])||($key!=='indirect_beneficiaries'&&(!isset(impact_metrics()[$key])||impact_metrics()[$key]['source']!==$data['source']))||($data['approved_for_publication']??null)!==true||!is_int($data['metrics'][$key]??null))return $base;
     $monthly=($data['schema_version']??1)===2&&($data['reporting_frequency']??'')==='monthly';
     $stale=$monthly?(!empty($data['next_report_due_at'])&&$now>(strtotime($data['next_report_due_at'])?:0)):($now-(strtotime((string)($data['as_of']??''))?:0)>172800);

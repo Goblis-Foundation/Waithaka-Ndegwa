@@ -83,6 +83,8 @@ def restore_window(data, resource_id, checked):
     rows = data["DBInstanceAutomatedBackups"]
     if (data.get("Marker") or data.get("NextToken")) or not isinstance(rows, list) or len(rows) > 100:
         raise ValueError("Unexpected automated-backup inventory")
+    if any(not isinstance(r, dict) or not isinstance(r.get("DbiResourceId"), str) or not r["DbiResourceId"].strip() for r in rows):
+        return {"status":"unavailable","reason":"backup_identity_unconfirmed"}
     matches = [r for r in rows if r.get("DbiResourceId") == resource_id]
     # A retained backup for an earlier database with the same name is ambiguous.
     if len(matches) != 1:
@@ -108,16 +110,27 @@ def snapshot_metadata(data, resource_id, checked):
     rows=data["DBSnapshots"]
     if (data.get("Marker") or data.get("NextToken")) or not isinstance(rows,list) or len(rows)>100:
         return {"status":"unavailable","reason":"complete_snapshot_inventory_not_confirmed"}
+    if any(not isinstance(r, dict) or not isinstance(r.get("DbiResourceId"), str) or not r["DbiResourceId"].strip() for r in rows):
+        return {"status":"unavailable","reason":"snapshot_identity_unconfirmed"}
     matches=[r for r in rows if r.get("DbiResourceId")==resource_id]
     available=[]
+    unencrypted=unknown_encryption=0
     for r in matches:
+        if not isinstance(r.get("Status"),str) or not r["Status"].strip():
+            return {"status":"unavailable","reason":"snapshot_state_unconfirmed"}
         if r.get("Status")!="available": continue
+        # The source instance's setting alone cannot establish snapshot encryption.
+        if r.get("Encrypted") is False:
+            unencrypted+=1
+        elif r.get("Encrypted") is not True:
+            unknown_encryption+=1
         raw=r.get("SnapshotCreateTime")
         if not isinstance(raw,str): return {"status":"unavailable","reason":"snapshot_time_unavailable"}
         d=datetime.datetime.fromisoformat(raw.replace("Z","+00:00"))
         if d.tzinfo is None or d.utcoffset() is None or d>checked: raise ValueError("Invalid snapshot timestamp")
         available.append(d.astimezone(datetime.timezone.utc))
     return {"status":"observed","snapshot_count":len(matches),"available_count":len(available),
+            "available_unencrypted_count":unencrypted,"available_encryption_unknown_count":unknown_encryption,
             "latest_available_utc":max(available).isoformat() if available else None,
             "latest_available_age_seconds":int((checked-max(available)).total_seconds()) if available else None,
             "restore_tested":False}
@@ -188,6 +201,13 @@ def recovery_evidence_assessment(sections):
             # A manual snapshot is not a prerequisite for point-in-time restore.
             review.append(label + "_none_observed")
         else:
+            unencrypted = record.get("available_unencrypted_count")
+            unknown = record.get("available_encryption_unknown_count")
+            if type(unencrypted) is int and unencrypted > 0:
+                blockers.append(label + "_unencrypted")
+            if (type(unencrypted) is not int or type(unknown) is not int or
+                    not 0 <= unencrypted <= count or unknown != 0):
+                unavailable.append(label + "_encryption_unconfirmed")
             age = record.get("latest_available_age_seconds")
             if type(age) is not int or age < 0:
                 unavailable.append(label + "_age_unavailable")
@@ -353,7 +373,7 @@ def self_test():
           ("ec2","describe-addresses"):{"Addresses":[{"AssociationId":"eipassoc-private-fixture"},{"PublicIp":"192.0.2.1"}]},
           ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T07:55:00Z","StorageEncrypted":True,"DeletionProtection":True,"Endpoint":{"Address":"private-fixture"}}]},
           ("rds","describe-db-instance-automated-backups"):{"DBInstanceAutomatedBackups":[{"DBInstanceIdentifier":"test-db","RestoreWindow":{"EarliestTime":"2026-11-30T08:00:00Z","LatestTime":"2026-12-06T07:55:00Z"},"DbiResourceId":"db-TEST123456"}]},
-          ("rds","describe-db-snapshots"):{"DBSnapshots":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","Status":"available","SnapshotCreateTime":"2026-12-05T08:00:00Z","DBSnapshotIdentifier":"private-fixture"},{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-OTHER123456","Status":"available","SnapshotCreateTime":"2026-12-06T07:00:00Z"}]},
+          ("rds","describe-db-snapshots"):{"DBSnapshots":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","Status":"available","Encrypted":True,"SnapshotCreateTime":"2026-12-05T08:00:00Z","DBSnapshotIdentifier":"private-fixture"},{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-OTHER123456","Status":"available","Encrypted":False,"SnapshotCreateTime":"2026-12-06T07:00:00Z"}]},
           ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"Status":"Ready","Health":"Green"}]},
           ("elbv2","describe-load-balancers"):{"LoadBalancers":[{"VpcId":"vpc-abcdef","Type":"application","Scheme":"internet-facing","State":{"Code":"active"}},{"VpcId":"vpc-other","Type":"network"}]},
           ("elb","describe-load-balancers"):{"LoadBalancerDescriptions":[]},
@@ -394,6 +414,27 @@ def self_test():
     assert absent["status"]=="review_required" and not absent["blocking_findings"]
     assert "manual_snapshots_inventory_unavailable" in assessment_with("database_manual_snapshots",available_count=True)["unavailable_evidence"]
     assert "automated_snapshots_older_than_review_threshold" in assessment_with("database_automated_snapshots",latest_available_age_seconds=90000)["review_findings"]
+
+    # No extra calls or snapshot identifiers are needed to assess available copies.
+    sample={"DbiResourceId":"db-TEST123456","Status":"available","SnapshotCreateTime":"2026-12-06T07:30:00Z"}
+    for flag, status in [(True,"metadata_consistent"),(False,"blocked"),(None,"review_required"),("true","review_required")]:
+        record=snapshot_metadata({"DBSnapshots":[dict(sample,Encrypted=flag),dict(sample,Status="creating",Encrypted=False)]},"db-TEST123456",clock)
+        assert record["available_count"]==1 and record["snapshot_count"]==2
+        for source in ("database_automated_snapshots","database_manual_snapshots"):
+            measured=assessment_with(source,**record)
+            assert measured["status"]==status
+            assert not measured["rpo_verified"] and not measured["rto_verified"]
+    for malformed in ({},dict(sample,Status=None),dict(sample,DbiResourceId=" ")):
+        assert snapshot_metadata({"DBSnapshots":[sample,malformed]},"db-TEST123456",clock)["status"]=="unavailable"
+    assert restore_window({"DBInstanceAutomatedBackups":[{}]},"db-TEST123456",clock)["reason"]=="backup_identity_unconfirmed"
+    def denied(service,op,*args):
+        if op in ("describe-db-instance-automated-backups","describe-db-snapshots"):
+            return None,"AccessDenied"
+        return mock(service,op,*args)
+    restricted=inventory(denied,checked=clock)
+    assert restricted["recovery_evidence"]["status"]=="review_required"
+    for section in ("database_restore_window","database_automated_snapshots","database_manual_snapshots"):
+        assert restricted["sections"][section]=={"status":"unavailable","reason":"AccessDenied"}
 
     assert snapshot_metadata({"DBSnapshots":[],"Marker":"private-fixture"},"db-TEST123456",clock)["status"]=="unavailable"
     assert snapshot_metadata({"DBSnapshots":[],"NextToken":"private-fixture"},"db-TEST123456",clock)["status"]=="unavailable"

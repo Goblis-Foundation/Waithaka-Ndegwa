@@ -21,7 +21,12 @@ CAMPAIGN = "JIKIMU-FOUNDATION-1000"
 TOP = {"ok", "resource", "access_provider", "delivery_provider", "capacity"}
 CAP = {"campaign_code", "title", "capacity_mode", "accepting", "total", "reserved",
        "activated", "remaining", "waitlisted", "status", "reservation_hours"}
-LINKS = {"/join-jikimu/", ENDPOINTS["foundation_entry"]}
+# Only the Foundation page can use its own root-relative link. The personal
+# site must explicitly send the reader to the Foundation's public entry.
+HANDOFF_LINKS = {
+    "foundation_programme": {"/join-jikimu/", ENDPOINTS["foundation_entry"]},
+    "personal_handoff": {ENDPOINTS["foundation_entry"]},
+}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -133,7 +138,7 @@ def page_result(kind, body):
         parser = Handoff(kind)
         parser.feed(text)
         content = " ".join(" ".join(parser.text).split()).lower()
-        if parser.matches != 1 or not set(parser.links).intersection(LINKS):
+        if parser.matches != 1 or HANDOFF_LINKS[kind].isdisjoint(parser.links):
             return "handoff_not_verified"
         if re.search(r"\b1[,\s]?000\b", content):
             return "legacy_quota_copy_observed"

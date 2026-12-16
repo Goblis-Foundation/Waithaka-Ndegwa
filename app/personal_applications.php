@@ -6,6 +6,7 @@ const WPA_STATES=['submitted'=>'Submitted','shortlisted'=>'Shortlisted','awarded
 function wpa_text(mixed $v,string $label,int $max,bool $required=true):string {
     if(!is_string($v)||!mb_check_encoding($v,'UTF-8'))throw new InvalidArgumentException($label.' is invalid.');
     $v=trim(str_replace(["\r\n","\r"],"\n",$v));
+    if($v!==''&&preg_match('/[^\s\p{Z}\p{C}]/u',$v)!==1)throw new InvalidArgumentException($label.' needs visible text.');
     if(preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$v)||($required&&$v==='')||mb_strlen($v)>$max)throw new InvalidArgumentException($label.' is required within the indicated length.');
     return $v;
 }
@@ -30,6 +31,10 @@ function wpa_source(mixed $v):string {
 }
 function wpa_identity(array $in):array {
     $v=['title'=>wpa_text($in['title']??null,'Opportunity',200),'provider'=>wpa_text($in['provider']??null,'Provider',180),'round'=>wpa_text($in['round']??null,'Round or cycle',120),'official_source'=>wpa_source($in['official_source']??null)];
+    // Preserve saved identifiers while preventing invisible boundary characters from creating another key.
+    foreach(['provider','title','round'] as $field){
+        if(preg_match('/\A[\p{Z}\p{Cf}]|[\p{Z}\p{Cf}]\z/u',$v[$field]))throw new InvalidArgumentException('Remove the invisible spacing at the beginning or end of the provider, opportunity or round.');
+    }
     $v['id']=hash('sha256',implode('|',array_map(static fn($k)=>mb_strtolower(preg_replace('/\s+/u',' ',$v[$k])),['provider','title','round'])));
     return $v;
 }
@@ -89,9 +94,17 @@ function wpa_owner_dispatch(int $uid):bool {
         catch(Throwable $e){http_response_code(503);error_log('Personal application record unavailable: '.get_class($e));$error='The record could not be saved.';}
     }
     try{
-        $rows=comm_records('personal.application',2000);
-        $rows=array_values(array_filter($rows,static fn($r)=>is_array($r)&&($r['owner']??null)===$uid&&($r['capacity']??'')==='individual'));
-        if(isset($_GET['id'])){$id=$_GET['id'];if(!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id)){not_found();return true;}$rows=array_values(array_filter($rows,static fn($r)=>($r['id']??'')===$id));if(!$rows){not_found();return true;}}
+        if(isset($_GET['id'])){
+            // Opening one record should not decrypt every application or depend on list capacity.
+            $id=$_GET['id'];
+            if(!is_string($id)||!preg_match('/^[a-f0-9]{64}$/D',$id)){not_found();return true;}
+            $record=comm_get(WPA_PREFIX.$id);
+            if(($record['id']??null)!==$id||($record['owner']??null)!==$uid||($record['capacity']??'')!=='individual'){not_found();return true;}
+            $rows=[$record];
+        }else{
+            $rows=comm_records('personal.application',2000);
+            $rows=array_values(array_filter($rows,static fn($r)=>is_array($r)&&($r['owner']??null)===$uid&&($r['capacity']??'')==='individual'));
+        }
         usort($rows,static fn($a,$b)=>($b['updated']??0)<=>($a['updated']??0));
         $total=count($rows);$pages=max(1,(int)ceil($total/15));$page=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
         if($page===false)$page=1;$page=min($pages,$page);$rows=array_slice($rows,($page-1)*15,15);

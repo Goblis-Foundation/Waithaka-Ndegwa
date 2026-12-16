@@ -31,6 +31,58 @@ function publishing_linkedin_posts_receipt(array $response): array {
  return ['status'=>'published','remote_id'=>$id,'external_url'=>'https://www.linkedin.com/feed/update/'.rawurlencode($id).'/'];
 }
 
+/** The service, selected person and consent must still agree at dispatch. */
+function publishing_personal_post_ready(string $service, array $connection): bool {
+    $required=match($service){
+        'linkedin'=>['w_member_social'],
+        'x'=>['tweet.read','tweet.write','users.read'],
+        'x_media'=>['tweet.read','tweet.write','users.read','media.write'],
+        default=>[],
+    };
+    $id=$connection['external_id']??null;
+    if(!$required||($connection['service']??null)!==$service||($connection['status']??null)!=='connected'
+       ||!is_string($id)||$id===''||$id!==($connection['selected_resource']??null))return false;
+    $grants=publishing_decode($connection['scopes_json']??null);
+    foreach($required as $scope)if(!in_array($scope,$grants,true))return false;
+    return true;
+}
+
+function publishing_require_text_destination(array $d, array $snapshot, array $connection): void {
+    $slug=$d['slug']??'';
+    $service=publishing_service_for_channel($slug);
+    if(!in_array($slug,['linkedin','x','facebook'],true)||($d['method']??null)!=='direct'
+       ||($snapshot['destinations'][$slug]??null)!==$d
+       ||($d['service']??null)!==$service||($connection['service']??null)!==$service
+       ||empty($connection['id'])||(int)($d['connection_id']??0)!==(int)$connection['id']
+       ||($d['connection_external_id']??null)!==($connection['external_id']??null)
+       ||($d['resource']??null)!==($connection['selected_resource']??null))
+        throw new PublishingRemoteException('The approved text destination changed. Review a new revision before publishing.',422);
+    if($slug==='facebook'){
+        if(($d['account_type']??'')!=='page')throw new PublishingRemoteException('Direct Facebook publishing requires a confirmed Page.',422);
+        publishing_facebook_page_connection($connection,(string)$d['resource']);
+    }elseif(!publishing_personal_post_ready($service,$connection)){
+        throw new PublishingRemoteException('Reconnect the approved personal account and confirm posting permissions.',401);
+    }
+}
+
+/** Unexpected results are uncertain mutations. Never replay them automatically. */
+function publishing_text_post_receipt(string $slug,string $target,array $response): array {
+    $body=$response['data']??[];
+    $id=$slug==='x'?($body['data']['id']??null):($body['id']??null);
+    $url='';
+    if(in_array($response['status']??0,[200,201],true)&&is_string($id)&&empty($body['error'])&&empty($body['errors'])){
+        if($slug==='x'&&preg_match('/^[0-9]{1,40}$/D',$id)){
+            $url='https://x.com/i/web/status/'.$id;
+        }elseif($slug==='facebook'&&preg_match('/^[0-9]+$/D',$target)){
+            if(preg_match('/^([0-9]+)_[0-9]+$/D',$id,$parts)&&$parts[1]===$target)$url='https://www.facebook.com/'.$id;
+            elseif(preg_match('/^[0-9]+$/D',$id))$url='https://www.facebook.com/'.$target.'/posts/'.$id;
+        }
+    }
+    if($url===''||!publishing_job_url_valid($url,$slug))
+        throw new PublishingRemoteException('The provider did not confirm a valid post for the approved destination. Check the account before retrying.',0,true);
+    return ['status'=>'published','remote_id'=>$id,'external_url'=>$url];
+}
+
 function publishing_direct_deliver(array $job, array $snapshot, array $connection): array {
     $destination = publishing_decode($job['destination_json']);
     if(in_array($destination['slug']??'',['threads','telegram','discord'],true))return publishing_community_deliver($job,$snapshot,$connection);
@@ -39,13 +91,12 @@ function publishing_direct_deliver(array $job, array $snapshot, array $connectio
     if ($destination['slug'] === 'instagram') return publishing_instagram_native_deliver($job,$snapshot,$connection);
     $variant = $snapshot['variants'][$destination['slug']];
     if(in_array($destination['slug'],['facebook','x'],true)&&(!empty($variant['media_url'])||!empty($variant['media_asset_id'])))return publishing_social_video_deliver($job,$snapshot,$connection);
+    publishing_require_text_destination($destination,$snapshot,$connection);
     $headers = publishing_bearer(publishing_access_token($connection));
     $target = (string)$destination['resource'];
     if ($destination['slug'] === 'x') {
-        $response = publishing_http('POST','https://api.x.com/2/tweets',$headers,(['text'=>$variant['text']]+(!empty($variant['platform_options']['location_id'])?['geo'=>['place_id'=>$variant['platform_options']['location_id']]]:[])),false,true)['data'];
-        $id = (string)($response['data']['id'] ?? '');
-        if ($id === '') throw new PublishingRemoteException('X did not return a post ID. Check your profile before retrying.',0,true);
-        return ['status'=>'published','remote_id'=>$id,'external_url'=>'https://x.com/i/web/status/'.rawurlencode($id)];
+        $response = publishing_http('POST','https://api.x.com/2/tweets',$headers,(['text'=>$variant['text']]+(!empty($variant['platform_options']['location_id'])?['geo'=>['place_id'=>$variant['platform_options']['location_id']]]:[])),false,true);
+        return publishing_text_post_receipt('x',$target,$response);
     }
     if ($destination['slug'] === 'linkedin') {
         $headers=array_merge($headers,publishing_linkedin_posts_headers());
@@ -54,11 +105,8 @@ function publishing_direct_deliver(array $job, array $snapshot, array $connectio
         return publishing_linkedin_posts_receipt($response);
     }
     if ($destination['slug'] === 'facebook') {
-        if ($destination['account_type'] !== 'page') throw new RuntimeException('Direct Facebook publishing is only enabled for a confirmed Page.');
-        $response = publishing_http('POST','https://graph.facebook.com/'.publishing_meta_version().'/'.rawurlencode($target).'/feed',$headers,(['message'=>$variant['text']]+(!empty($variant['platform_options']['location_id'])?['place'=>$variant['platform_options']['location_id']]:[])),true,true)['data'];
-        $id = (string)($response['id'] ?? '');
-        if ($id === '') throw new PublishingRemoteException('Facebook did not return a post ID. Check the Page before retrying.',0,true);
-        return ['status'=>'published','remote_id'=>$id,'external_url'=>'https://www.facebook.com/'.rawurlencode($id)];
+        $response = publishing_http('POST','https://graph.facebook.com/'.publishing_meta_version().'/'.rawurlencode($target).'/feed',$headers,(['message'=>$variant['text']]+(!empty($variant['platform_options']['location_id'])?['place'=>$variant['platform_options']['location_id']]:[])),true,true);
+        return publishing_text_post_receipt('facebook',$target,$response);
     }
     throw new RuntimeException('Choose Buffer or assisted publishing for this channel.');
 }

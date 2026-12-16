@@ -337,6 +337,7 @@ try {
                   'analytics_unit.php'=>'Analytics destination and campaign privacy',
                   'editorial_unit.php'=>'Editorial content and evidence privacy',
                   'reader_tools_unit.php'=>'Public calendar precision and reader feedback',
+                  'home_presentation_unit.php'=>'Home stylesheet source and transfer budget',
                   'public_content_flow_unit.php'=>'Public content and directory journeys',
                   'reader_unit.php'=>'Reader preferences and private-link policy',
                   'discovery_test.php'=>'Search, report and image contracts',
@@ -391,6 +392,7 @@ try {
             else $failed[]='YouTube resumable protocol fixture';
             $suites = [
                 'security' => '010_security_database.php',
+                'fiscal_review' => 'fiscal_review_database.php',
                 'writer_auth' => 'writer_auth_database.php',
                 'journeys' => 'journeys_workflows.php',
                 'publishing' => 'publishing_database_test.php',

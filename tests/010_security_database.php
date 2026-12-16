@@ -126,9 +126,53 @@ try{
     $q=db()->prepare("SELECT COUNT(*) FROM payment_events WHERE contribution_id=? AND event_source='paypal_webhook'");$q->execute([$noticePay['id']]);check((int)$q->fetchColumn()===1,'Duplicate notification creates one audit record.');
     check(contribution((int)$noticePay['id'])['status']==='pending','Notification never settles without authenticated provider readback.');
     $unknown=$notice;$unknown['resource']['supplementary_data']['related_ids']['order_id']='UNKNOWNORDER';check(!paypal_notifications_record($unknown),'Unknown orders never create contributions.');
+    // Deterministic interleaving: evaluate a successful lookup before the refund
+    // notification, then try to apply its stale result after the hold is saved.
+    $pending=contribution((int)$noticePay['id']);
+    $pending['_primary']=$noticeOrder;
+    $lateCapture='LATE'.strtoupper(bin2hex(random_bytes(5)));
+    $amount=['value'=>'10.00','currency_code'=>'USD'];
+    $readback=['id'=>$noticeOrder,'intent'=>'CAPTURE','status'=>'COMPLETED','purchase_units'=>[[
+        'reference_id'=>$pending['reference'],'custom_id'=>$pending['reference'],
+        'payee'=>['merchant_id'=>'FIXTUREMERCHANT'],'amount'=>$amount,
+        'payments'=>['captures'=>[['id'=>$lateCapture,'status'=>'COMPLETED','amount'=>$amount]]],
+    ]]];
+    $stale=payment_evaluate_paypal($pending,$noticeOrder,$readback,'FIXTUREMERCHANT');
+    check($stale['status']==='completed','Fixture must pass capture evaluation before the hold.');
+    $notice['id']='WH-REFUND-'.bin2hex(random_bytes(5));
     $notice['event_type']='PAYMENT.CAPTURE.REFUNDED';paypal_notifications_record($notice);
     $q=db()->prepare('SELECT state FROM payment_reconciliation WHERE contribution_id=?');$q->execute([$noticePay['id']]);check($q->fetchColumn()==='review','Refund event is held for authoritative review.');
     check(contribution((int)$noticePay['id'])['status']==='pending','Refund hint cannot invent a financial reversal.');
+    $held=db()->prepare('SELECT state,detail,next_attempt_at,verified_at FROM payment_reconciliation WHERE contribution_id=?');
+    $held->execute([$pending['id']]);$before=$held->fetch();
+    check($before['next_attempt_at']===null&&$before['verified_at']===null,'Refund hold has no automatic retry or verification.');
+    foreach(['provider_query','paypal_return','provider_query'] as $source){
+        check(payment_apply_verified($pending,$stale,$readback,$source)===false,'A late order read cannot confirm a held payment.');
+    }
+    payment_needs_review($pending,'Late provider timeout','retry');
+    payment_needs_review($pending,'Late order mismatch','review');
+    $held->execute([$pending['id']]);
+    check($held->fetch()===$before&&contribution((int)$pending['id'])['status']==='pending','A late result or failed read overwrote the refund hold.');
+    $q=db()->prepare("SELECT COUNT(*) FROM payment_provider_ids WHERE contribution_id=? AND identifier_type='capture'");
+    $q->execute([$pending['id']]);check((int)$q->fetchColumn()===0,'A stale result must not reserve a capture identifier.');
+    $q=db()->prepare("SELECT COUNT(*) FROM payment_events WHERE contribution_id=? AND outcome='held_for_refund_review'");
+    $q->execute([$pending['id']]);check((int)$q->fetchColumn()===2,'Retain one held result per source and suppress identical replays.');
+
+    // A late order must not erase review of a previously recorded capture either.
+    $paid=contribution((int)$paypal1['id']);$paid['_primary']=$paid['provider_reference'];
+    $priorOrder=json_decode($paid['provider_payload'],true,32,JSON_THROW_ON_ERROR);
+    $priorDecision=payment_evaluate_paypal($paid,$paid['_primary'],$priorOrder,'FIXTUREMERCHANT');
+    payment_needs_review($paid,'Ordinary order verification mismatch','review');
+    check(payment_apply_verified($paid,$priorDecision,$priorOrder,'provider_query')===true,'Ordinary corrected reviews can still be reconciled.');
+    $q=db()->prepare('SELECT state FROM payment_reconciliation WHERE contribution_id=?');
+    $q->execute([$paid['id']]);check($q->fetchColumn()==='verified','Corrected ordinary review must retain normal verification.');
+    $reversed=['id'=>'WH-REVERSED-'.bin2hex(random_bytes(5)),'event_type'=>'PAYMENT.CAPTURE.REVERSED','resource'=>['id'=>$captureId]];
+    check(paypal_notifications_record($reversed),'Known capture reversal must enter review.');
+    $held->execute([$paid['id']]);$before=$held->fetch();
+    check($before['state']==='review'&&$before['verified_at']!==null,'Reversal review must preserve the original capture record.');
+    check(payment_apply_verified($paid,$priorDecision,$priorOrder,'provider_query')===false,'Replayed completed order cannot resolve a reversal.');
+    $held->execute([$paid['id']]);
+    check($held->fetch()===$before&&contribution((int)$paid['id'])['status']==='completed','Review must preserve original payment evidence until reconciliation.');
     db()->prepare("DELETE FROM settings WHERE setting_key='communication.paypal.notification.last'")->execute();
 
     echo "PASS: {$checks} database security assertions\n";
