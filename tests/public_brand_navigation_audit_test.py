@@ -9,6 +9,24 @@ def fixture(body):
     img="https://www.waithakandegwa.com/assets/images/social-default.png?v=aaa361a6fc5719ed"
     return a.Document('<html><head><title>Opportunities</title><link rel="canonical" href="https://www.waithakandegwa.com/opportunities"><meta property="og:site_name" content="Waithaka Ndegwa"><meta property="og:image" content="'+img+'"><meta name="twitter:image" content="'+img+'"></head><body><main><h1>Opportunities</h1>'+body+'</main></body></html>')
 class AuditTests(unittest.TestCase):
+    def test_reader_publication_checks_only_same_page_public_calendar(self):
+        path="/opportunities/sample-call"
+        doc=fixture('<button data-reader-save="'+path+'"></button><details data-reader-list hidden></details>'
+                    '<a href="/contact?type=correction&amp;from=%2Fopportunities%2Fsample-call#contact-message">Correct</a>'
+                    '<a href="/opportunities/sample-call?download=deadline">Date</a>'
+                    '<a href="https://example.org/secret">External</a>')
+        row={"path":path,"reader":a.reader_observation(path,doc),"findings":[]}
+        ics=b"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270101\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        with patch.object(a,"get",return_value=(200,ics,"text/calendar",None)) as read:
+            result=a.check_reader_publication([row])
+            read.assert_called_once_with(path+"?download=deadline",limit=32000)
+            self.assertTrue(result["calendar_sample"]["valid"])
+            self.assertEqual(row["findings"],[])
+            self.assertEqual(result["corrections"],1)
+        with patch.object(a,"get",return_value=(200,b"incomplete","text/html",None)):
+            self.assertFalse(a.check_reader_publication([row])["calendar_sample"]["valid"])
+            self.assertTrue(row["findings"])
+
     def test_booking_observations_do_not_expand_the_crawl(self):
         with patch.object(a, "get") as read:
             self.assertEqual(a.booking_alias_observations("predeployment_baseline"), [])

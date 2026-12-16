@@ -53,6 +53,15 @@ foreach(['media'=>$media,'reader_question'=>$about,'collaboration'=>$home] as $p
     flow_check(str_contains($contact,url('/founders/submit'))&&str_contains($contact,url('/founders').'"'),'Founder stories and submission must both be reachable.');
 }
 
+foreach(['reader_question','correction']as$intent){
+    try{
+        contact_required_values(['first_name'=>'A','last_name'=>'B','email'=>'reader@example.org',
+            'message'=>url('/my-thoughts/sample-essay')."\n\n",'enquiry_type'=>$intent]);
+        throw new RuntimeException('A page link alone cannot be submitted as feedback.');
+    }catch(InvalidArgumentException $e){
+        flow_check(str_contains($e->getMessage(),'20 characters'),'Carried publication link is excluded from reader context.');
+    }
+}
 $phrase='A & B <test>';
 $counts=array_fill_keys(array_keys(discovery_types()),0);
 $search=['q'=>$phrase,'type'=>'post','results'=>[],'categories'=>[],'pagination'=>['total'=>0,'pages'=>1]];
@@ -67,6 +76,7 @@ $directory=['kind'=>'opportunity','pageNumber'=>1,'pageSize'=>36,'total'=>0,'ite
     'jobs'=>[['id'=>str_repeat('a',32),'title'=>'UNRELATED_ROLE','organisation'=>'Fixture']]];
 $filters=['q'=>'','type'=>'','country'=>'','sector'=>'','status'=>'','browse'=>'all'];
 $browse=flow_render('desk/index',$directory+['filters'=>$filters]);
+flow_check(str_contains($browse,'For individual applicants.')&&str_contains($browse,'Organisation-only grants are excluded.'),'Keep the individual eligibility rule explicit.');
 flow_check(str_contains($browse,'UNRELATED_ROLE'),'Unfiltered browsing retains approved roles.');
 foreach(['q'=>'0','type'=>'scholarship','country'=>'Kenya','sector'=>'energy','status'=>'archived'] as $key=>$value){
     $filtered=flow_render('desk/index',$directory+['filters'=>array_replace($filters,[$key=>$value])]);

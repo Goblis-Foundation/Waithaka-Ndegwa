@@ -122,7 +122,7 @@ class Document(HTMLParser):
     VOID={"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}
     def __init__(self,html):
         super().__init__(convert_charrefs=True)
-        self.stack=[];self.links=[];self.images=[];self.targets=[];self.navigation=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.directory_blocks=0;self.hero=[];self.feed(html)
+        self.reader_paths=[];self.saved_list=False;self.stack=[];self.links=[];self.images=[];self.targets=[];self.navigation=[];self.labels=[];self.words=[];self.meta={};self.title=[];self.headings=[];self.canonical="";self.directory=[];self.directory_blocks=0;self.hero=[];self.feed(html)
     def handle_starttag(self,tag,attrs):
         a=dict(attrs);parent=self.stack[-1] if self.stack else {}
         hidden=parent.get("hidden",False) or tag in {"script","style","template","textarea"} or "hidden" in a
@@ -135,6 +135,8 @@ class Document(HTMLParser):
             self.navigation.append({"tag":tag,"href":a.get("href",""),"target":a.get("target"),"rel":a.get("rel","")})
             if "target" in a and a["target"] not in ("","_self",None):
                 self.targets.append({"tag":tag,"href":a.get("href",""),"target":a.get("target")})
+        if tag=="button" and "data-reader-save" in a:self.reader_paths.append(a.get("data-reader-save"))
+        if tag=="details" and "data-reader-list" in a:self.saved_list=True
         if tag=="a" and a.get("href"):self.links.append(a["href"])
         if tag=="link" and a.get("rel")=="canonical":self.canonical=a.get("href","")
         if tag=="meta":
@@ -263,6 +265,50 @@ def booking_alias_observations(mode):
     return observations
 
 
+def reader_observation(path,doc):
+    """Read the published controls without recording or submitting any visitor input."""
+    data={"list":doc.saved_list,"save":doc.reader_paths==[path],"correction":False,"discussion":False,"calendar":False}
+    for href in doc.links:
+        target=local_url(href,BASE+path)
+        if not target:continue
+        query=urllib.parse.parse_qs(target.query)
+        if target.path=="/contact" and target.fragment=="contact-message" and query.get("from")==[path]:
+            if query.get("type")==["correction"]:data["correction"]=True
+            if query.get("type")==["reader_question"]:data["discussion"]=True
+        if target.path==path and query=={"download":["deadline"]}:data["calendar"]=True
+    return data
+
+
+def check_reader_publication(rows):
+    pages=[r for r in rows if r.get("reader",{}).get("save")]
+    articles=[r for r in pages if r["path"].startswith("/my-thoughts/")]
+    opportunities=[r for r in pages if r["path"].startswith("/opportunities/")]
+    downloads=[r for r in opportunities if r["reader"]["calendar"]]
+    summary={"articles":len(articles),"opportunities":len(opportunities),"calendar_links":len(downloads),
+             "corrections":sum(r["reader"]["correction"] for r in pages),
+             "discussions":sum(r["reader"]["discussion"] for r in articles)}
+    # Use only a known public path discovered on this very release. Never follow
+    # an arbitrary query string, submit a form or import an event.
+    if downloads:
+        chosen=min(downloads,key=lambda row:row["path"])
+        path=chosen["path"]
+        if public_route(path)!=path or not re.fullmatch(r"/opportunities/"+SLUG,path):
+            raise ValueError("Unexpected public listing")
+        code,raw,mime,_=get(path+"?download=deadline",limit=32000)
+        lines=raw.split(b"\r\n")
+        valid=(code==200 and mime.startswith("text/calendar") and raw.startswith(b"BEGIN:VCALENDAR\r\n")
+               and raw.endswith(b"END:VCALENDAR\r\n") and lines.count(b"BEGIN:VEVENT")==1
+               and sum(line.startswith((b"DTSTART:",b"DTSTART;VALUE=DATE:")) for line in lines)==1
+               and all(len(line)<=75 for line in lines)
+               and not any(line.startswith((b"METHOD:",b"ATTENDEE",b"BEGIN:VALARM")) for line in lines))
+        summary["calendar_sample"]={"path":path,"http":code,"valid":valid}
+        if not valid:chosen["findings"].append("Public deadline download failed")
+    for r in pages:
+        if not (r["reader"]["list"] and r["reader"]["correction"] and (r not in articles or r["reader"]["discussion"])):
+            r["findings"].append("Missing reader action on published detail page")
+    return summary
+
+
 def inspect(path):
     try:
         code,raw,mime,redirect=get(path)
@@ -276,6 +322,7 @@ def inspect(path):
             if redirect:row["redirect"]=public_route(redirect,BASE+path) or "non-public redirect"
             return row
         p=Document(raw.decode("utf-8","replace"));row["findings"]=document_findings(path,p);row["targets"]=p.targets
+        if p.saved_list or p.reader_paths:row["reader"]=reader_observation(path,p)
         row["links"]=sorted({r for href in p.links if (r:=public_route(href,BASE+path)) is not None})
         img=set()
         for image in p.images:
@@ -333,11 +380,13 @@ def main():
         images.update({"/assets/images/social-default.png?v=20261205wn","/assets/images/social-default.png","/assets/images/icon-source.png","/assets/images/brand-lockup.webp"})
         if len(images)>MAX_IMAGES:sitemap_findings.append({"path":"/assets/images","findings":["Image audit cap exceeded; incomplete inventory"]})
         image_rows=list(pool.map(inspect_image,sorted(images)[:MAX_IMAGES]))
+    reader=check_reader_publication(rows) if os.getenv("PUBLIC_AUDIT_MODE")=="production" else {}
     incoming={}
     for row in rows:
         for link in row.get("links",[]):incoming.setdefault(link,[]).append(row["path"])
     findings=[{"path":r["path"],"findings":r["findings"],"http":r.get("http"),"linked_from":sorted(set(incoming.get(r["path"],[]))),"in_sitemap":r["path"] in sitemap_urls} for r in rows+image_rows+sitemap_findings if r["findings"]]
     summary={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"mode":os.getenv("PUBLIC_AUDIT_MODE","manual"),"candidate_or_deployed_revision":os.getenv("PUBLIC_AUDIT_REVISION"),"pages":len(rows),"worksheet_downloads":sum(r.get("kind")=="download" for r in rows),"sitemap_pages":len(sitemap_urls),"images":len(image_rows),"uninspected_discovered_pages":len(pending),"findings":findings}
+    summary["reader_tools"] = reader
     summary["booking_aliases"] = booking_alias_observations(summary["mode"])
     out=Path(os.environ["PUBLIC_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({**summary,"page_records":rows,"image_records":image_rows},indent=2)+"\n")
