@@ -8,11 +8,16 @@ let view=present(snapshot,Date.parse('2026-12-31T21:00:01Z'));assert.equal(view.
 assert.equal(present(snapshot,now+151000).now,null);assert.equal(present({...snapshot,now:0},now).now,0);assert.equal(present({...snapshot,now:'4'},now).now,null);assert.equal(present({...snapshot,enabled:false},now).month,null);assert.deepEqual(present(snapshot,now),present(snapshot,now),'Polling must not increment totals.');
 const php=fs.readFileSync(require.resolve('../views/partials_google_tag.php'),'utf8');
 let source='(function(){'+php.split('(function(){')[1].split('})();')[0]+'})();';
+// Render the escaped script URL separately from the three JSON expressions.
+source=source.replace('<?=e($ga4)?>','G-FIXTURE');
 const values=[JSON.stringify('G-FIXTURE'),JSON.stringify({page_location:'https://example.org/',page_title:'Fixture'}),JSON.stringify(['fixture'])];let at=0;source=source.replace(/<\?=[\s\S]*?\?>/g,()=>values[at++]);
+assert.equal(at,values.length,'All PHP JSON slots have a fixture value');
+const scripts=[];
 let clock=100000,choice='necessary';const events=[];
 class Clock extends Date{static now(){return clock;}}
-const context={window:{},document:{visibilityState:'visible',referrer:''},localStorage:{getItem:()=>choice},gtag:(...a)=>events.push(a),Date:Clock,URL,Set};
+const context={window:{},document:{createElement(kind){assert.equal(kind,'script');return {};},head:{appendChild(tag){scripts.push(tag.src);}},visibilityState:'visible',referrer:''},localStorage:{getItem:()=>choice},gtag:(...a)=>events.push(a),Date:Clock,URL,Set};
 vm.runInNewContext(source,context);
+assert.deepEqual(scripts,[],'Necessary-only visits must not download the analytics library');
 const presenceEvents=()=>events.filter(e=>e[0]==='event'&&e[1]==='wn_live_presence');
 assert.equal(context.window.wkAnalytics.presence(),false);assert.equal(presenceEvents().length,0);
 context.window.wkAnalytics.setConsent('analytics');assert.equal(context.window.wkAnalytics.presence(),true);assert.equal(presenceEvents().length,1);assert.equal(presenceEvents()[0][2].send_to,'G-FIXTURE');
@@ -21,4 +26,5 @@ clock+=30000;context.document.visibilityState='hidden';assert.equal(context.wind
 context.document.visibilityState='visible';assert.equal(context.window.wkAnalytics.presence(),true);
 clock+=30000;context.window.wkAnalytics.setConsent('necessary');assert.equal(context.window.wkAnalytics.presence(),false,'Revoking consent stops presence events');
 assert.equal(presenceEvents().length,2);
+assert.deepEqual(scripts,['https://www.googletagmanager.com/gtag/js?id=G-FIXTURE'],'Consent loads the configured library once');
 console.log('PASS: live display, independent totals, month/year rollover, stale-data expiry, consent, hidden tabs and heartbeat deduplication.');
