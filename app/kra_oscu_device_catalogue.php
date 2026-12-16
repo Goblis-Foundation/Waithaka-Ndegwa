@@ -62,7 +62,8 @@ function wn_oscu_mapping_code(array $cache,string $group,string $code):array{
     if(!is_array($g)||($g['code']??null)!==$group||($g['active']??null)!=='Y'||
         !is_array($d)||($d['code']??null)!==$code||($d['active']??null)!=='Y')
         throw new InvalidArgumentException('Selected reference code is absent or inactive.');
-    return ['group'=>$group,'code'=>$code,'label'=>wn_kra_catalogue_name($d['label']??null,60)];
+    return ['group'=>$group,'group_label'=>wn_kra_catalogue_name($g['label']??null,60),
+        'code'=>$code,'label'=>wn_kra_catalogue_name($d['label']??null,60)];
 }
 function wn_oscu_review_mapping(array $cache,string $scope,array $selection):array{
     if(($cache['schema']??null)!==1||($cache['environment']??null)!=='sandbox'||($cache['scope']??null)!==$scope||
@@ -87,7 +88,11 @@ function wn_oscu_review_mapping(array $cache,string $scope,array $selection):arr
     }
     $groups=array_column($taxonomy,'group');
     if(count(array_unique($groups))!==4)throw new InvalidArgumentException('Review distinct reference code groups for their intended roles.');
-    $catalogueTax=$row['tax_code']??null;
+    // A missing field does not establish an explicitly retained null value.
+    if(!array_key_exists('tax_code',$row)||!array_key_exists('major_target',$row))
+        throw new InvalidArgumentException('Review the complete retained classification.');
+    $catalogueTax=wn_kra_catalogue_code($row['tax_code'],5,true);
+    $majorTarget=wn_kra_catalogue_flag($row['major_target'],true);
     if($catalogueTax!==null&&$catalogueTax!==$taxonomy['tax_type']['code'])
         throw new InvalidArgumentException('Selected tax code conflicts with the retained classification. Review independently.');
     $cursors=[];
@@ -97,7 +102,8 @@ function wn_oscu_review_mapping(array $cache,string $scope,array $selection):arr
         $cursors[$stream]=$cursor;
     }
     $snapshot=['environment'=>'sandbox','scope'=>$scope,'line_digest'=>$source,'cursors'=>$cursors,
-        'classification'=>['code'=>$item,'label'=>wn_kra_catalogue_name($row['label']??null,200),'level'=>$level,'tax_code'=>$catalogueTax],
+        'classification'=>['code'=>$item,'label'=>wn_kra_catalogue_name($row['label']??null,200),
+            'level'=>$level,'tax_code'=>$catalogueTax,'major_target'=>$majorTarget],
         'selection'=>$taxonomy,'evidence'=>$evidence,'state'=>'reviewed_sandbox_mapping_only'];
     $snapshot['digest']=hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
     return $snapshot;

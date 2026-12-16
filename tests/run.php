@@ -324,6 +324,7 @@ try {
                   'communication_unit.php'=>'Availability, DST and notification boundaries','booking_public_alias_unit.php'=>'Permanent organisation booking identity and fail-closed link routing',
                   'support_receipts_unit.php'=>'Individual and institution receipt identity',
                   'workspace_reports_unit.php'=>'Private reports, weekly routines and booking review gates',
+                  'document_image_review_unit.php'=>'Private comparison of verified image originals',
                   'document_pdf_unit.php'=>'Native branded PDF rendering and signature boundaries',
                   'planner_unit.php'=>'Daily program parsing, timezone, maps and trust boundaries',
                   'meetings_unit.php'=>'Meeting account, read permissions and join-link boundaries',

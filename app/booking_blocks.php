@@ -24,12 +24,44 @@ function booking_blocks_parse(mixed $rows): array {
     }
     $out=array_values($out);usort($out,static fn($a,$b)=>[$a['start'],$a['end']]<=>[$b['start'],$b['end']]);return $out;
 }
-function booking_blocks_revision(array $cfg): string {return hash('sha256',json_encode($cfg['travel_blocks']??[],JSON_THROW_ON_ERROR));}
+function booking_blocks_revision(array $cfg): string {
+    $rows=$cfg['travel_blocks']??[];
+    // Retain the old digest for installations without any linked imports.
+    if(isset($cfg['travel_revision']))$rows=[$cfg['travel_revision'],$rows];
+    return hash('sha256',json_encode($rows,JSON_THROW_ON_ERROR));
+}
 function booking_blocks_update(array $cfg,array $input): array {
     // Old forms do not silently remove blocks added after that form was opened.
     if(($input['travel_blocks_present']??'')!=='1')return $cfg;
     if(!is_string($input['travel_blocks_revision']??null)||!hash_equals(booking_blocks_revision($cfg),$input['travel_blocks_revision']))throw new RuntimeException('Travel or time-off blocks changed. Reload before saving.');
-    $cfg['travel_blocks']=booking_blocks_parse($input['travel_blocks']??[]);return $cfg;
+    $submitted=$input['travel_blocks']??[];
+    if(!is_array($submitted)||count($submitted)>20)throw new InvalidArgumentException('Review the saved time blocks.');
+    // Protected rows come only from the locked config. Never match a manual interval to a trip.
+    $linked=[];
+    foreach($cfg['travel_blocks']??[] as $index=>$row){
+        if(!isset($row['leg_ref']))continue;
+        $expected=['start'=>$row['start'],'end'=>$row['end'],'timezone'=>$row['timezone']];
+        $posted=$submitted[$index]??null;
+        if($posted!==null&&booking_blocks_parse([$posted])!==[$expected]){
+            throw new InvalidArgumentException('Review linked intervals in Travel or detach them before editing.');
+        }
+        unset($submitted[$index]);
+        if(($posted['detach']??'')==='1'){
+            $row=$expected;
+            $cfg['travel_revision']=bin2hex(random_bytes(16));
+        }
+        $linked[]=$row;
+    }
+    $manual=booking_blocks_parse($submitted);
+    if(count($manual)+count($linked)>20)throw new InvalidArgumentException('Use at most 20 time blocks.');
+    foreach($manual as $block)foreach($linked as $row){
+        if($block['start']===$row['start']&&$block['end']===$row['end']){
+            throw new InvalidArgumentException('This interval already belongs to a linked block.');
+        }
+    }
+    $cfg['travel_blocks']=array_merge($manual,$linked);
+    usort($cfg['travel_blocks'],static fn($a,$b)=>[$a['start'],$a['end']]<=>[$b['start'],$b['end']]);
+    return $cfg;
 }
 function booking_blocks_busy(array $cfg): array {
     $rows=$cfg['travel_blocks']??[];

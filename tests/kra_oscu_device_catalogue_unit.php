@@ -42,11 +42,22 @@ try{
     unset($missing['streams']['classifications']['rows']['k:00000100']);
     kdc_reject(fn()=>wn_oscu_review_mapping($missing,$scope,$selection),'Missing official classification cannot be reviewed');
     kdc_check(!wn_oscu_mapping_current($missing,$scope,$selection,$m),'Missing classification invalidates previous review');
-    foreach(['active'=>'N','tax_code'=>'T2','level'=>5,'label'=>'Renamed service'] as $field=>$value){
+    foreach(['active'=>'N','tax_code'=>'T2','level'=>5,'label'=>'Renamed service','major_target'=>'Y'] as $field=>$value){
         $revised=$cache;
         $revised['streams']['classifications']['rows']['k:00000100'][$field]=$value;
         kdc_check(!wn_oscu_mapping_current($revised,$scope,$selection,$m),'Changed classification invalidates review for '.$field);
     }
+    $renamed=$cache;
+    $renamed['streams']['codes']['rows']['k:P1']['label']='Renamed package group';
+    $updated=wn_oscu_review_mapping($renamed,$scope,$selection);
+    kdc_check($updated['digest']!==$m['digest']&&!wn_oscu_mapping_current($renamed,$scope,$selection,$m),'Changed group meaning requires a fresh review even at the same cursor.');
+    $incomplete=$cache;
+    unset($incomplete['streams']['classifications']['rows']['k:00000100']['major_target']);
+    kdc_check(!wn_oscu_mapping_current($incomplete,$scope,$selection,$m),'Omitted metadata cannot replace an explicit null.');
+    kdc_reject(fn()=>wn_oscu_review_mapping($cache,$scope,array_replace($selection,['evidence'=>"\u{00a0}\u{200b}"])),'A review needs visible evidence.');
+    $other=$cache;
+    $other['streams']['codes']['rows']['k:Q1']['details']['k:QQ']=['code'=>'QQ','active'=>'N','label'=>'Unselected'];
+    kdc_check(wn_oscu_mapping_current($other,$scope,$selection,$m),'A different detail at the same cursor is outside the selected snapshot.');
     foreach(['item_type','quantity_unit','package_unit','tax_type'] as $field){
         $incomplete=$selection;
         unset($incomplete[$field]);

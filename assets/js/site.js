@@ -5,7 +5,48 @@
 
   const menu=document.querySelector('[data-menu]');
   const nav=document.querySelector('[data-main-nav]');
-  if(menu&&nav){menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',open?'true':'false');menu.setAttribute('aria-label',open?'Close menu':'Open menu')});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open menu')}));addEventListener('resize',()=>{if(innerWidth>820){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open menu')}})}
+  if(menu&&nav){
+    const actions=menu.closest('.header-actions');
+    const compact=matchMedia('(max-width: 1180px)');
+    function expand(open){
+      nav.classList.toggle('open',open);
+      menu.setAttribute('aria-expanded',String(open));
+      menu.setAttribute('aria-label',open?'Close menu':'Open menu');
+    }
+    // Keep native Tab order. On a compact header the disclosed links follow
+    // their button. On a wide header they precede Search and Book time.
+    function arrange(){
+      const focused=document.activeElement;
+      const wasLink=nav.contains(focused);
+      expand(false);
+      if(!actions||actions.parentElement!==nav.parentElement)return;
+      if(compact.matches){
+        actions.after(nav);
+        if(wasLink)menu.focus({preventScroll:true});
+      }else{
+        if(nav.nextElementSibling!==actions)actions.before(nav);
+        if(wasLink||focused===menu){
+          const target=wasLink&&focused.getClientRects().length?focused:nav.querySelector('a[href]');
+          target?.focus({preventScroll:true});
+        }
+      }
+    }
+    arrange();
+    compact.addEventListener('change',arrange);
+    menu.addEventListener('click',()=>expand(!nav.classList.contains('open')));
+    nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>expand(false)));
+    function dismissOutside(event){
+      if(nav.classList.contains('open')&&!nav.contains(event.target)&&!menu.contains(event.target))expand(false);
+    }
+    document.addEventListener('focusin',dismissOutside);
+    document.addEventListener('click',dismissOutside);
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&!event.isComposing&&nav.classList.contains('open')){
+        expand(false);
+        menu.focus();
+      }
+    });
+  }
 
   document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.copy||location.href);const old=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=old,1200)}catch(e){}}));
 
@@ -76,7 +117,7 @@
   if(filter)addEventListener('keydown',e=>{const t=(document.activeElement?.tagName||'').toLowerCase();if(e.key==='/'&&!['input','textarea','select'].includes(t)){e.preventDefault();filter.focus()}});
 })();
 
-(()=>{document.querySelectorAll('[data-native-share]').forEach(button=>{if(!navigator.share)return;button.hidden=false;button.addEventListener('click',async()=>{try{await navigator.share({title:button.dataset.shareTitle||document.title,url:document.querySelector('link[rel=canonical]')?.href||location.href});}catch(error){if(error.name!=='AbortError')button.textContent='Use a share link below';}});});const menu=document.querySelector('[data-menu]'),nav=document.querySelector('[data-main-nav]');document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav?.classList.contains('open')){nav.classList.remove('open');menu?.setAttribute('aria-expanded','false');menu?.setAttribute('aria-label','Open menu');menu?.focus();}});})();
+(()=>{document.querySelectorAll('[data-native-share]').forEach(button=>{if(!navigator.share)return;button.hidden=false;button.addEventListener('click',async()=>{try{await navigator.share({title:button.dataset.shareTitle||document.title,url:document.querySelector('link[rel=canonical]')?.href||location.href});}catch(error){if(error.name!=='AbortError')button.textContent='Use a share link below';}});});})();
 
 // Public, consented projection only; no receipt tokens or payer metadata in the response.
 document.querySelectorAll('[data-support-feed]').forEach(feed=>{

@@ -13,7 +13,8 @@ function wn_kra_catalogue_code(mixed $v,int $max,bool $nullable=false): ?string 
     return $v;
 }
 function wn_kra_catalogue_name(mixed $v,int $max): string {
-    if(!is_string($v)||trim($v)===''||mb_strlen($v,'UTF-8')>$max||preg_match('/[\x00-\x1f\x7f<>]/u',$v)!==0)
+    if(!is_string($v)||mb_strlen($v,'UTF-8')>$max||preg_match('/[\x00-\x1f\x7f<>]/u',$v)!==0||
+        preg_match('/[\p{L}\p{N}\p{P}\p{S}]/u',$v)!==1)
         throw new RuntimeException('Invalid reference label.');
     return $v;
 }
@@ -67,18 +68,58 @@ function wn_kra_catalogue_batch(string $operation,array $response): array {
     $data=json_decode($response['body'],true,64,JSON_THROW_ON_ERROR);
     if(!is_array($data)||!wn_oscu_sandbox_date($data['resultDt']??null))throw new RuntimeException('Catalogue timestamp missing.');
     $result=$data['resultCd']??null;
+    foreach($ops as $name=>$spec){
+        if($name!==$operation&&isset($data['data'][$spec['list']]))
+            throw new RuntimeException('Mixed reference streams require review.');
+    }
     $list=$data['data'][$ops[$operation]['list']]??null;
     if($result==='001'){
         if($list!==null&&$list!==[])throw new RuntimeException('Conflicting empty-result response.');
         // No result is not a complete catalogue and does not authorize deletion or cursor advancement.
-        return ['result'=>'001','timestamp'=>$data['resultDt'],'rows'=>[]];
+        return ['operation'=>$operation,'result'=>'001','timestamp'=>$data['resultDt'],'rows'=>[]];
     }
     if($result!=='000'||!is_array($list))throw new RuntimeException('Catalogue reference retrieval not accepted.');
     wn_oscu_sandbox_receipt($operation,$response);
-    return ['result'=>'000','timestamp'=>$data['resultDt'],'rows'=>wn_kra_catalogue_rows($operation,$list)];
+    return ['operation'=>$operation,'result'=>'000','timestamp'=>$data['resultDt'],'rows'=>wn_kra_catalogue_rows($operation,$list)];
 }
 function wn_kra_catalogue_empty(string $scope): array {
     return ['schema'=>1,'scope'=>$scope,'environment'=>'sandbox','streams'=>[]];
+}
+/** A retained cursor is meaningful only with its matching normalized rows.
+ * Validate each stream before another delta, including the unrequested one.
+ * Do not repair a partial or corrupt local file by overwriting it. */
+function wn_kra_catalogue_validate(array $cache,string $scope): void {
+    if(count($cache)!==4||($cache['schema']??null)!==1||($cache['scope']??null)!==$scope||
+        ($cache['environment']??null)!=='sandbox'||!is_array($cache['streams']??null))
+        throw new RuntimeException('Catalogue identity mismatch.');
+    foreach($cache['streams'] as $operation=>$stream){
+        if(!isset(wn_oscu_sandbox_operations()[$operation])||!is_array($stream)||count($stream)!==3||
+            !wn_oscu_sandbox_date($stream['cursor']??null)||($stream['coverage']??null)!=='partial_or_unverified'||
+            !is_array($stream['rows']??null)||!$stream['rows']||count($stream['rows'])>100000)
+            throw new RuntimeException('Retained reference stream needs review.');
+        foreach($stream['rows'] as $key=>$row){
+            if(!is_array($row)||$key!=='k:'.wn_kra_catalogue_code($row['code']??null,$operation==='codes'?2:10))
+                throw new RuntimeException('Retained reference identity mismatch.');
+            wn_kra_catalogue_flag($row['active']??null);
+            wn_kra_catalogue_name($row['label']??null,$operation==='codes'?60:200);
+            if($operation==='classifications'){
+                if(count($row)!==6||!is_int($row['level']??null)||$row['level']<1||$row['level']>99||
+                    !array_key_exists('tax_code',$row)||!array_key_exists('major_target',$row))
+                    throw new RuntimeException('Retained classification needs review.');
+                wn_kra_catalogue_code($row['tax_code'],5,true);
+                wn_kra_catalogue_flag($row['major_target'],true);
+                continue;
+            }
+            if(count($row)!==4||!is_array($row['details']??null)||count($row['details'])>100000)
+                throw new RuntimeException('Retained reference group needs review.');
+            foreach($row['details'] as $detailKey=>$detail){
+                if(!is_array($detail)||count($detail)!==3||$detailKey!=='k:'.wn_kra_catalogue_code($detail['code']??null,5))
+                    throw new RuntimeException('Retained detail identity mismatch.');
+                wn_kra_catalogue_name($detail['label']??null,60);
+                wn_kra_catalogue_flag($detail['active']??null);
+            }
+        }
+    }
 }
 /** The exact prior cursor is required. Omitted rows are not deletions. Preserve
  * inactive entries for review, and do not assert full coverage from a delta. */
@@ -89,6 +130,9 @@ function wn_kra_catalogue_apply(array $cache,string $scope,string $operation,str
     $prior=$cache['streams'][$operation]??null;
     if($prior!==null&&(!is_array($prior)||($prior['cursor']??null)!==$since||!is_array($prior['rows']??null)))
         throw new RuntimeException('Catalogue cursor changed; inspect the retained state before another request.');
+    if(($batch['operation']??null)!==$operation||!is_array($batch['rows']??null)||
+        !in_array($batch['result']??null,['000','001'],true)||($batch['result']==='001'&&$batch['rows']!==[]))
+        throw new RuntimeException('Reference batch does not match the requested stream or result.');
     if(!wn_oscu_sandbox_date($batch['timestamp']??null)||strcmp($batch['timestamp'],$since)<0)
         throw new RuntimeException('Provider timestamp precedes the request cursor.');
     $rows=$prior['rows']??[];
@@ -132,8 +176,8 @@ function wn_kra_catalogue_load(string $path,string $scope): array {
     $raw=file_get_contents($path);
     if($raw===false)throw new RuntimeException('Catalogue read failed.');
     $cache=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
-    if(!is_array($cache)||($cache['schema']??null)!==1||($cache['scope']??null)!==$scope||
-        ($cache['environment']??null)!=='sandbox'||!is_array($cache['streams']??null))throw new RuntimeException('Catalogue identity mismatch.');
+    if(!is_array($cache))throw new RuntimeException('Catalogue identity mismatch.');
+    wn_kra_catalogue_validate($cache,$scope);
     return $cache;
 }
 /** Check normalized values before JSON escaping, including slash or quote-bearing keys. */
@@ -147,6 +191,7 @@ function wn_kra_catalogue_contains_secret(mixed $value,array $secrets): bool {
     return false;
 }
 function wn_kra_catalogue_write(string $path,array $cache,array $config): void {
+    wn_kra_catalogue_validate($cache,wn_kra_catalogue_scope($config));
     $raw=json_encode($cache,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
     if(strlen($raw)>32*1024*1024||wn_kra_catalogue_contains_secret($cache,[$config['key'],$config['pin']]))
         throw new RuntimeException('Catalogue cannot be retained safely.');

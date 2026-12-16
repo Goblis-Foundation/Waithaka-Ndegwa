@@ -19,14 +19,22 @@ def git(*args: str) -> bytes:
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
+# Keep build inputs and operator examples in the source archive only.
+SOURCE_ONLY = frozenset({
+    ".env.example", "app/config.example.php", "app/brand_assets.php",
+    "assets/images/articles/nairobi-sewage/README.md",
+})
+
 def runtime_file(path: str) -> bool:
+    if path in SOURCE_ONLY:
+        return False
     # Prevent retired source artifacts from re-entering an immutable runtime bundle.
     if (path.startswith('assets/images/journey/early-learning') and path.endswith('.webp')) or path in {'views/editorial/resource.php', 'views/ubunifu_events.php', 'views/ubunifu_public_catalogue.php'}:
         return False
     top = path.split("/", 1)[0]
     if top in {"app", "assets", "views", ".ebextensions", ".platform"}:
         return True
-    if path in {"bin/community-channels.php", "index.php", ".htaccess", "composer.json", "composer.lock", "manifest.webmanifest", "writer.webmanifest", "sw.js", "offline.html", ".env.example"} or path in STORAGE_MARKERS:
+    if path in {"bin/community-channels.php", "index.php", ".htaccess", "composer.json", "composer.lock", "manifest.webmanifest", "writer.webmanifest", "sw.js", "offline.html"} or path in STORAGE_MARKERS:
         return True
     if path in {"bin/article-groups-migrate.php", "bin/publish-inaugural-article.php", "bin/publish-social-enterprise-weekly-20261106.php", "bin/import-linkedin-article-summaries-20261106.php", "bin/import-country-opportunities-batch2-20261106.php", "bin/import-country-opportunities-batch3-20261106.php", "bin/import-country-opportunities-batch4-20261106.php", "bin/import-country-opportunities-batch5-20261106.php", "bin/import-country-opportunities-batch6-20261107.php", "bin/import-country-opportunities-batch7-20261107.php", "bin/publish-ev-biofuels-article.php", "bin/publish-nairobi-sewage-article.php", "bin/publish-tanzania-railways-vision-2050.php", "bin/publish-africas-fintechs-are-becoming-banks.php", "bin/publish-ubunifu-personal-opportunities-20261205.php", "bin/publish-personalized-source-articles.php", "bin/remove-legacy-article-logo.php", "bin/owner-identity-alias.php", "bin/module-audit-migrate.php", "bin/message-trash-migrate.php", "bin/migrate.php", "bin/worker.php", "bin/create-writer.php", "bin/fresh-bootstrap.php", "bin/google-workspace-migrate.php", "bin/founder-story-migrate.php", "bin/culture-topic.php", "bin/google-mcp.php", "bin/meta-mcp.php"}:
         return True

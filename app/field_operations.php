@@ -254,11 +254,16 @@ function field_dispatch(string $path):bool {
   $action=$_POST['action']??'';$id=$record['id']??'';
   if($action==='create')$record=field_create($uid,$kind,$_POST);
   elseif($action==='leg'&&$kind==='trip'&&$record)$record=field_leg_add($uid,$id,$_POST);
-  elseif($action==='block-leg'&&$kind==='trip'&&$record){
+  elseif(in_array($action,['block-leg','remove-block','replace-block'],true)&&$kind==='trip'&&$record){
    try{field_leg_block_save($uid,$id,$_POST);}
    catch(InvalidArgumentException $e){throw $e;}
    catch(Throwable){throw new RuntimeException('Availability could not be verified. Reload your journey and review the saved blocks.');}
-   flash('success','Time blocked for website bookings. Existing reservations and calendars are unchanged.');
+   $message=match($action){
+    'remove-block'=>'Booking block removed. The previous interval may be available again.',
+    'replace-block'=>'Booking block updated to match the journey.',
+    default=>'Time blocked for website bookings.'
+   };
+   flash('success',$message.' Existing reservations and calendars are unchanged.');
    redirect(url($path.'?id='.$id));
   }
   elseif($action==='calendar'&&$kind==='trip'&&$record){field_calendar_handoff($uid,$id,$_POST);flash('success','Local programme handoff recorded. Review the existing item and any overlap. No invitation or booking change was made.');redirect(url($path.'?id='.$id));}

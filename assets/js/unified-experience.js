@@ -30,11 +30,60 @@
  // One task launcher from the existing navigation. It never invents grant-dependent actions.
  const sidebar=document.querySelector('.workspace-auth .workspace-nav');
  if(sidebar&&typeof HTMLDialogElement!=='undefined'){
-  const links=Array.from(sidebar.querySelectorAll('a[data-workspace-link]')).map(a=>({name:a.textContent.trim(),href:a.href,group:a.closest('details')?.querySelector('summary')?.textContent.trim()||'Workspace'})).filter(a=>{try{const u=new URL(a.href);return u.origin===location.origin&&u.pathname.startsWith('/write')&&!/token|secret|code=/i.test(u.search);}catch(_){return false;}});
-  const launcher=button('Find a workspace · Ctrl/Cmd + K','wbtn ux-command-button');document.querySelector('.workspace-top-actions')?.prepend(launcher);
-  const d=dialog('Find a workspace'),input=make('input'),results=make('div',undefined,'ux-command-results'),status=make('p','', 'ux-muted');input.type='search';input.placeholder='Writing, mail, meetings, connections…';input.setAttribute('aria-label','Search workspace destinations');status.setAttribute('role','status');d.append(input,results,status);
-  function draw(){const q=input.value.toLocaleLowerCase().trim();const found=links.filter(l=>(l.name+' '+l.group).toLocaleLowerCase().includes(q));results.replaceChildren();for(const l of found){const a=make('a',undefined,'ux-command-result');a.href=l.href;a.append(make('strong',l.name),make('small',l.group));results.append(a);}status.textContent=found.length+' destinations. Choose one to open it.';}
-  function open(){input.value='';draw();d.showModal();input.focus();}launcher.addEventListener('click',open);input.addEventListener('input',draw);input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();results.querySelector('a')?.focus();}});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(d.open)d.close();else open();}});
+  const links=Array.from(sidebar.querySelectorAll('a[data-workspace-link]')).flatMap(a=>{
+   let u;
+   try{u=new URL(a.href);}catch{return [];}
+   if(u.origin!==location.origin||u.username||u.password||!/^\/(?:write|portal)(?:\/|$)/.test(u.pathname))return [];
+   if(u.search&&!(u.search==='?tab=content'&&/^\/(?:write|portal)\/communication$/.test(u.pathname)))return [];
+   return [{name:a.textContent.trim(),href:u.href,group:a.closest('details')?.querySelector('summary')?.textContent.trim()||'Workspace'}];
+  });
+  const launcher=button('Find a workspace · Ctrl/Cmd + K','wbtn ux-command-button');
+  launcher.setAttribute('aria-haspopup','dialog');
+  launcher.setAttribute('aria-keyshortcuts','Control+k Meta+k');
+  document.querySelector('.workspace-top-actions')?.prepend(launcher);
+  const d=dialog('Find a workspace'),input=make('input'),results=make('div',undefined,'ux-command-results'),status=make('p','', 'ux-muted');
+  d.dataset.workspacePicker='';
+  input.type='search';input.maxLength=160;input.autocomplete='off';input.spellcheck=false;
+  input.placeholder='Writing, mail, meetings, connections…';
+  input.setAttribute('aria-label','Search workspace destinations');status.setAttribute('role','status');d.append(input,results,status);
+  function draw(){
+   const words=input.value.toLocaleLowerCase().trim().split(/\s+/);
+   const found=links.filter(l=>words.every(word=>(l.name+' '+l.group).toLocaleLowerCase().includes(word)));
+   results.replaceChildren();
+   for(const l of found){
+    const a=make('a',undefined,'ux-command-result');a.href=l.href;
+    a.append(make('strong',l.name),make('small',l.group));results.append(a);
+   }
+   status.textContent=found.length?found.length+(found.length===1?' destination.':' destinations.')+' Use the arrow keys to move and Enter to open.':'No matching workspace.';
+  }
+  // A close event can arrive after a rapid reopen. Reset before every new session.
+  function resetPicker(){
+   input.value='';results.replaceChildren();
+   d.dispatchEvent(new Event('workspace-reset'));
+  }
+  function open(){resetPicker();draw();d.showModal();input.focus();}
+  launcher.addEventListener('click',open);
+  input.addEventListener('input',draw);
+  d.addEventListener('close',()=>{if(!d.open)resetPicker();});
+  d.addEventListener('keydown',e=>{
+   if(e.isComposing||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+   const options=Array.from(results.querySelectorAll('a')),i=options.indexOf(e.target);
+   if(!options.length||i===-1&&e.target!==input)return;
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    if(e.key==='ArrowUp'&&i===0)input.focus();
+    else options[e.key==='ArrowDown'?(i+1)%options.length:i<0?options.length-1:i-1].focus();
+   }else if(i>=0&&(e.key==='Home'||e.key==='End')){
+    e.preventDefault();options[e.key==='Home'?0:options.length-1].focus();
+   }else if(e.target===input&&e.key==='Enter'&&input.value.trim()&&options.length===1){
+    e.preventDefault();options[0].click();
+   }
+  });
+  document.addEventListener('keydown',e=>{
+   if(e.defaultPrevented||e.isComposing||e.shiftKey||e.altKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k')return;
+   if(!d.open&&document.querySelector('dialog[open]'))return;
+   e.preventDefault();if(d.open)d.close();else open();
+  });
  }
  // Public journey chooser retains all original crawlable links without JavaScript.
  const intents=document.querySelector('[data-ux-intents]');if(intents){intents.hidden=false;intents.addEventListener('click',e=>{const b=e.target.closest('[data-ux-intent]');if(!b)return;const key=b.dataset.uxIntent;let n=0;document.querySelectorAll('[data-ux-journey]').forEach(card=>{card.hidden=key!=='all'&&card.dataset.uxJourney!==key;if(!card.hidden)n++;});intents.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===b)));const status=document.querySelector('[data-ux-intent-status]');if(status)status.textContent=n+' journeys shown. Your selection does not submit or enrol you.';});}
@@ -60,7 +109,7 @@
  // Long forms get local completion and review assistance. We leave original submit buttons,
  // names, server validation, consent, draft saves and existing specialised wizards untouched.
  document.querySelectorAll('form[method="post"]').forEach(form=>{
-  if(/\/write\/(?:integration|connections|security|account|google|microsoft|booking-mailboxes)(?:\/|$)/.test(location.pathname)||form.matches('[data-promote-form],[data-no-form-assist]')||form.querySelector('input[type="password"],input[name*="secret"],input[name*="api_key"]')||form.matches('[data-autosave],[data-editor-form]')||form.querySelector('[contenteditable="true"]'))return;
+  if(/\/(?:write|portal)\/(?:integration|connections|security|account|google|microsoft|booking-mailboxes)(?:\/|$)/.test(location.pathname)||form.matches('[data-promote-form],[data-no-form-assist]')||form.querySelector('input[type="password"],input[name*="secret"],input[name*="api_key"]')||form.matches('[data-autosave],[data-editor-form]')||form.querySelector('[contenteditable="true"]'))return;
   const inputs=Array.from(form.querySelectorAll('input,select,textarea')).filter(el=>!['hidden','submit','button'].includes(el.type)&&!secret(el));
   if(inputs.length<7||form.querySelector('.ux-form-assist'))return;
   const bar=make('div',undefined,'ux-form-assist'),progress=make('p','', 'ux-form-progress'),review=button('Review my entries','ux-button');progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');bar.append(progress,review);form.prepend(bar);

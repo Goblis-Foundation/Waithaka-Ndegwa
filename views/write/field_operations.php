@@ -21,7 +21,37 @@ $legFields=static function(array $leg)use($select,$local,$zone):void{?>
 <div class="field-grid">
 <section class="program-card"><h2><?=$isTrip?'Saved journeys':'Production briefs'?></h2><p class="program-meta">Owner-only encrypted records. Archived records remain available.</p>
 <?php if(!$fieldRows):?><p>No saved records yet.</p><?php endif;?>
-<?php foreach($fieldRows as$row):?><div class="field-list-row"><a href="<?=url($base.'?id='.$row['id'])?>" <?=($r['id']??'')===$row['id']?'aria-current="page"':''?>><?=e($row['title'])?></a><small><?=e(portfolio_label($row))?> · <?=$row['archived']?'Archived':($isTrip?count($row['legs']).' legs':'Private plan')?></small></div><?php endforeach;?>
+<?php
+$blockCfg=null;
+$blockCounts=[];
+if($isTrip&&$fieldRows){
+    try{
+        $blockCfg=comm_config();
+        if(array_column($blockCfg['travel_blocks']??[],'leg_ref')){
+            booking_blocks_busy($blockCfg);
+            foreach($fieldRows as $row){
+                foreach($row['legs'] as $candidate){
+                    $match=field_linked_block($fieldUid,$row,$candidate['id'],$blockCfg);
+                    if(!$match)continue;
+                    $key=$row['id'];
+                    $blockCounts[$key]??=['all'=>0,'review'=>0];
+                    $blockCounts[$key]['all']++;
+                    if($match['state']!=='current')$blockCounts[$key]['review']++;
+                }
+            }
+        }
+    }catch(Throwable){
+        $blockCfg=null;
+        $blockCounts=[];
+        ?><p role="status">Linked booking blocks could not be checked. Review Availability before changing any times.</p><?php
+    }
+}
+?>
+<?php foreach($fieldRows as$row):?><div class="field-list-row"><a href="<?=url($base.'?id='.$row['id'])?>" <?=($r['id']??'')===$row['id']?'aria-current="page"':''?>><?=e($row['title'])?></a><small><?=e(portfolio_label($row))?> · <?=$row['archived']?'Archived':($isTrip?count($row['legs']).' legs':'Private plan')?></small>
+<?php if($counts=$blockCounts[$row['id']]??null):?>
+<small><?=$counts['all']?> linked booking <?=$counts['all']===1?'block':'blocks'?>
+<?php if($counts['review']):?> · <strong><?=$counts['review']?> to review</strong><?php endif;?></small>
+<?php endif;?></div><?php endforeach;?>
 <a class="wbtn" href="<?=url($base)?>">New <?=$isTrip?'journey':'production brief'?></a></section>
 <section class="program-card program-editor"><h2><?=$isTrip?'Plan a journey':'Plan a production'?></h2>
 <form method="post" action="<?=url($base)?>"><?=csrf_field()?><input type="hidden" name="action" value="create"><input type="hidden" name="request_id" value="<?=bin2hex(random_bytes(16))?>">
@@ -40,32 +70,63 @@ $legFields=static function(array $leg)use($select,$local,$zone):void{?>
 <?php
 $blockNow=time();
 $blockReviews=[];
-if(!$r['archived']&&$r['legs']){
+$linkedReviews=[];
+if($r['legs']&&$blockCfg){
     try{
-        $blockCfg=comm_config();
         $reservations=comm_records('booking');
         foreach($r['legs'] as $candidate){
-            if(!empty($candidate['cancelled'])||$candidate['start']<=$blockNow)continue;
-            $blockReviews[$candidate['id']]=field_leg_block_review($fieldUid,$r,$candidate['id'],$blockCfg,$reservations,$blockNow);
+            $key=$candidate['id'];
+            $link=field_link_review($fieldUid,$r,$key,$blockCfg,$reservations,$blockNow);
+            if($link){
+                $linkedReviews[$key]=$link;
+                if($link['replacement'])$blockReviews[$key]=$link['replacement'];
+            }elseif(!$r['archived']&&empty($candidate['cancelled'])&&$candidate['start']>$blockNow){
+                $blockReviews[$key]=field_leg_block_review($fieldUid,$r,$key,$blockCfg,$reservations,$blockNow);
+            }
         }
-    }catch(Throwable){$blockReviews=[];}
+    }catch(Throwable){
+        $blockReviews=[];
+        $linkedReviews=[];
+        ?><p role="status">Booking review unavailable. Check your saved blocks before making changes.</p><?php
+    }
     unset($blockCfg,$reservations);
 }
 ?>
-<?php if($r['legs']):?><p class="program-meta">Booking blocks remain independent after you save them. If you revise, cancel or archive a journey, review your <a href="<?=url('/write/communication?tab=availability')?>">saved availability</a> separately.</p><?php endif;?>
+<?php if($r['legs']):?><p class="program-meta">Linked blocks stay in place until you confirm a change. Review manual blocks and earlier one-time copies separately in <a href="<?=url('/write/communication?tab=availability')?>">Availability</a>.</p><?php endif;?>
 <div class="field-legs"><?php $previous=null;foreach($r['legs']as$leg):$calendar=[];$calendarError=false;try{$calendar=field_calendar_read($fieldUid,$r,$leg);}catch(Throwable){$calendarError=true;}$cancelled=!empty($leg['cancelled']);$gap=$previous===null||$cancelled?null:$leg['start']-$previous['end'];?>
 <article class="field-leg"><div class="field-leg-top"><span><?=e(field_types()[$leg['mode']])?></span><span><?=e($cancelled?'Cancelled locally · operator cancellation not verified':($leg['state']==='operator_confirmed'?'Owner checked with operator':'Planned · not verified'))?></span></div><h3><?=e($leg['origin'])?> → <?=e($leg['destination'])?></h3><div class="field-leg-times"><div><small>Departure</small><strong><?=e(field_time($leg['start'],$leg['from_zone']))?></strong><span><?=e($leg['from_zone'])?></span></div><div><small>Arrival</small><strong><?=e(field_time($leg['end'],$leg['to_zone']))?></strong><span><?=e($leg['to_zone'])?></span></div></div>
 <p>Scheduled duration: <?=intdiv($leg['end']-$leg['start'],3600)?>h <?=intdiv(($leg['end']-$leg['start'])%3600,60)?>m. <?=$gap===null?'':($gap<0?'Overlaps an earlier leg. Review timing.':'Gap from previous leg: '.intdiv($gap,3600).'h '.intdiv($gap%3600,60).'m; transfer feasibility not verified.')?></p>
 <?php if($leg['operator']!==''||$leg['service']!==''):?><p><?=e(trim($leg['operator'].' '.$leg['service']))?></p><?php endif;?><p><?=nl2br(e($leg['evidence']))?></p>
 <div class="program-actions"><?php if($map=field_map($leg)):?><a class="wbtn" href="<?=e($map)?>" target="_blank" rel="noopener noreferrer">Open route in Google Maps</a><?php endif;?>
 <?php if($calendarError):?><p>Existing programme handoff needs review.</p><?php elseif($calendar):?><a class="wbtn" href="<?=url('/write/program?date='.(new DateTimeImmutable('@'.($calendar['start']??$leg['start'])))->setTimezone(comm_zone($zone))->format('Y-m-d'))?>">Review programme day</a><span><?=e($calendar['same']?'Local programme item retained':'Local programme differs; review it independently')?> · <?=e($calendar['status'])?></span><?php elseif(!$r['archived']&&!$cancelled&&$leg['end']-$leg['start']<=7*86400):?><form method="post" action="<?=url($recordUrl)?>"><?php $recordForm('calendar',$r);?><input type="hidden" name="leg" value="<?=e($leg['id'])?>"><label class="field-check"><input type="checkbox" name="confirm" value="1" required> Add this exact interval to my private programme.</label><button class="wbtn">Add to programme</button></form><?php endif;?></div>
-<?php if(!$r['archived']&&!$cancelled&&$leg['start']>$blockNow):
+<?php
+$link=$linkedReviews[$leg['id']]??null;
+if($link):
+    $linkLabel=match($link['state']){
+        'archived'=>'Journey archived. The booking block remains in place.',
+        'cancelled'=>'Leg cancelled. The booking block remains in place.',
+        'moved'=>'Journey times changed. The original block still applies.',
+        'revised'=>'Leg details changed. The times still match.',
+        default=>'Linked booking block matches this leg.'
+    };
+?>
+<p><strong><?=e($linkLabel)?></strong> Saved interval <?=e(field_time($link['start'],'UTC'))?> – <?=e(field_time($link['end'],'UTC'))?>.</p>
+<?php if($link['overlaps']):?><p><?=$link['overlaps']?> existing website reservation overlaps. <a href="<?=url('/write/communication?tab=bookings')?>">Review reservations</a></p><?php endif;?>
+<details class="field-edit"><summary>Remove this linked booking block</summary>
+<form method="post" action="<?=url($recordUrl)?>">
+<?php $recordForm('remove-block',$r);?>
+<input type="hidden" name="leg" value="<?=e($leg['id'])?>">
+<input type="hidden" name="review" value="<?=e($link['remove'])?>">
+<label class="field-check"><input type="checkbox" name="confirm" value="1" required> Remove this block only. This time may reopen to new requests. Existing meetings stay unchanged.</label>
+<button class="wbtn">Remove linked block</button></form></details>
+<?php endif;?>
+<?php if($link?$link['replacement']:(!$r['archived']&&!$cancelled&&$leg['start']>$blockNow)):
     $review=$blockReviews[$leg['id']]??null;
     $labels=['open'=>'No saved block','partial'=>'Partly blocked','covered'=>'Already blocked','full'=>'20 blocks saved'];
 ?>
 <?php if(!$review):?><p role="status">Booking review unavailable. Check saved availability before blocking this leg.</p>
 <?php else:?><details class="field-edit">
-<summary>Website bookings · <?=e($labels[$review['state']])?> · <?=count($review['conflicts'])?> <?=count($review['conflicts'])===1?'overlap':'overlaps'?></summary>
+<summary><?=$link?'Review replacement':'Website bookings'?> · <?=e($labels[$review['state']])?> · <?=count($review['conflicts'])?> <?=count($review['conflicts'])===1?'overlap':'overlaps'?></summary>
 <p><?=e(field_time($leg['start'],'UTC'))?> – <?=e(field_time($leg['end'],'UTC'))?>. The booking buffer is <?=(int)$review['buffer']?> minutes on either side. This review excludes external calendars.</p>
 <?php if($review['conflicts']):?>
 <?php if(count($review['conflicts'])>5):?><p>Showing the first five overlaps. Review all affected reservations before confirming.</p><?php endif;?>
@@ -76,13 +137,20 @@ if(!$r['archived']&&$r['legs']){
 <?php endif;?>
 <?php if(in_array($review['state'],['open','partial'],true)):?>
 <form method="post" action="<?=url($recordUrl)?>">
-<?php $recordForm('block-leg',$r);?>
+<?php $recordForm($link?'replace-block':'block-leg',$r);?>
 <input type="hidden" name="leg" value="<?=e($leg['id'])?>">
 <input type="hidden" name="review" value="<?=e($review['review'])?>">
 <?php if($review['conflicts']):?><label class="field-check"><input type="checkbox" name="acknowledge" value="1" required> I reviewed the overlaps. Existing reservations will stay in place.</label><?php endif;?>
+<?php if($link):?>
+<label class="field-check"><input type="checkbox" name="confirm" value="1" required> Replace only the linked block with this interval. Time outside the revised interval may reopen to requests.</label>
+<button class="wbtn">Update linked block</button>
+<?php else:?>
+<label class="field-check"><input type="checkbox" name="track" value="1" checked> Link this block to the leg for change reminders here. Clear for a one-time copy.</label>
 <label class="field-check"><input type="checkbox" name="confirm" value="1" required> Add this full interval as a separate UTC block. Keep existing blocks and meetings unchanged.</label>
 <button class="wbtn">Block this time for bookings</button>
+<?php endif;?>
 </form>
+<?php elseif($link&&$review['state']==='covered'):?><p>Other blocks already cover the new interval. Review them before removing the old block.</p>
 <?php elseif($review['state']==='full'):?><p>Review the 20 saved blocks in Availability before adding another.</p><?php endif;?>
 </details><?php endif;?>
 <?php endif;?>

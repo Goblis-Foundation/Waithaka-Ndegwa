@@ -28,7 +28,9 @@ foreach($catalog['entries']as$entry){
 $expected=['kac-afrika-growth-stage-sme-debt-financing','icoyaca-fifth-anniversary-microgrants-2026','bridge-in-agriculture-pitch-competition-2026','sustech4africa-uganda-boost-camp-2027','hbs-africa-business-club-new-venture-competition-2027','easteco-coywa-entrepreneurship-training-2026','mo-ibrahim-leadership-fellowship-uneca-2027'];sort($notices);sort($expected);coa($notices===$expected,'Every one of the seven identified source/terms limitations is disclosed.');
 $all=json_encode($catalog,JSON_THROW_ON_ERROR);
 foreach(['SBLC','not cash','paid','US$500','US$100,000','EUR15,000','US$250']as$term)coa(str_contains($all,$term),'Material financing distinction retained: '.$term);
-$hook=(string)file_get_contents(dirname(__DIR__).'/.platform/hooks/postdeploy/37_curated_opportunities.sh');coa(str_contains($hook,'curated_release_import'),'Deployment calls only the reviewed native importer.');
+$hook=(string)file_get_contents(dirname(__DIR__).'/.platform/hooks/postdeploy/37_curated_opportunities.sh');
+$steps=array_values(array_filter(array_map('trim',explode("\n",$hook)),static fn($line)=>$line!==''&&!str_starts_with($line,'#')));
+coa($steps===['set -euo pipefail','exit 0'],'Retired deployment hook cannot republish the historic bulk import.');
 $code=(string)file_get_contents(dirname(__DIR__).'/app/curated_opportunities_release.php');
 foreach(['enqueue_email(','desk_send_client(','desk_schedule_campaign(','publishing_approve(','curl_exec(']as$term)coa(!str_contains($code,$term),'No outbound or unrelated action: '.$term);
 coa(str_contains($code,"'action'=>'approve'")&&str_contains($code,"'action'=>'publish'"),'Separate native approval and publication are required.');
