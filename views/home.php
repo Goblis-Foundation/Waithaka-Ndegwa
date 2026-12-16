@@ -5,7 +5,7 @@
       <span class="eyebrow">Social entrepreneur · Innovation strategist</span>
       <h1>Waithaka<br>Ndegwa</h1>
       <p class="hero-lead">I build social enterprises in Kenya and write about what it takes to make them last.</p>
-      <p class="hero-note">Explore <a class="text-link" href="#focus-areas">my work and passions</a>, find an opportunity or share an idea.</p>
+      <p class="hero-note"><a class="text-link" href="#focus-areas">Explore my work and passions →</a></p>
       <div class="button-row"><a class="button button-primary" href="<?=url('/my-thoughts')?>">Read My Thoughts</a><a class="button button-secondary" href="<?=url('/opportunities')?>">Find opportunities</a></div>
       <p><a class="text-link" href="#goals-2030">Explore Goal 2030 →</a></p>
     </div>
