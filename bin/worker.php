@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
+require_once dirname(__DIR__).'/app/worker_invocation.php';
+worker_require_command($argv??[]);
 require dirname(__DIR__).'/app/bootstrap.php';
 // The calendar trigger executes only the owner-authorised monthly work.
 if(($argv[1]??'')==='--monthly-roundup'){
@@ -78,7 +80,7 @@ if($APP_INSTALLED && app_config('app_env')==='production'){
 $enabled=$APP_INSTALLED && (bool)app_config('worker_enabled',false);
 $run=$APP_INSTALLED && function_exists('readiness_worker_begin')?readiness_worker_begin($enabled):null;
 if (!$enabled) { echo "{\"enabled\":false}\n"; exit; }
-$limit=max(1,min(50,(int)($argv[1]??10)));$stats=[];$success=false;
+$limit=(int)($argv[1]??10);$stats=[];$success=false;
 try {
     foreach(['publishing'=>'publishing_work','payments'=>'payment_reconcile_due','newsletter'=>'newsletter_work','email'=>'email_work','discovery'=>'discovery_work']as$stage=>$handler){
         if(!function_exists($handler))continue;

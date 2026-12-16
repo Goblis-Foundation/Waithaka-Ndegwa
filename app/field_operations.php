@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/portfolio.php';
 require_once __DIR__.'/booking_blocks.php';
+require_once __DIR__.'/travel_availability.php';
 
 /** Private travel and production planning, never a booking or broadcast API. */
 function field_types():array{return ['air'=>'Flight','road'=>'Road / car','rail'=>'Train','bus'=>'Bus / coach','ferry'=>'Ferry','ship'=>'Ship / cruise','walk'=>'Walking','cycle'=>'Cycling','stay'=>'Accommodation','visit'=>'Visit / activity'];}
@@ -253,6 +254,13 @@ function field_dispatch(string $path):bool {
   $action=$_POST['action']??'';$id=$record['id']??'';
   if($action==='create')$record=field_create($uid,$kind,$_POST);
   elseif($action==='leg'&&$kind==='trip'&&$record)$record=field_leg_add($uid,$id,$_POST);
+  elseif($action==='block-leg'&&$kind==='trip'&&$record){
+   try{field_leg_block_save($uid,$id,$_POST);}
+   catch(InvalidArgumentException $e){throw $e;}
+   catch(Throwable){throw new RuntimeException('Availability could not be verified. Reload your journey and review the saved blocks.');}
+   flash('success','Time blocked for website bookings. Existing reservations and calendars are unchanged.');
+   redirect(url($path.'?id='.$id));
+  }
   elseif($action==='calendar'&&$kind==='trip'&&$record){field_calendar_handoff($uid,$id,$_POST);flash('success','Local programme handoff recorded. Review the existing item and any overlap. No invitation or booking change was made.');redirect(url($path.'?id='.$id));}
   elseif($action==='revise'&&$record)$record=field_record_edit($uid,$kind,$id,$_POST);
   elseif($action==='revise-leg'&&$kind==='trip'&&$record)$record=field_leg_edit($uid,$id,$_POST);

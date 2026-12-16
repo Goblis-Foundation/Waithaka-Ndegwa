@@ -95,6 +95,54 @@ try{booking_block_conflicts($reviewCfg,[array_replace($rows[1],['start'=>'invali
 try{booking_block_conflicts(array_replace($reviewCfg,['buffer'=>-1]),$rows,5000);throw new LogicException('Invalid saved buffer accepted');}catch(RuntimeException){}
 echo "PASS: private read-only travel conflict review, buffered boundaries and terminal status exclusion.\\n";
 
+require_once dirname(__DIR__).'/app/field_operations.php';
+(static function():void {
+    // Departure in the first New York 01:30, entered unambiguously in Nairobi.
+    $start=booking_block_time('2026-11-01T08:30','Africa/Nairobi');
+    $end=booking_block_time('2026-11-01T02:30','America/New_York');
+    $now=$start-7200;
+    $id=str_repeat('a',32);
+    $leg=['id'=>$id,'state'=>'planned','start'=>$start,'end'=>$end,'origin'=>'PRIVATE_ORIGIN',
+        'from_zone'=>'Africa/Nairobi','to_zone'=>'America/New_York'];
+    $trip=['owner'=>9,'id'=>str_repeat('b',32),'kind'=>'trip','version'=>2,'archived'=>false,'legs'=>[$id=>$leg]];
+    $cfg=['owner'=>9,'buffer'=>15,'timezone'=>'America/New_York','enabled'=>false];
+    $booking=['id'=>str_repeat('c',32),'status'=>'confirmed','start'=>$start-1800,'end'=>$start-899,'email'=>'PRIVATE_CONTACT'];
+    $rows=[$booking,array_replace($booking,['id'=>str_repeat('d',32),'end'=>$start-900])];
+    $review=field_leg_block_review(9,$trip,$id,$cfg,$rows,$now);
+    cc($review['state']==='open'&&count($review['conflicts'])===1,'Only meetings within the saved buffer overlap');
+    cc(!str_contains(json_encode($review),'PRIVATE_')&&!str_contains(json_encode($review),$booking['id']),'Preview omits participant and itinerary details');
+    $in=['confirm'=>'1','acknowledge'=>'1','version'=>'2','leg'=>$id,'review'=>$review['review'],'start'=>1,'timezone'=>'Bogus/Zone'];
+    $saved=field_leg_block_update(9,$trip,$cfg,$rows,$in,$now);
+    $utc=booking_blocks_parse([['start'=>'2026-11-01T05:30','end'=>'2026-11-01T07:30','timezone'=>'UTC']]);
+    cc($end-$start===7200&&$saved===$cfg+['travel_blocks'=>$utc],'Only the validated interval is copied, retaining UTC instants and booking settings');
+    $apply=static fn($input,$record,$config,$bookings,$when)=>field_leg_block_update(9,$record,$config,$bookings,$input,$when);
+    foreach(['confirm'=>'','acknowledge'=>'','leg'=>str_repeat('0',32),'review'=>[]]as$key=>$value){
+        reject(fn()=>$apply(array_replace($in,[$key=>$value]),$trip,$cfg,$rows,$now));
+    }
+    foreach([['owner'=>10],['archived'=>true],['kind'=>'session'],['legs'=>[$id=>$leg+['cancelled'=>true]]],
+             ['legs'=>[$id=>array_replace($leg,['end'=>$end+60])]]]as$change){
+        reject(fn()=>$apply($in,array_replace($trip,$change),$cfg,$rows,$now));
+    }
+    try{$apply($in,array_replace($trip,['version'=>3]),$cfg,$rows,$now);throw new LogicException('Stale journey accepted');}catch(RuntimeException){}
+    reject(fn()=>$apply($in,$trip,array_replace($cfg,['owner'=>10]),$rows,$now));
+    reject(fn()=>$apply($in,$trip,$cfg,[],$now));
+    reject(fn()=>$apply($in,$trip,$cfg,$rows,$start));
+    reject(fn()=>$apply($in,$trip,$saved,$rows,$now));
+    $first=array_replace($utc[0],['end'=>$start+600]);
+    $second=array_replace($utc[0],['start'=>$start+600]);
+    $partial=$cfg+['travel_blocks'=>[$first]];
+    reject(fn()=>$apply($in,$trip,$partial,$rows,$now));
+    foreach([['partial',[$first]],['covered',[$second,$first]],['full',array_fill(0,20,$first)]]as[$state,$blocks]){
+        $current=$cfg+['travel_blocks'=>$blocks];
+        $check=field_leg_block_review(9,$trip,$id,$current,$rows,$now);
+        cc($check['state']===$state,'Adjacent, partial and full block lists');
+        $fresh=array_replace($in,['review'=>$check['review']]);
+        if($state==='partial')cc($apply($fresh,$trip,$current,$rows,$now)['travel_blocks']===[$first,$utc[0]],'Existing rows retained');
+        else reject(fn()=>$apply($fresh,$trip,$current,$rows,$now));
+    }
+})();
+echo "PASS: owner-confirmed private itinerary blocks, UTC, overlap review and stale form rejection.\n";
+
 // No HTTP, provider credentials or calendar writes. Simulate independent calendars
 // completing out of sequence, pagination, partial data and a shared deadline.
 (static function(): void {

@@ -114,12 +114,15 @@ function readiness_config_checks(array $config,array $capabilities): array {
     return $checks;
 }
 function readiness_worker_health(?array $last,bool $enabled,int $now): array {
-    if(!$last)return ['state'=>$enabled?'attention':'disabled','summary'=>$enabled?'No worker invocation has been recorded':'Work is paused; no timer invocation recorded','age'=>null];
+    if(!$last)return ['state'=>$enabled?'attention':'disabled','summary'=>$enabled?'No worker invocation has been recorded':'General queue paused. No timer invocation recorded.','age'=>null];
     $age=readiness_age($last['heartbeat_at']??null,$now);
     if($age===null)return ['state'=>'attention','summary'=>'Worker timestamp needs review','age'=>null];
-    if(!$enabled)return ['state'=>'disabled','summary'=>$age<=300?'Timer reported; delivery work is paused':'Delivery work is paused; timer has not reported recently','age'=>$age];
     if(($last['state']??'')==='failed')return ['state'=>'blocked','summary'=>'The latest worker run failed','age'=>$age];
     if(($last['state']??'')==='running')return ['state'=>$age>900?'blocked':'ok','summary'=>$age>900?'A worker run has stopped reporting':'A worker run is in progress','age'=>$age];
+    if(!$enabled){
+        if(($last['state']??'')!=='disabled')return ['state'=>'attention','summary'=>'General queue paused here. The last worker report used different settings.','age'=>$age];
+        return ['state'=>$age<=300?'disabled':'attention','summary'=>$age<=300?'Timer reported. The general queue is paused.':'General queue paused. The timer has not reported in five minutes.','age'=>$age];
+    }
     if(($last['state']??'')==='disabled')return ['state'=>'attention','summary'=>'Configuration enables work, but the latest invocation was paused','age'=>$age];
     return ['state'=>$age>300?'attention':'ok','summary'=>$age>300?'The worker has not reported in the last five minutes':'The worker completed recently','age'=>$age];
 }
@@ -230,7 +233,7 @@ function readiness_snapshot(): array {
                         'contact_owner_review'=>'Contact message awaits owner review.',
                         'newsletter_paused'=>'Newsletter campaign is paused.',
                         'retired_email_brand'=>'Retired email design retained without delivery. Review the original source and prepare a current, separately authorized message.',
-                        default=>(!app_config('worker_enabled',false)?'Delivery worker is paused; review this message before enabling delivery.':'Queued; review its source and current consent before delivery.')
+                        default=>(!app_config('worker_enabled',false)?'General email queue paused. Check any separate delivery approval before taking action.':'Queued; review its source and current consent before delivery.')
                     };
                     unset($row['error_code']);
                     $result['email']['pending_review'][]=$row;

@@ -53,6 +53,9 @@ $now=(new DateTimeImmutable('2026-10-21 12:00:00',new DateTimeZone('UTC')))->get
 readiness_test(readiness_age('2026-10-21 14:59:00',$now,'Africa/Nairobi')===60,'Legacy Nairobi times need an explicit source timezone.');
 readiness_test(readiness_age('2026-10-21 11:59:00',$now)===60,'Worker timestamps are UTC.');
 readiness_test(readiness_age('2026-13-21 11:59:00',$now)===null,'Malformed timestamps must not normalize silently.');
+readiness_test(readiness_worker_health(['state'=>'disabled','heartbeat_at'=>'2026-10-21 11:54:00'],false,$now)['state']==='attention','A paused general queue cannot hide missing timer reports.');
+readiness_test(readiness_worker_health(['state'=>'failed','heartbeat_at'=>'2026-10-21 11:59:00'],false,$now)['state']==='blocked','Pausing the general queue must not hide a failure.');
+readiness_test(readiness_worker_health(['state'=>'completed','heartbeat_at'=>'2026-10-21 11:59:00'],false,$now)['state']==='attention','A different worker setting must be visible.');
 readiness_test(readiness_worker_health(null,true,$now)['state']==='attention','Enabled worker without any report must need review.');
 readiness_test(readiness_worker_health(['state'=>'completed','heartbeat_at'=>'2026-10-21 11:59:00'],true,$now)['state']==='ok','A recently completed invocation should be visible.');
 readiness_test(readiness_worker_health(['state'=>'completed','heartbeat_at'=>'2026-10-21 11:54:00'],true,$now)['state']==='attention','A missing timer report should need attention.');

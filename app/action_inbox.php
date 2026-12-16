@@ -194,14 +194,63 @@ function actionplan_commitment_state(array $c):string{
   return 'action plan association unavailable';
  }catch(Throwable){return 'action plan source unavailable — review required';}
 }
+/** Summarise the saved draft only. No source reads, inference, edits or approvals.
+ * Keep the same local-day boundaries as the commitment register. */
+function actionplan_review_summary(array $r,int $now):array{
+ $counts=['overdue'=>0,'today'=>0,'soon'=>0,'later'=>0,'undated'=>0];
+ $first='';$uncertain=0;$zone=comm_zone($r['timezone']);
+ foreach($r['items']as$item){
+  $due=$item['due']===''?'':comm_date($item['due']);
+  $counts[followup_deadline(['due'=>$due,'timezone'=>$zone->getName()],$now)]++;
+  if($due!==''&&($first===''||$due<$first))$first=$due;
+ }
+ foreach($r['ai_attempts']??[]as$a){
+  if($a['state']==='unconfirmed'||($a['state']==='attempting'&&$a['at']+120<=$now))$uncertain++;
+ }
+ $labels=[];
+ foreach(['overdue'=>'overdue','today'=>'due today','soon'=>'due within 3 days','later'=>'due later','undated'=>'without a date']as$key=>$label){
+  if($counts[$key])$labels[]=$counts[$key].' '.$label;
+ }
+ if(!$labels)$labels[]='No actions entered';
+ if($uncertain)$labels[]='Check AI receipts ('.$uncertain.' unconfirmed)';
+ $sort=PHP_INT_MAX;
+ if($first!==''){
+  $labels[]='Earliest date '.$first.' ('.$zone->getName().')';
+  $sort=(new DateTimeImmutable($first.' 00:00:00',$zone))->modify('+1 day')->getTimestamp();
+ }
+ $rank=match(true){
+  $counts['overdue']>0=>0,$counts['today']>0=>1,$uncertain>0=>2,
+  $counts['soon']>0=>3,$counts['undated']>0=>4,$counts['later']>0=>5,default=>6
+ };
+ return ['counts'=>$counts,'uncertain'=>$uncertain,'rank'=>$rank,'due_sort'=>$sort,'summary'=>implode(' · ',$labels)];
+}
+/** The owner-scoped register has at most 200 plans. Project only review metadata. */
+function actionplan_review_queue(int $uid,array $plans,int $now):array{
+ $rows=[];$overdue=$today=$undated=$uncertain=0;
+ foreach($plans as$r){
+  if($uid<1||($r['owner']??null)!==$uid||($r['state']??null)!=='draft')continue;
+  if(!is_string($r['id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$r['id']))throw new InvalidArgumentException('Invalid saved plan reference.');
+  $review=actionplan_review_summary($r,$now);
+  $overdue+=$review['counts']['overdue'];$today+=$review['counts']['today'];
+  $undated+=$review['counts']['undated'];$uncertain+=$review['uncertain'];
+  $rows[]=['id'=>$r['id'],'title'=>$r['title'],'entity'=>$r['entity']]+$review;
+ }
+ usort($rows,static fn($a,$b)=>[$a['rank'],$a['due_sort'],$a['title'],$a['id']]<=>[$b['rank'],$b['due_sort'],$b['title'],$b['id']]);
+ return compact('rows','overdue','today','undated','uncertain');
+}
 function actionplan_exceptions(int $uid,int $now,string $selected):array{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))return [];
  $out=[];$pause=actionplan_preference($uid)['paused'];
  foreach(actionplan_rows($uid)as$r){
   if($r['state']!=='draft'||!portfolio_match($r,$selected))continue;
-  $status=actionplan_status($uid,$r);$out[]=['kind'=>'action plan review','title'=>$r['title'],'entity'=>$r['entity'],
-   'reason'=>$status==='current'?($pause?'Local execution paused; reviewed proposals retained':'Draft awaiting explicit review; no action performed'):$status,
-   'url'=>'/write/action-inbox?id='.$r['id'],'critical'=>$status!=='current','due_sort'=>0];
+  $status=actionplan_status($uid,$r);
+  // Keep other exceptions visible when one retained plan has an invalid date.
+  try{$review=actionplan_review_summary($r,$now);}
+  catch(InvalidArgumentException){$review=['summary'=>'Check saved dates and timezone','due_sort'=>PHP_INT_MAX];}
+  $reason=$status==='current'?($pause?'Local execution paused; reviewed proposals retained':'Draft awaiting explicit review; no action performed'):$status;
+  $out[]=['kind'=>'action plan review','title'=>$r['title'],'entity'=>$r['entity'],
+   'reason'=>$reason.' · Proposed actions · '.$review['summary'],
+   'url'=>'/write/action-inbox?id='.$r['id'],'critical'=>$status!=='current','due_sort'=>$review['due_sort']];
  }
  return $out;
 }
@@ -209,7 +258,7 @@ function actionplan_dispatch(string $path):bool{
  if($path!=='/write/action-inbox')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'This action inbox is private.';return true;}
- $r=null;$source=null;$error='';$rows=[];$receipts=[];$coverage=[];$status='';$prefs=['paused'=>true,'version'=>0];
+ $r=null;$source=null;$error='';$rows=[];$receipts=[];$review=null;$status='';$prefs=['paused'=>true,'version'=>0];
  try{
   if(isset($_GET['id']))$r=actionplan_owned($uid,field_nonce($_GET['id']));
   elseif(isset($_GET['kind'],$_GET['source'])){
@@ -230,6 +279,7 @@ function actionplan_dispatch(string $path):bool{
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The plan action could not be confirmed. Check the saved receipt and original commitment register before any retry.';}}
  try{
   $rows=actionplan_rows($uid);$prefs=actionplan_preference($uid);
+  if(!$r&&!$source)$review=actionplan_review_queue($uid,$rows,time());
   if($r){$r=actionplan_owned($uid,$r['id']);$status=actionplan_status($uid,$r);
    if($r['state']==='committed')foreach($r['receipt']['commitments']as$c){
     try{$receipts[]=['commitment'=>actionplan_verify_commitment($uid,$r,$c),'status'=>'retained'];}
@@ -239,5 +289,5 @@ function actionplan_dispatch(string $path):bool{
  }catch(Throwable){if($error==='')$error='Some saved plan or control records could not be read. Do not assume an empty inbox.';}
  $aiToken='';$aiSelection='';$aiProviders=[];
  if($r&&$r['state']==='draft'&&$status==='current')try{$aiToken=actionplan_ai_token($uid,$r);$aiSelection=actionplan_ai_selection($uid,$r);$aiProviders=executive_ai_readiness();}catch(Throwable){}
- render_write('action_inbox',['actionAiToken'=>$aiToken,'actionAiSelection'=>$aiSelection,'actionAiProviders'=>$aiProviders,'writeTitle'=>'Reviewed action inbox','actionPlan'=>$r,'actionSource'=>$source,'actionRows'=>$rows,'actionReceipts'=>$receipts,'actionStatus'=>$status,'actionPreferences'=>$prefs,'actionError'=>$error]);return true;
+ render_write('action_inbox',['actionAiToken'=>$aiToken,'actionAiSelection'=>$aiSelection,'actionAiProviders'=>$aiProviders,'writeTitle'=>'Reviewed action inbox','actionPlan'=>$r,'actionSource'=>$source,'actionRows'=>$rows,'actionReview'=>$review,'actionReceipts'=>$receipts,'actionStatus'=>$status,'actionPreferences'=>$prefs,'actionError'=>$error]);return true;
 }

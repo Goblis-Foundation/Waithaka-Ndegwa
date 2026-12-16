@@ -80,31 +80,91 @@ function knowledge_collection(int $uid,string $kind):array{
  if($kind==='document'){$catalogue=doclib_catalogue($uid);return array_map(static fn($r)=>knowledge_row($kind,$r,null,doclib_meta($uid,$r,$catalogue)),$rows);}
  return array_map(static fn($r)=>knowledge_row($kind,$r),$rows);
 }
-function knowledge_filters(array $in):array{
- $q=$in['query']??'';if(!is_string($q)||!mb_check_encoding($q,'UTF-8')||mb_strlen($q)>160||preg_match('/[\x00-\x1f\x7f]/u',$q))throw new InvalidArgumentException('Enter a search of up to 160 characters.');
+/** Milestones and instruction scopes are navigable only. They cannot be bound
+ * to relationships or submitted as standalone sources for an action. */
+function knowledge_search_kinds(bool $linking=false):array{
+ return $linking?knowledge_kinds():knowledge_kinds()+['milestone'=>'Project milestones','instruction'=>'Organisation instructions'];
+}
+function knowledge_milestones(int $uid,string $entity):array{
+ knowledge_owner($uid);$rows=[];
+ foreach(execproj_rows($uid)as$p){
+  $context=portfolio_record_context($p);
+  if($entity!=='all'&&$entity!==$context)continue;
+  $pid=execproj_id($p['id']??null);$project=knowledge_text($p['title']??null);
+  if(($p['user']??null)!==$uid||$project===''||!is_array($p['milestones']??null))throw new RuntimeException('Project unavailable.');
+  foreach($p['milestones']as$key=>$m){
+   $mid=execproj_id($m['id']??null);$title=knowledge_text($m['title']??null);
+   if($key!==$mid||$title===''||!is_int($m['updated']??null)||!in_array($m['state']??null,['open','in_progress','completed','cancelled'],true))throw new RuntimeException('Milestone unavailable.');
+   $rows[]=['kind'=>'milestone','id'=>$pid.'.'.$mid,'entity'=>$context,'title'=>$title,'reference'=>$project,'party'=>'',
+    'state'=>str_replace('_',' ',$m['state']),'archived'=>!empty($p['archived'])||!empty($m['archived']),'updated'=>$m['updated'],
+    'path'=>'/write/projects?id='.$pid.'#milestone-'.$mid];
+  }
+ }
+ return $rows;
+}
+function knowledge_instructions(int $uid,string $entity):array{
+ knowledge_owner($uid);$rows=[];
+ foreach(orgguide_entities()as$slug=>$group){
+  if($entity!=='all'&&$entity!==$slug)continue;
+  foreach(orgguide_tasks()as$task=>$label){
+   // Validate the current revision through the source reader. Never search
+   // instruction text, earlier revisions, reasons or evidence.
+   $g=orgguide_get($uid,$slug,$task);
+   if(trim($g['text'])==='')continue;
+   $at=$g['history'][$g['version']-1]['at']??null;
+   if(!is_int($at)||$at<=0)throw new RuntimeException('Instruction revision unavailable.');
+   $rows[]=['kind'=>'instruction','id'=>$slug.'.'.$task,'entity'=>$slug,'title'=>$label,'reference'=>$group,'party'=>'',
+    'state'=>'Revision '.$g['version'],'archived'=>false,'updated'=>$at,'path'=>'/write/instructions?entity='.$slug.'&task='.$task];
+  }
+ }
+ return $rows;
+}
+function knowledge_filters(array $in,bool $linking=false):array{
+ $filters=[];
+ foreach(['query','project','recipient']as$name){
+  $q=$in[$name]??'';
+  if(!is_string($q)||!mb_check_encoding($q,'UTF-8')||mb_strlen($q)>160||preg_match('/[\x00-\x1f\x7f]/u',$q))throw new InvalidArgumentException('Use up to 160 characters per search field.');
+  $filters[$name]=trim($q);
+ }
  $entity=field_choice($in['entity']??'personal',['all'=>'All owner contexts']+portfolio_entities(),'organisation context');
- $kind=field_choice($in['kind']??'all',['all'=>'All sources']+knowledge_kinds(),'source type');
+ $kind=field_choice($in['kind']??'all',['all'=>'All sources']+knowledge_search_kinds($linking),'source type');
  $from=$in['from']??'';$to=$in['to']??'';
  if($from!=='')$from=comm_date($from);if($to!=='')$to=comm_date($to);
  if($from!==''&&$to!==''&&$from>$to)throw new InvalidArgumentException('Start date must precede end date.');
- $q=trim($q);if($q===''&&$entity==='all'&&$kind==='all'&&$from===''&&$to==='')throw new InvalidArgumentException('Enter a search or choose a specific context, type or date range.');
- return ['query'=>$q,'entity'=>$entity,'kind'=>$kind,'from'=>$from,'to'=>$to,'archived'=>($in['archived']??null)==='1'];
+ if($filters['query']===''&&$filters['project']===''&&$filters['recipient']===''&&$entity==='all'&&$kind==='all'&&$from===''&&$to==='')throw new InvalidArgumentException('Enter a search or choose a specific context, type or date range.');
+ return $filters+['entity'=>$entity,'kind'=>$kind,'from'=>$from,'to'=>$to,'archived'=>($in['archived']??null)==='1'];
 }
 function knowledge_matches(array $r,array $f):bool{
  if(($f['entity']!=='all'&&$r['entity']!==$f['entity'])||($f['kind']!=='all'&&$r['kind']!==$f['kind'])||(!$f['archived']&&$r['archived']))return false;
+ if(($f['recipient']??'')!==''&&mb_stripos($r['party'],$f['recipient'],0,'UTF-8')===false)return false;
+ if(($f['project']??'')!==''){
+  $parent=match($r['kind']){'project'=>$r['title'],'milestone'=>$r['reference'],default=>''};
+  if(mb_stripos($parent,$f['project'],0,'UTF-8')===false)return false;
+ }
  $date=$r['updated']>0?(new DateTimeImmutable('@'.$r['updated']))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('Y-m-d'):'';
  if(($f['from']!==''&&($date===''||$date<$f['from']))||($f['to']!==''&&($date===''||$date>$f['to'])))return false;
  $hay=$r['title'].' '.$r['reference'].' '.$r['party'];if(isset($r['filing']))$hay.=' '.$r['filing']['category'].' '.$r['filing']['folder'].' '.implode(' ',$r['filing']['tags']);
  foreach(preg_split('/\s+/u',$f['query'],-1,PREG_SPLIT_NO_EMPTY)?:[]as$word)if(mb_stripos($hay,$word,0,'UTF-8')===false)return false;
  return true;
 }
-function knowledge_search(int $uid,array $f):array{
- knowledge_owner($uid);$kinds=$f['kind']==='all'?array_keys(knowledge_kinds()):[$f['kind']];
+function knowledge_search(int $uid,array $f,bool $linking=false):array{
+ knowledge_owner($uid);$kinds=array_keys(knowledge_search_kinds($linking));
+ if($f['kind']!=='all')$kinds=array_intersect($kinds,[$f['kind']]);
+ if(($f['project']??'')!=='')$kinds=array_intersect($kinds,['project','milestone']);
+ if(($f['recipient']??'')!=='')$kinds=array_intersect($kinds,['folder','letter','agreement','job','relationship']);
+ if(!$kinds)throw new InvalidArgumentException('Choose a source that supports the selected filters. Use project or recipient separately.');
  $matches=[];$coverage=[];$total=0;
  foreach($kinds as$kind){
   try{
-   $rows=knowledge_collection($uid,$kind);$count=0;
-   foreach($rows as$r)if(knowledge_matches($r,$f)){$matches[]=$r;$count++;}
+   $rows=match($kind){
+    'milestone'=>knowledge_milestones($uid,$f['entity']),
+    'instruction'=>knowledge_instructions($uid,$f['entity']),
+    default=>knowledge_collection($uid,$kind)
+   };
+   $sourceMatches=[];
+   foreach($rows as$r)if(knowledge_matches($r,$f))$sourceMatches[]=$r;
+   $count=count($sourceMatches);
+   array_push($matches,...$sourceMatches);
    $coverage[$kind]=['state'=>'read','matched'=>$count];$total+=$count;
   }catch(Throwable){$coverage[$kind]=['state'=>'unavailable','matched'=>null];}
  }
@@ -196,9 +256,9 @@ function knowledge_dispatch(string $path):bool{
  if(is_post()){verify_csrf();try{
   $action=$_POST['action']??'';
   if($path==='/write/knowledge'&&$action==='search'){
-   $filters=knowledge_filters($_POST);if($relationship&&$filters['entity']!==$relationship['entity'])throw new InvalidArgumentException('Search the exact relationship context.');
+   $filters=knowledge_filters($_POST,$relationship!==null);if($relationship&&$filters['entity']!==$relationship['entity'])throw new InvalidArgumentException('Search the exact relationship context.');
    if(!journeys_rate_limit('private-knowledge-search',(string)$uid,60,3600))throw new RuntimeException('Search limit reached. Try again later.');
-   $result=knowledge_search($uid,$filters);
+   $result=knowledge_search($uid,$filters,$relationship!==null);
   }elseif($path==='/write/relationships'&&$action==='create'){
    $r=relation_create($uid,$_POST);redirect(url('/write/relationships?id='.$r['id']));
   }elseif($path==='/write/relationships'&&$relationship&&in_array($action,['link','unlink','contact','archive'],true)){

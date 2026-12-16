@@ -8,8 +8,16 @@ The postdeploy hook installs waithaka-worker.service and waithaka-worker.timer.
 The native systemd timer runs about one minute after the previous run finishes.
 Cron is not assumed to be installed. Any older project-owned cron file is removed.
 
-APP_READY=1 and WORKER_ENABLED=1 are both required to process external work.
-Keep WORKER_ENABLED=0 on staging, including after APP_READY is enabled for review.
+The AWS launcher requires APP_READY=1. In production, independently configured
+jobs can still run when WORKER_ENABLED=0. These include scheduled publication,
+monthly roundups, scoped email, social delivery and PayPal notifications.
+WORKER_ENABLED controls the general publishing, payment, newsletter, email
+and discovery stages only. Use APP_ENV=staging and WORKER_ENABLED=0 on staging.
+
+Every valid invocation may perform work. No argument runs the normal schedule
+with a default batch limit of 10. An integer 1 to 50 changes the general batch
+limit. --monthly-roundup runs only the monthly job. Other arguments fail before
+bootstrap. Use the private Operations page to inspect status without running work.
 The launcher reads environment settings and explicitly fetches the configured
 Secrets Manager JSON using the instance role. Invalid required fields stop it.
 

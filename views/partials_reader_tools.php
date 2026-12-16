@@ -17,9 +17,13 @@ $readerArticle=str_starts_with($readerPath,'/my-thoughts/');
   </div>
   <?php if(!empty($readerDeadline)):?><p class="reader-hint"><?=isset($readerDeadline['date'])?'Calendar date only. Confirm the closing time with the provider. ':''?>This calendar file won’t update if the deadline changes.</p><?php endif;?>
 <?php endif;?>
-  <details data-reader-list hidden>
+  <details id="saved-reading" data-reader-list hidden
+    <?php if(isset($readerStatuses)):?>data-reader-directory="<?=e(json_encode($readerStatuses,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE))?>"<?php endif;?>>
     <summary>Saved on this device (<span data-reader-count>0</span>)</summary>
-    <p class="reader-hint">Anyone using this browser can see these links. Open a listing to check the latest dates and eligibility.</p>
+    <p class="reader-hint">Anyone using this browser can see these links.
+      <?php if(isset($readerStatuses)):?>Dates reflect the directory when loaded. Confirm details with the provider before applying.
+      <?php else:?><a href="<?=e(url('/opportunities'))?>#saved-reading">Review saved deadlines</a><?php endif;?>
+    </p>
     <ul></ul>
   </details>
   <span role="status" data-reader-status></span>

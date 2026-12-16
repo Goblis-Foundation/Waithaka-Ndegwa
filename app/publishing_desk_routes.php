@@ -90,6 +90,12 @@ function desk_dispatch(string $path): bool {
     }
     if($path==='/opportunities'||$path==='/partner-stories'){
         journeys_method(['GET','HEAD']);$kind=$path==='/opportunities'?'opportunity':'sponsored';$items=desk_public_list($kind,true);if($kind==='opportunity')$items=array_values(array_filter($items,'opportunity_person_visible_record'));
+        // Join saved paths in the browser against the same public records, before pagination.
+        $readerStatuses=null;
+        if($kind==='opportunity'){
+            require_once __DIR__.'/reader_tools.php';
+            $readerStatuses=reader_opportunity_index($items);
+        }
         $filters=[];foreach(['q','type','country','sector','status','browse']as$key)$filters[$key]=is_string($_GET[$key]??null)?mb_substr(trim($_GET[$key]),0,120):'';
         $filters['browse']=$filters['browse']==='all'?'all':'';
         $items=array_values(array_filter($items,static function($r)use($filters){$f=$r['public']['fields'];
@@ -112,7 +118,7 @@ function desk_dispatch(string $path): bool {
         $jobs=$includeJobs?opportunity_public_list():[];
         if($kind==='opportunity'){$seo=['title'=>'Scholarships, Fellowships & Individual Opportunities for Africans · Waithaka Ndegwa','description'=>'Find current scholarships, fellowships, individual research calls, person-eligible grants, training, competitions, founder programmes and jobs for Kenyan and African applicants.','canonical'=>url('/opportunities'),'robots'=>'index,follow'];}else $seo=[];
         if($kind==='opportunity'&&$pageNumber>1){$seo['title']='Page '.$pageNumber.' · '.$seo['title'];$seo['canonical']=url(archive_page_path('/opportunities',$pageNumber,array_filter($filters,static fn($v)=>$v!=='')));}
-        desk_render('index',compact('kind','items','filters','pageNumber','pageSize','total','jobs','landing'),$kind==='opportunity'?'Opportunities':'Partner stories',$path,false,$seo);return true;
+        desk_render('index',compact('kind','items','filters','pageNumber','pageSize','total','jobs','landing','readerStatuses'),$kind==='opportunity'?'Opportunities':'Partner stories',$path,false,$seo);return true;
     }
     if($path==='/opportunities/suggest'){
         journeys_method(['GET','HEAD','POST']);$error='';$received=false;$values=['country'=>'Kenya','type'=>'grant','deadline_mode'=>'unknown','timezone'=>'Africa/Nairobi','currency'=>'KES'];

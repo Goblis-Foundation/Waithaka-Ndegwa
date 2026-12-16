@@ -9,6 +9,13 @@ $at=strtotime('2027-01-08T17:30:00+03:00');
 $path='/opportunities/sample-round';
 $r=['slug'=>'sample-round','kind'=>'opportunity','state'=>'published','fields'=>['deadline'=>$now-1],
   'public_visible'=>true,'public'=>['fields'=>['deadline'=>$at]]];
+$index=reader_opportunity_index([$r],$now);
+rt($index===[$path=>['label'=>'Closing soon · Closes 8 Jan 2027, 17:30 EAT','closed'=>false]],'Show the approved deadline in Nairobi time without leaking draft fields');
+rt(reader_opportunity_index([$r],$at)===[$path=>['label'=>'Closed','closed'=>true]],'Closed at the precise cutoff');
+rt(reader_opportunity_index([$r],$at+91*86400)===[$path=>['label'=>'Archived','closed'=>true]],'Archived links remain identifiable');
+foreach([['state'=>'withdrawn'],['kind'=>'sponsored'],['public_visible'=>false],['public'=>[]],['slug'=>'fake-call?secret'],['public'=>['fields'=>['sponsored'=>true]]]]as$overrides){
+    rt(reader_opportunity_index([$overrides+$r],$now)===[],'Do not send hidden, malformed or commercial records to readers');
+}
 rt(reader_opportunity_deadline($r,$now)===['at'=>$at],'Read only approved fields');
 rt(reader_job_deadline(['closes_at'=>$at],$now)===['at'=>$at]&&reader_job_deadline(['closes_at'=>$now],$now)===null,'Live jobs only');
 foreach([['state'=>'closed'],['state'=>'withdrawn'],['kind'=>'sponsored'],['public_visible'=>false],['public'=>[]]]as$overrides){
@@ -20,6 +27,8 @@ foreach([['sponsored'=>true,'deadline'=>$at],['deadline'=>$now],['deadline_mode'
 $r['public']['fields']=['deadline_date'=>'2027-01-08'];
 rt(reader_opportunity_deadline(['lifecycle'=>['reported'=>true]]+$r,$now)===null,'Unconfirmed date excluded');
 rt(reader_opportunity_deadline($r,$now)===['date'=>'2027-01-08'],'Date only remains date only');
+rt(str_ends_with(reader_opportunity_index([$r],$now)[$path]['label'],'2027-01-08 (time unspecified)'),'Saved reading never shows a synthetic end time');
+rt(!str_contains(reader_opportunity_index([['lifecycle'=>['reported'=>true]]+$r],$now)[$path]['label'],'2027-01-08'),'Unconfirmed date omitted from saved labels');
 $ics=reader_calendar_file($path,'Round 1',['date'=>'2027-01-08'],$now);
 rt(str_contains($ics,"DTSTART;VALUE=DATE:20270108\r\n")&&!str_contains($ics,'DTSTART:')&&!str_contains($ics,'DTEND'),'No synthetic expiry time');
 $r['public']['fields']+=['deadline_mode'=>'unknown','deadline_label'=>'Two calls'];

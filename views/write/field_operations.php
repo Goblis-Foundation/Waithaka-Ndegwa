@@ -37,12 +37,55 @@ $legFields=static function(array $leg)use($select,$local,$zone):void{?>
 <div class="program-actions"><?php $out=$base.'/output?id='.$r['id'].'&version='.$r['version'];?><a class="wbtn" href="<?=url($out.'&format=docx')?>">Download branded Word <?=$isTrip?'itinerary':'brief'?></a><a class="wbtn" href="<?=url($out.'&format=pdf')?>">Download PDF <?=$isTrip?'itinerary':'brief'?></a><a class="wbtn" href="<?=url($out.'&format=print')?>" target="_blank" rel="noopener noreferrer">Print / save as PDF</a><a class="wbtn" href="<?=url($out.'&format=txt')?>">Download text</a></div><p class="program-meta">These private documents contain your saved planning and evidence details. They do not confirm bookings, payment or broadcast.</p>
 <?php if($isTrip):?>
 <datalist id="field-zones"><?php foreach(DateTimeZone::listIdentifiers()as$z):?><option value="<?=e($z)?>"><?php endforeach;?></datalist>
+<?php
+$blockNow=time();
+$blockReviews=[];
+if(!$r['archived']&&$r['legs']){
+    try{
+        $blockCfg=comm_config();
+        $reservations=comm_records('booking');
+        foreach($r['legs'] as $candidate){
+            if(!empty($candidate['cancelled'])||$candidate['start']<=$blockNow)continue;
+            $blockReviews[$candidate['id']]=field_leg_block_review($fieldUid,$r,$candidate['id'],$blockCfg,$reservations,$blockNow);
+        }
+    }catch(Throwable){$blockReviews=[];}
+    unset($blockCfg,$reservations);
+}
+?>
+<?php if($r['legs']):?><p class="program-meta">Booking blocks remain independent after you save them. If you revise, cancel or archive a journey, review your <a href="<?=url('/write/communication?tab=availability')?>">saved availability</a> separately.</p><?php endif;?>
 <div class="field-legs"><?php $previous=null;foreach($r['legs']as$leg):$calendar=[];$calendarError=false;try{$calendar=field_calendar_read($fieldUid,$r,$leg);}catch(Throwable){$calendarError=true;}$cancelled=!empty($leg['cancelled']);$gap=$previous===null||$cancelled?null:$leg['start']-$previous['end'];?>
 <article class="field-leg"><div class="field-leg-top"><span><?=e(field_types()[$leg['mode']])?></span><span><?=e($cancelled?'Cancelled locally · operator cancellation not verified':($leg['state']==='operator_confirmed'?'Owner checked with operator':'Planned · not verified'))?></span></div><h3><?=e($leg['origin'])?> → <?=e($leg['destination'])?></h3><div class="field-leg-times"><div><small>Departure</small><strong><?=e(field_time($leg['start'],$leg['from_zone']))?></strong><span><?=e($leg['from_zone'])?></span></div><div><small>Arrival</small><strong><?=e(field_time($leg['end'],$leg['to_zone']))?></strong><span><?=e($leg['to_zone'])?></span></div></div>
 <p>Scheduled duration: <?=intdiv($leg['end']-$leg['start'],3600)?>h <?=intdiv(($leg['end']-$leg['start'])%3600,60)?>m. <?=$gap===null?'':($gap<0?'Overlaps an earlier leg. Review timing.':'Gap from previous leg: '.intdiv($gap,3600).'h '.intdiv($gap%3600,60).'m; transfer feasibility not verified.')?></p>
 <?php if($leg['operator']!==''||$leg['service']!==''):?><p><?=e(trim($leg['operator'].' '.$leg['service']))?></p><?php endif;?><p><?=nl2br(e($leg['evidence']))?></p>
 <div class="program-actions"><?php if($map=field_map($leg)):?><a class="wbtn" href="<?=e($map)?>" target="_blank" rel="noopener noreferrer">Open route in Google Maps</a><?php endif;?>
 <?php if($calendarError):?><p>Existing programme handoff needs review.</p><?php elseif($calendar):?><a class="wbtn" href="<?=url('/write/program?date='.(new DateTimeImmutable('@'.($calendar['start']??$leg['start'])))->setTimezone(comm_zone($zone))->format('Y-m-d'))?>">Review programme day</a><span><?=e($calendar['same']?'Local programme item retained':'Local programme differs; review it independently')?> · <?=e($calendar['status'])?></span><?php elseif(!$r['archived']&&!$cancelled&&$leg['end']-$leg['start']<=7*86400):?><form method="post" action="<?=url($recordUrl)?>"><?php $recordForm('calendar',$r);?><input type="hidden" name="leg" value="<?=e($leg['id'])?>"><label class="field-check"><input type="checkbox" name="confirm" value="1" required> Add this exact interval to my private programme.</label><button class="wbtn">Add to programme</button></form><?php endif;?></div>
+<?php if(!$r['archived']&&!$cancelled&&$leg['start']>$blockNow):
+    $review=$blockReviews[$leg['id']]??null;
+    $labels=['open'=>'No saved block','partial'=>'Partly blocked','covered'=>'Already blocked','full'=>'20 blocks saved'];
+?>
+<?php if(!$review):?><p role="status">Booking review unavailable. Check saved availability before blocking this leg.</p>
+<?php else:?><details class="field-edit">
+<summary>Website bookings · <?=e($labels[$review['state']])?> · <?=count($review['conflicts'])?> <?=count($review['conflicts'])===1?'overlap':'overlaps'?></summary>
+<p><?=e(field_time($leg['start'],'UTC'))?> – <?=e(field_time($leg['end'],'UTC'))?>. The booking buffer is <?=(int)$review['buffer']?> minutes on either side. This review excludes external calendars.</p>
+<?php if($review['conflicts']):?>
+<?php if(count($review['conflicts'])>5):?><p>Showing the first five overlaps. Review all affected reservations before confirming.</p><?php endif;?>
+<ul><?php foreach(array_slice($review['conflicts'],0,5) as [$starts,$ends,$status]):?>
+<li><?=e(field_time($starts,'UTC'))?> – <?=e(field_time($ends,'UTC'))?> · <?=e($status)?></li>
+<?php endforeach;?></ul>
+<a href="<?=url('/write/communication?tab=bookings')?>">Review all website reservations</a>
+<?php endif;?>
+<?php if(in_array($review['state'],['open','partial'],true)):?>
+<form method="post" action="<?=url($recordUrl)?>">
+<?php $recordForm('block-leg',$r);?>
+<input type="hidden" name="leg" value="<?=e($leg['id'])?>">
+<input type="hidden" name="review" value="<?=e($review['review'])?>">
+<?php if($review['conflicts']):?><label class="field-check"><input type="checkbox" name="acknowledge" value="1" required> I reviewed the overlaps. Existing reservations will stay in place.</label><?php endif;?>
+<label class="field-check"><input type="checkbox" name="confirm" value="1" required> Add this full interval as a separate UTC block. Keep existing blocks and meetings unchanged.</label>
+<button class="wbtn">Block this time for bookings</button>
+</form>
+<?php elseif($review['state']==='full'):?><p>Review the 20 saved blocks in Availability before adding another.</p><?php endif;?>
+</details><?php endif;?>
+<?php endif;?>
 <?php if(!$r['archived']&&!$cancelled):?><details class="field-edit"><summary>Revise itinerary leg</summary><form method="post" action="<?=url($recordUrl)?>"><?php $recordForm('revise-leg',$r);?><input type="hidden" name="leg" value="<?=e($leg['id'])?>"><?php $legFields($leg);?><label>Reason for revision<input name="reason" maxlength="500" required></label><label class="field-check"><input type="checkbox" name="confirm" value="1" required> Save the correction and preserve the previous details. Existing programme items and reservations remain unchanged.</label><button class="wbtn">Save leg revision</button></form></details>
 <details class="field-edit"><summary>Cancel this leg locally</summary><form method="post" action="<?=url($recordUrl)?>"><?php $recordForm('cancel-leg',$r);?><input type="hidden" name="leg" value="<?=e($leg['id'])?>"><label>Reason for cancellation<input name="reason" maxlength="500" required></label><label class="field-check"><input type="checkbox" name="confirm" value="1" required> Mark this leg cancelled in the private itinerary only. This does not cancel a ticket or programme item.</label><button class="wbtn">Mark cancelled</button></form></details><?php endif;?>
 </article>
