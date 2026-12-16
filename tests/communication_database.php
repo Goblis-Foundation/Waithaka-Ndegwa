@@ -72,3 +72,35 @@ cd(array_column($plan['rows'],'source')===['ubunifu','afritrace','personal']&&!i
 cd(comm_get('retirement.fixture.archive')===$archive,'Unrelated archive is preserved');
 cd(retired_goal_cleanup()===['retired_settings_removed'=>0,'retired_plan_rows_removed'=>0,'retained_sources'=>['ubunifu','afritrace']],'Repeated deployment is safe');
 echo "PASS: scoped Goal 2030 retirement and preserved archive/settings.\n";
+
+// Exercise the same save transaction as Writer with disposable, offline destinations.
+$keys=['impact.url.ubunifu','impact.token.ubunifu','impact.snapshot.ubunifu'];
+$before=db()->query("SELECT setting_key,setting_value,is_secret FROM settings WHERE setting_key IN ('impact.url.ubunifu','impact.token.ubunifu','impact.snapshot.ubunifu')")->fetchAll();
+try{
+    $first='https://one.example.invalid/approved';
+    $second='https://two.example.invalid/approved';
+    impact_save_connections(['ubunifu'=>[$first,'fixture-first',false]]);
+    set_setting('impact.snapshot.ubunifu','{"status":"fixture"}');
+    impact_save_connections(['ubunifu'=>[$first,'',false]]);
+    cd(impact_connection('ubunifu',true)['token']==='fixture-first'&&impact_snapshot('ubunifu',true)===['status'=>'fixture'],'Unchanged endpoint keeps its token and receipt');
+    impact_save_connections(['ubunifu'=>[$second,'',false]]);
+    cd(impact_connection('ubunifu',true)['token']===''&&impact_snapshot('ubunifu',true)===[],'Changing the destination drops its prior credential and snapshot');
+    impact_save_connections(['ubunifu'=>[$first,'fixture-second',false]]);
+    $rawToken=db()->query("SELECT setting_value,is_secret FROM settings WHERE setting_key='impact.token.ubunifu'")->fetch();
+    cd((int)$rawToken['is_secret']===1&&!str_contains($rawToken['setting_value'],'fixture-second'),'Replacement token remains encrypted');
+    try{
+        impact_save_connections(['ubunifu'=>[$second,'',false],'unknown'=>[$first,'',false]]);
+        throw new LogicException('Invalid source was saved');
+    }catch(InvalidArgumentException){}
+    $saved=impact_connection('ubunifu',true);
+    cd($saved['url']===$first&&$saved['token']==='fixture-second','A rejected batch rolls back the destination and credential together');
+    impact_save_connections(['ubunifu'=>['','',false]]);
+    cd(setting('impact.token.ubunifu',null,true)===''&&impact_connection('ubunifu',true)['url']==='','Disabling clears the credential from storage');
+    cd(setting('impact.token.afritrace','',true)===$kept['impact.token.afritrace'],'The other feed remains unchanged');
+}finally{
+    db()->prepare('DELETE FROM settings WHERE setting_key IN (?,?,?)')->execute($keys);
+    $restore=db()->prepare('INSERT INTO settings(setting_key,setting_value,is_secret) VALUES(?,?,?)');
+    foreach($before as $row)$restore->execute([$row['setting_key'],$row['setting_value'],$row['is_secret']]);
+    foreach($keys as $key)setting($key,null,true);
+}
+echo "PASS: exact reporting destinations, encrypted token rotation and atomic rollback.\n";

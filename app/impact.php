@@ -24,11 +24,40 @@ function impact_connection_resolve(string $source,mixed $savedUrl,mixed $savedTo
     if(!is_string($savedUrl)||!is_string($savedToken))throw new InvalidArgumentException('Invalid reporting connection setting.');
     return ['url'=>$savedUrl,'token'=>$savedUrl!==''?$savedToken:'','default_public'=>false];
 }
-function impact_connection(string $source): array {
+function impact_connection(string $source,bool $fresh=false): array {
     if(!isset(impact_sources()[$source]))throw new InvalidArgumentException('Unknown reporting source.');
-    $savedUrl=setting('impact.url.'.$source,null);
+    $savedUrl=setting('impact.url.'.$source,null,$fresh);
     // Credentials are read only when an explicit destination is present.
-    return impact_connection_resolve($source,$savedUrl,is_string($savedUrl)&&$savedUrl!==''?(string)setting('impact.token.'.$source,''):'');
+    return impact_connection_resolve($source,$savedUrl,is_string($savedUrl)&&$savedUrl!==''?(string)setting('impact.token.'.$source,'',$fresh):'');
+}
+/** Null keeps an existing encrypted value. An empty string explicitly clears it. */
+function impact_token_update(array $previous,string $url,string $submitted,bool $clear): ?string {
+    if($clear||$url==='')return '';
+    if($submitted!=='')return $submitted;
+    return $previous['default_public']||$previous['url']!==$url?'':null;
+}
+/** Commit validated destinations and their credentials together under the polling lock. */
+function impact_save_connections(array $pending): void {
+    $pdo=db();
+    if((int)$pdo->query("SELECT GET_LOCK('waithaka-impact-sync',10)")->fetchColumn()!==1)
+        throw new RuntimeException('A reporting check is in progress.');
+    try{
+        $pdo->beginTransaction();
+        try{
+            foreach($pending as $source=>[$url,$submitted,$clear]){
+                // Re-read under the lock and never load the previous secret to save a form.
+                $previous=impact_connection_resolve($source,setting('impact.url.'.$source,null,true),'');
+                $token=impact_token_update($previous,$url,$submitted,$clear);
+                if($token!==null)set_setting('impact.token.'.$source,$token,true);
+                if($url!==$previous['url'])set_setting('impact.snapshot.'.$source,'');
+                set_setting('impact.url.'.$source,$url);
+            }
+            $pdo->commit();
+        }catch(Throwable $e){
+            if($pdo->inTransaction())$pdo->rollBack();
+            throw $e;
+        }
+    }finally{$pdo->query("SELECT RELEASE_LOCK('waithaka-impact-sync')");}
 }
 function impact_source_readiness(string $source,string $url,array $snapshot): array {
  if(!isset(impact_source_exchange()[$source]))throw new InvalidArgumentException('Unknown reporting source.');
@@ -97,7 +126,12 @@ function impact_accept_report(array $old,array $fresh,?int $now=null): array {
         $before=($prior['schema_version']??1)===2?$prior['measurement_period_end']:strtotime((string)($prior['as_of']??''));$after=($prior['schema_version']??1)===2?$fresh['measurement_period_end']:strtotime($fresh['as_of']);if($after<$before)throw new RuntimeException('An older measurement cannot replace a newer report.');
         if(($prior['schema_version']??1)===2&&$after===$before){
             if($fresh['report_id']!==$prior['report_id']||$fresh['revision']<$prior['revision']||strtotime($fresh['published_at'])<strtotime($prior['published_at']))throw new RuntimeException('The report identity or revision regressed.');
-            if($fresh['revision']===$prior['revision']){foreach(['metrics','approved_for_publication','approved_at','published_at','beneficiary_basis','measurement_period_start','measurement_period_end','measurement_timezone']as$key)if(($fresh[$key]??null)!==($prior[$key]??null))throw new RuntimeException('A changed report requires a new revision.');}
+            if($fresh['revision']===$prior['revision']){
+                foreach(['source','metrics','approved_for_publication','approved_at','published_at','beneficiary_basis','measurement_period_start','measurement_period_end','measurement_timezone']as$key)
+                    if(($fresh[$key]??null)!==($prior[$key]??null))throw new RuntimeException('A changed report requires a new revision.');
+                // The poll is new, but this exact approved or withdrawn revision arrived earlier.
+                if(is_string($prior['received_at']??null)&&$prior['received_at']!=='')$fresh['received_at']=$prior['received_at'];
+            }
         }
     }
     return ['status'=>$fresh['approved_for_publication']?'available':'withheld','attempted_at'=>gmdate('c',$now),'last_success_at'=>gmdate('c',$now),'data'=>$fresh['approved_for_publication']?$fresh:null,'withdrawn_report'=>$fresh['approved_for_publication']?null:$fresh];
@@ -144,16 +178,16 @@ function impact_fetch(string $url,string $token): array {
     finally{curl_close($ch);}
     $data=json_decode($body,true,16,JSON_THROW_ON_ERROR);if(!is_array($data))throw new RuntimeException('Invalid reporting response.');return $data;
 }
-function impact_snapshot(string $source): array {
+function impact_snapshot(string $source,bool $fresh=false): array {
     if(!isset(impact_sources()[$source]))return [];
-    $raw=setting('impact.snapshot.'.$source,'');$s=is_string($raw)?json_decode($raw,true):null;return is_array($s)?$s:[];
+    $raw=setting('impact.snapshot.'.$source,'',$fresh);$s=is_string($raw)?json_decode($raw,true):null;return is_array($s)?$s:[];
 }
 function impact_sync(bool $force=false): array {
     $pdo=db();if((int)$pdo->query("SELECT GET_LOCK('waithaka-impact-sync',0)")->fetchColumn()!==1)return [];
     $results=[];
     try{foreach(impact_sources()as$source=>$label){
-        $connection=impact_connection($source);$url=$connection['url'];if($url==='')continue;
-        $old=impact_snapshot($source);$attempt=strtotime((string)($old['attempted_at']??''))?:0;
+        $connection=impact_connection($source,true);$url=$connection['url'];if($url==='')continue;
+        $old=impact_snapshot($source,true);$attempt=strtotime((string)($old['attempted_at']??''))?:0;
         if(!$force&&time()-$attempt<900)continue;
         try{
             $fresh=impact_validate(impact_fetch($url,$connection['token']),$source);
@@ -188,17 +222,14 @@ function impact_writer_route(string $path): bool {
             else{
                 $pending=[];
                 foreach(array_keys($_POST)as$key)if(preg_match('/\\A(?:goblis_group|goblis_foundation)_(?:url|token|clear_token)\\z/',$key))throw new InvalidArgumentException('Reload the current reporting form.');
-                foreach(impact_sources()as$source=>$label){$url=trim((string)($_POST[$source.'_url']??''));if($url!=='')impact_endpoint($url);
+                foreach(impact_sources()as$source=>$label){
+                    if(!is_string($_POST[$source.'_url']??null)||!is_string($_POST[$source.'_token']??''))throw new InvalidArgumentException('Reload the current reporting form.');
+                    $url=trim($_POST[$source.'_url']);if($url!=='')impact_endpoint($url);
                     $token=trim((string)($_POST[$source.'_token']??''));if(preg_match('/[\x00-\x20\x7f]/',$token)||strlen($token)>4000)throw new InvalidArgumentException('Invalid reporting token.');
-                    $pending[$source]=[$url,$token];}
-                foreach($pending as$source=>[$url,$token]){
-                    $previous=impact_connection($source);
-                    if($url!==$previous['url'])set_setting('impact.snapshot.'.$source,'');
-                    // Do not carry an unbound token forward when converting the public default into a saved connection.
-                    if($previous['default_public']&&$token==='')set_setting('impact.token.'.$source,'',true);
-                    set_setting('impact.url.'.$source,$url);if($token!=='')set_setting('impact.token.'.$source,$token,true);
-                    if(isset($_POST[$source.'_clear_token']))set_setting('impact.token.'.$source,'',true);
-                }flash('success','Reporting connections saved. The scheduler checks configured sources every 15 minutes.');
+                    $pending[$source]=[$url,$token,isset($_POST[$source.'_clear_token'])];
+                }
+                impact_save_connections($pending);
+                flash('success','Reporting connections saved. The scheduler checks configured sources every 15 minutes.');
             }
         }catch(InvalidArgumentException $e){flash('error',$e->getMessage());}catch(Throwable $e){flash('error','The reporting connection could not be updated.');}
         redirect(url('/write/impact'));

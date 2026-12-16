@@ -38,7 +38,10 @@ function opportunity_dispatch(string $path): bool {
  }
  if(preg_match('~^/opportunities/([a-f0-9]{32})$~D',$path,$m)){
   journeys_method(['GET','HEAD']);try{$r=opportunity_record($m[1]);}catch(OpportunityException){not_found();return true;}$item=opportunity_public($r);
-  if(!$item){http_response_code(410);opportunity_render('closed',[],'Opportunity unavailable',$path,true);return true;}opportunity_render('detail',['item'=>$item,'preview'=>false],$item['title'],$path);return true;
+  if(!$item){http_response_code(410);opportunity_render('closed',[],'Opportunity unavailable',$path,true);return true;}
+  require_once __DIR__.'/reader_tools.php';
+  reader_deadline_download($path,$item['title'],reader_job_deadline($item));
+  opportunity_render('detail',['item'=>$item,'preview'=>false],$item['title'],$path);return true;
  }
  if(!preg_match('~^/write/opportunities(?:/([a-f0-9]{32}))?$~D',$path,$m))return false;
  require_auth();private_response_headers();$uid=(int)current_user()['id'];if($uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'Owner access required.';return true;}journeys_method(['GET','HEAD','POST']);$id=$m[1]??'';

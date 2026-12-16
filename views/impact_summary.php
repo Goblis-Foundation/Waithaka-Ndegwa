@@ -42,7 +42,7 @@
       <p>Configured feeds are checked every 15 minutes. Monthly measurements, source approval, publication and connection checks have separate dates. A monthly report remains current until the following month’s report is due, with a publication window through the 15th day after that following month ends. For example, September measurements remain current through 15 November. A failed connection check does not change those dates or refresh the figures. Overdue reports keep their last approved values with a monthly-update-overdue label. An explicit withdrawal removes the figures. Older legacy feeds retain their 48-hour measurement rule until upgraded; connection checks never reset it. Definitions may be refined transparently with the source organisations before their first approved reports.</p>
       <p>Reporting design draws on <a href="https://impactreporting.org/what-to-report/" target="_blank" rel="noopener noreferrer">Impact Performance Reporting Norms</a> and <a href="https://impactfrontiers.org/norms/five-dimensions-of-impact/" target="_blank" rel="noopener noreferrer">Impact Frontiers</a>: distinguish targets, activities, outcomes and contribution, and explain the evidence and limits behind each number.</p></div>
     </details>
-    <div class="button-row"><a class="button button-primary" href="<?=url('/contact')?>">Collaborate on these goals</a></div>
+    <div class="button-row"><a class="button button-primary" href="<?=url('/contact?type=collaboration#contact-message')?>">Collaborate on these goals</a></div>
   </div>
 </section>
 

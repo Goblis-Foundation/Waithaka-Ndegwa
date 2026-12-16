@@ -217,6 +217,52 @@ def document_findings(path,p):
 def download_route(path):
     return re.fullmatch(r"/resources/"+SLUG+r"/download",path) is not None
 
+BOOKING_ALIASES = {
+    "/book/ubunifu-institute": "Ubunifu Institute",
+    "/book/goblis-foundation": "Goblis Foundation",
+    "/book/goblis-group": "Goblis Group",
+    "/book/labl-group": "Labl Group",
+}
+
+
+def booking_alias_observations(mode):
+    """Observe public identity pages once per production audit, outside the crawl.
+
+    A past date rules out every slot locally before a calendar lookup. Never
+    follow a redirect, load a booking form action or retain any returned text,
+    query, mailbox identifier or provider error.
+    """
+    if mode != "production" or os.getenv("PUBLIC_AUDIT_BOOKING_ALIASES", "1") != "1":
+        return []
+    observations = []
+    for path, label in BOOKING_ALIASES.items():
+        item = {"path": path, "http": None, "state": "page_error"}
+        observations.append(item)
+        try:
+            code, raw, mime, _ = get(path + "?date=2000-01-01")
+            item["http"] = code
+            if code != 200 or not mime.startswith("text/html"):
+                continue
+            page = Document(raw.decode("utf-8", "replace"))
+            heading = " ".join(" ".join(page.headings).split())
+            words = " ".join(" ".join(page.words).split())
+            if heading == "Organisation booking unavailable":
+                item["state"] = "setup_required"
+            elif heading != "Book a meeting · " + label or page.canonical != BASE + path:
+                item["state"] = "unexpected_page"
+            elif "Availability temporarily closed" in words:
+                item["state"] = "linked_paused"
+            elif "Scheduling is temporarily unavailable" in words:
+                item["state"] = "linked_unavailable"
+            else:
+                item["state"] = "linked"
+        except Exception:
+            # Optional setup evidence cannot change the public presentation gate.
+            # In particular, never print an error that might contain a private URL.
+            pass
+    return observations
+
+
 def inspect(path):
     try:
         code,raw,mime,redirect=get(path)
@@ -292,6 +338,7 @@ def main():
         for link in row.get("links",[]):incoming.setdefault(link,[]).append(row["path"])
     findings=[{"path":r["path"],"findings":r["findings"],"http":r.get("http"),"linked_from":sorted(set(incoming.get(r["path"],[]))),"in_sitemap":r["path"] in sitemap_urls} for r in rows+image_rows+sitemap_findings if r["findings"]]
     summary={"checked_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"mode":os.getenv("PUBLIC_AUDIT_MODE","manual"),"candidate_or_deployed_revision":os.getenv("PUBLIC_AUDIT_REVISION"),"pages":len(rows),"worksheet_downloads":sum(r.get("kind")=="download" for r in rows),"sitemap_pages":len(sitemap_urls),"images":len(image_rows),"uninspected_discovered_pages":len(pending),"findings":findings}
+    summary["booking_aliases"] = booking_alias_observations(summary["mode"])
     out=Path(os.environ["PUBLIC_AUDIT_OUT"]);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({**summary,"page_records":rows,"image_records":image_rows},indent=2)+"\n")
     print(json.dumps(summary,indent=2))

@@ -42,26 +42,41 @@ function comm_slot_candidates(array $cfg,array $type,string $date,array $busy,ar
 function comm_writer_connection(array $cfg): array {
     $c=publishing_connection('google_booking');if(!$c||$c['status']!=='connected'||(int)$c['connected_by']!==(int)$cfg['owner']||empty($c['selected_resource']))throw new RuntimeException('Booking calendar authorization is required.');return $c;
 }
-function comm_busy(array $cfg,string $date): array {
+function comm_busy(array $cfg,string $date,?int $readDeadlineNs=null): array {
     $z=comm_zone($cfg['timezone']);$day=new DateTimeImmutable(comm_date($date).' 00:00:00',$z);$min=$day->modify('-1 day')->format(DATE_ATOM);$max=$day->modify('+2 days')->format(DATE_ATOM);$busy=[];
     $required=$cfg['required_accounts'];if(!$required)throw new RuntimeException('Select calendars to check before enabling bookings.');
     foreach($required as$id){$a=google_calendar_owned((int)$id,(int)$cfg['owner']);$selected=publishing_decode($a['selected_json']);if($a['status']!=='connected'||!$selected)throw new RuntimeException('A required calendar needs reconnection.');$token=google_calendar_token($a);
-        foreach($selected as$cal){$page='';for($n=0;$n<10;$n++){$r=publishing_http('GET','https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($cal).'/events?'.http_build_query(['timeMin'=>$min,'timeMax'=>$max,'singleEvents'=>'true','maxResults'=>2500,'timeZone'=>'UTC','pageToken'=>$page]),['Authorization: Bearer '.$token])['data'];
+        foreach($selected as$cal){$page='';for($n=0;$n<10;$n++){$r=publishing_http('GET','https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($cal).'/events?'.http_build_query(['timeMin'=>$min,'timeMax'=>$max,'singleEvents'=>'true','maxResults'=>2500,'timeZone'=>'UTC','pageToken'=>$page]),['Authorization: Bearer '.$token],null,false,false,$readDeadlineNs)['data'];
             foreach($r['items']??[]as$e){if(($e['status']??'')==='cancelled'||($e['transparency']??'')==='transparent')continue;$selfDeclined=false;foreach($e['attendees']??[]as$at)if(!empty($at['self'])&&($at['responseStatus']??'')==='declined')$selfDeclined=true;if($selfDeclined)continue;
                 $s=$e['start']['dateTime']??null;$t=$e['end']['dateTime']??null;$ez=new DateTimeZone($e['start']['timeZone']??'UTC');if(!$s){$s=($e['start']['date']??'').'T00:00:00';$t=($e['end']['date']??'').'T00:00:00';foreach(publishing_decode($a['calendars_json'])as$meta)if($meta['id']===$cal)$ez=new DateTimeZone($meta['timezone']??'UTC');}
                 if(!$s||!$t)throw new RuntimeException('A calendar interval could not be checked.');$busy[]=[(new DateTimeImmutable($s,$ez))->getTimestamp(),(new DateTimeImmutable($t,$ez))->getTimestamp()];}
             $page=(string)($r['nextPageToken']??'');if($page==='')break;if($n===9)throw new RuntimeException('Calendar is too busy to verify safely.');}}
     }
     // Include destination calendar, even when the owner selected different conflict accounts.
-    $c=comm_writer_connection($cfg);$r=publishing_http('POST','https://www.googleapis.com/calendar/v3/freeBusy',['Authorization: Bearer '.publishing_access_token($c)],['timeMin'=>$min,'timeMax'=>$max,'items'=>[['id'=>$c['selected_resource']]]])['data'];
+    $c=comm_writer_connection($cfg);$r=publishing_http('POST','https://www.googleapis.com/calendar/v3/freeBusy',['Authorization: Bearer '.publishing_access_token($c)],['timeMin'=>$min,'timeMax'=>$max,'items'=>[['id'=>$c['selected_resource']]]],false,false,$readDeadlineNs)['data'];
     $result=$r['calendars'][$c['selected_resource']]??null;if(!$result||!empty($result['errors']))throw new RuntimeException('Destination calendar is unavailable.');foreach($result['busy']??[]as$b)$busy[]=[strtotime($b['start']),strtotime($b['end'])];
-    if(!empty($cfg['microsoft_required'])){$r=publishing_http('GET','https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$min,'endDateTime'=>$max,'$top'=>1000,'$select'=>'start,end,isCancelled,showAs']),['Authorization: Bearer '.meetings_access_token('microsoft',(int)$cfg['owner']),'Prefer: outlook.timezone="UTC"'])['data'];if(!empty($r['@odata.nextLink']))throw new RuntimeException('Outlook availability is incomplete.');foreach($r['value']??[]as$e)if(empty($e['isCancelled'])&&($e['showAs']??'busy')!=='free')$busy[]=[(new DateTimeImmutable($e['start']['dateTime'],new DateTimeZone('UTC')))->getTimestamp(),(new DateTimeImmutable($e['end']['dateTime'],new DateTimeZone('UTC')))->getTimestamp()];}
-    if(function_exists('ms_booking_busy'))array_push($busy,...ms_booking_busy((int)$cfg['owner'],$min,$max));
+    if(!empty($cfg['microsoft_required'])){$r=publishing_http('GET','https://graph.microsoft.com/v1.0/me/calendarView?'.http_build_query(['startDateTime'=>$min,'endDateTime'=>$max,'$top'=>1000,'$select'=>'start,end,isCancelled,showAs']),['Authorization: Bearer '.meetings_access_token('microsoft',(int)$cfg['owner']),'Prefer: outlook.timezone="UTC"'],null,false,false,$readDeadlineNs)['data'];if(!empty($r['@odata.nextLink']))throw new RuntimeException('Outlook availability is incomplete.');foreach($r['value']??[]as$e)if(empty($e['isCancelled'])&&($e['showAs']??'busy')!=='free')$busy[]=[(new DateTimeImmutable($e['start']['dateTime'],new DateTimeZone('UTC')))->getTimestamp(),(new DateTimeImmutable($e['end']['dateTime'],new DateTimeZone('UTC')))->getTimestamp()];}
+    if(function_exists('ms_booking_busy'))array_push($busy,...ms_booking_busy((int)$cfg['owner'],$min,$max,$readDeadlineNs));
     return $busy;
 }
-function comm_slots(array $cfg,string $type,string $date,?string $exclude=null): array {
+/**
+ * A public preview can rule times out locally, never rule them in. Fetch all
+ * required calendars before displaying any slot and recheck the notice period
+ * after that read. A failed read propagates to the normal unavailable page.
+ */
+function comm_public_slot_preview(array $cfg,array $type,string $date,array $bookings,callable $readBusy): array {
+    if(!comm_slot_candidates($cfg,$type,$date,[],$bookings,time()))return [];
+    $deadlineNs=hrtime(true)+12_000_000_000;
+    $busy=$readBusy($cfg,$date,$deadlineNs);
+    if(hrtime(true)>=$deadlineNs)throw new RuntimeException('Calendar availability could not be verified in time.');
+    return comm_slot_candidates($cfg,$type,$date,$busy,$bookings,time());
+}
+
+function comm_slots(array $cfg,string $type,string $date,?string $exclude=null,bool $publicPreview=false): array {
     if(empty($cfg['enabled'])||empty($cfg['types'][$type]['enabled']))throw new RuntimeException('This meeting is not accepting bookings.');
-    $bookings=array_filter(comm_records('booking'),static fn($b)=>$b['id']!==$exclude);return comm_slot_candidates($cfg,$cfg['types'][$type],$date,comm_busy($cfg,$date),$bookings,time());
+    $bookings=array_filter(comm_records('booking'),static fn($b)=>$b['id']!==$exclude);
+    if($publicPreview)return comm_public_slot_preview($cfg,$cfg['types'][$type],$date,$bookings,'comm_busy');
+    return comm_slot_candidates($cfg,$cfg['types'][$type],$date,comm_busy($cfg,$date),$bookings,time());
 }
 function comm_capability(array $b): string {return hash_hmac('sha256','booking|'.$b['id'].'|'.$b['nonce'],(string)app_config('app_key'));}
 function comm_manage_url(array $b): string {return url('/book/manage/'.$b['id'].'/'.comm_capability($b));}
@@ -189,7 +204,7 @@ function communication_dispatch(string $path): bool {
         }
         if(!$manage&&is_post()){verify_csrf();if(!empty($_POST['website']))throw new InvalidArgumentException('Unable to accept this request.');if(!journeys_rate_limit('booking',ip_hash(),5,3600))throw new RuntimeException('Please wait before submitting another booking.');$b=comm_make_booking($cfg,$_POST,$scoped?$identity:null);redirect(comm_manage_url($b));}
         if(!$scoped)$hostIdentity=$manage?($manage['host_mailbox']??['id'=>'','label'=>'Waithaka Ndegwa']):booking_mailbox_snapshot($cfg,$_GET['host']??null);
-        comm_zone($zone);comm_date($date);if(!empty($cfg['enabled'])&&!journeys_rate_limit('booking-slots',ip_hash(),30,60))throw new RuntimeException('Please wait before checking more dates.');if(!empty($cfg['enabled'])&&isset($cfg['types'][$type])&&(! $manage||in_array($manage['status'],['requested','confirmed'],true)))$slots=comm_slots($cfg,$type,$date,$manage['id']??null);
+        comm_zone($zone);comm_date($date);if(!empty($cfg['enabled'])&&!journeys_rate_limit('booking-slots',ip_hash(),30,60))throw new RuntimeException('Please wait before checking more dates.');if(!empty($cfg['enabled'])&&isset($cfg['types'][$type])&&(! $manage||in_array($manage['status'],['requested','confirmed'],true)))$slots=comm_slots($cfg,$type,$date,$manage['id']??null,!$manage&&!is_post());
     }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'Scheduling is temporarily unavailable. Your existing booking, if any, is unchanged. Please use Contact for assistance.';if($manage&&($e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class))$error=$e->getMessage();}
     if(!isset($cfg['types'][$type]))$type='intro';try{comm_zone($zone);}catch(Throwable){$zone=$cfg['timezone'];}
     render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'hostIdentity'=>$hostIdentity,'bookingPath'=>$bookingPath,'scopedUnavailable'=>$scopedUnavailable,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url($bookingPath),'robots'=>'noindex,nofollow']]);return true;

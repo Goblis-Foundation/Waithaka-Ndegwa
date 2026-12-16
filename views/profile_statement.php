@@ -10,5 +10,5 @@
   <p>Africa presents enormous opportunities for locally grounded innovation. I am committed to strengthening the infrastructure that enables African entrepreneurs, creators, and institutions to build, compete, and collaborate globally while responding to local economic, social, and environmental priorities.</p>
   <p>My approach is grounded in collaboration, integrity, evidence, and long-term value creation. I believe meaningful innovation requires more than good ideas; it requires capable people, strong institutions, responsible technology, access to markets, and partnerships that align incentives around shared outcomes.</p>
   <p>I welcome conversations and collaborations around entrepreneurship, innovation, technology, sustainable development, investment, travel, responsible value chains, and building solutions that create lasting economic and social value.</p>
-  <div class="button-row"><a class="button button-primary" href="<?=url('/contact')?>">Start a conversation</a><a class="button button-secondary" href="#goals-2030">Explore my 2030 goals</a></div>
+  <div class="button-row"><a class="button button-primary" href="<?=url('/contact?type=collaboration#contact-message')?>">Discuss a collaboration</a><a class="button button-secondary" href="#goals-2030">Explore my 2030 goals</a></div>
 </div></section>

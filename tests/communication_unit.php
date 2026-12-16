@@ -1,11 +1,47 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__).'/app/providers/http.php';
 require dirname(__DIR__).'/app/meetings.php';require dirname(__DIR__).'/app/communication.php';require dirname(__DIR__).'/app/communication_notifications.php';
 function cc(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
 function reject(callable $f):void{try{$f();}catch(InvalidArgumentException){return;}throw new RuntimeException('Expected validation rejection.');}
 foreach(['2026-02-29','2026-13-01','yesterday',[],"2026-01-01\n"]as$d)reject(fn()=>comm_date($d));cc(comm_date('2028-02-29')==='2028-02-29','Leap date');reject(fn()=>comm_zone('Bogus/Zone'));
 $cfg=['timezone'=>'Africa/Nairobi','days'=>[1,2,3,4,5],'start'=>'09:00','end'=>'12:00','notice'=>1,'horizon'=>30,'buffer'=>15,'daily_limit'=>3,'excluded_dates'=>[]];$type=['minutes'=>30];$now=strtotime('2026-10-25T00:00:00Z');$date='2026-10-26';$base=strtotime('2026-10-26T06:00:00Z');
 $s=comm_slot_candidates($cfg,$type,$date,[],[],$now);cc($s[0]===$base&&end($s)===$base+9000,'Host working hours and duration');
+
+// Exercise the public preview without a database, calendar credentials or HTTP.
+$previewCfg=array_replace($cfg,['days'=>range(1,7),'daily_limit'=>1]);
+$previewDay=new DateTimeImmutable('+2 days',comm_zone($cfg['timezone']));
+$previewDate=$previewDay->format('Y-m-d');
+$previewStart=$previewDay->setTime(9,0)->getTimestamp();
+$unreachable=static function():array{throw new LogicException('Local exclusions should not invoke calendars.');};
+foreach([
+    ['days'=>[]], ['excluded_dates'=>[$previewDate]], ['notice'=>168], ['horizon'=>1],
+    ['travel_blocks'=>[['start'=>$previewStart,'end'=>$previewStart+3*3600,'timezone'=>'Africa/Nairobi']]],
+]as$closed){
+    cc(comm_public_slot_preview(array_replace($previewCfg,$closed),$type,$previewDate,[],$unreachable)===[],'Local rules eliminate every time before the provider read.');
+}
+$reserved=[['start'=>$previewStart,'end'=>$previewStart+1800,'status'=>'requested']];
+cc(comm_public_slot_preview($previewCfg,$type,$previewDate,$reserved,$unreachable)===[],'An active reservation at the daily limit skips the provider read.');
+$busyReads=0;
+$readBusy=static function(array $config,string $day,int $deadlineNs)use(&$busyReads,$previewCfg,$previewDate,$previewStart):array{
+    cc($config===$previewCfg&&$day===$previewDate,'Calendar verification uses the requested day and host configuration.');
+    $remaining=$deadlineNs-hrtime(true);
+    cc($remaining>0&&$remaining<=12_000_000_000,'Preview calendar reads have one bounded deadline.');
+    return ++$busyReads===1?[[$previewStart,$previewStart+1800]]:[];
+};
+$firstPreview=comm_public_slot_preview($previewCfg,$type,$previewDate,[],$readBusy);
+$nextPreview=comm_public_slot_preview($previewCfg,$type,$previewDate,[],$readBusy);
+cc($busyReads===2&&$firstPreview[0]===$previewStart+2700&&$nextPreview[0]===$previewStart,'Fresh provider reads enforce calendar conflicts and buffers on every eligible preview.');
+try{
+    comm_public_slot_preview($previewCfg,$type,$previewDate,[],static function():array{throw new PublishingRemoteException('Calendar unavailable.');});
+    throw new LogicException('Unverified slots must never be offered.');
+}catch(PublishingRemoteException){}
+cc(publishing_read_timeout_ms(12_000_000_000,0)===12000&&publishing_read_timeout_ms(12_000_000_000,9_750_000_000)===2250,'Sequential calendar requests consume one shared time budget.');
+cc(publishing_read_timeout_ms(100_000_000_000,0)===45000,'A deadline cannot extend the normal transport timeout.');
+foreach([0,999999,-1]as$remainingNs){
+    try{publishing_read_timeout_ms(1_000_000+$remainingNs,1_000_000);throw new LogicException('An exhausted read must never start with a zero cURL timeout.');}
+    catch(PublishingRemoteException){}
+}
 $s=comm_slot_candidates($cfg,$type,$date,[[$base+3600,$base+5400]],[],$now);foreach($s as$t)cc(!comm_overlap($t-900,$t+2700,$base+3600,$base+5400),'Preparation buffers block conflicts');
 foreach(['requested','creating','confirmed','review','rescheduling','cancelling']as$status){$b=['id'=>'one','start'=>$base,'end'=>$base+1800,'status'=>$status];$s=comm_slot_candidates($cfg,$type,$date,[],[$b],$now);cc(!in_array($base,$s,true),'All unresolved reservations block');}
 $s=comm_slot_candidates($cfg,$type,$date,[],[['start'=>$base,'end'=>$base+1800,'status'=>'cancelled']],$now);cc(in_array($base,$s,true),'Cancelled releases slot');

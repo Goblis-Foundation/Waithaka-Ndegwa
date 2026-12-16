@@ -9,6 +9,50 @@ def fixture(body):
     img="https://www.waithakandegwa.com/assets/images/social-default.png?v=aaa361a6fc5719ed"
     return a.Document('<html><head><title>Opportunities</title><link rel="canonical" href="https://www.waithakandegwa.com/opportunities"><meta property="og:site_name" content="Waithaka Ndegwa"><meta property="og:image" content="'+img+'"><meta name="twitter:image" content="'+img+'"></head><body><main><h1>Opportunities</h1>'+body+'</main></body></html>')
 class AuditTests(unittest.TestCase):
+    def test_booking_observations_do_not_expand_the_crawl(self):
+        with patch.object(a, "get") as read:
+            self.assertEqual(a.booking_alias_observations("predeployment_baseline"), [])
+            self.assertEqual(a.booking_alias_observations("manual"), [])
+            with patch.dict(a.os.environ, {"PUBLIC_AUDIT_BOOKING_ALIASES": "0"}):
+                self.assertEqual(a.booking_alias_observations("production"), [])
+            read.assert_not_called()
+        self.assertEqual(len(a.BOOKING_ALIASES), 4)
+        for path in a.BOOKING_ALIASES:
+            self.assertIsNone(a.public_route(path))
+            self.assertIsNone(a.public_route(path + "?date=2000-01-01"))
+        self.assertIsNone(a.public_route("/book/manage/PRIVATE"))
+
+    def test_booking_setup_is_distinct_from_web_and_calendar_failures(self):
+        def page(path, title, message=""):
+            body = ('<link rel="canonical" href="' + a.BASE + path + '">'
+                    '<main><h1>' + title + '</h1><p>' + message + '</p>'
+                    '<input name="host" value="PRIVATE"><a href="/book/manage/PRIVATE">Private</a></main>')
+            return 200, body.encode(), "text/html", ""
+        paths = list(a.BOOKING_ALIASES)
+        responses = [
+            page(paths[0], "Organisation booking unavailable"),
+            page(paths[1], "Book a meeting · Goblis Foundation", "Availability temporarily closed"),
+            page(paths[2], "Book a meeting · Goblis Group", "Scheduling is temporarily unavailable."),
+            page(paths[3], "Book a meeting · Labl Group"),
+        ]
+        with patch.dict(a.os.environ, {"PUBLIC_AUDIT_BOOKING_ALIASES": "1"}), patch.object(a, "get", side_effect=responses) as read:
+            rows = a.booking_alias_observations("production")
+            self.assertEqual([c.args for c in read.call_args_list], [(p + "?date=2000-01-01",) for p in paths])
+            self.assertEqual([r["state"] for r in rows], ["setup_required", "linked_paused", "linked_unavailable", "linked"])
+            self.assertTrue(all(set(r) == {"path", "http", "state"} for r in rows))
+            self.assertNotIn("PRIVATE", str(rows))
+        errors = [
+            (302, b"", "text/html", "/book/manage/PRIVATE"),
+            TimeoutError("PRIVATE"),
+            page(paths[2], "Book a meeting · Labl Group"),
+            page(paths[0], "Book a meeting · Labl Group"),
+        ]
+        with patch.dict(a.os.environ, {"PUBLIC_AUDIT_BOOKING_ALIASES": "1"}), patch.object(a, "get", side_effect=errors):
+            rows = a.booking_alias_observations("production")
+            self.assertEqual([r["state"] for r in rows], ["page_error", "page_error", "unexpected_page", "unexpected_page"])
+            self.assertEqual([r["http"] for r in rows], [302, None, 200, 200])
+            self.assertNotIn("PRIVATE", str(rows))
+
     def test_safe_public_scope(self):
         for path in ("/portal/login","/portal/projects","/write/login","/client/order/secret","/payments/status","/newsletter/unsubscribe?token=private","/contact?token=secret","/opportunities?search=secret","/opportunities?page=100","https://example.org/opportunities","/opportunities/country/../delete","/opportunities/apply","/opportunities?status=all&status=closed"):
             self.assertIsNone(a.public_route(path),path)
