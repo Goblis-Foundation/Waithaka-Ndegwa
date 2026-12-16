@@ -29,6 +29,13 @@ class ContinuityTests(unittest.TestCase):
         assert spec and spec.loader
         bundle = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(bundle)
+        for path in ('.env.example', 'app/config.example.php', 'app/brand_assets.php',
+                     'assets/images/articles/nairobi-sewage/README.md'):
+            self.assertFalse(bundle.runtime_file(path), path)
+        for path in ('app/bootstrap.php', 'app/release_identity.php', 'app/worker_invocation.php',
+                     'index.php', 'assets/js/knowledge.js', 'views/write/layout.php', 'bin/worker.php',
+                     'deploy/aws/worker-launcher.php', 'storage/.htaccess'):
+            self.assertTrue(bundle.runtime_file(path), path)
         for path in ('assets/images/journey/early-learning.webp', 'assets/images/journey/early-learning-480w.webp', 'assets/images/journey/early-learning-960w.webp', 'views/editorial/resource.php', 'views/ubunifu_events.php', 'views/ubunifu_public_catalogue.php'):
             self.assertFalse(bundle.runtime_file(path), path)
         for path in ('assets/images/journey/speaking.webp', 'views/ubunifu_referral.php', 'views/editorial/collection.php', 'assets/images/social/threads.png'):

@@ -25,6 +25,14 @@ $d=wn_kra_catalogue_apply($c,$scope,'classifications',$t1,$b);
 kc_check(count($d['streams']['classifications']['rows'])===2&&$d['streams']['classifications']['rows']['k:00000100']['active']==='N'&&$d['streams']['classifications']['rows']['k:00000200']['active']==='Y','Retire explicitly, preserve omitted row');
 $empty=wn_kra_catalogue_batch('classifications',kc_response('classifications','001',$t2,[]));
 kc_check(wn_kra_catalogue_apply($c,$scope,'classifications',$t1,$empty)===$c,'No search result does not delete or advance');
+kc_reject(fn()=>wn_kra_catalogue_apply($c,$scope,'codes',$since,$b),'Classification rows cannot advance a code cursor.');
+kc_reject(fn()=>wn_kra_catalogue_apply($c,$scope,'codes',$since,$empty),'An empty batch still belongs to one stream.');
+kc_reject(fn()=>wn_kra_catalogue_apply($c,$scope,'classifications',$t1,array_replace($b,['result'=>'001'])),'Rows contradicting an empty result require review.');
+foreach(['000','001'] as $result){
+    $mixed=['http_status'=>200,'body'=>json_encode(['resultCd'=>$result,'resultDt'=>$t2,
+        'data'=>['itemClsList'=>[],'clsList'=>[['cdCls'=>'A1']]]],JSON_THROW_ON_ERROR)];
+    kc_reject(fn()=>wn_kra_catalogue_batch('classifications',$mixed),'Mixed reference streams require review.');
+}
 kc_reject(fn()=>wn_kra_catalogue_apply($c,$scope,'classifications',$since,$b),'Stale cursor rejected');
 kc_reject(fn()=>wn_kra_catalogue_apply($c,str_repeat('0',64),'classifications',$t1,$b),'Scope mismatch rejected');
 kc_reject(fn()=>wn_kra_catalogue_batch('classifications',kc_response('classifications','000',$t1,[$row,$row])),'Duplicate row rejected');
@@ -36,6 +44,21 @@ $g=wn_kra_catalogue_apply(wn_kra_catalogue_empty($scope),$scope,'codes',$since,w
 $update=array_replace($group,['dtlList'=>[['cd'=>'U1','cdNm'=>'Fixture one','useYn'=>'N']]]);
 $g=wn_kra_catalogue_apply($g,$scope,'codes',$t1,wn_kra_catalogue_batch('codes',kc_response('codes','000',$t2,[$update])));
 kc_check(count($g['streams']['codes']['rows']['k:Q1']['details'])===2&&$g['streams']['codes']['rows']['k:Q1']['details']['k:U1']['active']==='N','Nested details merge without implicit deletion');
+$combined=$g;
+$combined['streams']['classifications']=$c['streams']['classifications'];
+wn_kra_catalogue_validate($combined,$scope);
+foreach(['wrong_key','missing_nullable','hidden_label','unknown_data','unverified_coverage','lost_rows'] as $case){
+    $broken=$combined;
+    switch($case){
+        case 'wrong_key':$broken['streams']['codes']['rows']['k:Q1']['details']['k:U1']['code']='U3';break;
+        case 'missing_nullable':unset($broken['streams']['classifications']['rows']['k:00000100']['tax_code']);break;
+        case 'hidden_label':$broken['streams']['codes']['rows']['k:Q1']['label']="\u{200b}";break;
+        case 'unknown_data':$broken['streams']['classifications']['rows']['k:00000100']['raw']='discard';break;
+        case 'unverified_coverage':$broken['streams']['codes']['coverage']='complete';break;
+        case 'lost_rows':$broken['streams']['classifications']['rows']=[];break;
+    }
+    kc_reject(fn()=>wn_kra_catalogue_validate($broken,$scope),'Retained catalogue rejected for '.$case);
+}
 kc_check($scope!==wn_kra_catalogue_scope(array_replace($config,['branch'=>'01'])),'Branch scope isolated');
 $dir=sys_get_temp_dir().'/wn-kra-fixture-'.bin2hex(random_bytes(12));mkdir($dir,0700);
 $dir=realpath($dir);$calls=0;
@@ -48,6 +71,22 @@ try{
     kc_check($calls===1&&$receipt['retained']===1&&$receipt['cursor']===$t1&&$receipt['coverage']==='partial_or_unverified','Local catalogue committed, no full coverage claim');
     $path=$dir.'/oscu-'.$scope.'.json';clearstatcache(true,$path);kc_check((fileperms($path)&0777)===0600,'Private file mode');
     $before=file_get_contents($path);
+    // A damaged code stream must also prevent an unrelated classification delta.
+    $corrupt=$combined;
+    $corrupt['streams']['codes']['rows']['k:Q1']['details']['k:U2']['active']='?';
+    kc_reject(fn()=>wn_kra_catalogue_write($path,$corrupt,$config),'Do not overwrite a valid catalogue with a damaged snapshot.');
+    kc_check(file_get_contents($path)===$before,'A rejected staged cache preserves the last good bytes.');
+    $damaged=json_encode($corrupt,JSON_THROW_ON_ERROR);
+    file_put_contents($path,$damaged);
+    clearstatcache(true,$path);
+    $spy=static function(array $request)use(&$calls,$row,$t2):array{
+        $calls++;
+        return kc_response('classifications','000',$t2,[$row]);
+    };
+    kc_reject(fn()=>wn_kra_catalogue_sync($dir,'classifications',$t1,$config,$spy),'Review damaged retained data before a new query.');
+    kc_check($calls===1&&file_get_contents($path)===$damaged,'Corrupt cache triggers neither a provider read nor a rewrite.');
+    file_put_contents($path,$before);
+    clearstatcache(true,$path);
     kc_reject(fn()=>wn_kra_catalogue_sync($dir,'classifications',$since,$config,$mock),'Stale cursor rejected before transport');
     kc_check($calls===1&&file_get_contents($path)===$before,'Stale sync leaves original bytes');
     $fail=static function(array $request)use(&$calls):array{$calls++;throw new RuntimeException('SECRET ERROR');};

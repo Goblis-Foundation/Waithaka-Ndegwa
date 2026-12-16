@@ -6,6 +6,9 @@ $check=static function(string $name,string $label,bool $required=true):void{?><l
 $originalPicker=static function(string $key,string $label,array $docs,?string $selected=null,bool $required=false):void{?><label><?=e($label)?><select name="<?=e($key)?>" <?=$required?'required':''?>><option value=""><?=$required?'Choose an original':'No earlier version linked'?></option><?php foreach($docs as$x):?><option value="<?=e(doclib_token($x))?>" <?=$x['id']===$selected?'selected':''?>><?=e($x['title'].' · '.portfolio_label($x).' · '.strtoupper($x['format']).(!empty($x['archived'])?' · archived':''))?></option><?php endforeach;?></select></label><?php };
 $previousOptions=$d?array_values(array_filter($libraryDocuments,static fn($x)=>$x['id']!==$d['id']&&$x['entity']===$d['entity']&&$x['entity']!=='unassigned')):[];
 $compareOptions=array_values(array_filter($libraryDocuments,static fn($x)=>$x['entity']!=='unassigned'&&in_array($x['format'],['txt','csv','ics','docx','xlsx','pptx'],true)));
+$photoOptions=array_filter($libraryDocuments,static fn($x)=>empty($x['archived'])&&portfolio_record_context($x)!=='unassigned'&&in_array($x['format'],['jpg','png'],true)&&portfolio_match($x,$libraryEntity));
+$photoCounts=array_count_values(array_column($photoOptions,'entity'));
+$photoOptions=array_filter($photoOptions,static fn($x)=>$photoCounts[$x['entity']]>=2);
 $groups=[];foreach($libraryRows as$row){$x=$row['source'];$z=$row['meta'];$group=portfolio_label($x).' / '.doclib_categories()[$z['category']].($z['folder']!==''?' / '.$z['folder']:'');$groups[$group][]=$row;}ksort($groups,SORT_NATURAL|SORT_FLAG_CASE);
 ?>
 <link rel="stylesheet" href="<?=asset('css/program.css')?>"><link rel="stylesheet" href="<?=asset('css/field-operations.css')?>"><link rel="stylesheet" href="<?=asset('css/letters.css')?>"><link rel="stylesheet" href="<?=asset('css/knowledge.css')?>"><link rel="stylesheet" href="<?=asset('css/document-library.css')?>">
@@ -23,8 +26,40 @@ $groups=[];foreach($libraryRows as$row){$x=$row['source'];$z=$row['meta'];$group
 <label>Retention reason or review notes<textarea name="retention_note" maxlength="1000" rows="4"><?=e($m['retention_note'])?></textarea></label><p>Review dates appear in Commitments &amp; deadlines. No original is automatically deleted, shared or moved. Review any legal retention requirement separately.</p><?php $check('confirm','Save this private classification and review information.');?><button class="wbtn primary">Save filing details</button></form><?php else:?><p>Original is archived or unclassified by context. Review it in the original Document Inbox before editing its filing details.</p><?php endif;?></section>
 <section class="program-card"><h2>Earlier versions</h2><p>Explicit associations to retained originals, not inferred legal amendments or edits to the original bytes.</p><?php foreach($libraryChain as$entry):?><div class="field-list-row"><?php if($entry['id']):?><a href="<?=url($base.'?id='.$entry['id'])?>"><?=e($entry['title'])?></a><?php else:?><strong><?=e($entry['title'])?></strong><?php endif;?><small><?=e($entry['status'].($entry['archived']?' · archived':''))?></small></div><?php endforeach;?><?php if(!$libraryChain):?><p>No earlier original linked.</p><?php endif;?></section>
 <?php if($m['history']):?><section class="program-card"><h2>Filing history</h2><?php foreach(array_reverse($m['history'])as$h):$prior=$h['prior'];?><details><summary><?=e(gmdate('Y-m-d H:i',$h['at']).' UTC · '.doclib_categories()[$prior['category']])?></summary><p>Folder: <?=e($prior['folder']?:'None')?> · tags: <?=e(implode(', ',$prior['tags']))?></p><p>Review date: <?=e($prior['review_due']?:'Not recorded')?> · <?=e($prior['retention_note'])?></p><?php if($prior['previous']):?><a href="<?=url($base.'?id='.$prior['previous']['id'])?>">Previously linked original</a><?php endif;?></details><?php endforeach;?></section><?php endif;endif;?>
-<section class="program-card program-editor"><h2>Compare two retained originals</h2><p>Compare extracted text from matching supported formats within the same organisation context. This is not a visual, legal, formula or complete layout comparison. PDF, scanned image and OCR comparison remain unavailable. Each side is limited to 250 extracted units and 64 KB of extracted text. No partial diff is returned if a limit is exceeded.</p>
+<section class="program-card program-editor"><h2>Compare two retained originals</h2><p>Compare extracted text from matching supported formats within the same organisation context. This is not a visual, legal, formula or complete layout comparison. PDF comparison and OCR remain unavailable. Use image review below to inspect photos. Each side is limited to 250 extracted units and 64 KB of extracted text. No partial diff is returned if a limit is exceeded.</p>
 <form method="post" action="<?=url($recordUrl)?>"><?=csrf_field()?><input type="hidden" name="action" value="compare"><?php $originalPicker('before_token','Earlier original',$compareOptions,$libraryDiff['before']['id']??$m['previous']['id']??null,true);$originalPicker('after_token','Later original',$compareOptions,$libraryDiff['after']['id']??$d['id']??null,true);$check('confirm','I reviewed the selected originals and confirm comparing their locally extracted text.');?><button class="wbtn primary">Compare originals</button></form></section>
 <?php if($libraryDiff):$diff=$libraryDiff;?><section class="program-card"><h2>Comparison results</h2><p><?=e(portfolio_entities()[$diff['entity']].' · '.strtoupper($diff['format']))?> · <?=count($diff['rows'])?> comparison rows</p><div class="letter-fields"><div><h3>Earlier</h3><a href="<?=url('/write/documents?id='.$diff['before']['id'])?>"><?=e($diff['before']['title'])?></a></div><div><h3>Later</h3><a href="<?=url('/write/documents?id='.$diff['after']['id'])?>"><?=e($diff['after']['title'])?></a></div></div><p role="status"><?=(int)$diff['counts']['same']?> matching · <?=(int)$diff['counts']['removed']?> removed · <?=(int)$diff['counts']['added']?> added extracted units.</p><?php foreach($diff['warnings']as$warning):?><p class="program-warning"><?=e($warning)?></p><?php endforeach;?>
 <div class="document-diff" role="table" aria-label="Extracted text comparison"><div class="document-diff-row document-diff-head" role="row"><div role="columnheader">Earlier original</div><div role="columnheader">Later original</div></div><?php foreach($diff['rows']as$row):?><div role="row" class="document-diff-row diff-<?=e($row['type'])?>"><?php foreach(['before','after']as$side):$unit=$row[$side];?><div role="cell"><?php if($unit):?><small><?=e($unit['ref'].' · '.($row['type']==='same'?'Matching':($side==='before'?'Removed':'Added')))?></small><pre><?=e($unit['text'])?></pre><?php else:?><small>—</small><?php endif;?></div><?php endforeach;?></div><?php endforeach;?></div><p class="program-meta">Comparison is transient and does not change either source or create a new saved document.</p></section><?php endif;?>
+<section class="program-card program-editor" id="photo-review">
+<h2>Compare two images</h2>
+<p>Review two active JPEG or PNG originals from the same organisation. Each image can be up to 12.5 megapixels and 8,192 pixels per side. This private preview creates no new file and sends nothing to AI.</p>
+<?php if($libraryError!==''&&($_POST['action']??'')==='compare-images'):?><p class="notice error"><?=e($libraryError)?></p><?php endif;?>
+<?php if(!$photoOptions):?>
+<p>Save two images under the same organisation in the <a href="<?=url('/write/documents')?>">document inbox</a> to compare them here.</p>
+<?php else:?>
+<form method="post" action="<?=e(url($recordUrl).'#photo-review')?>">
+<?=csrf_field()?><input type="hidden" name="action" value="compare-images">
+<?php $originalPicker('before_token','First image',$photoOptions,$libraryPhotos['before']['id']??$m['previous']['id']??null,true);
+$originalPicker('after_token','Second image',$photoOptions,$libraryPhotos['after']['id']??$d['id']??null,true);
+$check('confirm','I want to display both images on this device for private review.');?>
+<button class="wbtn">Show images together</button>
+</form>
+<?php endif;?>
+<?php if(!empty($libraryPhotos)):?>
+<h3><?=e(portfolio_entities()[$libraryPhotos['entity']])?></h3>
+<p role="status"><?=$libraryPhotos['same_bytes']?'The two file hashes match.':'The file hashes differ. A difference in metadata alone can change a hash.'?></p>
+<div class="document-photos">
+<?php foreach(['before'=>'First image','after'=>'Second image']as$side=>$label):$photo=$libraryPhotos[$side];?>
+<figure>
+ <figcaption><strong><?=e($label)?></strong> · <a href="<?=url('/write/documents?id='.$photo['id'])?>"><?=e($photo['title'])?></a>
+ <small><?=e(strtoupper($photo['format']))?> · <?=$photo['width']?> × <?=$photo['height']?> pixels · revision <?=(int)$photo['version']?></small></figcaption>
+ <img src="data:image/jpeg;base64,<?=$photo['jpeg']?>" alt="<?=e($label.' preview of '.$photo['title'])?>" width="<?=$photo['preview_width']?>" height="<?=$photo['preview_height']?>">
+ <details><summary>Original file hash</summary><small>SHA-256 · <?=e($photo['sha256'])?></small></details>
+</figure>
+<?php endforeach;?>
+</div>
+<p>These static previews may be smaller or rotated compared with your photo viewer. Transparency appears white. Open each original to check fine detail and any additional frames. No text recognition or automatic change detection was performed.</p>
+<a class="wbtn" href="<?=e(url($recordUrl).'#photo-review')?>">Close image review</a>
+<?php endif;?>
+</section>
 </div></div></main>

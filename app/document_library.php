@@ -87,7 +87,7 @@ function doclib_chain(int $uid,array $d):array{
 }
 function doclib_units(string $bytes,array $d):array{
  $s=docbox_source($bytes,$d);
- if($s['visual'])throw new InvalidArgumentException('PDF and photo comparison requires a separately verified visual or OCR workflow.');
+ if($s['visual'])throw new InvalidArgumentException('Use image review for JPEG and PNG originals. Local text comparison does not support PDFs or photos.');
  $units=[];$size=0;
  foreach($s['sources']as$ref=>$text){
   if(!is_string($text))throw new InvalidArgumentException('Unsupported extracted source representation.');
@@ -117,12 +117,54 @@ function doclib_compare(int $uid,array $in):array{
  // comparison provider; existing configured private storage may be read.
  $a=doclib_source($uid,$in['before_token']??null);$b=doclib_source($uid,$in['after_token']??null);
  if($a['id']===$b['id']||$a['entity']!==$b['entity']||$a['entity']==='unassigned')throw new InvalidArgumentException('Compare two distinct originals from the same classified context.');
- if($a['format']!==$b['format']||!in_array($a['format'],['txt','csv','ics','docx','xlsx','pptx'],true))throw new InvalidArgumentException('Compare matching supported text or Office formats. PDF and photo comparison is not yet available.');
+ if($a['format']!==$b['format']||!in_array($a['format'],['txt','csv','ics','docx','xlsx','pptx'],true))throw new InvalidArgumentException('Compare matching supported text or Office formats. Use image review for JPEG and PNG originals.');
  $u=doclib_units(docbox_bytes($a),$a);$v=doclib_units(docbox_bytes($b),$b);
  $diff=doclib_diff($u['units'],$v['units']);
  return $diff+['before'=>['id'=>$a['id'],'title'=>$a['title'],'sha256'=>$a['sha256'],'version'=>$a['version']],
   'after'=>['id'=>$b['id'],'title'=>$b['title'],'sha256'=>$b['sha256'],'version'=>$b['version']],
   'warnings'=>array_values(array_unique(array_merge($u['warnings'],$v['warnings']))),'format'=>$a['format'],'entity'=>$a['entity']];
+}
+/** Decode one verified raster at a time. Re-encode its pixels in memory so
+ * file metadata, embedded payloads and storage locations stay out of the page. */
+function doclib_photo_preview(array $d):array{
+ $bytes=docbox_bytes($d);
+ $info=@getimagesizefromstring($bytes);
+ $format=['jpg'=>IMAGETYPE_JPEG,'png'=>IMAGETYPE_PNG][$d['format']]??null;
+ if(!$format||!$info||$info[2]!==$format||$info['mime']!==$d['mime'])throw new InvalidArgumentException('A selected image could not be verified.');
+ [$w,$h]=$info;
+ if(min($w,$h)<1||max($w,$h)>8192||$w*$h>12500000)throw new InvalidArgumentException('Each preview supports up to 12.5 megapixels with a maximum of 8,192 pixels on either side. Review larger originals separately.');
+ $scale=min(1,1024/max($w,$h));
+ $width=max(1,(int)round($w*$scale));
+ $height=max(1,(int)round($h*$scale));
+ $source=@imagecreatefromstring($bytes);
+ if(!$source||imagesx($source)!==$w||imagesy($source)!==$h)throw new InvalidArgumentException('A selected image could not be decoded.');
+ unset($bytes);
+ $preview=imagecreatetruecolor($width,$height);
+ if(!$preview||!imagefill($preview,0,0,imagecolorallocate($preview,255,255,255))||
+    !imagecopyresampled($preview,$source,0,0,0,0,$width,$height,$w,$h))throw new RuntimeException('The preview could not be prepared.');
+ unset($source);
+ if(!ob_start())throw new RuntimeException('The preview could not be prepared.');
+ try{
+  if(!@imagejpeg($preview,null,88))throw new RuntimeException('The preview could not be encoded.');
+  $jpeg=ob_get_contents();
+ }finally{ob_end_clean();}
+ if(!is_string($jpeg)||!str_starts_with($jpeg,"\xff\xd8")||!str_ends_with($jpeg,"\xff\xd9"))throw new RuntimeException('The preview is incomplete.');
+ return ['id'=>$d['id'],'title'=>$d['title'],'format'=>$d['format'],'version'=>$d['version'],'sha256'=>$d['sha256'],
+  'width'=>$w,'height'=>$h,'preview_width'=>$width,'preview_height'=>$height,'jpeg'=>base64_encode($jpeg)];
+}
+function doclib_photo_pair(int $uid,array $in):array{
+ doclib_owner($uid);field_confirm($in);
+ $a=doclib_source($uid,$in['before_token']??null,true);
+ $b=doclib_source($uid,$in['after_token']??null,true);
+ $entity=portfolio_record_context($a);
+ if($a['id']===$b['id']||$entity==='unassigned'||$entity!==portfolio_record_context($b))throw new InvalidArgumentException('Choose two different images from the same organisation.');
+ foreach([$a,$b]as$d)if(!in_array($d['format'],['jpg','png'],true))throw new InvalidArgumentException('Choose JPEG or PNG originals for visual review.');
+ $before=doclib_photo_preview($a);
+ $after=doclib_photo_preview($b);
+ // Re-check the selected revisions after both private reads.
+ doclib_source($uid,$in['before_token'],true);
+ doclib_source($uid,$in['after_token'],true);
+ return ['entity'=>$entity,'before'=>$before,'after'=>$after,'same_bytes'=>hash_equals($a['sha256'],$b['sha256'])];
 }
 function doclib_exceptions(int $uid,int $now,string $selected):array{
  if($uid<1||$uid!==(int)(comm_config()['owner']??0))return [];
@@ -140,7 +182,7 @@ function doclib_dispatch(string $path):bool{
  if($path!=='/write/document-library')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];
  if($uid<1||$uid!==(int)(comm_config()['owner']??0)){http_response_code(403);echo 'This document library is private.';return true;}
- $d=null;$meta=null;$chain=[];$docs=[];$rows=[];$diff=null;$error='';$entity='all';$category='all';
+ $d=null;$meta=null;$chain=[];$docs=[];$rows=[];$diff=null;$photos=null;$error='';$entity='all';$category='all';
  try{
   if(isset($_GET['id']))$d=docbox_owned($uid,docbox_id($_GET['id']));
   $entity=portfolio_select($_GET['entity']??'all');$category=field_choice($_GET['category']??'all',['all'=>'All categories']+doclib_categories(),'category');
@@ -150,9 +192,10 @@ function doclib_dispatch(string $path):bool{
   if($action==='save'&&$d){
    $source=doclib_source($uid,$_POST['source_token']??null,true);if($source['id']!==$d['id'])throw new InvalidArgumentException('Reload this exact original.');
    $meta=doclib_save($uid,$_POST);flash('success','Private filing metadata retained. Original unchanged.');redirect(url('/write/document-library?id='.$meta['id']));
-  }elseif($action==='compare'){
+  }elseif(in_array($action,['compare','compare-images'],true)){
    if(!journeys_rate_limit('document-local-comparison',(string)$uid,20,3600))throw new RuntimeException('Comparison limit reached.');
-   $diff=doclib_compare($uid,$_POST);
+   if($action==='compare-images')$photos=doclib_photo_pair($uid,$_POST);
+   else $diff=doclib_compare($uid,$_POST);
   }else throw new InvalidArgumentException('Choose a supported document action.');
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'The private document action could not be confirmed.';}}
  try{
@@ -162,5 +205,5 @@ function doclib_dispatch(string $path):bool{
   }
   if($d){$d=docbox_owned($uid,$d['id']);$meta=doclib_meta($uid,$d);$chain=doclib_chain($uid,$d);}
  }catch(Throwable){if($error==='')$error='Some original or classification records could not be read. Review the Document Inbox; the list may be incomplete.';}
- render_write('document_library',['writeTitle'=>'Document library','librarySource'=>$d,'libraryMeta'=>$meta,'libraryChain'=>$chain,'libraryDocuments'=>$docs,'libraryRows'=>$rows,'libraryDiff'=>$diff,'libraryError'=>$error,'libraryEntity'=>$entity,'libraryCategory'=>$category]);return true;
+ render_write('document_library',['writeTitle'=>'Document library','librarySource'=>$d,'libraryMeta'=>$meta,'libraryChain'=>$chain,'libraryDocuments'=>$docs,'libraryRows'=>$rows,'libraryDiff'=>$diff,'libraryPhotos'=>$photos,'libraryError'=>$error,'libraryEntity'=>$entity,'libraryCategory'=>$category]);return true;
 }

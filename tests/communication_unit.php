@@ -140,6 +140,64 @@ require_once dirname(__DIR__).'/app/field_operations.php';
         if($state==='partial')cc($apply($fresh,$trip,$current,$rows,$now)['travel_blocks']===[$first,$utc[0]],'Existing rows retained');
         else reject(fn()=>$apply($fresh,$trip,$current,$rows,$now));
     }
+
+    $tracked=$apply($in+['track'=>'1'],$trip,$cfg,$rows,$now);
+    $current=field_link_review(9,$trip,$id,$tracked,$rows,$now);
+    cc($current['state']==='current'&&$current['replacement']===null,'A private link requires an explicit tracked import.');
+    cc(field_link_review(9,$trip,$id,$saved,$rows,$now)===null,'No link inferred from a matching manual or historical block.');
+    cc(!str_contains(json_encode($tracked),'PRIVATE_')&&!str_contains(json_encode($tracked),$id),'Never copy itinerary content or raw identifiers to availability.');
+    $manual=['travel_blocks_present'=>'1','travel_blocks_revision'=>booking_blocks_revision($tracked),
+        'travel_blocks'=>[['start'=>'2026-11-01T05:30','end'=>'2026-11-01T07:30','timezone'=>'UTC']]];
+    cc(booking_blocks_update($tracked,$manual)===$tracked,'Saving unchanged availability preserves the link.');
+    cc(booking_blocks_update($tracked,array_replace($manual,['travel_blocks'=>[]]))===$tracked,'Absent fields cannot drop linked blocks.');
+    $forged=$manual;
+    $forged['travel_blocks'][0]['end']='2026-11-01T08:30';
+    reject(fn()=>booking_blocks_update($tracked,$forged));
+    $detach=$manual;
+    $detach['travel_blocks'][0]['detach']='1';
+    $detached=booking_blocks_update($tracked,$detach);
+    cc($detached['travel_blocks']===$utc&&field_link_review(9,$trip,$id,$detached,$rows,$now)===null,'Detach keeps the same instants as a manual block.');
+    $other=$trip;
+    $other['id']=str_repeat('c',32);
+    cc(field_link_review(9,$other,$id,$tracked,$rows,$now)===null,'A different journey cannot take over a link.');
+    $moved=$trip;
+    $moved['version']=3;
+    $moved['legs'][$id]['start']+=3600;
+    $moved['legs'][$id]['end']+=3600;
+    $later=[array_replace($booking,['start'=>$end+600,'end'=>$end+2400])];
+    $change=field_link_review(9,$moved,$id,$tracked,$later,$now);
+    cc($change['state']==='moved'&&count($change['replacement']['conflicts'])===1,'Replacement checks the new interval while retaining the original block.');
+    $replace=['action'=>'replace-block','version'=>'3','leg'=>$id,'review'=>$change['replacement']['review'],'confirm'=>'1','acknowledge'=>'1'];
+    reject(fn()=>$apply(array_replace($replace,['acknowledge'=>'']),$moved,$tracked,$later,$now));
+    reject(fn()=>$apply(array_replace($replace,['action'=>'remove-block']),$moved,$tracked,$later,$now));
+    reject(fn()=>$apply($replace,$moved,$tracked,[],$now));
+    reject(fn()=>$apply($replace,$moved,$detached,$later,$now));
+    reject(fn()=>$apply($replace,$moved,array_replace($tracked,['owner'=>10]),$later,$now));
+    reject(fn()=>$apply($replace,$moved,$tracked,$later,$start+3600));
+    $new=$apply($replace,$moved,$tracked,$later,$now);
+    cc(booking_blocks_busy($new)===[[$start+3600,$end+3600]]&&field_linked_block(9,$moved,$id,$new)['state']==='current','Replace only the tracked interval.');
+    $revised=$moved;
+    $revised['legs'][$id]['origin']='REVISED';
+    cc(field_linked_block(9,$revised,$id,$new)['state']==='revised','An itinerary correction with identical times can still be reviewed.');
+    $cancelled=$moved;
+    $cancelled['legs'][$id]['cancelled']=true;
+    foreach(['archived'=>array_replace($moved,['archived'=>true]),'cancelled'=>$cancelled] as $reason=>$record){
+        $check=field_link_review(9,$record,$id,$new,$later,$now);
+        cc($check['state']===$reason&&$check['replacement']===null,'Inactive sources do not propose replacement times.');
+        $remove=array_replace($replace,['action'=>'remove-block','review'=>$check['remove']]);
+        reject(fn()=>$apply(array_replace($remove,['confirm'=>'']),$record,$new,$later,$now));
+        reject(fn()=>$apply($remove,$record,$new,[],$now));
+        reject(fn()=>$apply($remove,$moved,$new,$later,$now));
+        $cleared=$apply($remove,$record,$new,$later,$now);
+        cc($cleared['travel_blocks']===[],'Only the explicitly reviewed interval is released.');
+        reject(fn()=>$apply($remove,$record,$cleared,$later,$now));
+        reject(fn()=>$apply($in,$trip,$cleared,$rows,$now));
+    }
+    $withManual=$apply($in+['track'=>'1'],$trip,$cfg,$rows,$now);
+    array_unshift($withManual['travel_blocks'],$first);
+    $remove=['action'=>'remove-block','version'=>'2','leg'=>$id,'confirm'=>'1',
+        'review'=>field_link_review(9,$trip,$id,$withManual,$rows,$now)['remove']];
+    cc($apply($remove,$trip,$withManual,$rows,$now)['travel_blocks']===[$first],'An overlapping manual block remains intact.');
 })();
 echo "PASS: owner-confirmed private itinerary blocks, UTC, overlap review and stale form rejection.\n";
 

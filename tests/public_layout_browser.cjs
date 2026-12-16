@@ -92,6 +92,44 @@ const fs=require('node:fs');
    check(!(await menu.isVisible())&&await nav.isVisible(),'Full navigation shown at '+width+'px');
   }
  }
+ // The disclosure follows the desktop links in server markup. Test actual
+ // focus movement after enhancement, including a resize within compact mode.
+ const trigger=page.locator('[data-menu]'),navigation=page.locator('[data-main-nav]');
+ const focused=locator=>locator.evaluate(el=>document.activeElement===el);
+ for(const width of [390,1024]){
+  await page.setViewportSize({width,height:540});
+  await page.waitForFunction(()=>document.querySelector('.header-actions + [data-main-nav]')!==null);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  check(await trigger.getAttribute('aria-expanded')==='true'&&await focused(trigger),'Enter exposes navigation from the trigger at '+width);
+  const links=navigation.locator('a:visible');
+  const total=await links.count();
+  check(total>=7,'Visible compact links are available at '+width);
+  await page.keyboard.press('Tab');
+  check(await focused(links.first()),'Tab reaches the first disclosed link at '+width);
+  await page.keyboard.press('Shift+Tab');
+  check(await focused(trigger),'Reverse Tab returns from first link to disclosure at '+width);
+  for(let i=0;i<total;i++){
+   await page.keyboard.press('Tab');
+   check(await focused(links.nth(i)),'Tab reaches visible navigation link '+i+' at '+width);
+  }
+  await page.keyboard.press('Escape');
+  check(await focused(trigger)&&await trigger.getAttribute('aria-expanded')==='false'&&!await navigation.isVisible(),'Escape restores focus and closes the disclosure at '+width);
+  await page.keyboard.press('Space');
+  if(width===1024){
+   await page.setViewportSize({width:900,height:540});
+   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+   check(await navigation.isVisible(),'Resizing a tablet inside the compact range leaves the menu open');
+  }
+  await links.last().focus();
+  await page.keyboard.press('Tab');
+  check(!await navigation.isVisible()&&!await focused(trigger),'Tab leaves the navigation without trapping focus at '+width);
+ }
+ await trigger.focus();
+ await page.keyboard.press('Enter');
+ await page.setViewportSize({width:1440,height:900});
+ await page.waitForFunction(()=>document.querySelector('[data-main-nav] + .header-actions')!==null);
+ check(await navigation.isVisible()&&await trigger.getAttribute('aria-expanded')==='false','Desktop order restored without a stale disclosure');
  // Exercise the actual home template, independent of the synthetic header fixture.
  await page.goto(host+'public-home-journey.html',{waitUntil:'load'});
  await page.waitForFunction(()=>document.fonts.status==='loaded');

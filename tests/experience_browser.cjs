@@ -5,6 +5,7 @@ const fs=require('node:fs');
  const browser=await chromium.launch({headless:true});let checks=0;const errors=[];
  function check(ok,why){if(!ok)throw new Error(why);checks++;}
  await require('./reader_tools_browser.cjs')(browser,check);
+ await require('./portal_picker_browser.cjs')(browser,check);
  const context=await browser.newContext({viewport:{width:1440,height:1000}});await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8125/')?route.continue():route.abort());
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8125/promote.html');await page.waitForSelector('[data-promote-navigation]:not([hidden])');
