@@ -98,6 +98,17 @@ $directory=['kind'=>'opportunity','pageNumber'=>1,'pageSize'=>36,'total'=>0,'ite
     'jobs'=>[['id'=>str_repeat('a',32),'title'=>'UNRELATED_ROLE','organisation'=>'Fixture']]];
 $filters=['q'=>'','type'=>'','country'=>'','sector'=>'','status'=>'','browse'=>'all'];
 $browse=flow_render('desk/index',$directory+['filters'=>$filters]);
+// The catalogue's first navigation section immediately follows the page H1.
+// A disclosure summary does not provide a parent heading for these groups.
+require_once dirname(__DIR__).'/app/article_groups.php';
+$readingNav=flow_render('partials_thought_categories',['categories'=>[]]);
+foreach ([[$readingNav,1],[$browse,2]] as [$fragment,$expectedGroups]) {
+    $navDom=flow_dom($fragment);
+    $selector='//nav[contains(concat(" ",normalize-space(@class)," ")," catalogue-secondary-links ")]';
+    flow_check($navDom->query($selector)->length===$expectedGroups
+        && $navDom->query($selector.'/*[1][self::h2 and normalize-space(.)!=""]')->length===$expectedGroups,
+        'Every catalogue navigation group needs a named level-two heading below the page title.');
+}
 flow_check(str_contains($browse,'For individual applicants.')&&str_contains($browse,'Organisation-only grants are excluded.'),'Keep the individual eligibility rule explicit.');
 flow_check(str_contains($browse,'UNRELATED_ROLE'),'Unfiltered browsing retains approved roles.');
 foreach(['q'=>'0','type'=>'scholarship','country'=>'Kenya','sector'=>'energy','status'=>'archived'] as $key=>$value){
