@@ -12,7 +12,9 @@ def fixture(spfs=None):
     return [
         {'Name': DOMAIN, 'Type': 'TXT', 'TTL': 300,
          'ResourceRecords': [{'Value': json.dumps(v)} for v in
-                             ['google-site-verification=fixture', 'MS=fixture', *(spfs or [LEGACY])]]},
+                             ['google-site-verification=fixture', 'MS=fixture',
+                              'anthropic-domain-verification-fixture=fixture', 'unrelated=fixture',
+                              *(spfs or [LEGACY])]]},
         {'Name': DOMAIN, 'Type': 'MX', 'TTL': 300,
          'ResourceRecords': [{'Value': '1 smtp.google.com.'}]},
     ]
@@ -46,6 +48,9 @@ workflow = (Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'leg
 assert "cron: '0 3 * * *'" in workflow
 assert "if [ \"$EVENT_NAME\" = 'workflow_dispatch' ] && [ \"$MODE\" = 'apply' ]; then" in workflow
 assert "python3 -B deploy/aws/repair_legacy_spf.py --apply --confirm-google-only" in workflow
+assert 'elif [ "$EVENT_NAME" = \'schedule\' ] || [ "$EVENT_NAME" = \'push\' ]; then' in workflow
+assert "python3 -B deploy/aws/repair_legacy_spf.py --expect-google-only" in workflow
+assert workflow.count("--apply") == 1
 assert "python3 -B deploy/aws/repair_legacy_spf.py\n" in workflow
 print('PASS: daily SPF monitoring is read-only; DNS mutation remains manual-dispatch and exact-confirmation gated.')
 print('PASS: exact SPF compare-and-swap, Google MX gate, preservation and idempotency.')
@@ -82,3 +87,50 @@ assert 'fixture@' not in json.dumps(evidence) and 'smtp-relay.gmail.com' not in 
 assert website_sender_evidence(lambda *a,**kw:SimpleNamespace(returncode=1,stdout='',stderr='SECRET'))['website_sender_state']=='unknown'
 assert evidence['mail_sent'] is False and evidence['mailbox_or_message_accessed'] is False
 print('PASS: allowlisted production website sender evidence, no secrets, no domain-wide inference, no mail action.')
+
+# Exercise the actual monitor entry point offline. Reject any unexpected AWS call.
+import contextlib
+import io
+import tempfile
+from unittest.mock import patch
+import repair_legacy_spf as repair
+
+
+def monitor(records, state='google_workspace_relay', args=('--expect-google-only',)):
+    def read_only(service, action, *rest):
+        return {
+            ('sts', 'get-caller-identity'): {'Account': repair.ACCOUNT},
+            ('route53', 'list-hosted-zones'): {'HostedZones': [
+                {'Name': DOMAIN, 'Id': 'fixture', 'Config': {'PrivateZone': False}}]},
+            ('route53', 'list-resource-record-sets'): {'ResourceRecordSets': records},
+        }[service, action]
+    output = io.StringIO()
+    with patch.object(sys, 'argv', ['spf', *args]), patch.object(repair, 'aws', read_only), \
+            patch.object(repair, 'verify_authority', return_value=['a', 'b', 'c', 'd']), \
+            patch.object(repair, 'website_sender_evidence', return_value={'website_sender_state': state}), \
+            patch.object(repair.subprocess, 'run', side_effect=AssertionError('unexpected subprocess')), \
+            tempfile.TemporaryDirectory() as temp, patch.object(repair, 'Path', Path(temp).joinpath), \
+            contextlib.redirect_stdout(output):
+        repair.main()
+        report = json.loads(output.getvalue().splitlines()[1])
+        assert report['mode'] == 'read_only'
+        return report
+
+
+healthy = monitor(fixture([DESIRED]))
+assert healthy['spf_state'] == 'already_google_only'
+assert healthy['outbound_sender_inventory_confirmation_required'] is False
+rejects(lambda: monitor(fixture()))
+rejects(lambda: monitor(fixture([DESIRED, LEGACY])))
+for state in ('other_transport_review_required', 'unknown', 'disabled'):
+    rejects(lambda: monitor(fixture([DESIRED]), state))
+assert monitor(fixture(), args=())['outbound_sender_inventory_confirmation_required'] is True
+rejects(lambda: monitor(fixture(), args=('--apply',)))
+try:
+    with contextlib.redirect_stderr(io.StringIO()):
+        monitor(fixture(), args=('--expect-google-only', '--apply', '--confirm-google-only', repair.CONFIRMATION))
+except SystemExit as exc:
+    assert exc.code == 2
+else:
+    raise AssertionError('The monitor must never run in apply mode')
+print('PASS: read-only monitoring detects legacy SPF, uncertain website settings and relay changes.')

@@ -133,9 +133,20 @@ def website_sender_evidence(run=subprocess.run):
     except (OSError,ValueError,subprocess.TimeoutExpired):
         return dict(website_sender_projection(None),reason='website_configuration_read_unavailable')
 
+def check_monitored_state(changes, website):
+    """Check the last verified production baseline without initiating any repair."""
+    if changes:
+        raise RuntimeError('Legacy SPF has returned. Review all senders before any manual change.')
+    if website.get('website_sender_state') != 'google_workspace_relay':
+        raise RuntimeError('Cannot confirm the production Google Workspace relay. Check the website mail configuration.')
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--apply', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--apply', action='store_true')
+    mode.add_argument('--expect-google-only', action='store_true',
+                      help='Read only. Fail if the confirmed SPF or website relay no longer matches.')
     parser.add_argument('--confirm-google-only', default='')
     args = parser.parse_args()
     if args.apply and args.confirm_google_only != CONFIRMATION:
@@ -167,10 +178,13 @@ def main():
         'domain': DOMAIN, 'authorities': len(servers), 'google_mx_only': True,
         'spf_state': 'legacy_repair_available' if changes else 'already_google_only',
         'mode': 'apply' if args.apply else 'read_only',
-        'outbound_sender_inventory_confirmation_required': not args.apply
+        'outbound_sender_inventory_confirmation_required': bool(changes) and not args.apply
     }))
     if not args.apply:
-        print('Read-only plan. Google MX does not prove that all outbound senders are Google Workspace.')
+        if args.expect_google_only:
+            check_monitored_state(changes, website)
+            print('PASS: authoritative SPF, Google MX and production Google relay match the verified baseline.')
+        print('Read only. DNS and relay checks do not test inbox delivery. No changes made.')
         return
     if changes:
         result = aws('route53', 'change-resource-record-sets', '--hosted-zone-id', zone,

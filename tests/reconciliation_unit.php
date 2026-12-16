@@ -42,7 +42,11 @@ rc(str_contains($rows['brand']['detail'],'superseded personal educational biogra
 rc(str_contains($rows['email']['detail'],'Warm regards')&&str_contains($rows['email']['detail'],'seven locally hosted social icons')&&reconciliation_followup($rows['email']),'Current email design does not imply delivery or mailbox approval.');
 rc($rows['jobs']['path']==='/write/desk/reviews'&&$rows['whatsapp']['path']==='/write/connections#integrations-meta','Historical work areas remain visible through their current management destinations.');
 $writerLayout=file_get_contents(dirname(__DIR__).'/views/write/layout.php');rc(!str_contains($writerLayout,"'/write/opportunities'")&&str_contains($writerLayout,"'/write/desk/reviews'"),'Active owner sidebar no longer advertises the retired opportunity route.');
-rc(isset($rows['mail-dns-20261205'])&&reconciliation_issue_links()['mail-dns-20261205']===209&&reconciliation_followup($rows['mail-dns-20261205']),'SPF has a separate tracked unresolved acceptance stream.');
+rc(isset($rows['mail-dns-20261205'])&&reconciliation_issue_links()['mail-dns-20261205']===209&&reconciliation_followup($rows['mail-dns-20261205']),'Closing the SPF issue keeps delivery verification in the register.');
+$mailDns=$rows['mail-dns-20261205'];
+rc(str_contains($mailDns['state'],'SPF verified') && str_contains($mailDns['gate'],'separately approved')
+    && !str_contains($mailDns['gate'],'#209 remains open') && !str_contains($mailDns['state'],'sender confirmation required'),
+    'Do not request the completed sender confirmation again.');
 $newRequirements=['editorial-photographs-20261206'=>280,'research-publication-20261206'=>286,'operational-recovery-20261206'=>287,'additional-capabilities-20261206'=>288];
 foreach($newRequirements as$id=>$issue)rc(isset($rows[$id])&&reconciliation_issue_links()[$id]===$issue&&reconciliation_followup($rows[$id]),'Every recovered gap remains independently tracked: '.$id);
 $executive=['executive-document-intake-20261211','executive-meetings-20261211','executive-calendar-booking-20261211','executive-followthrough-20261211','executive-projects-20261211','executive-delivery-finance-20261211','executive-dashboard-20261212','native-chatgpt-continuity-20261211','chatgpt-private-plugin-20261212','multi-provider-ai-20261212','ai-audit-remediation-20261212','native-project-working-links-20261212'];
@@ -125,7 +129,7 @@ $releaseRows = [
     'brand' => ['49535058436', '49746087268', '8e08f167'],
     'sitewide-flow' => ['421 selector checks', '21 pages', '49748676498', '768 pixels', 'physical-device testing open'],
     'email' => ['#528', 'Isaac must confirm each protected mailbox change'],
-    'mail-dns-20261205' => ['49661289042', '49744219190', 'preserved the existing root TXT values'],
+    'mail-dns-20261205' => ['49661289042', '49744219190', 'preserved the existing root TXT values', '49756299227', 'v=spf1 include:_spf.google.com ~all', 'Issue #209 closed'],
     'opportunities' => ['49748676375', '66 opportunities and 15 articles'],
     'editorial-photographs-20261206' => ['49748676375', '81 photographic headers', '8e08f167'],
     'impact' => ['49681070365', '49748676473', 'HTTP 503', 'Both sources remain unavailable'],

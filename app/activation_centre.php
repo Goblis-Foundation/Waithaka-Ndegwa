@@ -15,7 +15,7 @@ function activation_definitions(): array {
         74=>['title'=>'Goal 2030 approved impact','path'=>'/write/impact','action'=>'Review source-owned reports','next'=>'Confirm each source-owned endpoint and approved closed-month report with correction/withdrawal evidence. Never publish targets as progress, combine overlapping counts or replace missing values with zero.'],
         75=>['title'=>'Google & Microsoft productivity','path'=>'/write/google#calendars','action'=>'Review calendar accounts','next'=>'Use isaac@goblisfoundation.org as the canonical account; isaac@afritracelink.com is its alias, not a separate grant. Review the canonical returned calendars, then verify permitted account-specific Workspace/Microsoft operations with an actual read-back.'],
         76=>['title'=>'Live experience & devices','path'=>'/write/app','action'=>'Review device enrollment','next'=>'Perform real phone/tablet, assistive-technology, passkey/push and field Core Web Vitals checks. Install the activity companion and verify Health Connect source sharing/permissions and the separate Google Health/Strava account grants. Passing synthetic browser scans does not certify real-device experience.'],
-        209=>['title'=>'Mail-domain authentication','path'=>'/write/google','action'=>'Review mail setup','next'=>'Confirm every authorized outbound sender, review the authoritative SPF record and preserve unrelated DNS records. Verify actual authentication and delivery separately; no DNS or mailbox changes from this page.'],
+        209=>['title'=>'Mail-domain authentication','path'=>'/write/google','action'=>'Review mail setup','next'=>'Check the daily read-only SPF and relay results. Use a separately approved delivery test to verify SPF, DKIM and DMARC in message headers. This page never changes DNS or sends mail.'],
         280=>['title'=>'Editorial photographic coverage','path'=>'/write/desk/photo-coverage','action'=>'Review catalogue photographs','next'=>'Keep every new header source-verified, appropriately attributed and independently accepted at desktop and mobile sizes. Recalculate coverage from the latest exact live audit; text-only presentation is not completed coverage.'],
         286=>['title'=>'Individual opportunity publication','path'=>'/write/desk/research','action'=>'Review dated research','next'=>'Verify current official call, individual eligibility, opening and closing or rolling status, canonical identity and appropriate photograph; independently check the published listing. Private research does not establish publication.'],
         287=>['title'=>'Recovery and operational assurance','path'=>'/write/operations','action'=>'Review operational evidence','next'=>'Obtain current backup, restore-rehearsal, alert-receipt, expired-grant and cost evidence. Any isolated restore or externally delivered test requires its own authorization and controlled cleanup.'],
@@ -163,8 +163,8 @@ function activation_assess(array $facts): array {
         70=>$meta,71=>$network,72=>$money,73=>$mail,
         74=>$impactText,75=>$cal,
         76=>'Automated production browser checks are installed. Physical-device and field-performance acceptance remain outstanding. Activity companion installation, Health Connect permissions and actual Google Health/Strava consent also need their own acceptance.',
-        209=>'Authoritative DNS and actual mail authentication evidence must be reviewed separately. This local read does not inspect DNS or test delivery.',
-        280=>'Dated independent production review, 10 December 2026 (run 48544790957): 80 of 80 public headers verified, 78 source-reviewed and 2 owner-approved. The dated backlog is complete; future additions require a fresh independent review.',
+        209=>'On 16 December 2026, run 49756299227 verified Google Workspace as the only SPF sender on all four authoritative nameservers. Google MX and the other TXT values were preserved. This local read does not inspect DNS or test delivery.',
+        280=>'On 16 December 2026, run 49748676375 verified 81 of 81 public headers across 15 articles and 66 opportunities. The earlier review on 10 December 2026 (run 48544790957) verified 80 of 80 headers, 78 source-reviewed and 2 owner-approved. All future additions require a fresh independent review.',
         286=>'Research and editorial workspaces exist. Saved records do not establish current availability, individual eligibility or publication.',
         287=>'A local operations inventory exists. Backup configuration and successful deployments do not certify a real restoration or alert receipt. Dated release #420 strengthened the exact-version health guard; retain the earlier failed deployment as historical evidence.',
         288=>'Additional requested capabilities remain subject to implementation and entitlement review. SEO releases #422–424 passed production; actual indexing, search metrics and provider grants remain independently unverified. This local read does not infer provider support.',
@@ -177,7 +177,11 @@ function activation_assess(array $facts): array {
     $rows=[];$releaseReceipts=activation_release_receipts();
     foreach(activation_definitions()as $number=>$definition) {
         $rows[]=$definition+['issue'=>$number,'observed'=>$messages[$number],
-            'acceptance'=>$number===280?'Dated backlog complete; ongoing verification':'Open until independently evidenced','release_receipts'=>$releaseReceipts[$number]??[]];
+            'acceptance'=>match($number) {
+                209=>'SPF verified. Delivery checks pending',
+                280=>'Dated backlog complete; ongoing verification',
+                default=>'Open until independently evidenced',
+            },'release_receipts'=>$releaseReceipts[$number]??[]];
     }
     return $rows;
 }

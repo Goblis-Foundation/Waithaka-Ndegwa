@@ -60,6 +60,8 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$MODE" = 'apply' ]; then
             python3 -B deploy/aws/repair_legacy_spf.py --apply --confirm-google-only "$OUTBOUND_CONFIRMATION"
+          elif [ "$EVENT_NAME" = 'schedule' ] || [ "$EVENT_NAME" = 'push' ]; then
+            python3 -B deploy/aws/repair_legacy_spf.py --expect-google-only
           else
             python3 -B deploy/aws/repair_legacy_spf.py
           fi
