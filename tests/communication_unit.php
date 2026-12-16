@@ -208,3 +208,45 @@ echo "PASS: owner-confirmed private itinerary blocks, UTC, overlap review and st
     } catch (PublishingRemoteException) {}
 })();
 echo "PASS: parallel booking previews preserve all required calendars, page order, time limits and availability rules.\n";
+
+// Tomorrow can no longer fit a full appointment after the notice cutoff.
+$late=strtotime('2026-12-16T17:04:00+03:00');
+$week=array_replace($previewCfg,['days'=>[1,2,3,4,5],'notice'=>24,'end'=>'17:00','daily_limit'=>1]);
+cc(comm_booking_candidate_date($week,$type,[],'2026-12-16',$late)==='2026-12-18','After hours, start with the next day that fits a full meeting.');
+cc(comm_booking_candidate_date($week,$type,[],'2026-12-16',$late-34*60)==='2026-12-17','Keep the last slot exactly at the notice boundary.');
+$closedWeek=array_replace($week,['excluded_dates'=>['2026-12-18']]);
+cc(comm_booking_candidate_date($closedWeek,$type,[],'2026-12-16',$late)==='2026-12-21','Skip exclusions and weekends.');
+$monday=strtotime('2026-12-21T09:00:00+03:00');
+$atLimit=[['status'=>'requested','start'=>$monday,'end'=>$monday+1800]];
+$closedWeek['travel_blocks']=[['start'=>$monday+86400,'end'=>$monday+86400+8*3600,'timezone'=>'Africa/Nairobi']];
+cc(comm_booking_candidate_date($closedWeek,$type,$atLimit,'2026-12-16',$late)==='2026-12-23','Apply daily limits and saved travel blocks.');
+cc(comm_booking_candidate_date(array_replace($closedWeek,['horizon'=>6]),$type,$atLimit,'2026-12-16',$late)===null,'Respect the last bookable date.');
+$ny=array_replace($week,['timezone'=>'America/New_York','notice'=>1]);
+cc(comm_booking_candidate_date($ny,$type,[],'2026-10-30',strtotime('2026-10-30T23:10:00-04:00'))==='2026-11-02','Follow host days across daylight saving changes.');
+
+$localToday=new DateTimeImmutable('today',comm_zone('Africa/Nairobi'));
+$tomorrow=$localToday->modify('+1 day')->format('Y-m-d');
+$following=$localToday->modify('+2 days')->format('Y-m-d');
+$calendarCfg=array_replace($previewCfg,['enabled'=>true,'types'=>['intro'=>$type+['enabled'=>true]],'excluded_dates'=>[$tomorrow]]);
+[$manual,$empty,$suggestion]=comm_booking_day_preview($calendarCfg,'intro',$tomorrow,[],$unreachable);
+cc($manual===$tomorrow&&!$empty&&$suggestion===$following,'A chosen closed date stays selected and suggests a separate check.');
+$queries=[];
+$checkOnce=static function(array $cfg,string $date,int $deadline)use(&$queries):array{
+    $queries[]=$date;
+    return [];
+};
+[$automatic,$times,$suggestion]=comm_booking_day_preview($calendarCfg,'intro',null,[],$checkOnce);
+cc($automatic===$following&&$times&&$suggestion===null&&$queries===[$following],'Automatic date reads only the first locally eligible day.');
+$allBusy=static function(array $cfg,string $date,int $deadline)use(&$queries):array{
+    $queries[]=$date;
+    return [[0,PHP_INT_MAX]];
+};
+[$automatic,$times,$suggestion]=comm_booking_day_preview($calendarCfg,'intro',null,[],$allBusy);
+cc(!$times&&$suggestion===$localToday->modify('+3 days')->format('Y-m-d')&&count($queries)===2,'A fully busy calendar offers another date without a speculative provider call.');
+[$fallback,$times,$suggestion]=comm_booking_day_preview(array_replace($calendarCfg,['days'=>[]]),'intro',null,[],$unreachable);
+cc(!$times&&$suggestion===null&&$fallback===$tomorrow,'No eligible date means no remote calendar checks.');
+try{
+    comm_booking_day_preview($calendarCfg,'intro',null,[],static function():array{throw new RuntimeException('Calendar unavailable');});
+    throw new LogicException('A failed calendar must not reveal unchecked time slots.');
+}catch(RuntimeException $e){cc($e->getMessage()==='Calendar unavailable','Preserve provider failures.');}
+echo "PASS: default booking dates, local limits, explicit choices and a single calendar check.\\n";

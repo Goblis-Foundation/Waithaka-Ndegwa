@@ -79,6 +79,39 @@ function comm_public_slot_preview(array $cfg,array $type,string $date,array $boo
     return comm_slot_candidates($cfg,$type,$date,$busy,$bookings,time());
 }
 
+/**
+ * Find a candidate date using local rules only. An external calendar can still
+ * be busy. Never announce an appointment before a fresh calendar check.
+ */
+function comm_booking_candidate_date(array $cfg,array $type,array $bookings,string $after,int $now): ?string {
+    $zone=comm_zone($cfg['timezone']);
+    $today=(new DateTimeImmutable('@'.$now))->setTimezone($zone)->setTime(0,0);
+    $cursor=new DateTimeImmutable(comm_date($after).' 00:00:00',$zone);
+    if($cursor<$today)$cursor=$today;
+    $end=$today->modify('+'.max(0,min(90,(int)$cfg['horizon'])).' days');
+    while($cursor<$end){
+        $cursor=$cursor->modify('+1 day');
+        $day=$cursor->format('Y-m-d');
+        if(comm_slot_candidates($cfg,$type,$day,[],$bookings,$now))return $day;
+    }
+    return null;
+}
+
+/** Anonymous read-only view. One reservation snapshot and at most one calendar check per visit. */
+function comm_booking_day_preview(array $cfg,string $type,?string $requested,array $bookings,callable $readBusy): array {
+    if(empty($cfg['enabled'])||empty($cfg['types'][$type]['enabled']))throw new RuntimeException('This meeting is not accepting bookings.');
+    $meeting=$cfg['types'][$type];
+    $now=time();
+    $today=(new DateTimeImmutable('@'.$now))->setTimezone(comm_zone($cfg['timezone']));
+    $date=$requested===null
+        ?comm_booking_candidate_date($cfg,$meeting,$bookings,$today->format('Y-m-d'),$now)
+        :comm_date($requested);
+    if($date===null)return [$today->modify('+1 day')->format('Y-m-d'),[],null];
+    $slots=comm_public_slot_preview($cfg,$meeting,$date,$bookings,$readBusy);
+    $next=$slots?null:comm_booking_candidate_date($cfg,$meeting,$bookings,$date,time());
+    return [$date,$slots,$next];
+}
+
 function comm_slots(array $cfg,string $type,string $date,?string $exclude=null,bool $publicPreview=false): array {
     if(empty($cfg['enabled'])||empty($cfg['types'][$type]['enabled']))throw new RuntimeException('This meeting is not accepting bookings.');
     $bookings=array_filter(comm_records('booking'),static fn($b)=>$b['id']!==$exclude);
@@ -204,7 +237,7 @@ function communication_dispatch(string $path): bool {
         $search=reader_text($_GET['q']??'','Search',100);$enquiries=[];if(in_array($tab,['today','inbox','trash','people'],true)){$q=db()->prepare('SELECT e.*,c.first_name,c.last_name,c.email,c.message,c.reference FROM reader_enquiries e JOIN contact_messages c ON c.id=e.contact_id WHERE '.$trashSql.'(SELECT 1 FROM reader_enquiry_trash t WHERE t.enquiry_id=e.id) AND CONCAT(c.first_name," ",c.last_name," ",c.email," ",c.message) LIKE ? ORDER BY e.updated_at DESC LIMIT 60');$q->execute(['%'.$search.'%']);$enquiries=$q->fetchAll();}
         render_write('communication',['writeTitle'=>'Communication Centre','tab'=>$tab,'cfg'=>$cfg,'error'=>$error,'bookings'=>$bookings,'summary'=>$summary,'enquiries'=>$enquiries,'search'=>$search,'accounts'=>google_calendar_accounts($uid),'editorialCycle'=>communications_cycle_snapshot(time()),'editorialCycleConfig'=>communications_cycle_config(),'editorialCycleStored'=>communications_cycle_current_history(comm_get('editorial.cycle.latest')),'publishingOverview'=>$tab==='content'?publishing_weekly_overview():[]]);return true;
     }
-    $manage=null;$slots=[];$bookingPath=$scoped?'/book/'.$scopeMatch[1]:'/book';$scopedUnavailable=$scoped;$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
+    $nextBookingDate=null;$manage=null;$slots=[];$bookingPath=$scoped?'/book/'.$scopeMatch[1]:'/book';$scopedUnavailable=$scoped;$hostIdentity=['id'=>'','label'=>'Waithaka Ndegwa'];$type=is_string($_GET['type']??null)?$_GET['type']:'intro';$date=is_string($_GET['date']??null)?$_GET['date']:(new DateTimeImmutable('tomorrow',comm_zone($cfg['timezone'])))->format('Y-m-d');$zone=is_string($_GET['timezone']??null)?$_GET['timezone']:$cfg['timezone'];
     try{
         if(preg_match('~^/book/manage/([a-f0-9]{32})/([a-f0-9]{64})$~D',$path,$m)){$manage=comm_booking_by_cap($m[1],$m[2]);$type=$manage['type'];if(is_post()){verify_csrf();$action=$_POST['action']??'';if(!in_array($action,['cancel','reschedule','late'],true))throw new InvalidArgumentException('Choose a supported action.');$manage=comm_change_booking($manage['id'],$action,isset($_POST['slot'])?(int)$_POST['slot']:null,reader_text($_POST['reason']??'','Reason',1000),(int)($_POST['late_minutes']??0),'guest');flash('success','Booking updated.');redirect(comm_manage_url($manage));}}
         elseif($path!=='/book'&&!$scoped){http_response_code(404);return true;}
@@ -216,10 +249,20 @@ function communication_dispatch(string $path): bool {
         }
         if(!$manage&&is_post()){verify_csrf();if(!empty($_POST['website']))throw new InvalidArgumentException('Unable to accept this request.');if(!journeys_rate_limit('booking',ip_hash(),5,3600))throw new RuntimeException('Please wait before submitting another booking.');$b=comm_make_booking($cfg,$_POST,$scoped?$identity:null);redirect(comm_manage_url($b));}
         if(!$scoped)$hostIdentity=$manage?($manage['host_mailbox']??['id'=>'','label'=>'Waithaka Ndegwa']):booking_mailbox_snapshot($cfg,$_GET['host']??null);
-        comm_zone($zone);comm_date($date);if(!empty($cfg['enabled'])&&!journeys_rate_limit('booking-slots',ip_hash(),30,60))throw new RuntimeException('Please wait before checking more dates.');if(!empty($cfg['enabled'])&&isset($cfg['types'][$type])&&(! $manage||in_array($manage['status'],['requested','confirmed'],true)))$slots=comm_slots($cfg,$type,$date,$manage['id']??null,!$manage&&!is_post());
+        comm_zone($zone);
+        comm_date($date);
+        if(!empty($cfg['enabled'])&&!journeys_rate_limit('booking-slots',ip_hash(),30,60))throw new RuntimeException('Please wait before checking more dates.');
+        if(!empty($cfg['enabled'])&&isset($cfg['types'][$type])){
+            if(!$manage&&!is_post()){
+                if(array_key_exists('date',$_GET))comm_date($_GET['date']);
+                [$date,$slots,$nextBookingDate]=comm_booking_day_preview($cfg,$type,$_GET['date']??null,comm_records('booking'),'comm_busy');
+            }elseif($manage&&in_array($manage['status'],['requested','confirmed'],true)){
+                $slots=comm_slots($cfg,$type,$date,$manage['id']);
+            }
+        }
     }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'Scheduling is temporarily unavailable. Your existing booking, if any, is unchanged. Please use Contact for assistance.';if($manage&&($e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class))$error=$e->getMessage();}
     if(!isset($cfg['types'][$type]))$type='intro';try{comm_zone($zone);}catch(Throwable){$zone=$cfg['timezone'];}
-    render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'hostIdentity'=>$hostIdentity,'bookingPath'=>$bookingPath,'scopedUnavailable'=>$scopedUnavailable,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url($bookingPath),'robots'=>'noindex,nofollow']]);return true;
+    render('booking',['page'=>'booking','cfg'=>$cfg,'type'=>$type,'date'=>$date,'zone'=>$zone,'slots'=>$slots,'nextBookingDate'=>$nextBookingDate,'hostIdentity'=>$hostIdentity,'bookingPath'=>$bookingPath,'scopedUnavailable'=>$scopedUnavailable,'manage'=>$manage,'error'=>$error,'seo'=>['title'=>'Book time with Waithaka · Waithaka Ndegwa','description'=>'Schedule a conversation about entrepreneurship, innovation, collaboration or media.','canonical'=>url($bookingPath),'robots'=>'noindex,nofollow']]);return true;
 }
 
 
