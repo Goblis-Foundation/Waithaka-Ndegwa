@@ -27,6 +27,7 @@ function ms_accounts(): array { return ['alpha'=>'A','beta'=>'B']; }
 function ms_record(string $slot, int $uid): array { return $GLOBALS['workspace'][$slot] ?? []; }
 function ms_has_scope(array $scopes, string $required): bool { return in_array($required, $scopes, true); }
 function ms_identity(array $identity, string $slot): array {
+    if (!empty($identity['id']) && $slot==='alpha' && $identity['mail']==='A-secondary') return ['canonical_email'=>'A'];
     if (empty($identity['id']) || $identity['mail'] !== ms_accounts()[$slot]) throw new RuntimeException('Wrong identity');
     return ['canonical_email'=>$identity['mail']];
 }
@@ -86,6 +87,21 @@ $workspace = [
 $rows = booking_calendar_grants();
 expect_grant(count($rows) === 4 && $rows[3]['slot'] === 'alpha' && $rows[3]['state'] === 'saved',
     'Only the selected Microsoft 365 slot contributes a separate check');
+$old = $workspace['alpha'];
+unset($old['identity']['canonical_email']);
+$checkTime=time();
+expect_grant(booking_calendar_workspace_state('alpha',$old,$checkTime)==='saved',
+    'An original primary record still matches the verified account');
+foreach ([['id'=>''],['email'=>'A-secondary'],['canonical_email'=>'B'],['canonical_email'=>null]] as $change) {
+    $invalid=$old;
+    $invalid['identity']=$change+$old['identity'];
+    expect_grant(booking_calendar_workspace_state('alpha',$invalid,$checkTime)==='selection',
+        'Reject a missing subject, unbound alias or conflicting saved identity');
+}
+expect_grant(booking_calendar_workspace_state('alpha',['scopes'=>[]]+$old,$checkTime)==='scope',
+    'The original format must still grant calendar reads');
+expect_grant(booking_calendar_workspace_state('alpha',['revoked'=>true]+$old,$checkTime)==='reconnect',
+    'The original format cannot override revocation');
 $workspace['beta'] = $workspace['alpha'];
 $workspace['alpha']['scopes'] = [];
 $rows = booking_calendar_grants();

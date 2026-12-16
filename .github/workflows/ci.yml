@@ -25,7 +25,7 @@ jobs:
     # This is a per-job disposable database, not an AWS/RDS connection.
     services:
       mysql:
-        image: mysql:8.4
+        image: public.ecr.aws/docker/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: wk-ci-fixture-only
           MYSQL_ROOT_HOST: '%'

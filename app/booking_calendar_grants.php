@@ -69,7 +69,14 @@ function booking_calendar_workspace_state(string $slot, array $record, int $now)
     } catch (Throwable) {
         return 'selection';
     }
-    if (($identity['canonical_email'] ?? null) !== $verified['canonical_email']) return 'selection';
+    // The first connector stored the exact primary identity without a separate
+    // canonical field. It did not support aliases. Never infer a missing alias
+    // binding or overlook a conflicting value that was explicitly stored.
+    if (array_key_exists('canonical_email', $identity)) {
+        if ($identity['canonical_email'] !== $verified['canonical_email']) return 'selection';
+    } elseif (($identity['email'] ?? null) !== $verified['canonical_email']) {
+        return 'selection';
+    }
     if (($record['status'] ?? '') === 'pending_confirmation') return 'pending';
     if (($record['status'] ?? '') !== 'connected') return 'reconnect';
     if (!booking_calendar_scope_check('workspace', $record['scopes'] ?? [])) return 'scope';
