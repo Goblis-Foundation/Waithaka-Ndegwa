@@ -38,3 +38,14 @@ mr(fn()=>comm_mail_draft_fields(['to'=>'recipient@example.invalid','subject'=>'R
 mc(comm_mail_protected_sender('ISAAC@GOBLISFOUNDATION.ORG')&&!comm_mail_protected_sender('personal@example.invalid'),'Protected accounts are matched by exact case-normalized sender');
 $personal=comm_mail_draft_fields(['to'=>'recipient@example.invalid','subject'=>'Personal draft','body'=>'Text','name'=>'Amina'],'personal@example.invalid');$personalApproval=['request_id'=>$nonce,'review_token'=>comm_mail_review_token(1,$connection,$personal,$nonce,$now+600),'review_ack'=>'1'];comm_mail_review_confirm(1,$connection,$personal,$personalApproval,$now);
 echo "PASS: explicit exact draft review, expiry, sender and message binding, protected fresh-outreach declaration; no provider call.\n";
+
+if(!function_exists('publishing_decode')){function publishing_decode($value):array{return json_decode($value,true);}}
+mc(count(array_unique(wn_inboxes()))===5,'five distinct inboxes');
+foreach(wn_inboxes() as $slot=>$address){
+    mc(wn_inbox_key(1,$slot)!==wn_inbox_key(2,$slot),'separate owner keys');
+    $fixture=['provider'=>'google','connected_by'=>1,'status'=>'connected','external_id'=>'subject','selected_resource'=>'subject','resources_json'=>json_encode([['id'=>'subject','name'=>$address]])];
+    mc(wn_inbox_identity($fixture,1)===$slot,'exact mailbox resource');
+    mc(wn_inbox_identity($fixture,2)==='','reject other owner');
+    mc(wn_inbox_identity(['selected_resource'=>'other']+$fixture,1)==='','reject mismatched resource');
+}
+try{wn_inbox_key(1,'google_gmail_draft');throw new RuntimeException('arbitrary slot accepted');}catch(InvalidArgumentException){}

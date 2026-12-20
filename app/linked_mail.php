@@ -1,0 +1,68 @@
+<?php
+declare(strict_types=1);
+
+// Keep the existing Google callback and confirmation flow. Move a confirmed
+// read grant into a per-owner slot before connecting the next inbox.
+function wn_inboxes(): array {
+    return ['group'=>'isaac@goblisgroup.com','foundation'=>'isaac@goblisfoundation.org',
+        'personal'=>'isaac@waithakandegwa.com','gmail'=>'iwaithakaw@gmail.com',
+        'ubunifu'=>'isaac@ubunifuinstitute.com'];
+}
+function wn_inbox_key(int $uid,string $slot): string {
+    if($uid<1 || !isset(wn_inboxes()[$slot]))throw new InvalidArgumentException('Choose a listed inbox.');
+    return 'wn_read_'.$uid.'_'.$slot;
+}
+function wn_inbox_identity(array $row,int $uid): string {
+    if((int)$row['connected_by']!==$uid || $row['provider']!=='google' || $row['status']!=='connected'
+       || empty($row['external_id']) || $row['selected_resource']!==$row['external_id'])return '';
+    try{return array_search(strtolower(comm_mail_draft_sender($row)),wn_inboxes(),true)?:'';}
+    catch(Throwable){return '';}
+}
+function wn_inbox_state(int $uid): array {
+    $slots=[];$pending='';
+    foreach(wn_inboxes() as $slot=>$address){
+        $row=publishing_connection(wn_inbox_key($uid,$slot));
+        if($row && wn_inbox_identity($row,$uid)===$slot)$slots[$slot]=$row['id'];
+    }
+    $row=publishing_connection('google_gmail_read');
+    if($row)$pending=wn_inbox_identity($row,$uid);
+    return ['saved'=>$slots,'current'=>$pending];
+}
+function wn_inbox_change(int $uid,string $slot,bool $remove):void {
+    $key=wn_inbox_key($uid,$slot);
+    $source=$remove?$key:'google_gmail_read';
+    $row=comm_mail_connection($source,$uid);
+    if(wn_inbox_identity($row,$uid)!==$slot)throw new RuntimeException('Reload and check the confirmed address.');
+    $where=" WHERE id=? AND service=? AND connected_by=? AND status='connected' AND BINARY external_id=BINARY ? AND BINARY selected_resource=BINARY ?";
+    $args=[$row['id'],$source,$uid,$row['external_id'],$row['selected_resource']];
+    if(!$remove){
+        if(publishing_connection($key))throw new RuntimeException('This address is already linked. Unlink it first to replace its access.');
+        array_unshift($args,$key);
+    }
+    $q=db()->prepare(($remove?'DELETE FROM publishing_connections':'UPDATE publishing_connections SET service=?').$where);
+    $q->execute($args);
+    if($q->rowCount()!==1)throw new RuntimeException('Connection changed. Refresh before continuing.');
+}
+function wn_meeting_review(int $uid):array {
+    $rows=[];$failed=[];
+    foreach(wn_inbox_state($uid)['saved'] as $slot=>$unused){
+        $address=wn_inboxes()[$slot];
+        try{
+            $c=comm_mail_connection(wn_inbox_key($uid,$slot),$uid);
+            if(wn_inbox_identity($c,$uid)!==$slot)throw new RuntimeException();
+            $headers=['Authorization: Bearer '.publishing_access_token($c)];
+            $base='https://gmail.googleapis.com/gmail/v1/users/me/messages';
+            $query='in:inbox newer_than:30d {meeting invitation reschedule cancelled "meet.google.com" webex "teams.microsoft.com" zoom mkutano filename:ics}';
+            $list=publishing_http('GET',$base.'?maxResults=3&q='.rawurlencode($query),$headers)['data'];
+            foreach(array_slice($list['messages']??[],0,3) as $item){
+                $id=$item['id']??'';
+                if(!preg_match('/^[a-zA-Z0-9_-]{1,200}$/D',$id))continue;
+                $msg=publishing_http('GET',$base.'/'.$id.'?format=metadata&metadataHeaders=Subject&metadataHeaders=From&fields=id,internalDate,payload(headers)',$headers)['data'];
+                $rows[]=['slot'=>$slot,'id'=>$id,'ts'=>(int)($msg['internalDate']??0),'headers'=>comm_mail_headers($msg['payload']??[])];
+            }
+        }catch(Throwable){$failed[]=$address;}
+    }
+    usort($rows,static fn($a,$b)=>$b['ts']<=>$a['ts']);
+    $agenda=google_calendar_agenda($uid,gmdate('Y-m-d'),gmdate('Y-m-d',time()+6*86400),array_values(wn_inboxes()));
+    return ['messages'=>$rows,'failed'=>$failed,'agenda'=>$agenda];
+}

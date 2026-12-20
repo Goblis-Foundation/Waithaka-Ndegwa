@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/linked_mail.php';
 require_once __DIR__.'/monthly_roundup.php';
 require_once __DIR__.'/correspondence_log.php';
 require_once __DIR__.'/client_contact.php';
@@ -7,7 +8,7 @@ require_once __DIR__.'/client_contact.php';
 function comm_mail_connection(string $service,int $uid): array {$c=publishing_connection($service);if(!$c||$c['status']!=='connected'||(int)$c['connected_by']!==$uid||empty($c['selected_resource']))throw new RuntimeException('Connect and confirm this mailbox feature first.');return $c;}
 function comm_mail_headers(array $payload): array {$out=[];foreach($payload['headers']??[]as$h){$n=strtolower((string)($h['name']??''));if(in_array($n,['from','to','subject','date'],true))$out[$n]=mb_substr((string)($h['value']??''),0,1000);}return $out;}
 function comm_mail_text(array $payload,int $depth=0): string {if($depth>5)return '';if(($payload['mimeType']??'')==='text/plain'&&is_string($payload['body']['data']??null)){$text=base64_decode(strtr($payload['body']['data'],'-_','+/'),true);return $text===false?'':mb_substr(mb_convert_encoding($text,'UTF-8','UTF-8'),0,20000);}foreach($payload['parts']??[]as$p){$s=comm_mail_text($p,$depth+1);if($s!=='')return $s;}return '';}
-function comm_mail_read(int $uid,string $id='',?callable $transport=null): array {$c=comm_mail_connection('google_gmail_read',$uid);$http=$transport??'publishing_http';$headers=['Authorization: Bearer '.publishing_access_token($c)];$base='https://gmail.googleapis.com/gmail/v1/users/me/messages';
+function comm_mail_read(int $uid,string $id='',?callable $transport=null,string $slot=''): array {$c=comm_mail_connection($slot===''?'google_gmail_read':wn_inbox_key($uid,$slot),$uid);if($slot!==''&&($id===''||wn_inbox_identity($c,$uid)!==$slot))throw new InvalidArgumentException('Check the linked inbox.');$http=$transport??'publishing_http';$headers=['Authorization: Bearer '.publishing_access_token($c)];$base='https://gmail.googleapis.com/gmail/v1/users/me/messages';
     if($id!==''){if(!preg_match('/^[a-zA-Z0-9_-]{1,200}$/D',$id))throw new InvalidArgumentException('Choose a valid message.');$r=$http('GET',$base.'/'.rawurlencode($id).'?format=full',$headers)['data'];return ['account'=>$c['display_name'],'messages'=>[['id'=>$r['id'],'headers'=>comm_mail_headers($r['payload']??[]),'text'=>comm_mail_text($r['payload']??[])]],'detail'=>true];}
     $r=$http('GET',$base.'?labelIds=INBOX&maxResults=10',$headers)['data'];$messages=[];foreach($r['messages']??[]as$m){$mid=(string)($m['id']??'');if(!preg_match('/^[a-zA-Z0-9_-]{1,200}$/D',$mid))continue;$item=$http('GET',$base.'/'.rawurlencode($mid).'?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date',$headers)['data'];$messages[]=['id'=>$mid,'headers'=>comm_mail_headers($item['payload']??[])];}
     return ['account'=>$c['display_name'],'messages'=>$messages,'more'=>!empty($r['nextPageToken']),'detail'=>false];
@@ -67,7 +68,11 @@ function comm_mail_status(string $service,int $uid): array {
 }
 function communication_mail_dispatch(string $path): bool {
     if(roundup_dispatch($path)||correspondence_dispatch($path)||client_contact_dispatch($path))return true;
-    if($path!=='/write/communication/mail')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$report=null;$draft=null;$review=null;
-    if(is_post()){verify_csrf();try{if(!journeys_rate_limit('mailbox-read',(string)$uid,30,3600))throw new RuntimeException('Please wait before requesting more mailbox actions.');$action=$_POST['action']??'';if($action==='read')$report=comm_mail_read($uid,is_string($_POST['message_id']??null)?$_POST['message_id']:'');elseif($action==='preview_draft')$review=comm_mail_prepare_review($uid,$_POST);elseif($action==='draft')$draft=comm_mail_draft($uid,$_POST);else throw new InvalidArgumentException('Choose a supported mailbox action.');}catch(Throwable $e){$error=$e instanceof PublishingRemoteException||$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox action failed. Review its connection and Gmail API access.';}}
-    render_write('mailbox',['writeTitle'=>'Email conversations','error'=>$error,'report'=>$report,'draft'=>$draft,'review'=>$review,'readStatus'=>comm_mail_status('google_gmail_read',$uid),'draftStatus'=>comm_mail_status('google_gmail_draft',$uid)]);return true;
+    if($path!=='/write/communication/mail')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$report=null;$draft=null;$review=null;$combined=null;
+    if(is_post()){verify_csrf();try{if(!journeys_rate_limit('mailbox-read',(string)$uid,30,3600))throw new RuntimeException('Please wait before requesting more mailbox actions.');$action=$_POST['action']??'';$slot=is_string($_POST['slot']??null)?$_POST['slot']:'';
+    if(in_array($action,['link_read','unlink_read'],true))wn_inbox_change($uid,$slot,$action==='unlink_read');
+    elseif($action==='meeting_review')$combined=wn_meeting_review($uid);
+    elseif($action==='read_linked'&&$slot!=='')$report=comm_mail_read($uid,(string)($_POST['message_id']??''),null,$slot);
+    elseif($action==='read')$report=comm_mail_read($uid,is_string($_POST['message_id']??null)?$_POST['message_id']:'');elseif($action==='preview_draft')$review=comm_mail_prepare_review($uid,$_POST);elseif($action==='draft')$draft=comm_mail_draft($uid,$_POST);else throw new InvalidArgumentException('Choose a supported mailbox action.');}catch(Throwable $e){$error=$e instanceof PublishingRemoteException||$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox action failed. Review its connection and Gmail API access.';}}
+    render_write('mailbox',['combined'=>$combined,'inboxes'=>wn_inbox_state($uid),'writeTitle'=>'Email conversations','error'=>$error,'report'=>$report,'draft'=>$draft,'review'=>$review,'readStatus'=>comm_mail_status('google_gmail_read',$uid),'draftStatus'=>comm_mail_status('google_gmail_draft',$uid)]);return true;
 }

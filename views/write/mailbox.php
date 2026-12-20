@@ -1,4 +1,43 @@
 <link rel="stylesheet" href="<?=asset('css/communication.css')?>"><main class="write-main comm-main"><header class="comm-heading"><div><span class="writer-kicker">Explicit private mailbox access</span><h1>Email conversations</h1><p>Read your inbox when needed and prepare branded drafts for review in Gmail.</p></div><a class="wbtn" href="<?=url('/write/communication?tab=inbox')?>">Communication Centre</a></header><?php if($error):?><p class="notice error" role="alert"><?=e($error)?></p><?php endif;?><?php if($draft):?><p class="notice" role="status"><?=$draft['status']==='created'?'A private draft was created in '.e($draft['account']).'. Review and send it in Gmail.':'Draft creation is unconfirmed. Check Gmail before trying again.'?> No email has been sent by this action.</p><?php endif;?>
+<section class="comm-panel">
+<h2>Meetings across accounts</h2>
+<p>Connect and confirm one Gmail read account below, then link it here before connecting the next one. Each inbox stays separate. Unlinking removes its saved access here. Drafts use a separate connection.</p>
+<?php foreach(wn_inboxes() as $slot=>$address):?>
+<form method="post" class="comm-row"><?=csrf_field()?>
+<input type="hidden" name="slot" value="<?=e($slot)?>">
+<strong><?=e($address)?></strong>
+<?php if(isset($inboxes['saved'][$slot])):?> · Linked
+<button class="wbtn" name="action" value="unlink_read">Unlink inbox</button>
+<?php elseif($inboxes['current']===$slot):?>
+<button class="wbtn" name="action" value="link_read">Link confirmed inbox</button>
+<?php else:?> · Awaiting connection<?php endif;?>
+</form>
+<?php endforeach;?>
+<p><a href="<?=url('/write/google#calendars')?>">Connect and select calendars</a> · <a href="<?=url('/write/meetings/workbench')?>">Meeting workbench</a></p>
+<form method="post"><?=csrf_field()?><button class="wbtn primary" name="action" value="meeting_review">Check linked inboxes and calendars</button></form>
+<?php if($combined!==null):?>
+<div class="comm-columns"><section><h3>Possible meetings</h3>
+<p>Up to three recent matches per linked inbox from the past 30 days. Times shown in Nairobi.</p>
+<?php foreach($combined['failed'] as $address):?><p role="alert"><?=e($address)?> · Incomplete. Check access.</p><?php endforeach;?>
+<?php if(!$combined['messages']):?><p>No matching messages returned.</p><?php endif;?>
+<?php foreach($combined['messages'] as $item):?>
+<form method="post" class="comm-row"><?=csrf_field()?>
+<input type="hidden" name="slot" value="<?=e($item['slot'])?>">
+<input type="hidden" name="message_id" value="<?=e($item['id'])?>">
+<strong><?=e($item['headers']['subject']??'Meeting')?></strong>
+<p><?=e(wn_inboxes()[$item['slot']])?> · <?=e(gmdate('j M H:i',intdiv($item['ts'],1000)+10800))?></p>
+<button class="wbtn" name="action" value="read_linked">Read message</button></form>
+<?php endforeach;?></section>
+<section><h3>Selected calendars</h3>
+<p><?=e($combined['agenda']['range'])?> · UTC date range, times in Nairobi</p>
+<?php if($combined['agenda']['errors']||$combined['agenda']['truncated']):?><p role="alert">Calendar results are incomplete. Check availability before scheduling.</p><?php endif;?>
+<?php if(!$combined['agenda']['events']):?><p>No events returned. Check calendar selections.</p><?php endif;?>
+<?php foreach($combined['agenda']['events'] as $event):?>
+<article class="comm-row"><strong><?=e($event['title'])?></strong>
+<p><?=e($event['all_day']?$event['start']:(new DateTimeImmutable($event['start']))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('D j M H:i'))?> · <?=e($event['account'])?></p>
+<?php if($event['url']):?><a target="_blank" rel="noopener noreferrer" href="<?=e($event['url'])?>">Open calendar event</a><?php endif;?>
+</article><?php endforeach;?></section></div>
+<?php endif;?></section>
 <div class="comm-columns"><section class="comm-panel"><h2>Inbox</h2><details><summary>Find meetings in Gmail</summary>
 <p>Choose your account and verify the address in Gmail. Where Gemini is included, use it in the original thread to check proposed times and availability. Review the event before saving.</p>
 <?php foreach(['isaac@goblisgroup.com','isaac@goblisfoundation.org','isaac@waithakandegwa.com','iwaithakaw@gmail.com','isaac@ubunifuinstitute.com'] as $meetingAccount):?>

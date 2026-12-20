@@ -114,10 +114,11 @@ function google_workspace_previous_period(string $start,string $end): array {
     $previousEnd=google_workspace_shift_date($start,-1);
     return ['start'=>google_workspace_shift_date($previousEnd,-($days-1)),'end'=>$previousEnd];
 }
-function google_calendar_agenda(int $userId,string $start,string $end): array {
+function google_calendar_agenda(int $userId,string $start,string $end,?array $addresses=null): array {
     if($end<$start||strtotime($end)-strtotime($start)>31*86400)throw new InvalidArgumentException('Choose a calendar range of up to 31 days.');
     $out=[];$errors=[];$seen=[];$truncated=false;
     foreach(google_calendar_accounts($userId)as$a){
+        if($addresses!==null&&!array_filter($addresses,static fn($email)=>owner_identity_label_is((string)$a['display_name'],$email)))continue;
         if($a['status']!=='connected')continue;$selected=publishing_decode($a['selected_json']);if(!$selected)continue;
         try{$headers=publishing_bearer(google_calendar_token($a));}catch(Throwable){$errors[]=$a['display_name'].': reconnect or review access.';continue;}
         $names=array_column(publishing_decode($a['calendars_json']),'name','id');$zones=array_column(publishing_decode($a['calendars_json']),'timezone','id');
