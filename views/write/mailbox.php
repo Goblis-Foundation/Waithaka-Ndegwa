@@ -10,6 +10,8 @@
 <button class="wbtn" name="action" value="unlink_read">Unlink inbox</button>
 <?php elseif($inboxes['current']===$slot):?>
 <button class="wbtn" name="action" value="link_read">Link confirmed inbox</button>
+<?php elseif($slot==='personal'&&isset($inboxes['saved']['group'])):?> · Receives through isaac@goblisgroup.com
+<p>Meeting emails for this address appear separately. Calendar events use the connected Goblis Group calendar.</p>
 <?php else:?> · Awaiting connection<?php endif;?>
 </form>
 <?php endforeach;?>
@@ -17,7 +19,7 @@
 <form method="post"><?=csrf_field()?><button class="wbtn primary" name="action" value="meeting_review">Check linked inboxes and calendars</button></form>
 <?php if($combined!==null):?>
 <div class="comm-columns"><section><h3>Possible meetings</h3>
-<p>Up to three recent matches per linked inbox from the past 30 days. Times shown in Nairobi.</p>
+<p>Up to three recent matches per address from the past 30 days. Times shown in Nairobi.</p>
 <?php foreach($combined['failed'] as $address):?><p role="alert"><?=e($address)?> · Incomplete. Check access.</p><?php endforeach;?>
 <?php if(!$combined['messages']):?><p>No matching messages returned.</p><?php endif;?>
 <?php foreach($combined['messages'] as $item):?>
@@ -25,7 +27,7 @@
 <input type="hidden" name="slot" value="<?=e($item['slot'])?>">
 <input type="hidden" name="message_id" value="<?=e($item['id'])?>">
 <strong><?=e($item['headers']['subject']??'Meeting')?></strong>
-<p><?=e(wn_inboxes()[$item['slot']])?> · <?=e(gmdate('j M H:i',intdiv($item['ts'],1000)+10800))?></p>
+<p><?=e(wn_inboxes()[$item['identity']])?> · <?=e(gmdate('j M H:i',intdiv($item['ts'],1000)+10800))?></p>
 <button class="wbtn" name="action" value="read_linked">Read message</button></form>
 <?php endforeach;?></section>
 <section><h3>Selected calendars</h3>

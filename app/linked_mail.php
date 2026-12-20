@@ -43,22 +43,34 @@ function wn_inbox_change(int $uid,string $slot,bool $remove):void {
     $q->execute($args);
     if($q->rowCount()!==1)throw new RuntimeException('Connection changed. Refresh before continuing.');
 }
+// The verified receiving mailbox supplies the token, never the alias.
+function wn_meeting_sources(array $saved):array {
+    $sources=[];
+    if(isset($saved['group'])&&!isset($saved['personal']))$sources['personal']='group';
+    foreach($saved as $slot=>$id)$sources[$slot]=$slot;
+    return $sources;
+}
 function wn_meeting_review(int $uid):array {
     $rows=[];$failed=[];
-    foreach(wn_inbox_state($uid)['saved'] as $slot=>$unused){
-        $address=wn_inboxes()[$slot];
+    $seen=[];$tokens=[];
+    foreach(wn_meeting_sources(wn_inbox_state($uid)['saved']) as $identity=>$slot){
+        $address=wn_inboxes()[$identity];
         try{
             $c=comm_mail_connection(wn_inbox_key($uid,$slot),$uid);
             if(wn_inbox_identity($c,$uid)!==$slot)throw new RuntimeException();
-            $headers=['Authorization: Bearer '.publishing_access_token($c)];
+            $token=$tokens[$slot]??=publishing_access_token($c);
+            $headers=['Authorization: Bearer '.$token];
             $base='https://gmail.googleapis.com/gmail/v1/users/me/messages';
             $query='in:inbox newer_than:30d {meeting invitation reschedule cancelled "meet.google.com" webex "teams.microsoft.com" zoom mkutano filename:ics}';
+            if($identity!==$slot)$query.=' {to:'.$address.' deliveredto:'.$address.'}';
             $list=publishing_http('GET',$base.'?maxResults=3&q='.rawurlencode($query),$headers)['data'];
             foreach(array_slice($list['messages']??[],0,3) as $item){
                 $id=$item['id']??'';
                 if(!preg_match('/^[a-zA-Z0-9_-]{1,200}$/D',$id))continue;
+                if(isset($seen[$slot][$id]))continue;
                 $msg=publishing_http('GET',$base.'/'.$id.'?format=metadata&metadataHeaders=Subject&metadataHeaders=From&fields=id,internalDate,payload(headers)',$headers)['data'];
-                $rows[]=['slot'=>$slot,'id'=>$id,'ts'=>(int)($msg['internalDate']??0),'headers'=>comm_mail_headers($msg['payload']??[])];
+                $seen[$slot][$id]=true;
+                $rows[]=['identity'=>$identity,'slot'=>$slot,'id'=>$id,'ts'=>(int)($msg['internalDate']??0),'headers'=>comm_mail_headers($msg['payload']??[])];
             }
         }catch(Throwable){$failed[]=$address;}
     }

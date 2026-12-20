@@ -49,3 +49,8 @@ foreach(wn_inboxes() as $slot=>$address){
     mc(wn_inbox_identity(['selected_resource'=>'other']+$fixture,1)==='','reject mismatched resource');
 }
 try{wn_inbox_key(1,'google_gmail_draft');throw new RuntimeException('arbitrary slot accepted');}catch(InvalidArgumentException){}
+
+mc(wn_meeting_sources([])===[],'no alias without a linked mailbox');
+mc(wn_meeting_sources(['group'=>4])===['personal'=>'group','group'=>'group'],'route alias through verified owner');
+mc(wn_meeting_sources(['group'=>4,'personal'=>5])['personal']==='personal','independent grant takes precedence');
+mc(!isset(wn_meeting_sources(['foundation'=>1])['personal']),'no fallback to unrelated inbox');
