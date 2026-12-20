@@ -62,7 +62,7 @@ function wn_meeting_review(int $uid):array {
             $headers=['Authorization: Bearer '.$token];
             $base='https://gmail.googleapis.com/gmail/v1/users/me/messages';
             $query='in:inbox newer_than:30d {meeting invitation reschedule cancelled "meet.google.com" webex "teams.microsoft.com" zoom mkutano filename:ics}';
-            if($identity!==$slot)$query.=' {to:'.$address.' deliveredto:'.$address.'}';
+            if($identity!==$slot)$query.=' '.wn_alias_query($address);
             $list=publishing_http('GET',$base.'?maxResults=3&q='.rawurlencode($query),$headers)['data'];
             foreach(array_slice($list['messages']??[],0,3) as $item){
                 $id=$item['id']??'';
@@ -77,4 +77,31 @@ function wn_meeting_review(int $uid):array {
     usort($rows,static fn($a,$b)=>$b['ts']<=>$a['ts']);
     $agenda=google_calendar_agenda($uid,gmdate('Y-m-d'),gmdate('Y-m-d',time()+6*86400),array_values(wn_inboxes()));
     return ['messages'=>$rows,'failed'=>$failed,'agenda'=>$agenda];
+}
+
+function wn_alias_query(string $address):string {
+    if($address!==wn_inboxes()['personal'])throw new InvalidArgumentException('Unknown mailbox alias.');
+    return '{to:'.$address.' deliveredto:'.$address.'}';
+}
+function wn_inbox_route(array $saved,string $identity):array {
+    $slot=wn_meeting_sources($saved)[$identity]??'';
+    if($slot===''||!isset(wn_inboxes()[$identity]))throw new InvalidArgumentException('Select a linked mailbox.');
+    return [$slot,$slot===$identity?'':wn_alias_query(wn_inboxes()[$identity])];
+}
+// Sweep timed events. An event that ends at the next start does not overlap.
+function wn_overlap_flags(array $events):array {
+    $times=[];$flags=[];
+    foreach($events as $key=>$event){
+        if(!empty($event['all_day'])||empty($event['start'])||empty($event['end']))continue;
+        $start=strtotime($event['start']);$end=strtotime($event['end']);
+        if($start===false||$end===false||$end<=$start)continue;
+        $times[]=[$start,$end,$key];
+    }
+    sort($times);
+    $latest=null;
+    foreach($times as [$start,$end,$key]){
+        if($latest!==null&&$start<$latest[0])$flags[$latest[1]]=$flags[$key]=true;
+        if($latest===null||$end>$latest[0])$latest=[$end,$key];
+    }
+    return $flags;
 }

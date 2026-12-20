@@ -54,3 +54,13 @@ mc(wn_meeting_sources([])===[],'no alias without a linked mailbox');
 mc(wn_meeting_sources(['group'=>4])===['personal'=>'group','group'=>'group'],'route alias through verified owner');
 mc(wn_meeting_sources(['group'=>4,'personal'=>5])['personal']==='personal','independent grant takes precedence');
 mc(!isset(wn_meeting_sources(['foundation'=>1])['personal']),'no fallback to unrelated inbox');
+
+mc(wn_inbox_route(['group'=>1],'personal')===['group','{to:isaac@waithakandegwa.com deliveredto:isaac@waithakandegwa.com}'],'filter both kinds of alias mail');
+mc(wn_inbox_route(['group'=>1,'personal'=>2],'personal')===['personal',''],'prefer independent grant');
+mr(fn()=>wn_inbox_route(['group'=>1],'foundation'));
+mr(fn()=>wn_inbox_route([],'personal'));
+$slots=[];
+foreach([['10:00','11:00'],['09:30','10:30'],['11:00','12:00'],['10:15','10:20']] as [$start,$end])$slots[]=['start'=>'2026-12-20T'.$start.':00+03:00','end'=>'2026-12-20T'.$end.':00+03:00'];
+$slots[]=['all_day'=>true,'start'=>'2026-12-20','end'=>'2026-12-21'];
+$flags=wn_overlap_flags($slots);
+mc(count($flags)===3&&isset($flags[0],$flags[1],$flags[3]),'overlaps exclude adjacent and all-day entries');
