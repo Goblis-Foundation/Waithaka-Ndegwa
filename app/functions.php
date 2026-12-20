@@ -607,8 +607,8 @@ function social_links(): array {
       'X'=>'https://x.com/iwaithakaw',
       'Instagram'=>'https://www.instagram.com/iwaithakaw',
       'Threads'=>'https://www.threads.com/@iwaithakaw',
-      'YouTube'=>'https://www.youtube.com/@waithakandegwa',
-      'TikTok'=>'https://www.tiktok.com/@waithakandegwa',
+      'YouTube'=>'https://www.youtube.com/@iwaithakaw',
+      'TikTok'=>'https://www.tiktok.com/@iwaithakaw',
     ];
 }
 

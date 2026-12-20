@@ -86,7 +86,15 @@ echo "PASS: {$checks} newsletter unit assertions\n";
 
 $designed=email_design('Thanks <reader>','<p>Safe body.</p>',['name'=>'Amina <script>','preheader'=>'A private preview']);
 nl_unit_check(str_contains($designed,'Hello Amina &lt;script&gt;,')&&!str_contains($designed,'<script>'),'Names are escaped in the shared salutation');
-nl_unit_check(array_keys(social_links())===['LinkedIn','Facebook','X','Instagram','Threads','YouTube','TikTok']&&social_links()['Threads']==='https://www.threads.com/@iwaithakaw','Owner-declared Threads and all six existing social channels are present.');
+nl_unit_check(social_links()=== [
+    'LinkedIn'=>'https://www.linkedin.com/in/iwaithakaw/',
+    'Facebook'=>'https://www.facebook.com/iwaithakaw',
+    'X'=>'https://x.com/iwaithakaw',
+    'Instagram'=>'https://www.instagram.com/iwaithakaw',
+    'Threads'=>'https://www.threads.com/@iwaithakaw',
+    'YouTube'=>'https://www.youtube.com/@iwaithakaw',
+    'TikTok'=>'https://www.tiktok.com/@iwaithakaw',
+], 'All seven personal website and email destinations use the owner-approved handle.');
 foreach(social_links()as$network=>$link){
     $icon=social_icon_path($network);$info=$icon?getimagesize(dirname(__DIR__).$icon):false;
     nl_unit_check($info!==false&&$info[0]===48&&$info[1]===48&&$info['mime']==='image/png','Local email-compatible icon exists for '.$network);
