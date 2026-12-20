@@ -2,7 +2,7 @@
 <section class="comm-panel">
 <h2>Meetings across accounts</h2>
 <?php if(!empty($brief)):?><section role="status"><h3>Gemini scheduling review</h3><pre class="mail-plain"><?=e($brief)?></pre><p>Verify against the original invitation and calendars. No event or message was created.</p></section><?php endif;?>
-<?php $choices=wn_booking_choices((int)current_user()['id']);if($choices):?>
+<?php $choices=$bookingChoices??[];if($choices):?>
 <details <?=!empty($report['detail'])?'open':''?>><summary>Booking links and optional Gemini review</summary>
 <p>Only enabled bookings with a confirmed sender have a shareable link.</p>
 <?php foreach($choices as $slug=>$choice):?>

@@ -57,7 +57,8 @@ function publishing_dispatch(string $path): bool {
         if (preg_match('~^/write/connections/callback/([a-z_]+)$~',$path,$m)&&!is_post()) {
             $service=$m[1];
             if(!isset(publishing_services()[$service]))throw new RuntimeException('Unknown provider callback.');
-            $state=publishing_consume_state($service,(string)($_GET['state']??''),$userId);
+            $state=publishing_consume_state($service,(string)($_GET['state']??''),$userId,true);
+            $service=$state['service'];
             if(!empty($_GET['error']))throw new RuntimeException('Authorization was declined or cancelled. Existing publication drafts have not changed.');
             $code=(string)($_GET[$service==='tiktok_business'?'auth_code':'code']??'');if($code===''||strlen($code)>8000)throw new RuntimeException('The provider did not return an authorization code.');
             publishing_oauth_complete($service,$code,$state,$userId);

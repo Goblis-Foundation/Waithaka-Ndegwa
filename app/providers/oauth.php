@@ -84,6 +84,8 @@ function publishing_service_client(string $service): array {
 }
 
 function publishing_callback_url(string $service): string {
+    // One registered Google redirect. The locked state row determines the grant.
+    if($service==='google_booking_mail')$service='google_gmail_read';
     $callback = url('/write/connections/callback/'.$service.($service==='tiktok_business'?'/':''));
     $host = strtolower((string)parse_url($callback, PHP_URL_HOST));
     $local = in_array($host, ['localhost','127.0.0.1','[::1]'], true);
@@ -157,13 +159,16 @@ function publishing_oauth_start(string $service, int $userId,bool $calendarEdit=
     return $endpoint.'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
 }
 
-function publishing_consume_state(string $service, string $state, int $userId): array {
+function publishing_consume_state(string $service, string $state, int $userId, bool $sharedGoogle=false): array {
     if (!preg_match('/^[a-f0-9]{64}$/',$state)) throw new RuntimeException('This authorization link is invalid or expired. Start again.');
     db()->beginTransaction();
     try {
         $st = db()->prepare('SELECT * FROM publishing_oauth_states WHERE state_hash=? FOR UPDATE');
         $st->execute([hash('sha256',$state)]);
         $row = $st->fetch();
+        if($sharedGoogle && $service==='google_gmail_read' && ($row['service']??'')==='google_booking_mail'){
+            $service='google_booking_mail';
+        }
         if (!$row || $row['consumed_at'] || $row['expires_at'] < gmdate('Y-m-d H:i:s') || $row['service'] !== $service || (int)$row['user_id'] !== $userId || !hash_equals($row['session_hash'],hash('sha256',session_id()))) {
             throw new RuntimeException('This authorization belongs to another session or has expired. Start again.');
         }
