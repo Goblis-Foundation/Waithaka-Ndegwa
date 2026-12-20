@@ -205,3 +205,34 @@ function wn_watch_tick():void {
         comm_put($key,['checked'=>$now,'counts'=>$counts]);
     });
 }
+
+// Only allow structured scheduling tokens into the optional review. Never copy prose.
+function wn_meeting_summary(string $text,array $providers):string {
+    $text=mb_substr($text,0,12000);
+    $parts=[];
+    $platforms=array_intersect(['Google Meet','Microsoft Teams','Webex','Zoom'],$providers);
+    if($platforms)$parts[]='Platform mentioned: '.implode(', ',$platforms);
+    if(preg_match('/\b(cancelled|canceled|cancellation|declined|postponed)\b/i',$text))$parts[]='Possible cancellation or postponement';
+    elseif(preg_match('/\b(reschedul\w*|moved to|changed to|updated invitation)\b/i',$text))$parts[]='Possible reschedule';
+    if(preg_match('/\b([1-9]\d{0,2})[ -]minutes?\b/i',$text,$duration))$parts[]='Duration mentioned: '.$duration[1].' minutes';
+    $date='(?:\d{4}-\d{2}-\d{2}|\d{1,2} +(?:January|February|March|April|May|June|July|August|September|October|November|December)(?: +\d{4})?)';
+    $clock='(?:[01]?\d|2[0-3]):[0-5]\d *(?:[ap]m *)?(?:UTC|GMT|EAT|CET|CEST|EST|EDT|PST|PDT)\b(?!\s*[+\x{2212}-]\s*\d)';
+    preg_match_all('/\b(?:'.$date.'[ ,]+(?:at +)?)?'.$clock.'(?: +or +'.$clock.')?/iu',$text,$matches);
+    foreach(array_slice(array_unique($matches[0]),0,6) as $match)$parts[]=preg_replace('/ +/',' ',$match);
+    return mb_substr(implode("\n",$parts),0,1800);
+}
+function wn_meeting_claim(array $prior,string $digest,int $now):array {
+    $recent=array_filter($prior,static fn($at)=>is_int($at)&&$at>$now-600);
+    if(isset($recent[$digest]))throw new InvalidArgumentException('Already requested within ten minutes. No extra Gemini request was made.');
+    $recent[$digest]=$now;
+    return $recent;
+}
+function wn_meeting_reserve(int $uid,string $excerpt):void {
+    $key='meeting-review-guard.'.$uid;
+    $digest=hash_hmac('sha256',mb_strtolower(preg_replace('/\s+/u',' ',trim($excerpt))??$excerpt),(string)app_config('app_key'));
+    comm_lock($key,static function()use($key,$uid,$digest){
+        $recent=wn_meeting_claim(comm_get($key),$digest,time());
+        if(!journeys_rate_limit('mail-meeting-ai',(string)$uid,3,86400))throw new InvalidArgumentException('Daily meeting AI limit reached. Use the local review.');
+        comm_put($key,$recent);
+    });
+}

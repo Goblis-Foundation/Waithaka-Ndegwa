@@ -2,7 +2,7 @@
 <section class="comm-panel">
 <h2>Meetings across accounts</h2>
 <?php if(!empty($localReview)&&empty($brief)):?>
-<section role="status"><h3>Local review<?=!empty($error)?' · Gemini unavailable':''?></h3>
+<section role="status"><h3>Local review<?=!empty($error)?' · Gemini review incomplete':''?></h3>
 <?php foreach($localReview as $line):?><p><?=e($line)?></p><?php endforeach;?>
 <p>No automatic retry. No calendar or email changes.</p></section>
 <?php endif;?>
@@ -33,7 +33,7 @@ $n=$watch['counts'][$watchSlot]??null;?>
 <form method="post" autocomplete="off"><?=csrf_field()?>
 <label>Paste only the scheduling details for Gemini. Remove names, private details, access codes and links.
 <textarea name="excerpt" rows="4" maxlength="1800" required></textarea></label>
-<p>Local checks use no AI. Up to three optional reviews per day. API charges may apply.</p>
+<p>Local checks use no AI. Up to three optional reviews per day. Duplicate requests are blocked for ten minutes. API charges may apply.</p>
 <label><input type="checkbox" name="approve" value="once" required> Send this excerpt to Google Gemini once for scheduling analysis.</label>
 <button class="wbtn" name="action" value="meeting_brief">Review with Gemini</button>
 </form></details>
@@ -108,6 +108,15 @@ preg_match_all('/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?:\s?[ap]m)?|\s?[ap]m)(?:\s+(?:
 <?php if($mailTimes[0]):?><p>Times mentioned · <?=e(implode(' · ',array_slice(array_unique($mailTimes[0]),0,4)))?></p><?php endif;?>
 <?php if(!empty($report['detail'])):?>
 <?php foreach(wn_meeting_local_review($mailSignal) as $line):?><p><?=e($line)?></p><?php endforeach;?>
+<?php if(!empty($choices)):?>
+<details><summary>Review scheduling details with Gemini</summary>
+<p>Check the suggested details against the message. Add missing dates or zones and remove private information. Only the text below goes to Gemini when you confirm.</p>
+<form method="post" autocomplete="off"><?=csrf_field()?>
+<label>Scheduling details<textarea name="excerpt" rows="5" maxlength="1800" required><?=e(wn_meeting_summary($mailSignal,$mailProviders))?></textarea></label>
+<label><input type="checkbox" name="approve" value="once" required> Send this excerpt to Gemini once. API charges may apply.</label>
+<button class="wbtn" name="action" value="meeting_brief">Review these details with Gemini</button>
+</form></details>
+<?php endif;?>
 <p>Check the latest message, time zone and calendar for an existing event before scheduling.</p>
 <a class="wbtn" target="_blank" rel="noopener noreferrer" href="<?=url('/write/meetings/workbench')?>">Meeting workbench</a>
 <?php else:?><p>Read the message to check details.</p><?php endif;?>

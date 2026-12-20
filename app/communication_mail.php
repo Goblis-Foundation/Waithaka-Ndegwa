@@ -81,9 +81,9 @@ function communication_mail_dispatch(string $path): bool {
     elseif($action==='meeting_brief'){
         $excerpt=wn_meeting_excerpt($_POST['excerpt']??null,$_POST['approve']??null);
         if((int)(comm_config()['owner']??0)!==$uid||$uid<1)throw new InvalidArgumentException('Only the booking owner can use this review.');
-        if(!journeys_rate_limit('mail-meeting-ai',(string)$uid,3,86400))throw new InvalidArgumentException('Daily meeting AI limit reached. Use the local review.');
         $localReview=wn_meeting_local_review($excerpt);
         if(!$localReview)$localReview=['No clear dated time with UTC, GMT, CET, CEST or EAT. Verify the date and time zone manually.'];
+        wn_meeting_reserve($uid,$excerpt);
         $brief=wn_meeting_brief($excerpt);
     }
     elseif($action==='meeting_review')$combined=wn_meeting_review($uid);
