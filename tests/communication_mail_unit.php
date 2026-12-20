@@ -126,6 +126,15 @@ mc(count($dated)===2&&str_contains($dated[0],'13 Jan 2027 12:00 EAT')&&str_conta
 $ampm=wn_meeting_local_review('2027-12-31 12:00 am UTC or 11:30 PM GMT');
 mc(count($ampm)===2&&str_contains($ampm[0],'03:00 EAT')&&str_contains($ampm[1],'1 Jan 2028 02:30 EAT'),'midnight and year boundary');
 mc(wn_meeting_local_review('2027-01-13 13:30 pm CET or 11:30 UTC+3')===[],'invalid period and offset');
+require_once dirname(__DIR__).'/app/gemini.php';
+$req=wn_meeting_request('gemini-3.8-flash','Review','Friday');
+mc($req['contents']===[['role'=>'user','parts'=>[['text'=>'Friday']]]]&&!isset($req['tools'])&&$req['generationConfig']['maxOutputTokens']===500,'bounded single excerpt, no search');
+$parts=[['thought'=>true,'text'=>'hidden'],['text'=>'Check date']];
+mc(wn_meeting_result(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>$parts]]]])==='Check date','visible answer only');
+foreach(['MAX_TOKENS','SAFETY',''] as $reason){
+    try{wn_meeting_result(['candidates'=>[['finishReason'=>$reason,'content'=>['parts'=>$parts]]]]);throw new RuntimeException('incomplete accepted');}
+    catch(GeminiRequestException){}
+}
 $prior=wn_meeting_claim([],'first',1000);
 mr(fn()=>wn_meeting_claim($prior,'first',1599));
 mc(wn_meeting_claim($prior,'second',1500)===['first'=>1000,'second'=>1500],'distinct reviews');
