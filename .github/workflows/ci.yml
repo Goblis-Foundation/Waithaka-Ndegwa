@@ -2,6 +2,8 @@ name: Application checks
 
 on:
   push:
+    # These branches are checked on pull_request, including each subsequent update.
+    branches-ignore: ['review-only/**']
     paths-ignore:
       - '**.md'
       - 'history/**'

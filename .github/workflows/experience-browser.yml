@@ -1,6 +1,8 @@
 name: Experience browser checks
 on:
   push:
+    # These branches are checked on pull_request, including each subsequent update.
+    branches-ignore: ['review-only/**']
     paths: ['app/**', 'views/**', 'assets/**', 'tests/experience*', 'tests/module_audit*', 'tests/support_receipts*', 'tests/accessibility_browser.cjs', 'tests/public_layout_browser.cjs', 'tests/sitewide_css_contract_test.py', 'deploy/aws/public_css_contract.py', 'deploy/aws/verify_public_journeys.py', '.github/workflows/experience-browser.yml']
   pull_request:
     paths: ['app/**', 'views/**', 'assets/**', 'tests/experience*', 'tests/module_audit*', 'tests/support_receipts*', 'tests/accessibility_browser.cjs', 'tests/public_layout_browser.cjs', 'tests/sitewide_css_contract_test.py', 'deploy/aws/public_css_contract.py', 'deploy/aws/verify_public_journeys.py', '.github/workflows/experience-browser.yml']
