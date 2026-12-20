@@ -29,10 +29,10 @@ function google_gemini_interaction_text(array $response): string {
  $text='';foreach($response['steps']??[]as$step)if(($step['type']??'')==='model_output')foreach($step['content']??[]as$part)if(($part['type']??'')==='text')$text.=(string)($part['text']??'');
  if(trim($text)===''||strlen($text)>1024*1024)throw new GeminiRequestException('Gemini returned no usable text. Continue manually or try a smaller document.');return $text;
 }
-function google_gemini_generate(string $instructions,string|array $input,int $limit,?array $schema=null): string {
+function google_gemini_generate(string $instructions,string|array $input,int $limit,?array $schema=null,?int $deadlineNs=null): string {
  $key=trim((string)setting('google.gemini_key',''));if($key==='')throw new InvalidArgumentException('Save a Gemini API key in Google preferences first.');
  $model=google_gemini_model_id((string)setting('google.gemini_model','gemini-3.8-flash'));
- try{$response=publishing_http('POST','https://generativelanguage.googleapis.com/v1beta/interactions',['x-goog-api-key: '.$key],google_gemini_interaction_body($model,$instructions,$input,$limit,$schema))['data'];}
+ try{$response=publishing_http('POST','https://generativelanguage.googleapis.com/v1beta/interactions',['x-goog-api-key: '.$key],google_gemini_interaction_body($model,$instructions,$input,$limit,$schema),false,false,$deadlineNs)['data'];}
  catch(PublishingRemoteException $error){throw google_gemini_error($error);}
  return google_gemini_interaction_text($response);
 }
