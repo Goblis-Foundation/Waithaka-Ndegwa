@@ -266,12 +266,25 @@ function wn_meeting_claim(array $prior,string $digest,int $now):array {
     $recent[$digest]=$now;
     return $recent;
 }
+function wn_meeting_budget(int $hits,int $now):array {
+    return ['remaining'=>max(0,3-max(0,$hits)),'reset'=>gmdate('j M Y H:i',(intdiv($now,86400)+1)*86400+10800).' EAT'];
+}
+function wn_meeting_budget_read(int $uid):?array {
+    if($uid<1||(int)(comm_config()['owner']??0)!==$uid)return null;
+    try{
+        $now=time();
+        $key=hash_hmac('sha256','mail-meeting-ai|'.$uid.'|'.intdiv($now,86400),(string)app_config('app_key'));
+        $q=db()->prepare('SELECT hits FROM journey_rate_limits WHERE bucket_key=?');
+        $q->execute([$key]);
+        return wn_meeting_budget((int)$q->fetchColumn(),$now);
+    }catch(Throwable){return null;}
+}
 function wn_meeting_reserve(int $uid,string $excerpt):void {
     $key='meeting-review-guard.'.$uid;
     $digest=hash_hmac('sha256',mb_strtolower(preg_replace('/\s+/u',' ',trim($excerpt))??$excerpt),(string)app_config('app_key'));
     comm_lock($key,static function()use($key,$uid,$digest){
         $recent=wn_meeting_claim(comm_get($key),$digest,time());
-        if(!journeys_rate_limit('mail-meeting-ai',(string)$uid,3,86400))throw new InvalidArgumentException('Daily meeting AI limit reached. Use the local review.');
+        if(!journeys_rate_limit('mail-meeting-ai',(string)$uid,3,86400))throw new InvalidArgumentException('Daily meeting AI limit reached. Use the local review until 03:00 EAT.');
         comm_put($key,$recent);
     });
 }

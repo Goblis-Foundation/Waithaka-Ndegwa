@@ -95,3 +95,8 @@ foreach(['goblis-group'=>'Goblis Group','labl-group'=>'Labl Group'] as $slug=>$l
 alias_denied(fn()=>booking_public_alias_assignment([$shared],$shared,$uid,'ubunifu-institute'));
 
 alias_ok(booking_mailbox_manual_delivery(['host_mailbox'=>$shared]),'Shared booking setup does not authorize delivery');
+
+$identity=['sub'=>$a['subject'],'email'=>strtoupper($a['email']),'email_verified'=>true];
+alias_ok(booking_sender_matches_google($a,$identity),'Exact verified identity');
+foreach([['sub'=>'wrong'],['email'=>$b['email']],['email_verified'=>false],['email_verified'=>'false'],['sub'=>null]] as $bad)
+ alias_ok(!booking_sender_matches_google($a,$bad+$identity),'Reject unverifiable sender');

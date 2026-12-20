@@ -5,7 +5,7 @@ $senderSteps=[
  'revoked'=>'Permission unavailable. Reconnect the original Google account.',
  'incomplete'=>'Missing send-only permission or credentials. Reconnect and check the permission requested by Google.',
  'expired'=>'Access expired or expiring. Reconnect this account before continuing.',
- 'renewal'=>'Sender assigned. The portal will try to renew Google access when delivery is authorised. Reconnect if renewal fails.',
+ 'renewal'=>'Sender assigned. The portal will try to renew Google access when you verify the sender or authorise delivery. Reconnect if renewal fails.',
  'review'=>'The saved identity is ambiguous or invalid. Review the original account records before continuing. The link cannot be reassigned.',
  'pending'=>'Google returned this identity. Review its public label and confirm the delivery policy.',
  'confirmed'=>'Sender confirmed locally.',
@@ -118,6 +118,12 @@ $senderSteps=[
     </form>
    </details>
    <?php endif;?>
+  <?php endif;?>
+  <?php if(in_array($m['state'],['confirmed','renewal'],true)):?>
+  <form method="post"><?=csrf_field()?><input type="hidden" name="selection" value="<?=e($m['selection'])?>">
+   <p>Check the Google account and renew existing access if needed. This does not send email or test delivery.</p>
+   <button class="wbtn" name="action" value="check_sender">Verify <?=e($m['email'])?></button>
+  </form>
   <?php endif;?>
   <?php if($m['state']!=='disconnected'):?><form method="post"><?=csrf_field()?><input type="hidden" name="selection" value="<?=e($m['selection'])?>"><input type="hidden" name="action" value="disconnect"><button class="wbtn">Disconnect local sending access</button></form><?php endif;?>
  </section>

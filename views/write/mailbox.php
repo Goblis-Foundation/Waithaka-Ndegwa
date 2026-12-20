@@ -35,7 +35,8 @@ $n=$watch['counts'][$watchSlot]??null;?>
 <textarea name="excerpt" rows="4" maxlength="1800" required></textarea></label>
 <p>Local checks use no AI. Up to three optional reviews per day. Duplicate requests are blocked for ten minutes. API charges may apply.</p>
 <label><input type="checkbox" name="approve" value="once" required> Send this excerpt to Google Gemini once for scheduling analysis.</label>
-<button class="wbtn" name="action" value="meeting_brief">Review with Gemini</button>
+<?php if(isset($meetingBudget)):?><p role="status"><?= (int)$meetingBudget['remaining']?> of 3 Gemini meeting reviews left. Resets <?=e($meetingBudget['reset'])?>. Refresh after reset. Local time checks remain available.</p><?php endif;?>
+<button class="wbtn" name="action" value="meeting_brief" <?=($meetingBudget['remaining']??1)===0?'disabled':''?>>Review with Gemini</button>
 </form></details>
 <?php endif;?>
 <p>Connect and confirm one Gmail read account below, then link it here before connecting the next one. Each inbox stays separate. Unlinking removes its saved access here. Drafts use a separate connection.</p>
@@ -114,7 +115,8 @@ preg_match_all('/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?:\s?[ap]m)?|\s?[ap]m)(?:\s+(?:
 <form method="post" autocomplete="off"><?=csrf_field()?>
 <label>Scheduling details<textarea name="excerpt" rows="5" maxlength="1800" required><?=e(wn_meeting_summary($mailSignal,$mailProviders))?></textarea></label>
 <label><input type="checkbox" name="approve" value="once" required> Send this excerpt to Gemini once. API charges may apply.</label>
-<button class="wbtn" name="action" value="meeting_brief">Review these details with Gemini</button>
+<?php if(isset($meetingBudget)):?><p role="status"><?= (int)$meetingBudget['remaining']?> of 3 Gemini meeting reviews left. Resets <?=e($meetingBudget['reset'])?>. Refresh after reset. Local time checks remain available.</p><?php endif;?>
+<button class="wbtn" name="action" value="meeting_brief" <?=($meetingBudget['remaining']??1)===0?'disabled':''?>>Review these details with Gemini</button>
 </form></details>
 <?php endif;?>
 <p>Check the latest message, time zone and calendar for an existing event before scheduling.</p>
