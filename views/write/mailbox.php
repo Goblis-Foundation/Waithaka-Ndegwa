@@ -1,6 +1,11 @@
 <link rel="stylesheet" href="<?=asset('css/communication.css')?>"><main class="write-main comm-main"><header class="comm-heading"><div><span class="writer-kicker">Explicit private mailbox access</span><h1>Email conversations</h1><p>Read your inbox when needed and prepare branded drafts for review in Gmail.</p></div><a class="wbtn" href="<?=url('/write/communication?tab=inbox')?>">Communication Centre</a></header><?php if($error):?><p class="notice error" role="alert"><?=e($error)?></p><?php endif;?><?php if($draft):?><p class="notice" role="status"><?=$draft['status']==='created'?'A private draft was created in '.e($draft['account']).'. Review and send it in Gmail.':'Draft creation is unconfirmed. Check Gmail before trying again.'?> No email has been sent by this action.</p><?php endif;?>
 <section class="comm-panel">
 <h2>Meetings across accounts</h2>
+<?php if(!empty($localReview)&&empty($brief)):?>
+<section role="status"><h3>Local review · Gemini unavailable</h3>
+<?php foreach($localReview as $line):?><p><?=e($line)?></p><?php endforeach;?>
+<p>No automatic retry. No calendar or email changes.</p></section>
+<?php endif;?>
 <?php if(!empty($brief)):?><section role="status"><h3>Gemini scheduling review</h3><pre class="mail-plain"><?=e($brief)?></pre><p>Verify against the original invitation and calendars. No event or message was created.</p></section><?php endif;?>
 <?php $choices=$bookingChoices??[];if($choices):?>
 <details <?=!empty($report['detail'])?'open':''?>><summary>Booking links and optional Gemini review</summary>
@@ -85,6 +90,7 @@ preg_match_all('/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?:\s?[ap]m)?|\s?[ap]m)(?:\s+(?:
 <?php if($mailProviders):?> · <?=e(implode(', ',$mailProviders))?><?php endif;?>
 <?php if($mailTimes[0]):?><p>Times mentioned · <?=e(implode(' · ',array_slice(array_unique($mailTimes[0]),0,4)))?></p><?php endif;?>
 <?php if(!empty($report['detail'])):?>
+<?php foreach(wn_meeting_local_review($mailSignal) as $line):?><p><?=e($line)?></p><?php endforeach;?>
 <p>Check the latest message, time zone and calendar for an existing event before scheduling.</p>
 <a class="wbtn" target="_blank" rel="noopener noreferrer" href="<?=url('/write/meetings/workbench')?>">Meeting workbench</a>
 <?php else:?><p>Read the message to check details.</p><?php endif;?>
