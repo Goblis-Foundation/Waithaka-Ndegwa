@@ -88,3 +88,9 @@ mc(wn_meeting_brief(wn_meeting_excerpt('  Friday  ','once'),static function($ins
     mc($input===[['type'=>'text','text'=>'Friday']]&&$limit===500,'only approved text and bounded output');
     return 'Check date';
 })==='Check date','meeting review');
+
+$change=wn_meeting_local_review('The Zoom meeting on 12 January 2027 at 09:00 UTC has been moved to 13 January 2027 at 11:00 UTC.');
+mc(count($change)===3&&str_contains($change[1],'12:00 EAT')&&str_contains($change[2],'14:00 EAT'),'local reschedule in Nairobi');
+mc(wn_meeting_local_review('31 February 2027 09:00 GMT or 12 January 2027 09:00 UTC+2 or 11:00')===[],'reject rollover and ambiguous zones');
+mc(str_contains(wn_meeting_local_review('2027-01-13 23:30 GMT')[0],'14 Jan 2027 02:30 EAT'),'next day');
+mc(str_contains(wn_meeting_local_review('Meeting cancelled')[0],'cancellation'),'cancellation notice');

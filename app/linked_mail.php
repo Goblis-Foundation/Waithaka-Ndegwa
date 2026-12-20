@@ -126,3 +126,22 @@ function wn_booking_choices(int $uid):array {
     unset($link);
     return $links;
 }
+
+// Convert only explicitly dated, zoned times. Never infer a recipient's zone.
+function wn_meeting_local_review(string $text):array {
+    $lines=[];
+    if(preg_match('/\b(cancelled|canceled|cancellation|declined|postponed)\b/i',$text))
+        $lines[]='Possible cancellation or postponement. Check the latest invitation.';
+    elseif(preg_match('/\b(reschedul\w*|moved to|changed to|updated invitation)\b/i',$text))
+        $lines[]='Possible change. Check which time replaces the earlier one.';
+    $pattern='/\b(\d{1,2} [a-z]{3,9} \d{4}|\d{4}-\d{2}-\d{2})[ ,]+(?:at +)?([01]?\d|2[0-3]):([0-5]\d) *(UTC|GMT|EAT)\b(?!\s*[+\x{2212}-]\s*\d)/iu';
+    preg_match_all($pattern,mb_substr($text,0,12000),$matches,PREG_SET_ORDER);
+    foreach(array_slice($matches,0,8) as [$raw,$date,$h,$m,$zone]){
+        $fmt=str_contains($date,'-')?'!Y-m-d H:i':'!j F Y H:i';
+        $time=DateTimeImmutable::createFromFormat($fmt,"$date $h:$m",new DateTimeZone(strtoupper($zone)==='EAT'?'Africa/Nairobi':'UTC'));
+        $errors=DateTimeImmutable::getLastErrors();
+        if(!$time||($errors&&($errors['warning_count']||$errors['error_count'])))continue;
+        $lines[]=$raw.' → '.$time->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('D j M Y H:i').' EAT';
+    }
+    return array_values(array_unique($lines));
+}
