@@ -222,6 +222,35 @@ def recovery_evidence_assessment(sections):
             "restore_rehearsal": "not_performed", "rpo_verified": False, "rto_verified": False,
             "metadata_only": True}
 
+def regional_idle_review(sections):
+    """Regional candidates only. No resource IDs, ownership assumptions or deletions."""
+    review = {"scope": "regional_account", "unassociated_ipv4": None,
+              "unattached_volumes": None, "unattached_gib": None}
+    ips = sections.get("elastic_ips_regional_account", {})
+    if ips.get("status") == "observed":
+        count = ips["values"].get("unassociated")
+        if type(count) is int and count >= 0:
+            review["unassociated_ipv4"] = count
+    disks = sections.get("ebs_regional_account", {})
+    if disks.get("status") == "observed":
+        count = gib = 0
+        for row in disks["values"]:
+            if row["state"] not in ("available", "in-use", "creating", "deleting", "deleted", "error"):
+                break
+            if row["state"] != "available":
+                continue
+            if not row["gib"].isdigit() or int(row["gib"]) < 1 or row["count"] < 1:
+                break
+            count += row["count"]
+            gib += int(row["gib"]) * row["count"]
+        else:
+            review.update(unattached_volumes=count, unattached_gib=gib)
+    review["coverage"] = "partial" if None in review.values() else "observed"
+    review["action"] = "verify ownership and recovery needs" if any(
+        review[k] for k in ("unassociated_ipv4", "unattached_volumes")
+    ) else ("resolve missing observations" if review["coverage"] == "partial" else "no idle IP or disk observed")
+    return review
+
 def inventory(call=aws, checked=None):
     checked = checked if checked is not None else datetime.datetime.now(datetime.timezone.utc)
     identity, error = call("sts", "get-caller-identity")
@@ -350,7 +379,7 @@ def inventory(call=aws, checked=None):
                                     ["enabled","price_class","status"]))
     return {"schema_version":1,"checked_at":checked.isoformat(),
             "account":ACCOUNT,"region":REGION,"target_monthly_usd":40,
-            "sections":sections,"recovery_evidence":recovery_evidence_assessment(sections),"observations_complete":all(v["status"]=="observed" or (k in ("database_recovery_point","database_restore_window") and v["status"]=="reported") for k,v in sections.items()),
+            "sections":sections,"regional_idle_review":regional_idle_review(sections),"recovery_evidence":recovery_evidence_assessment(sections),"observations_complete":all(v["status"]=="observed" or (k in ("database_recovery_point","database_restore_window") and v["status"]=="reported") for k,v in sections.items()),
             "billing_actuals":"not_read","forecast":"not_read","cost_explorer_called":False,
             "mutations_performed":False,
             "limitations":["This is a point-in-time inventory, not actual billing.",
@@ -384,6 +413,16 @@ def self_test():
         return fixtures[(service,op)],None
     clock=datetime.datetime(2026,12,6,8,0,tzinfo=datetime.timezone.utc)
     result=inventory(mock,checked=clock)
+    review=result["regional_idle_review"]
+    assert (review["unattached_gib"],review["unattached_volumes"],review["unassociated_ipv4"])==(20,1,1)
+    assert review["coverage"]=="observed"
+    assert regional_idle_review({})["unassociated_ipv4"] is None
+    assert regional_idle_review({})["coverage"]=="partial"
+    disk_sample={"ebs_regional_account":{"status":"observed","values":[
+        {"state":"available","gib":"8","count":3},{"state":"in-use","gib":"50","count":2}]}}
+    assert regional_idle_review(disk_sample)["unattached_gib"]==24
+    disk_sample["ebs_regional_account"]["values"][0]["gib"]="None"
+    assert regional_idle_review(disk_sample)["unattached_gib"] is None
     recovery=result["sections"]["database_recovery_point"]
     assert recovery["status"]=="reported" and recovery["backup_retention_days"]==14
     assert recovery["reported_recovery_point_age_seconds"]==300 and recovery["recovery_rehearsal"]=="not_performed"
