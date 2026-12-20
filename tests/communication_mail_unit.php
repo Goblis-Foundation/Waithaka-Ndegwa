@@ -139,3 +139,6 @@ $prior=wn_meeting_claim([],'first',1000);
 mr(fn()=>wn_meeting_claim($prior,'first',1599));
 mc(wn_meeting_claim($prior,'second',1500)===['first'=>1000,'second'=>1500],'distinct reviews');
 mc(wn_meeting_claim($prior,'first',1600)===['first'=>1600],'retry after cooldown');
+
+mc(wn_meeting_budget(0,0)===['remaining'=>3,'reset'=>'2 Jan 1970 03:00 EAT'],'Nairobi reset time');
+mc(wn_meeting_budget(1,86399)['remaining']===2&&wn_meeting_budget(9,86400)===['remaining'=>0,'reset'=>'3 Jan 1970 03:00 EAT'],'quota floor and rollover');

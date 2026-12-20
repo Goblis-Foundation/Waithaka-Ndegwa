@@ -174,6 +174,23 @@ function booking_sender_update(array $m,int $uid,array $input,array $records): a
  $m['updated']=time();$m['revision']=(int)($m['revision']??0)+1;
  return $m;
 }
+function booking_sender_matches_google(array $m,array $who):bool {
+ return ($who['email_verified']??false)===true&&is_string($who['email']??null)
+    &&is_string($who['sub']??null)&&$who['sub']!==''
+    &&hash_equals($m['subject'],$who['sub'])&&hash_equals(strtolower($m['email']),strtolower($who['email']));
+}
+function booking_sender_check(int $uid,string $id,string $selection):void {
+ if($uid<1||(int)(comm_config()['owner']??0)!==$uid)throw new InvalidArgumentException('Only the booking owner can check senders.');
+ $m=booking_mailbox_owned($uid,$id);
+ if(booking_sender_summary($m,$uid)['selection']!==$selection)throw new InvalidArgumentException('Reload this mailbox before checking.');
+ if(!journeys_rate_limit('booking-sender-check',$uid.'.'.$id,3,600))throw new InvalidArgumentException('Wait ten minutes before checking this sender again.');
+ try{
+  $token=booking_mailbox_token($uid,$id,$m['email']);
+  $who=publishing_http('GET','https://openidconnect.googleapis.com/v1/userinfo',['Authorization: Bearer '.$token],null,false,false,hrtime(true)+10_000_000_000)['data'];
+  $current=booking_mailbox_owned($uid,$id);
+  if(booking_sender_summary($current,$uid)['selection']!==$selection||!booking_sender_matches_google($current,$who))throw new RuntimeException();
+ }catch(Throwable){throw new InvalidArgumentException('Google could not confirm this sender. Review the account before reconnecting. No mail was sent.');}
+}
 function booking_mailboxes_dispatch(string $path): bool {
  if($path!=='/write/booking-mailboxes')return false;
  require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);
@@ -183,6 +200,11 @@ function booking_mailboxes_dispatch(string $path): bool {
   try{
    $selection=$_POST['selection']??null;
    $id=booking_mailbox_id(is_string($selection)?explode('.',$selection,2)[0]:null);
+   if(($_POST['action']??'')==='check_sender'){
+    booking_sender_check($uid,$id,$selection);
+    flash('success','Google verified the selected sender identity. Delivery was not tested. No mail was sent.');
+    redirect(url($path));return true;
+   }
    comm_lock('booking-mailbox.'.$uid,function()use($uid,$id){
     if($uid<1||(int)(comm_config()['owner']??0)!==$uid)throw new InvalidArgumentException('Open Availability with the configured booking owner.');
     $m=booking_mailbox_owned($uid,$id,false);
