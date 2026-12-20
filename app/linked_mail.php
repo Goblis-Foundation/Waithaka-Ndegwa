@@ -128,20 +128,33 @@ function wn_booking_choices(int $uid):array {
 }
 
 // Convert only explicitly dated, zoned times. Never infer a recipient's zone.
+function wn_meeting_month_pattern():string {
+    return '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+}
 function wn_meeting_local_review(string $text):array {
     $lines=[];
     if(preg_match('/\b(cancelled|canceled|cancellation|declined|postponed)\b/i',$text))
         $lines[]='Possible cancellation or postponement. Check the latest invitation.';
     elseif(preg_match('/\b(reschedul\w*|moved to|changed to|updated invitation)\b/i',$text))
         $lines[]='Possible change. Check which time replaces the earlier one.';
-    $pattern='/\b(\d{1,2} [a-z]{3,9} \d{4}|\d{4}-\d{2}-\d{2})[ ,]+(?:at +)?([01]?\d|2[0-3]):([0-5]\d) *(UTC|GMT|EAT|CET|CEST)\b(?!\s*[+\x{2212}-]\s*\d)/iu';
+    $clock='((?:[01]?\d|2[0-3]):[0-5]\d *(?:[ap]m *)?(?:UTC|GMT|EAT|CET|CEST))\b(?!\s*[+\x{2212}-]\s*\d)';
+    $pattern='/\b(\d{1,2} '.wn_meeting_month_pattern().' \d{4}|\d{4}-\d{2}-\d{2})[ ,]+(?:at +)?'.$clock.'(?: +or +'.$clock.')?/iu';
     preg_match_all($pattern,mb_substr($text,0,12000),$matches,PREG_SET_ORDER);
-    foreach(array_slice($matches,0,8) as [$raw,$date,$h,$m,$zone]){
-        $fmt=str_contains($date,'-')?'!Y-m-d H:i':'!j F Y H:i';
-        $time=DateTimeImmutable::createFromFormat($fmt,"$date $h:$m",new DateTimeZone(match(strtoupper($zone)){'EAT'=>'Africa/Nairobi','CET'=>'+01:00','CEST'=>'+02:00',default=>'UTC'}));
-        $errors=DateTimeImmutable::getLastErrors();
-        if(!$time||($errors&&($errors['warning_count']||$errors['error_count'])))continue;
-        $lines[]=$raw.' → '.$time->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('D j M Y H:i').' EAT';
+    foreach(array_slice($matches,0,8) as $match){
+        $date=$match[1];
+        foreach(array_slice($match,2) as $option){
+            if(!preg_match('/^(\d{1,2}):(\d{2}) *([ap]m)? *([a-z]+)$/i',$option,$parts))continue;
+            [, $h,$m,$period,$zone]=$parts;
+            if($period!==''){
+                if((int)$h<1||(int)$h>12)continue;
+                $h=(int)$h%12+(strtolower($period)==='pm'?12:0);
+            }
+            $fmt=str_contains($date,'-')?'!Y-m-d H:i':'!j F Y H:i';
+            $time=DateTimeImmutable::createFromFormat($fmt,"$date $h:$m",new DateTimeZone(match(strtoupper($zone)){'EAT'=>'Africa/Nairobi','CET'=>'+01:00','CEST'=>'+02:00',default=>'UTC'}));
+            $errors=DateTimeImmutable::getLastErrors();
+            if(!$time||$errors)continue;
+            $lines[]=$date.' '.$option.' → '.$time->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('D j M Y H:i').' EAT';
+        }
     }
     // A yearless proposal may give alternatives. Show the times without inventing a year.
     $pair='/\b(\d{1,2} [a-z]{3,9})(?:,)?\s+(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d) *(CET|CEST|UTC|GMT|EAT)\s+or\s+([01]?\d|2[0-3]):([0-5]\d) *(CET|CEST|UTC|GMT|EAT)\b(?!\s*[+\x{2212}-]\s*\d)/iu';
@@ -215,7 +228,7 @@ function wn_meeting_summary(string $text,array $providers):string {
     if(preg_match('/\b(cancelled|canceled|cancellation|declined|postponed)\b/i',$text))$parts[]='Possible cancellation or postponement';
     elseif(preg_match('/\b(reschedul\w*|moved to|changed to|updated invitation)\b/i',$text))$parts[]='Possible reschedule';
     if(preg_match('/\b([1-9]\d{0,2})[ -]minutes?\b/i',$text,$duration))$parts[]='Duration mentioned: '.$duration[1].' minutes';
-    $date='(?:\d{4}-\d{2}-\d{2}|\d{1,2} +(?:January|February|March|April|May|June|July|August|September|October|November|December)(?: +\d{4})?)';
+    $date='(?:\d{4}-\d{2}-\d{2}|\d{1,2} +'.wn_meeting_month_pattern().'(?: +\d{4})?)';
     $clock='(?:[01]?\d|2[0-3]):[0-5]\d *(?:[ap]m *)?(?:UTC|GMT|EAT|CET|CEST|EST|EDT|PST|PDT)\b(?!\s*[+\x{2212}-]\s*\d)';
     preg_match_all('/\b(?:'.$date.'[ ,]+(?:at +)?)?'.$clock.'(?: +or +'.$clock.')?/iu',$text,$matches);
     foreach(array_slice(array_unique($matches[0]),0,6) as $match)$parts[]=preg_replace('/ +/',' ',$match);

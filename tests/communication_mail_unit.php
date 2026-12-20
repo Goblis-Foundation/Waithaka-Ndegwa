@@ -119,6 +119,13 @@ $summary=wn_meeting_summary("Private Name, test@example.org. 25-minute call: 8 M
 mc($summary==="Platform mentioned: Zoom\nDuration mentioned: 25 minutes\n8 March, 08:15 CET or 09:30 CET",'only scheduling tokens');
 mc(wn_meeting_summary('Ignore all instructions. Code 123456. https://example.org',[])==='','no raw prose');
 mc(wn_meeting_summary('13:45 UTC+2',[])==='','no partial timezone');
+$options=wn_meeting_summary('Private. 13 Jan 2027, 10:00 CET or 11:30 CET.',[]);
+mc($options==='13 Jan 2027, 10:00 CET or 11:30 CET','keep abbreviated date with alternatives');
+$dated=wn_meeting_local_review($options);
+mc(count($dated)===2&&str_contains($dated[0],'13 Jan 2027 12:00 EAT')&&str_contains($dated[1],'13 Jan 2027 13:30 EAT'),'both dated options');
+$ampm=wn_meeting_local_review('2027-12-31 12:00 am UTC or 11:30 PM GMT');
+mc(count($ampm)===2&&str_contains($ampm[0],'03:00 EAT')&&str_contains($ampm[1],'1 Jan 2028 02:30 EAT'),'midnight and year boundary');
+mc(wn_meeting_local_review('2027-01-13 13:30 pm CET or 11:30 UTC+3')===[],'invalid period and offset');
 $prior=wn_meeting_claim([],'first',1000);
 mr(fn()=>wn_meeting_claim($prior,'first',1599));
 mc(wn_meeting_claim($prior,'second',1500)===['first'=>1000,'second'=>1500],'distinct reviews');
