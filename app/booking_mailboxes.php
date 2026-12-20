@@ -31,7 +31,7 @@ function booking_mailbox_observed(array $credentials,array $scopes,array $observ
  $email=strtolower((string)($observed['metadata']['email']??''));owner_identity_require_primary($email);if(!filter_var($email,FILTER_VALIDATE_EMAIL)||empty($observed['metadata']['email_verified'])||!in_array('https://www.googleapis.com/auth/gmail.send',$scopes,true))throw new RuntimeException('Google did not verify this sender and its send-only permission.');
  if(isset($credentials['refresh_token_expires_in']))$credentials['refresh_token_expires_at']=time()+(int)$credentials['refresh_token_expires_in'];
  $id=substr(hash('sha256',$uid.'|'.$observed['id'].'|'.$email),0,32);comm_lock('booking-mailbox.'.$uid,function()use($id,$uid,$email,$credentials,$scopes,$observed){$old=comm_get('booking-mailbox.'.$uid.'.'.$id);if(!$old&&count(booking_mailboxes($uid))>=30)throw new RuntimeException('Booking mailbox limit reached.');
- comm_put('booking-mailbox.'.$uid.'.'.$id,['id'=>$id,'user'=>$uid,'email'=>$email,'subject'=>$observed['id'],'label'=>$old['label']??'Waithaka Ndegwa','booking_slug'=>$old['booking_slug']??'','status'=>'pending_confirmation','credentials'=>$credentials,'scopes'=>$scopes,'updated'=>time(),'revision'=>($old['revision']??0)+1]);});
+ comm_put('booking-mailbox.'.$uid.'.'.$id,['id'=>$id,'user'=>$uid,'email'=>$email,'subject'=>$observed['id'],'label'=>$old['label']??'Waithaka Ndegwa','shared_group_link'=>$old['shared_group_link']??false,'booking_slug'=>$old['booking_slug']??'','status'=>'pending_confirmation','credentials'=>$credentials,'scopes'=>$scopes,'updated'=>time(),'revision'=>($old['revision']??0)+1]);});
 }
 /** Canonical names requested by the owner. Never infer a group mailbox from a domain. */
 function booking_public_requested_links():array {
@@ -49,7 +49,11 @@ function booking_public_slug(mixed $value): string {
 }
 function booking_public_alias_owner(array $records,int $uid,string $slug): ?array {
  $slug=booking_public_slug($slug);$matches=[];
- foreach($records as$r)if(is_array($r)&&(int)($r['user']??0)===$uid&&($r['booking_slug']??'')===$slug)$matches[]=$r;
+ foreach($records as$r)if(is_array($r)&&(int)($r['user']??0)===$uid&&(
+    ($r['booking_slug']??'')===$slug||
+    (($r['shared_group_link']??false)===true&&($r['email']??'')==='isaac@goblisgroup.com'
+     &&in_array($r['booking_slug']??'',['goblis-group','labl-group'],true)
+     &&in_array($slug,['goblis-group','labl-group'],true))))$matches[]=$r;
  // Explicit binding wins only if it still matches the reserved exact identity.
  // For the two known addresses allow a unique existing verified record without
  // creating a sender grant or rewriting a mailbox. Include disconnected and
@@ -73,10 +77,13 @@ function booking_public_alias_assignment(array $records,array $mailbox,int $uid,
  $slug=booking_public_slug($slug);$id=booking_mailbox_id($mailbox['id']??null);
  if(booking_sender_state($mailbox,$uid)!=='confirmed')throw new RuntimeException('Connect and confirm this exact booking identity first.');
  if(!booking_public_identity_matches($mailbox,$slug))throw new RuntimeException('This reserved organisation link requires its exact verified sender.');
- if(!empty($mailbox['booking_slug'])&&$mailbox['booking_slug']!==$slug)throw new RuntimeException('This permanent booking link is already assigned; keep existing signature links valid.');
+ $secondary=!empty($mailbox['booking_slug'])&&$mailbox['booking_slug']!==$slug;
+ if($secondary&&!(($mailbox['email']??'')==='isaac@goblisgroup.com'&&in_array($mailbox['booking_slug'],['goblis-group','labl-group'],true)&&in_array($slug,['goblis-group','labl-group'],true)))throw new RuntimeException('This permanent booking link is already assigned; keep existing signature links valid.');
  $used=booking_public_alias_owner($records,$uid,$slug);
  if($used&&($used['id']??null)!==$id)throw new RuntimeException('This booking link belongs to another identity and cannot be reused.');
- $mailbox['booking_slug']=$slug;return $mailbox;
+ if($secondary)$mailbox['shared_group_link']=true;
+ else $mailbox['booking_slug']=$slug;
+ return $mailbox;
 }
 function booking_public_alias_check_host(array $identity,mixed $host): void {
  if(!is_string($host)||!hash_equals(booking_mailbox_id($identity['id']??null),$host))throw new InvalidArgumentException('The booking identity changed. Reopen the original organisation link.');

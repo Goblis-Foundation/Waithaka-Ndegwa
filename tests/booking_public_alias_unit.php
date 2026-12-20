@@ -84,3 +84,12 @@ alias_denied(fn()=>booking_public_alias_assignment([$closed,$b],$b,$uid,'ubunifu
 foreach(['','a','manage','for','../../book','Ubunifu','a--b','a-b-','a@example.org',str_repeat('a',61)]as$bad)alias_denied(fn()=>booking_public_slug($bad));
 alias_ok(booking_public_alias_assignment($records,$a,$uid,'ubunifu-institute')===$a,'Same alias is idempotent');
 echo "PASS: permanent organisation-specific booking links, owner and exact host checks, disconnected reservations, no account fallback.\n";
+
+$shared=alias_fixture(['user'=>$uid,'id'=>str_repeat('e',32),'email'=>'isaac@goblisgroup.com','label'=>'Group','status'=>'connected','booking_slug'=>'goblis-group']);
+alias_denied(fn()=>booking_public_alias_resolve(['owner'=>$uid],'labl-group',[$shared]));
+alias_denied(fn()=>booking_public_alias_assignment([$shared,$d],$shared,$uid,'labl-group'));
+$shared=booking_public_alias_assignment([$shared],$shared,$uid,'labl-group');
+foreach(['goblis-group'=>'Goblis Group','labl-group'=>'Labl Group'] as $slug=>$label){
+ alias_ok(booking_public_alias_resolve(['owner'=>$uid],$slug,[$shared])===['id'=>$shared['id'],'label'=>$label],'Keep separate public organisation names');
+}
+alias_denied(fn()=>booking_public_alias_assignment([$shared],$shared,$uid,'ubunifu-institute'));

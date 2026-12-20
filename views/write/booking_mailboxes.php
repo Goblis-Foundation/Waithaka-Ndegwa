@@ -48,7 +48,7 @@ $senderSteps=[
  ?>
  <section class="program-card" aria-labelledby="booking-calendars">
   <h2 id="booking-calendars">Shared booking calendars</h2>
-  <p>All links share one calendar destination and the same conflict checks. These permissions are separate from sending email.</p>
+  <p>Goblis Group and Labl Group can each be assigned to isaac@goblisgroup.com. Confirm each link separately. All links share one calendar destination and the same conflict checks. These permissions are separate from sending email.</p>
   <details>
   <summary>Review saved permissions · <?=$calendarReview?> requiring attention · <?=$calendarRenewal?> awaiting renewal</summary>
   <p>These checks use saved information only. Live availability still depends on each provider.</p>
