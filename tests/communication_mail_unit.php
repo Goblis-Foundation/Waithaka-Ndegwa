@@ -94,3 +94,18 @@ mc(count($change)===3&&str_contains($change[1],'12:00 EAT')&&str_contains($chang
 mc(wn_meeting_local_review('31 February 2027 09:00 GMT or 12 January 2027 09:00 UTC+2 or 11:00')===[],'reject rollover and ambiguous zones');
 mc(str_contains(wn_meeting_local_review('2027-01-13 23:30 GMT')[0],'14 Jan 2027 02:30 EAT'),'next day');
 mc(str_contains(wn_meeting_local_review('Meeting cancelled')[0],'cancellation'),'cancellation notice');
+
+mc(wn_watch_due([],2000)&&!wn_watch_due(['paused'=>true],2000),'watch pause');
+mc(!wn_watch_due(['checked'=>1000],2799)&&wn_watch_due(['checked'=>1000],2800),'watch interval');
+$testLinked['wn_read_1_group']['selected_resource']='google1';
+$testLinked['wn_read_1_group']['id']=42;
+$watchHttp=static function($method,$url,$headers,$body,$form,$mutation,$deadline){
+    mc($method==='GET'&&$body===null&&!$mutation&&$deadline>hrtime(true),'read only watch');
+    parse_str(parse_url($url,PHP_URL_QUERY),$q);
+    mc($q['fields']==='messages(id),nextPageToken'&&str_contains($q['q'],'after:13600'),'one day bounded watch');
+    return ['data'=>['messages'=>[['id'=>'not-stored']]]];
+};
+mc(wn_watch_counts(1,['group'=>42,'personal'=>7],100000,$watchHttp)===['group'=>1],'counts only without alias duplication');
+mc(wn_watch_counts(1,['group'=>43],100000,$watchHttp)===['group'=>null],'reject replaced connection');
+mc(wn_watch_counts(1,['group'=>42],100000,fn()=>throw new RuntimeException())===['group'=>null],'unavailable differs from empty');
+mc(wn_watch_counts(1,['group'=>42],100000,fn()=>['data'=>[]])===['group'=>0],'empty mailbox');
