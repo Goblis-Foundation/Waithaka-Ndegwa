@@ -93,3 +93,5 @@ foreach(['goblis-group'=>'Goblis Group','labl-group'=>'Labl Group'] as $slug=>$l
  alias_ok(booking_public_alias_resolve(['owner'=>$uid],$slug,[$shared])===['id'=>$shared['id'],'label'=>$label],'Keep separate public organisation names');
 }
 alias_denied(fn()=>booking_public_alias_assignment([$shared],$shared,$uid,'ubunifu-institute'));
+
+alias_ok(booking_mailbox_manual_delivery(['host_mailbox'=>$shared]),'Shared booking setup does not authorize delivery');

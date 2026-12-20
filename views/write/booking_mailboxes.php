@@ -96,7 +96,7 @@ $senderSteps=[
  </section>
  <h2 id="mailboxes">Saved accounts</h2>
  <?php if(!$mailboxes):?><p>No sending accounts connected.</p><?php endif;?>
- <?php foreach($mailboxes as$m):$manual=booking_protected_sender($m['email']);?>
+ <?php foreach($mailboxes as$m):$manual=booking_mailbox_manual_delivery(['host_mailbox'=>$m]);?>
  <section class="program-card" id="sender-<?=e($m['id'])?>">
   <h3><?=e($m['email'])?></h3><p><?=e($senderSteps[$m['state']])?></p>
   <?php if(in_array($m['state'],['pending','confirmed'],true)):?>

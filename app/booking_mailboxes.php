@@ -106,7 +106,8 @@ function booking_protected_sender(mixed $address): bool {
  return is_string($address)&&in_array(strtolower(trim($address)),['isaac@ubunifuinstitute.com','isaac@goblisfoundation.org'],true);
 }
 function booking_mailbox_manual_delivery(array $b): bool {
- return booking_protected_sender($b['host_mailbox']['email']??app_config('mail.from'));
+ $sender=$b['host_mailbox']['email']??app_config('mail.from');
+ return booking_protected_sender($sender)||strtolower(trim((string)$sender))==='isaac@goblisgroup.com';
 }
 /** Calendar-generated invitations must not circumvent the protected sender rule. */
 function booking_calendar_private(array $b,array $connection): bool {
