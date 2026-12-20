@@ -80,8 +80,9 @@ The profile defaults are:
 | Facebook | https://www.facebook.com/iwaithakaw | Professional profile |
 | Instagram | https://www.instagram.com/iwaithakaw | Professional |
 | X | https://x.com/iwaithakaw | Professional |
-| YouTube | https://www.youtube.com/@waithakandegwa | Channel |
-| TikTok | https://www.tiktok.com/@waithakandegwa | Professional, owner-declared |
+| Threads | https://www.threads.com/@iwaithakaw | Profile |
+| YouTube | https://www.youtube.com/@iwaithakaw | Channel |
+| TikTok | https://www.tiktok.com/@iwaithakaw | Professional, owner-declared |
 
 The live connection must return the intended account; matching a typed name or declaring “professional” is insufficient. TikTok's professional declaration records the owner's account description. It does not verify a Business subtype, app eligibility or publishing permission.
 
