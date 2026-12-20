@@ -109,3 +109,8 @@ mc(wn_watch_counts(1,['group'=>42,'personal'=>7],100000,$watchHttp)===['group'=>
 mc(wn_watch_counts(1,['group'=>43],100000,$watchHttp)===['group'=>null],'reject replaced connection');
 mc(wn_watch_counts(1,['group'=>42],100000,fn()=>throw new RuntimeException())===['group'=>null],'unavailable differs from empty');
 mc(wn_watch_counts(1,['group'=>42],100000,fn()=>['data'=>[]])===['group'=>0],'empty mailbox');
+
+$pair=wn_meeting_local_review('8 March, 08:15 CET or 09:30 CET');
+mc(count($pair)===3&&str_contains($pair[0],'year')&&str_contains($pair[1],'10:15 EAT')&&str_contains($pair[2],'11:30 EAT'),'two options without an inferred year');
+mc(str_contains(wn_meeting_local_review('2027-07-08 23:30 CEST')[0],'9 Jul 2027 00:30 EAT'),'explicit summer offset');
+mc(wn_meeting_local_review('31 April, 09:00 CET or 10:00 CET')===[],'invalid proposal');

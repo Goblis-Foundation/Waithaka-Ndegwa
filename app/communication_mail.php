@@ -72,12 +72,18 @@ function communication_mail_dispatch(string $path): bool {
     if(is_post()){verify_csrf();try{if(!journeys_rate_limit('mailbox-read',(string)$uid,30,3600))throw new RuntimeException('Please wait before requesting more mailbox actions.');$action=$_POST['action']??'';$slot=is_string($_POST['slot']??null)?$_POST['slot']:'';
     if(in_array($action,['link_read','unlink_read'],true))wn_inbox_change($uid,$slot,$action==='unlink_read');
     elseif(in_array($action,['watch_pause','watch_resume'],true))wn_watch_toggle($uid,$action==='watch_pause');
+    elseif($action==='meeting_local'){
+        $source=$_POST['local_excerpt']??null;
+        if(!is_string($source)||trim($source)===''||mb_strlen($source)>1800)throw new InvalidArgumentException('Enter up to 1,800 characters of meeting details.');
+        $localReview=wn_meeting_local_review($source);
+        if(!$localReview)$localReview=['No clear meeting time found. Include a full date, 24-hour time and zone.'];
+    }
     elseif($action==='meeting_brief'){
         $excerpt=wn_meeting_excerpt($_POST['excerpt']??null,$_POST['approve']??null);
         if((int)(comm_config()['owner']??0)!==$uid||$uid<1)throw new InvalidArgumentException('Only the booking owner can use this review.');
         if(!journeys_rate_limit('mail-meeting-ai',(string)$uid,3,86400))throw new InvalidArgumentException('Daily meeting AI limit reached. Use the local review.');
         $localReview=wn_meeting_local_review($excerpt);
-        if(!$localReview)$localReview=['No clear dated time with UTC, GMT or EAT. Verify the date and time zone manually.'];
+        if(!$localReview)$localReview=['No clear dated time with UTC, GMT, CET, CEST or EAT. Verify the date and time zone manually.'];
         $brief=wn_meeting_brief($excerpt);
     }
     elseif($action==='meeting_review')$combined=wn_meeting_review($uid);

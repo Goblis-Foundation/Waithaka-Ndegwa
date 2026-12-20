@@ -2,14 +2,14 @@
 <section class="comm-panel">
 <h2>Meetings across accounts</h2>
 <?php if(!empty($localReview)&&empty($brief)):?>
-<section role="status"><h3>Local review · Gemini unavailable</h3>
+<section role="status"><h3>Local review<?=!empty($error)?' · Gemini unavailable':''?></h3>
 <?php foreach($localReview as $line):?><p><?=e($line)?></p><?php endforeach;?>
 <p>No automatic retry. No calendar or email changes.</p></section>
 <?php endif;?>
 <?php if(!empty($brief)):?><section role="status"><h3>Gemini scheduling review</h3><pre class="mail-plain"><?=e($brief)?></pre><p>Verify against the original invitation and calendars. No event or message was created.</p></section><?php endif;?>
 <?php $choices=$bookingChoices??[];if($choices):?>
 <?php $paused=!empty($watch['paused']);$checked=(int)($watch['checked']??0);?>
-<section class="comm-panel"><h3>Meeting emails in the past 24 hours</h3>
+<section class="comm-panel"><h3>Possible meeting emails in the past 24 hours</h3>
 <p>Checks every 30 minutes. Waithaka mail is included in Goblis Group. Only counts and check status are saved. No AI requests or automatic replies.</p>
 <?php if($paused):?><p>Checks paused.</p>
 <?php elseif(!$checked):?><p>Waiting for the first worker check.</p>
@@ -25,6 +25,11 @@ $n=$watch['counts'][$watchSlot]??null;?>
 <?php foreach($choices as $slug=>$choice):?>
 <p><?=e($choice['label'])?> · <?php if($choice['ready']):?><a target="_blank" rel="noopener noreferrer" href="<?=url('/book/'.$slug)?>"><?=e(url('/book/'.$slug))?></a><?php else:?><a href="<?=url('/write/booking-mailboxes')?>">Review booking settings · <?=e($choice['state'])?></a><?php endif;?></p>
 <?php endforeach;?>
+<form method="post" autocomplete="off"><?=csrf_field()?>
+<label>Check times locally with no AI charge. Use a full date and 24-hour time with UTC, GMT, EAT, CET or CEST.
+<textarea name="local_excerpt" rows="3" maxlength="1800" required></textarea></label>
+<button class="wbtn" name="action" value="meeting_local">Check Nairobi times locally</button>
+</form>
 <form method="post" autocomplete="off"><?=csrf_field()?>
 <label>Paste only the scheduling details for Gemini. Remove names, private details, access codes and links.
 <textarea name="excerpt" rows="4" maxlength="1800" required></textarea></label>
@@ -94,7 +99,7 @@ foreach([
  'Zoom'=>'~\bZoom\b~i'
 ] as $meetingName=>$meetingPattern) if(preg_match($meetingPattern,$mailSignal)) $mailProviders[]=$meetingName;
 $mailChange=preg_match('/\b(cancel(?:led|ed|lation)?|postponed?|reschedul\w*|declined|updated invitation)\b/i',$mailSignal);
-if($mailProviders || preg_match('/\b(meetings?|invitation|appointment|availability|conference call|book a call|schedule a call|can we meet|time slots?|kikao|mkutano)\b/i',$mailSignal)):
+if($mailProviders || preg_match('/\b(meetings?|invitation|appointment|availability|conference call|minute call|send me an invite|call options|book a call|schedule a call|can we meet|time slots?|kikao|mkutano)\b/i',$mailSignal)):
 preg_match_all('/\b(?:[01]?\d|2[0-3])(?::[0-5]\d(?:\s?[ap]m)?|\s?[ap]m)(?:\s+(?:EAT|UTC|GMT|CET|CEST|EST|EDT|PST|PDT))?\b/i',$mailSignal,$mailTimes);
 ?>
 <aside class="notice">
