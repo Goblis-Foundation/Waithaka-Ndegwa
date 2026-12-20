@@ -30,6 +30,7 @@ if($APP_INSTALLED && app_config('app_env')==='production'){
     try { preparation_stage('audience',static fn()=>visitor_statistics_refresh()); } catch(Throwable $e) { error_log('Footer visitor statistics unavailable.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){
+    try { wn_watch_tick(); } catch(Throwable) { error_log('Meeting inbox check unavailable.'); }
     try { background_stage('communication',static fn()=>communication_work()); } catch(Throwable $e) { error_log('Communication worker needs review.'); }
 }
 if($APP_INSTALLED && app_config('app_env')==='production'){

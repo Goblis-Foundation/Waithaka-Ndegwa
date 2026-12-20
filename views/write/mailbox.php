@@ -8,6 +8,18 @@
 <?php endif;?>
 <?php if(!empty($brief)):?><section role="status"><h3>Gemini scheduling review</h3><pre class="mail-plain"><?=e($brief)?></pre><p>Verify against the original invitation and calendars. No event or message was created.</p></section><?php endif;?>
 <?php $choices=$bookingChoices??[];if($choices):?>
+<?php $paused=!empty($watch['paused']);$checked=(int)($watch['checked']??0);?>
+<section class="comm-panel"><h3>Meeting emails in the past 24 hours</h3>
+<p>Checks every 30 minutes. Waithaka mail is included in Goblis Group. Only counts and check status are saved. No AI requests or automatic replies.</p>
+<?php if($paused):?><p>Checks paused.</p>
+<?php elseif(!$checked):?><p>Waiting for the first worker check.</p>
+<?php else:?><p>Last checked <?=e(gmdate('j M Y H:i',$checked+10800))?> EAT<?=time()-$checked>3600?' · Delayed. Use the manual check below.':''?></p>
+<ul><?php foreach(['group','foundation','gmail','ubunifu'] as $watchSlot):
+if(!isset($inboxes['saved'][$watchSlot]))continue;
+$n=$watch['counts'][$watchSlot]??null;?>
+<li><?=e(wn_inboxes()[$watchSlot])?> · <?=is_int($n)?($n>50?'50+':(string)$n):'Check unavailable'?></li>
+<?php endforeach;?></ul><?php endif;?>
+<form method="post"><?=csrf_field()?><button class="wbtn" name="action" value="<?=$paused?'watch_resume':'watch_pause'?>"><?=$paused?'Resume':'Pause'?> meeting checks</button></form></section>
 <details <?=!empty($report['detail'])?'open':''?>><summary>Booking links and optional Gemini review</summary>
 <p>Only enabled bookings with a confirmed sender have a shareable link.</p>
 <?php foreach($choices as $slug=>$choice):?>

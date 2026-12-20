@@ -145,3 +145,49 @@ function wn_meeting_local_review(string $text):array {
     }
     return array_values(array_unique($lines));
 }
+
+/** The alias is delivered to Group. Only query the four approved primary grants. */
+function wn_watch_counts(int $uid,array $saved,int $now,callable $http):array {
+    $counts=[];$deadline=hrtime(true)+20_000_000_000;
+    $query='in:inbox after:'.($now-86400).' {meeting invitation reschedule cancelled canceled postponed "meet.google.com" webex "teams.microsoft.com" "teams.live.com" zoom mkutano filename:ics}';
+    foreach(['group','foundation','gmail','ubunifu'] as $slot){
+        if(!isset($saved[$slot]))continue;
+        $counts[$slot]=null;
+        try{
+            if(hrtime(true)>=$deadline)continue;
+            $connection=comm_mail_connection(wn_inbox_key($uid,$slot),$uid);
+            if(wn_inbox_identity($connection,$uid)!==$slot||($connection['id']??null)!==$saved[$slot])continue;
+            $token=publishing_access_token($connection);
+            $url='https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=51&fields=messages(id),nextPageToken&q='.rawurlencode($query);
+            $data=$http('GET',$url,['Authorization: Bearer '.$token],null,false,false,$deadline)['data']??null;
+            if(!is_array($data)||isset($data['error'])||!is_array($data['messages']??[]))continue;
+            $count=count($data['messages']??[]);
+            $counts[$slot]=!empty($data['nextPageToken'])?51:min(51,$count);
+        }catch(Throwable){ /* A failed provider must never look like an empty inbox. */ }
+    }
+    return $counts;
+}
+function wn_watch_due(array $state,int $now):bool {
+    return empty($state['paused'])&&$now>=(int)($state['checked']??0)+1800;
+}
+function wn_watch_toggle(int $uid,bool $paused):void {
+    if($uid<1||(int)(comm_config()['owner']??0)!==$uid)throw new InvalidArgumentException('Only the booking owner can change meeting checks.');
+    $key='meeting-watch.'.$uid;
+    comm_lock($key,static function()use($key,$paused){
+        comm_put($key,['paused'=>$paused]);
+    });
+}
+function wn_watch_tick():void {
+    $uid=(int)(comm_config()['owner']??0);
+    if($uid<1)return;
+    $key='meeting-watch.'.$uid;
+    if(!wn_watch_due(comm_get($key),time()))return;
+    comm_lock($key,static function()use($uid,$key){
+        $now=time();
+        if(!wn_watch_due(comm_get($key),$now))return;
+        $saved=wn_inbox_state($uid)['saved'];
+        if(!$saved)return;
+        $counts=wn_watch_counts($uid,$saved,$now,'publishing_http');
+        comm_put($key,['checked'=>$now,'counts'=>$counts]);
+    });
+}

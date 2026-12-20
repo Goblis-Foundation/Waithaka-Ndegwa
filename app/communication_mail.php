@@ -71,6 +71,7 @@ function communication_mail_dispatch(string $path): bool {
     if($path!=='/write/communication/mail')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$report=null;$draft=null;$review=null;$combined=null;$brief=null;$localReview=[];
     if(is_post()){verify_csrf();try{if(!journeys_rate_limit('mailbox-read',(string)$uid,30,3600))throw new RuntimeException('Please wait before requesting more mailbox actions.');$action=$_POST['action']??'';$slot=is_string($_POST['slot']??null)?$_POST['slot']:'';
     if(in_array($action,['link_read','unlink_read'],true))wn_inbox_change($uid,$slot,$action==='unlink_read');
+    elseif(in_array($action,['watch_pause','watch_resume'],true))wn_watch_toggle($uid,$action==='watch_pause');
     elseif($action==='meeting_brief'){
         $excerpt=wn_meeting_excerpt($_POST['excerpt']??null,$_POST['approve']??null);
         if((int)(comm_config()['owner']??0)!==$uid||$uid<1)throw new InvalidArgumentException('Only the booking owner can use this review.');
@@ -87,5 +88,5 @@ function communication_mail_dispatch(string $path): bool {
     }
     elseif($action==='read_linked'&&$slot!==''&&is_string($_POST['message_id']??null)&&$_POST['message_id']!=='')$report=comm_mail_read($uid,(string)($_POST['message_id']??''),null,$slot);
     elseif($action==='read')$report=comm_mail_read($uid,is_string($_POST['message_id']??null)?$_POST['message_id']:'');elseif($action==='preview_draft')$review=comm_mail_prepare_review($uid,$_POST);elseif($action==='draft')$draft=comm_mail_draft($uid,$_POST);else throw new InvalidArgumentException('Choose a supported mailbox action.');}catch(Throwable $e){$error=$e instanceof GeminiRequestException||$e instanceof PublishingRemoteException||$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox action failed. Review its connection and Gmail API access.';}}
-    render_write('mailbox',['localReview'=>$localReview,'bookingChoices'=>wn_booking_choices($uid),'brief'=>$brief,'combined'=>$combined,'inboxes'=>wn_inbox_state($uid),'writeTitle'=>'Email conversations','error'=>$error,'report'=>$report,'draft'=>$draft,'review'=>$review,'readStatus'=>comm_mail_status('google_gmail_read',$uid),'draftStatus'=>comm_mail_status('google_gmail_draft',$uid)]);return true;
+    render_write('mailbox',['watch'=>comm_get('meeting-watch.'.$uid),'localReview'=>$localReview,'bookingChoices'=>wn_booking_choices($uid),'brief'=>$brief,'combined'=>$combined,'inboxes'=>wn_inbox_state($uid),'writeTitle'=>'Email conversations','error'=>$error,'report'=>$report,'draft'=>$draft,'review'=>$review,'readStatus'=>comm_mail_status('google_gmail_read',$uid),'draftStatus'=>comm_mail_status('google_gmail_draft',$uid)]);return true;
 }
