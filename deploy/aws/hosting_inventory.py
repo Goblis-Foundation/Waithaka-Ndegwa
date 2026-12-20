@@ -251,6 +251,33 @@ def regional_idle_review(sections):
     ) else ("resolve missing observations" if review["coverage"] == "partial" else "no idle IP or disk observed")
     return review
 
+def instance_evidence(instance, environment_id, checked):
+    """Report only comparisons and age, never tag values, addresses or identifiers."""
+    tags = {t.get("Key"): t.get("Value") for t in instance.get("Tags", [])}
+    name = tags.get("elasticbeanstalk:environment-name")
+    identity = tags.get("elasticbeanstalk:environment-id")
+    if environment_id and identity and identity == environment_id:
+        relation = "production_id_match" if not name or name == ENVIRONMENT else "conflicting_tags"
+    elif environment_id and identity:
+        relation = "conflicting_tags" if name == ENVIRONMENT else "different_environment_id"
+    elif name == ENVIRONMENT:
+        relation = "production_name_only"
+    elif name:
+        relation = "different_environment_name"
+    else:
+        relation = "unverified"
+    age = None
+    raw = instance.get("LaunchTime")
+    if isinstance(raw, str):
+        try:
+            launched = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if launched.tzinfo and launched <= checked:
+                age = int((checked - launched).total_seconds() // 60)
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return {"environment_match": relation, "minutes_since_launch": age,
+            "scaling_group_tag_present": bool(tags.get("aws:autoscaling:groupName"))}
+
 def inventory(call=aws, checked=None):
     checked = checked if checked is not None else datetime.datetime.now(datetime.timezone.utc)
     identity, error = call("sts", "get-caller-identity")
@@ -271,10 +298,15 @@ def inventory(call=aws, checked=None):
             sections[label] = {"status": "unavailable", "reason": "unexpected_response"}
             return None
 
+    environment_ids = []
+    def environment_summary(data):
+        rows = [r for r in data["Environments"] if r.get("EnvironmentName") == ENVIRONMENT]
+        if len(rows) == 1 and rows[0].get("EnvironmentId"):
+            environment_ids.append(rows[0]["EnvironmentId"])
+        return [{k:r.get(k) for k in ("Status","Health","HealthStatus","Tier")} for r in rows]
     read("environment", "elasticbeanstalk", "describe-environments",
          "--environment-names", ENVIRONMENT,
-         project=lambda d: [dict((k, r.get(k)) for k in ("Status", "Health", "HealthStatus", "Tier"))
-                            for r in d["Environments"] if r.get("EnvironmentName") == ENVIRONMENT])
+         project=environment_summary)
     # The VPC and RDS physical identifiers are obtained only from the exact
     # workload-owned stacks, never included in the evidence file.
     network, nerr = call("cloudformation", "describe-stacks", "--stack-name", NETWORK_STACK)
@@ -289,11 +321,21 @@ def inventory(call=aws, checked=None):
         except (TypeError, KeyError, ValueError):
             pass
     if vpc:
+        def server_summary(data):
+            rows = [i for r in data["Reservations"] for i in r["Instances"]]
+            running = [i for i in rows if i["State"]["Name"] == "running"]
+            details = [instance_evidence(i, environment_ids[0] if environment_ids else None, checked) for i in running]
+            sessions = {tag.get("Value") for i in running for tag in i.get("Tags", [])
+                        if tag.get("Key") == "aws:autoscaling:groupName" and tag.get("Value")}
+            sections["running_server_evidence"] = {
+                "status": "observed", "values": details, "distinct_tagged_scaling_groups": len(sessions),
+                "utilization": "not_measured", "removal_authorized": False}
+            return count_by([{"type": i.get("InstanceType"), "architecture": i.get("Architecture"),
+                              "state": i["State"]["Name"], "tenancy": i.get("Placement", {}).get("Tenancy")}
+                             for i in rows], ["type","architecture","state","tenancy"])
         read("ec2_vpc_instances", "ec2", "describe-instances", "--filters", "Name=vpc-id,Values="+vpc,
              "Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down",
-             project=lambda d: count_by([{"type": i.get("InstanceType"), "architecture": i.get("Architecture"),
-                                          "state": i["State"]["Name"], "tenancy": i.get("Placement", {}).get("Tenancy")}
-                                         for r in d["Reservations"] for i in r["Instances"]], ["type","architecture","state","tenancy"]))
+             project=server_summary)
         read("nat_vpc", "ec2", "describe-nat-gateways", "--filter", "Name=vpc-id,Values="+vpc,
              project=lambda d: count_by([{"state": r.get("State"), "connectivity": r.get("ConnectivityType")}
                                         for r in d["NatGateways"] if r.get("State") != "deleted"], ["state","connectivity"]))
@@ -377,6 +419,7 @@ def inventory(call=aws, checked=None):
                                     for r in (d["DistributionList"].get("Items") or [])
                                     if set(r.get("Aliases",{}).get("Items") or []) & DOMAINS],
                                     ["enabled","price_class","status"]))
+    sections.setdefault("running_server_evidence", {"status":"unavailable","reason":"instance_inventory_unavailable"})
     return {"schema_version":1,"checked_at":checked.isoformat(),
             "account":ACCOUNT,"region":REGION,"target_monthly_usd":40,
             "sections":sections,"regional_idle_review":regional_idle_review(sections),"recovery_evidence":recovery_evidence_assessment(sections),"observations_complete":all(v["status"]=="observed" or (k in ("database_recovery_point","database_restore_window") and v["status"]=="reported") for k,v in sections.items()),
@@ -396,14 +439,14 @@ def self_test():
           ("sts","get-caller-identity"):{"Account":ACCOUNT},
           ("cloudformation","describe-stacks"):{"Stacks":[{"StackName":NETWORK_STACK,"Outputs":[{"OutputKey":"VpcId","OutputValue":"vpc-abcdef"}]}]},
           ("cloudformation","describe-stack-resource"):{"StackResourceDetail":{"LogicalResourceId":"Database","ResourceType":"AWS::RDS::DBInstance","PhysicalResourceId":"test-db"}},
-          ("ec2","describe-instances"):{"Reservations":[{"Instances":[{"InstanceType":"t3.small","Architecture":"x86_64","State":{"Name":"running"},"Placement":{"Tenancy":"default"},"InstanceId":"i-private-fixture"}]}]},
+          ("ec2","describe-instances"):{"Reservations":[{"Instances":[{"InstanceType":"t3.small","Architecture":"x86_64","State":{"Name":"running"},"Placement":{"Tenancy":"default"},"InstanceId":"i-private-fixture","Tags":[{"Key":"elasticbeanstalk:environment-id","Value":"e-private-fixture"},{"Key":"aws:autoscaling:groupName","Value":"private-fixture"}],"LaunchTime":"2026-12-06T09:00:00+03:00"}]}]},
           ("ec2","describe-nat-gateways"):{"NatGateways":[{"State":"available","ConnectivityType":"public","NatGatewayId":"nat-private-fixture"},{"State":"deleted"}]},
           ("ec2","describe-volumes"):{"Volumes":[{"VolumeType":"gp3","Size":20,"State":"available","VolumeId":"vol-private-fixture"}]},
           ("ec2","describe-addresses"):{"Addresses":[{"AssociationId":"eipassoc-private-fixture"},{"PublicIp":"192.0.2.1"}]},
           ("rds","describe-db-instances"):{"DBInstances":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","DBInstanceClass":"db.t4g.small","MultiAZ":False,"AllocatedStorage":20,"BackupRetentionPeriod":14,"LatestRestorableTime":"2026-12-06T07:55:00Z","StorageEncrypted":True,"DeletionProtection":True,"Endpoint":{"Address":"private-fixture"}}]},
           ("rds","describe-db-instance-automated-backups"):{"DBInstanceAutomatedBackups":[{"DBInstanceIdentifier":"test-db","RestoreWindow":{"EarliestTime":"2026-11-30T08:00:00Z","LatestTime":"2026-12-06T07:55:00Z"},"DbiResourceId":"db-TEST123456"}]},
           ("rds","describe-db-snapshots"):{"DBSnapshots":[{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-TEST123456","Status":"available","Encrypted":True,"SnapshotCreateTime":"2026-12-05T08:00:00Z","DBSnapshotIdentifier":"private-fixture"},{"DBInstanceIdentifier":"test-db","DbiResourceId":"db-OTHER123456","Status":"available","Encrypted":False,"SnapshotCreateTime":"2026-12-06T07:00:00Z"}]},
-          ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"Status":"Ready","Health":"Green"}]},
+          ("elasticbeanstalk","describe-environments"):{"Environments":[{"EnvironmentName":ENVIRONMENT,"EnvironmentId":"e-private-fixture","Status":"Ready","Health":"Green"}]},
           ("elbv2","describe-load-balancers"):{"LoadBalancers":[{"VpcId":"vpc-abcdef","Type":"application","Scheme":"internet-facing","State":{"Code":"active"}},{"VpcId":"vpc-other","Type":"network"}]},
           ("elb","describe-load-balancers"):{"LoadBalancerDescriptions":[]},
           ("route53","list-hosted-zones"):{"HostedZones":[{"Name":"waithakandegwa.com.","Config":{"PrivateZone":False}}]},
@@ -413,6 +456,16 @@ def self_test():
         return fixtures[(service,op)],None
     clock=datetime.datetime(2026,12,6,8,0,tzinfo=datetime.timezone.utc)
     result=inventory(mock,checked=clock)
+    evidence=result["sections"]["running_server_evidence"]
+    assert evidence["values"]==[{"environment_match":"production_id_match","minutes_since_launch":120,"scaling_group_tag_present":True}]
+    assert evidence["distinct_tagged_scaling_groups"]==1
+    assert instance_evidence({},None,clock)["environment_match"]=="unverified"
+    for raw in ("tomorrow","2026-12-06T08:01:00Z","2026-12-06T07:00:00"):
+        assert instance_evidence({"LaunchTime":raw},None,clock)["minutes_since_launch"] is None
+    sample_tags=[{"Key":"elasticbeanstalk:environment-name","Value":ENVIRONMENT}]
+    assert instance_evidence({"Tags":sample_tags},None,clock)["environment_match"]=="production_name_only"
+    sample_tags.append({"Key":"elasticbeanstalk:environment-id","Value":"other"})
+    assert instance_evidence({"Tags":sample_tags},"exact",clock)["environment_match"]=="conflicting_tags"
     review=result["regional_idle_review"]
     assert (review["unattached_gib"],review["unattached_volumes"],review["unassociated_ipv4"])==(20,1,1)
     assert review["coverage"]=="observed"
