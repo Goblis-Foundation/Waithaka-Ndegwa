@@ -29,6 +29,7 @@ $groups=[
   ['/write/meetings/workbench','Meeting workbench','Review minutes, decisions and agreed actions'],
   ['/write/program','Daily & weekly program','Calendar, activities and reminders'],
   ['/write/booking-mailboxes','Booking identities','Review organisation-specific booking configuration'],
+  ['/write/communication/mail','Email and meetings','Read linked inboxes and check calendars'],
   ['/write/communication?tab=inbox','Communication Centre','Review enquiries and next steps'],
   ['/write/correspondence','Email & response log','Retained correspondence and delivery evidence'],
  ]],
@@ -49,7 +50,7 @@ $groups=[
   ['/write/security','Account security','Devices, sign-in and passkeys'],
  ]],
 ];
-if(!$dashCanCommunicate)$groups[2][2]=array_values(array_filter($groups[2][2],static fn($r)=>!in_array($r[0],['/write/communication?tab=inbox','/write/correspondence','/write/booking-mailboxes'],true)));
+if(!$dashCanCommunicate)$groups[2][2]=array_values(array_filter($groups[2][2],static fn($r)=>!in_array($r[0],['/write/communication/mail','/write/communication?tab=inbox','/write/correspondence','/write/booking-mailboxes'],true)));
 if($dashboard['is_owner']){
  $groups[1][2][]=['/write/jobs','Jobs & commercial documents','Rate cards, quotations, invoices, payment receipts and reviewed supplier profiles'];
  $groups[1][2][]=['/write/finance','Financial planning','Review monthly budgets, cash observations and source evidence by context and currency'];

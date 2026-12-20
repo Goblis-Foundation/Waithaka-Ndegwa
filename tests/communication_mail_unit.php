@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__).'/app/functions.php';require_once dirname(__DIR__).'/app/email_design.php';require dirname(__DIR__).'/app/communication_mail.php';
-$CONFIG=['base_url'=>'https://www.waithakandegwa.com'];function publishing_connection(string $s):array{return ['status'=>'connected','connected_by'=>1,'selected_resource'=>'fixture','display_name'=>'Fixture'];}function publishing_access_token(array $c):string{return 'fixture-token';}
+$CONFIG=['base_url'=>'https://www.waithakandegwa.com'];function publishing_connection(string $s):array{if(isset($GLOBALS['testLinked'][$s]))return $GLOBALS['testLinked'][$s];return ['status'=>'connected','connected_by'=>1,'selected_resource'=>'fixture','display_name'=>'Fixture'];}function publishing_access_token(array $c):string{return 'fixture-token';}
 function mc(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function mr(callable $f):void{try{$f();}catch(InvalidArgumentException){return;}throw new RuntimeException('Expected rejection');}
 $p=['mimeType'=>'multipart/alternative','parts'=>[['mimeType'=>'text/html','body'=>['data'=>base64_encode('<script>bad</script>')]],['mimeType'=>'text/plain','body'=>['data'=>rtrim(strtr(base64_encode('Plain message'),'+/','-_'),'=')]]]];mc(comm_mail_text($p)==='Plain message','Only plain text body');mc(comm_mail_text(['mimeType'=>'text/html','body'=>['data'=>'secret']])==='','No HTML renderer');mc(comm_mail_headers(['headers'=>[['name'=>'Subject','value'=>'Example'],['name'=>'Authorization','value'=>'secret']]])===['subject'=>'Example'],'Header allowlist');
@@ -54,3 +54,29 @@ mc(wn_meeting_sources([])===[],'no alias without a linked mailbox');
 mc(wn_meeting_sources(['group'=>4])===['personal'=>'group','group'=>'group'],'route alias through verified owner');
 mc(wn_meeting_sources(['group'=>4,'personal'=>5])['personal']==='personal','independent grant takes precedence');
 mc(!isset(wn_meeting_sources(['foundation'=>1])['personal']),'no fallback to unrelated inbox');
+
+mc(wn_inbox_route(['group'=>1],'personal')===['group','{to:isaac@waithakandegwa.com deliveredto:isaac@waithakandegwa.com}'],'filter both kinds of alias mail');
+mc(wn_inbox_route(['group'=>1,'personal'=>2],'personal')===['personal',''],'prefer independent grant');
+mr(fn()=>wn_inbox_route(['group'=>1],'foundation'));
+mr(fn()=>wn_inbox_route([],'personal'));
+$slots=[];
+foreach([['10:00','11:00'],['09:30','10:30'],['11:00','12:00'],['10:15','10:20']] as [$start,$end])$slots[]=['start'=>'2026-12-20T'.$start.':00+03:00','end'=>'2026-12-20T'.$end.':00+03:00'];
+$slots[]=['all_day'=>true,'start'=>'2026-12-20','end'=>'2026-12-21'];
+$flags=wn_overlap_flags($slots);
+mc(count($flags)===3&&isset($flags[0],$flags[1],$flags[3]),'overlaps exclude adjacent and all-day entries');
+
+$testLinked=['wn_read_1_group'=>['provider'=>'google','connected_by'=>1,'status'=>'connected','external_id'=>'google1','selected_resource'=>'google1','display_name'=>'Group','resources_json'=>json_encode([['id'=>'google1','name'=>wn_inboxes()['group']]])]];
+$reader=function($method,$url,$headers){
+    mc($method==='GET','read only');
+    if(str_contains($url,'labelIds=')){
+        parse_str(parse_url($url,PHP_URL_QUERY),$args);
+        mc($args['q']===wn_alias_query(wn_inboxes()['personal']),'exact mailbox query');
+        return ['data'=>['messages'=>[['id'=>'m1']]]];
+    }
+    mc(str_contains($url,'/m1?format=metadata'),'only request message metadata');
+    return ['data'=>['payload'=>['headers'=>[['name'=>'Subject','value'=>'Meeting']]]]];
+};
+$report=comm_mail_read(1,'',$reader,'group',wn_alias_query(wn_inboxes()['personal']));
+mc($report['slot']==='group'&&$report['messages'][0]['headers']['subject']==='Meeting','preserve mailbox across reads');
+$testLinked['wn_read_1_group']['selected_resource']='wrong';
+mr(fn()=>comm_mail_read(1,'',$reader,'group'));
