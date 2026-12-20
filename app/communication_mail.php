@@ -68,9 +68,15 @@ function comm_mail_status(string $service,int $uid): array {
 }
 function communication_mail_dispatch(string $path): bool {
     if(roundup_dispatch($path)||correspondence_dispatch($path)||client_contact_dispatch($path))return true;
-    if($path!=='/write/communication/mail')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$report=null;$draft=null;$review=null;$combined=null;
+    if($path!=='/write/communication/mail')return false;require_auth();private_response_headers();journeys_method(['GET','HEAD','POST']);$uid=(int)current_user()['id'];$error='';$report=null;$draft=null;$review=null;$combined=null;$brief=null;
     if(is_post()){verify_csrf();try{if(!journeys_rate_limit('mailbox-read',(string)$uid,30,3600))throw new RuntimeException('Please wait before requesting more mailbox actions.');$action=$_POST['action']??'';$slot=is_string($_POST['slot']??null)?$_POST['slot']:'';
     if(in_array($action,['link_read','unlink_read'],true))wn_inbox_change($uid,$slot,$action==='unlink_read');
+    elseif($action==='meeting_brief'){
+        $excerpt=wn_meeting_excerpt($_POST['excerpt']??null,$_POST['approve']??null);
+        if((int)(comm_config()['owner']??0)!==$uid||$uid<1)throw new InvalidArgumentException('Only the booking owner can use this review.');
+        if(!journeys_rate_limit('mail-meeting-ai',(string)$uid,3,86400))throw new InvalidArgumentException('Daily meeting AI limit reached. Use the local review.');
+        $brief=wn_meeting_brief($excerpt);
+    }
     elseif($action==='meeting_review')$combined=wn_meeting_review($uid);
     elseif($action==='linked_list'){
         [$source,$filter]=wn_inbox_route(wn_inbox_state($uid)['saved'],$slot);
@@ -78,6 +84,6 @@ function communication_mail_dispatch(string $path): bool {
         $report['identity']=$slot;
     }
     elseif($action==='read_linked'&&$slot!==''&&is_string($_POST['message_id']??null)&&$_POST['message_id']!=='')$report=comm_mail_read($uid,(string)($_POST['message_id']??''),null,$slot);
-    elseif($action==='read')$report=comm_mail_read($uid,is_string($_POST['message_id']??null)?$_POST['message_id']:'');elseif($action==='preview_draft')$review=comm_mail_prepare_review($uid,$_POST);elseif($action==='draft')$draft=comm_mail_draft($uid,$_POST);else throw new InvalidArgumentException('Choose a supported mailbox action.');}catch(Throwable $e){$error=$e instanceof PublishingRemoteException||$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox action failed. Review its connection and Gmail API access.';}}
-    render_write('mailbox',['combined'=>$combined,'inboxes'=>wn_inbox_state($uid),'writeTitle'=>'Email conversations','error'=>$error,'report'=>$report,'draft'=>$draft,'review'=>$review,'readStatus'=>comm_mail_status('google_gmail_read',$uid),'draftStatus'=>comm_mail_status('google_gmail_draft',$uid)]);return true;
+    elseif($action==='read')$report=comm_mail_read($uid,is_string($_POST['message_id']??null)?$_POST['message_id']:'');elseif($action==='preview_draft')$review=comm_mail_prepare_review($uid,$_POST);elseif($action==='draft')$draft=comm_mail_draft($uid,$_POST);else throw new InvalidArgumentException('Choose a supported mailbox action.');}catch(Throwable $e){$error=$e instanceof GeminiRequestException||$e instanceof PublishingRemoteException||$e instanceof InvalidArgumentException||get_class($e)===RuntimeException::class?$e->getMessage():'Mailbox action failed. Review its connection and Gmail API access.';}}
+    render_write('mailbox',['bookingChoices'=>wn_booking_choices($uid),'brief'=>$brief,'combined'=>$combined,'inboxes'=>wn_inbox_state($uid),'writeTitle'=>'Email conversations','error'=>$error,'report'=>$report,'draft'=>$draft,'review'=>$review,'readStatus'=>comm_mail_status('google_gmail_read',$uid),'draftStatus'=>comm_mail_status('google_gmail_draft',$uid)]);return true;
 }

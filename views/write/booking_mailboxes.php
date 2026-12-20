@@ -48,7 +48,7 @@ $senderSteps=[
  ?>
  <section class="program-card" aria-labelledby="booking-calendars">
   <h2 id="booking-calendars">Shared booking calendars</h2>
-  <p>All links share one calendar destination and the same conflict checks. These permissions are separate from sending email.</p>
+  <p>Goblis Group and Labl Group can each be assigned to isaac@goblisgroup.com. Confirm each link separately. All links share one calendar destination and the same conflict checks. These permissions are separate from sending email.</p>
   <details>
   <summary>Review saved permissions · <?=$calendarReview?> requiring attention · <?=$calendarRenewal?> awaiting renewal</summary>
   <p>These checks use saved information only. Live availability still depends on each provider.</p>
@@ -96,7 +96,7 @@ $senderSteps=[
  </section>
  <h2 id="mailboxes">Saved accounts</h2>
  <?php if(!$mailboxes):?><p>No sending accounts connected.</p><?php endif;?>
- <?php foreach($mailboxes as$m):$manual=booking_protected_sender($m['email']);?>
+ <?php foreach($mailboxes as$m):$manual=booking_mailbox_manual_delivery(['host_mailbox'=>$m]);?>
  <section class="program-card" id="sender-<?=e($m['id'])?>">
   <h3><?=e($m['email'])?></h3><p><?=e($senderSteps[$m['state']])?></p>
   <?php if(in_array($m['state'],['pending','confirmed'],true)):?>

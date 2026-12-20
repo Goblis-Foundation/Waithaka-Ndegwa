@@ -80,3 +80,11 @@ $report=comm_mail_read(1,'',$reader,'group',wn_alias_query(wn_inboxes()['persona
 mc($report['slot']==='group'&&$report['messages'][0]['headers']['subject']==='Meeting','preserve mailbox across reads');
 $testLinked['wn_read_1_group']['selected_resource']='wrong';
 mr(fn()=>comm_mail_read(1,'',$reader,'group'));
+
+mr(fn()=>wn_meeting_excerpt('Monday',null));
+mr(fn()=>wn_meeting_excerpt(str_repeat('x',1801),'once'));
+mr(fn()=>wn_meeting_excerpt([],'once'));
+mc(wn_meeting_brief(wn_meeting_excerpt('  Friday  ','once'),static function($instructions,$input,$limit){
+    mc($input===[['type'=>'text','text'=>'Friday']]&&$limit===500,'only approved text and bounded output');
+    return 'Check date';
+})==='Check date','meeting review');
