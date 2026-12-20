@@ -64,6 +64,10 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
+      - name: Resolve security update and show reviewed dependency changes
+        run: |
+          composer update guzzlehttp/guzzle --with-dependencies --minimal-changes --no-install --no-plugins --no-scripts --no-interaction
+          git diff -- composer.lock
       - name: Validate dependency manifest and lock
         run: composer validate --strict
 
